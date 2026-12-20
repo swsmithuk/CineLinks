@@ -1,0 +1,438 @@
+/**
+ * The authoritative game engine. Pure state and functions, no Cloudflare
+ * code, so every rule can be unit-tested. The GameRoom Durable Object
+ * stores this state and calls these functions when players act.
+ */
+import type { Actor } from "./actors";
+import { RULES, type Difficulty, type Mode } from "./config";
+import { generateCourse, holeCount, type Hole, type Rng } from "./course";
+import { checkRoute, finalStrokes, resultFor, describe, type HoleResult, type Step } from "./route";
+
+export type Phase = "lobby" | "playing" | "reveal" | "finished";
+
+export interface Settings {
+  mode: Mode;
+  difficulty: Difficulty;
+  /** Seconds per hole; 0 means untimed. */
+  timer: number;
+}
+
+export interface Player {
+  id: string;
+  name: string;
+  token: string;
+  joinedAt: number;
+  removed?: boolean;
+}
+
+export interface GameState {
+  code: string;
+  solo: boolean;
+  createdAt: number;
+  phase: Phase;
+  hostId: string;
+  /** When the host's last connection closed; used to let others claim host. */
+  hostLostAt: number | null;
+  settings: Settings;
+  players: Player[];
+  round: number;
+  course: Hole[];
+  holeIndex: number;
+  holeStartedAt: number | null;
+  deadline: number | null;
+  /** Best completed route each player has saved on the current hole. */
+  drafts: Record<string, Step[]>;
+  /** Locked results on the current hole. */
+  submissions: Record<string, HoleResult>;
+  /** Results of closed holes, by hole index then player id. */
+  results: Record<number, Record<string, HoleResult>>;
+}
+
+export type Outcome = { ok: true } | { ok: false; error: string };
+const ok: Outcome = { ok: true };
+const fail = (error: string): Outcome => ({ ok: false, error });
+
+/** How long a disconnected host keeps the role before another player may claim it. */
+export const HOST_CLAIM_DELAY_MS = 30_000;
+
+export function defaultSettings(): Settings {
+  return { mode: "nine", difficulty: "standard", timer: 0 };
+}
+
+export function sanitizeSettings(raw: unknown, base: Settings = defaultSettings()): Settings {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Partial<Settings>;
+  const modes: Mode[] = ["quick", "nine", "eighteen"];
+  const diffs: Difficulty[] = ["easy", "standard", "hard"];
+  return {
+    mode: modes.includes(r.mode as Mode) ? (r.mode as Mode) : base.mode,
+    difficulty: diffs.includes(r.difficulty as Difficulty) ? (r.difficulty as Difficulty) : base.difficulty,
+    timer: (RULES.timerOptions as readonly number[]).includes(Number(r.timer)) ? Number(r.timer) : base.timer,
+  };
+}
+
+export function createState(code: string, settings: Settings, solo: boolean, now: number): GameState {
+  return {
+    code,
+    solo,
+    createdAt: now,
+    phase: "lobby",
+    hostId: "",
+    hostLostAt: null,
+    settings,
+    players: [],
+    round: 1,
+    course: [],
+    holeIndex: 0,
+    holeStartedAt: null,
+    deadline: null,
+    drafts: {},
+    submissions: {},
+    results: {},
+  };
+}
+
+export const activePlayers = (s: GameState) => s.players.filter((p) => !p.removed);
+export const findPlayer = (s: GameState, id: string) => s.players.find((p) => p.id === id && !p.removed);
+export const currentHole = (s: GameState): Hole | undefined => s.course[s.holeIndex];
+
+function uniqueName(s: GameState, name: string): string {
+  const taken = new Set(activePlayers(s).map((p) => p.name.toLowerCase()));
+  if (!taken.has(name.toLowerCase())) return name;
+  for (let n = 2; ; n++) {
+    const candidate = `${name.slice(0, RULES.maxNameLength - 3)} ${n}`;
+    if (!taken.has(candidate.toLowerCase())) return candidate;
+  }
+}
+
+export function addPlayer(
+  s: GameState,
+  name: string,
+  id: string,
+  token: string,
+  now: number,
+): { ok: true; player: Player } | { ok: false; error: string } {
+  if (s.phase !== "lobby") return { ok: false, error: "This game has already started" };
+  if (!name) return { ok: false, error: "Please enter your name" };
+  if (activePlayers(s).length >= (s.solo ? 1 : RULES.maxPlayers)) return { ok: false, error: "This room is full" };
+  const player: Player = { id, name: uniqueName(s, name), token, joinedAt: now };
+  s.players.push(player);
+  if (!s.hostId) s.hostId = id;
+  return { ok: true, player };
+}
+
+function requireHost(s: GameState, actorId: string): Outcome {
+  return s.hostId === actorId ? ok : fail("Only the host can do that");
+}
+
+export function updateSettings(s: GameState, actorId: string, raw: unknown): Outcome {
+  const host = requireHost(s, actorId);
+  if (!host.ok) return host;
+  if (s.phase !== "lobby") return fail("Settings can only be changed in the lobby");
+  s.settings = sanitizeSettings(raw, s.settings);
+  return ok;
+}
+
+export function startGame(s: GameState, actorId: string, actors: Actor[], rng: Rng, now: number): Outcome {
+  const host = requireHost(s, actorId);
+  if (!host.ok) return host;
+  if (s.phase !== "lobby") return fail("The game has already started");
+  if (!activePlayers(s).length) return fail("No players in the room");
+  s.course = generateCourse(actors, s.settings.mode, s.settings.difficulty, rng);
+  s.results = {};
+  s.holeIndex = 0;
+  beginHole(s, now);
+  return ok;
+}
+
+function beginHole(s: GameState, now: number) {
+  s.phase = "playing";
+  s.drafts = {};
+  s.submissions = {};
+  s.holeStartedAt = now;
+  s.deadline = s.settings.timer > 0 ? now + s.settings.timer * 1000 : null;
+}
+
+function requirePlaying(s: GameState, playerId: string): Outcome {
+  if (s.phase !== "playing") return fail("No hole is in play");
+  if (!findPlayer(s, playerId)) return fail("You are not in this game");
+  if (s.submissions[playerId]) return fail("Your route for this hole is already locked in");
+  return ok;
+}
+
+/**
+ * Keep a completed route as a fallback while the player looks for a
+ * shorter one. Only the best (fewest strokes) is kept.
+ */
+export function saveRoute(s: GameState, playerId: string, raw: unknown): Outcome {
+  const can = requirePlaying(s, playerId);
+  if (!can.ok) return can;
+  const check = checkRoute(raw, currentHole(s)!.target);
+  if (!check.ok) return fail(check.error);
+  if (!check.complete) return fail("Only completed routes can be saved: finish on the target actor");
+  const prev = s.drafts[playerId];
+  if (!prev || check.route.length <= prev.length) s.drafts[playerId] = check.route;
+  return ok;
+}
+
+/** Lock in a route. With no route given, the best saved route is used. */
+export function submitRoute(s: GameState, playerId: string, raw: unknown, now: number): Outcome {
+  const can = requirePlaying(s, playerId);
+  if (!can.ok) return can;
+  let route: Step[] | undefined;
+  if (raw === undefined || raw === null) {
+    route = s.drafts[playerId];
+    if (!route) return fail("You have no saved route to submit");
+  } else {
+    const check = checkRoute(raw, currentHole(s)!.target);
+    if (!check.ok) return fail(check.error);
+    if (!check.complete) return fail("Your route must finish on the target actor");
+    route = check.route;
+  }
+  s.submissions[playerId] = resultFor(route);
+  maybeCloseHole(s, now);
+  return ok;
+}
+
+export function giveUp(s: GameState, playerId: string, now: number): Outcome {
+  const can = requirePlaying(s, playerId);
+  if (!can.ok) return can;
+  s.submissions[playerId] = resultFor(null, { gaveUp: true });
+  maybeCloseHole(s, now);
+  return ok;
+}
+
+export function maybeCloseHole(s: GameState, now: number) {
+  if (s.phase !== "playing") return;
+  const waiting = activePlayers(s).filter((p) => !s.submissions[p.id]);
+  if (waiting.length === 0) closeHole(s, now);
+}
+
+/**
+ * End the current hole. Anyone who has not submitted gets their best saved
+ * route, or the incomplete penalty if they have none.
+ */
+export function closeHole(s: GameState, _now: number) {
+  if (s.phase !== "playing") return;
+  for (const p of activePlayers(s)) {
+    if (!s.submissions[p.id]) s.submissions[p.id] = resultFor(s.drafts[p.id] ?? null, { auto: true });
+  }
+  s.results[s.holeIndex] = s.submissions;
+  s.submissions = {};
+  s.drafts = {};
+  s.deadline = null;
+  s.phase = "reveal";
+}
+
+/** Called when the timer alarm fires. Returns true if the hole was closed. */
+export function onDeadline(s: GameState, now: number): boolean {
+  if (s.phase === "playing" && s.deadline !== null && now >= s.deadline) {
+    closeHole(s, now);
+    return true;
+  }
+  return false;
+}
+
+export function endHole(s: GameState, actorId: string, now: number): Outcome {
+  const host = requireHost(s, actorId);
+  if (!host.ok) return host;
+  if (s.phase !== "playing") return fail("No hole is in play");
+  closeHole(s, now);
+  return ok;
+}
+
+export function advance(s: GameState, actorId: string, now: number): Outcome {
+  const host = requireHost(s, actorId);
+  if (!host.ok) return host;
+  if (s.phase !== "reveal") return fail("Finish the current hole first");
+  if (s.holeIndex + 1 >= s.course.length) {
+    s.phase = "finished";
+  } else {
+    s.holeIndex += 1;
+    beginHole(s, now);
+  }
+  return ok;
+}
+
+export function dispute(s: GameState, actorId: string, targetId: string): Outcome {
+  if (s.phase !== "reveal") return fail("Routes can only be disputed while results are shown");
+  if (!findPlayer(s, actorId)) return fail("You are not in this game");
+  if (actorId === targetId) return fail("You cannot dispute your own route");
+  const r = s.results[s.holeIndex]?.[targetId];
+  if (!r || r.status !== "completed") return fail("There is no route to dispute");
+  r.disputedBy = Array.from(new Set([...(r.disputedBy ?? []), actorId]));
+  return ok;
+}
+
+/**
+ * Host decision on a route: uphold it, reject it (incomplete penalty),
+ * or set the strokes by hand.
+ */
+export function resolveDispute(
+  s: GameState,
+  actorId: string,
+  targetId: string,
+  decision: unknown,
+  strokes?: unknown,
+): Outcome {
+  const host = requireHost(s, actorId);
+  if (!host.ok) return host;
+  if (s.phase !== "reveal") return fail("Scores can only be corrected while results are shown");
+  const r = s.results[s.holeIndex]?.[targetId];
+  if (!r) return fail("No result for that player");
+  if (decision === "upheld") {
+    delete r.override;
+    r.resolution = "upheld";
+  } else if (decision === "rejected") {
+    r.override = RULES.incompletePenalty;
+    r.resolution = "rejected";
+  } else if (decision === "adjusted") {
+    const n = Math.round(Number(strokes));
+    if (!Number.isFinite(n) || n < 1 || n > RULES.incompletePenalty)
+      return fail(`Strokes must be between 1 and ${RULES.incompletePenalty}`);
+    r.override = n;
+    r.resolution = "adjusted";
+  } else return fail("Unknown decision");
+  r.disputedBy = [];
+  return ok;
+}
+
+export function removePlayer(s: GameState, actorId: string, targetId: string, now: number): Outcome {
+  const host = requireHost(s, actorId);
+  if (!host.ok) return host;
+  if (targetId === actorId) return fail("The host cannot remove themselves");
+  const p = findPlayer(s, targetId);
+  if (!p) return fail("No such player");
+  if (s.phase === "lobby") s.players = s.players.filter((x) => x.id !== targetId);
+  else p.removed = true;
+  delete s.drafts[targetId];
+  delete s.submissions[targetId];
+  maybeCloseHole(s, now);
+  return ok;
+}
+
+export function transferHost(s: GameState, actorId: string, targetId: string): Outcome {
+  const host = requireHost(s, actorId);
+  if (!host.ok) return host;
+  if (!findPlayer(s, targetId)) return fail("No such player");
+  s.hostId = targetId;
+  s.hostLostAt = null;
+  return ok;
+}
+
+/** Any player may take over as host once the host has been gone a while. */
+export function claimHost(s: GameState, actorId: string, hostConnected: boolean, now: number): Outcome {
+  if (!findPlayer(s, actorId)) return fail("You are not in this game");
+  if (s.hostId === actorId) return ok;
+  if (hostConnected || s.hostLostAt === null || now - s.hostLostAt < HOST_CLAIM_DELAY_MS)
+    return fail("The host is still here");
+  s.hostId = actorId;
+  s.hostLostAt = null;
+  return ok;
+}
+
+export function playAgain(s: GameState, actorId: string): Outcome {
+  const host = requireHost(s, actorId);
+  if (!host.ok) return host;
+  if (s.phase !== "finished") return fail("Finish this round first");
+  s.players = activePlayers(s);
+  s.phase = "lobby";
+  s.course = [];
+  s.results = {};
+  s.holeIndex = 0;
+  s.deadline = null;
+  s.holeStartedAt = null;
+  s.round += 1;
+  return ok;
+}
+
+export interface Standing {
+  id: string;
+  name: string;
+  strokes: number;
+  par: number;
+  toPar: number;
+  holes: (number | null)[];
+  rank: number;
+}
+
+export function leaderboard(s: GameState): Standing[] {
+  const rows = activePlayers(s).map((p) => {
+    let strokes = 0;
+    let par = 0;
+    const holes = s.course.map((h, i) => {
+      const r = s.results[i]?.[p.id];
+      if (!r) return null;
+      const n = finalStrokes(r);
+      strokes += n;
+      par += h.par;
+      return n;
+    });
+    return { id: p.id, name: p.name, strokes, par, toPar: strokes - par, holes, rank: 0 };
+  });
+  rows.sort((a, b) => a.strokes - b.strokes || a.name.localeCompare(b.name));
+  rows.forEach((r, i) => (r.rank = i > 0 && r.strokes === rows[i - 1].strokes ? rows[i - 1].rank : i + 1));
+  return rows;
+}
+
+/**
+ * What one player is allowed to see. Future holes, other players' saved
+ * routes and other players' submissions for the open hole are never sent.
+ */
+export function viewFor(s: GameState, viewerId: string, connected: Set<string>, now: number) {
+  const hole = currentHole(s);
+  const showCurrent = s.phase !== "lobby" && hole;
+  const revealedHoles = s.phase === "lobby" ? [] : s.course.slice(0, s.holeIndex + 1);
+  const results: Record<number, Record<string, HoleResult & { label: string }>> = {};
+  for (const [idx, byPlayer] of Object.entries(s.results)) {
+    const par = s.course[Number(idx)]?.par ?? 6;
+    results[Number(idx) + 1] = Object.fromEntries(
+      Object.entries(byPlayer).map(([pid, r]) => [pid, { ...r, label: describe(r, par) }]),
+    );
+  }
+  const totalHoles = s.phase === "lobby" ? holeCount(s.settings.mode) : s.course.length;
+  return {
+    type: "state" as const,
+    serverNow: now,
+    you: { id: viewerId, isHost: s.hostId === viewerId },
+    room: {
+      code: s.code,
+      solo: s.solo,
+      phase: s.phase,
+      round: s.round,
+      settings: s.settings,
+      hostId: s.hostId,
+      hostConnected: connected.has(s.hostId),
+      hostClaimableAt:
+        s.hostLostAt !== null && !connected.has(s.hostId) ? s.hostLostAt + HOST_CLAIM_DELAY_MS : null,
+      totalHoles,
+      coursePar: s.course.reduce((n, h) => n + h.par, 0),
+      rules: { maxConnections: RULES.maxConnections, incompletePenalty: RULES.incompletePenalty },
+    },
+    players: activePlayers(s).map((p) => ({
+      id: p.id,
+      name: p.name,
+      connected: connected.has(p.id),
+      isHost: p.id === s.hostId,
+      submitted: s.phase === "playing" ? Boolean(s.submissions[p.id]) : false,
+    })),
+    holes: revealedHoles.map((h) => ({ number: h.number, par: h.par, start: h.start, target: h.target })),
+    current: showCurrent
+      ? {
+          number: hole!.number,
+          par: hole!.par,
+          start: hole!.start,
+          target: hole!.target,
+          startedAt: s.holeStartedAt,
+          deadline: s.deadline,
+        }
+      : null,
+    mine:
+      s.phase === "playing"
+        ? { saved: s.drafts[viewerId] ?? null, submitted: s.submissions[viewerId] ?? null }
+        : { saved: null, submitted: null },
+    results,
+    leaderboard: leaderboard(s),
+  };
+}
+
+export type View = ReturnType<typeof viewFor>;

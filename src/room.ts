@@ -1,0 +1,292 @@
+/**
+ * GameRoom: one Durable Object per game room. It is the single source of
+ * truth for the room; every player's device talks to it over a WebSocket.
+ *
+ * Uses the WebSocket Hibernation API, so an idle room is evicted from
+ * memory (and stops costing anything) while its sockets stay open.
+ */
+import { DurableObject } from "cloudflare:workers";
+import { ACTORS } from "./data";
+import { secureRng } from "./engine/course";
+import * as G from "./engine/game";
+import { cleanName } from "./engine/route";
+import type { Env } from "./env";
+
+/** A room with no activity for this long is deleted. */
+const IDLE_TTL_MS = 6 * 60 * 60 * 1000;
+/** Per-connection message budget: a burst of 20, refilled at 2 per second. */
+const BUCKET_SIZE = 20;
+const REFILL_PER_MS = 2 / 1000;
+/** Largest message a client may send, in bytes. */
+const MAX_MESSAGE_BYTES = 8 * 1024;
+
+interface Attachment {
+  pid: string;
+  tokens: number;
+  last: number;
+}
+
+type ClientMessage =
+  | { type: "settings"; settings: unknown }
+  | { type: "start" }
+  | { type: "save"; route: unknown }
+  | { type: "submit"; route?: unknown }
+  | { type: "giveUp" }
+  | { type: "endHole" }
+  | { type: "advance" }
+  | { type: "dispute"; playerId: string }
+  | { type: "resolve"; playerId: string; decision: string; strokes?: number }
+  | { type: "remove"; playerId: string }
+  | { type: "transferHost"; playerId: string }
+  | { type: "claimHost" }
+  | { type: "playAgain" }
+  | { type: "sync" };
+
+const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+
+export class GameRoom extends DurableObject<Env> {
+  private game: G.GameState | null = null;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // Lets clients keep connections alive without waking the room.
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+    ctx.blockConcurrencyWhile(async () => {
+      this.game = (await ctx.storage.get<G.GameState>("game")) ?? null;
+    });
+  }
+
+  // ---- HTTP entry points (called by the Worker, never directly by browsers) ----
+
+  async fetch(req: Request): Promise<Response> {
+    const url = new URL(req.url);
+    const now = Date.now();
+    switch (url.pathname) {
+      case "/init":
+        return this.init(await req.json(), now);
+      case "/join":
+        return this.join(await req.json(), now);
+      case "/info":
+        if (!this.game) return json({ exists: false }, 404);
+        return json({
+          exists: true,
+          phase: this.game.phase,
+          solo: this.game.solo,
+          players: G.activePlayers(this.game).length,
+          settings: this.game.settings,
+        });
+      case "/ws":
+        return this.openSocket(req, url, now);
+    }
+    return json({ error: "Not found" }, 404);
+  }
+
+  private async init(body: { code: string; settings: unknown; solo: boolean }, now: number) {
+    if (this.game) return json({ error: "Room code already in use" }, 409);
+    this.game = G.createState(body.code, G.sanitizeSettings(body.settings), Boolean(body.solo), now);
+    await this.persist(now);
+    return json({ ok: true });
+  }
+
+  private async join(body: { name: unknown }, now: number) {
+    if (!this.game) return json({ error: "Room not found" }, 404);
+    const name = cleanName(body.name);
+    const id = crypto.randomUUID();
+    const token = randomToken();
+    const res = G.addPlayer(this.game, name, id, token, now);
+    if (!res.ok) return json({ error: res.error }, 400);
+    await this.persist(now);
+    this.broadcast(now);
+    return json({ playerId: id, token, name: res.player.name });
+  }
+
+  private openSocket(req: Request, url: URL, now: number) {
+    if (req.headers.get("Upgrade") !== "websocket") return json({ error: "Expected a WebSocket" }, 426);
+    if (!this.game) return json({ error: "Room not found" }, 404);
+    const pid = url.searchParams.get("pid") ?? "";
+    const token = url.searchParams.get("token") ?? "";
+    const player = G.findPlayer(this.game, pid);
+    if (!player || !safeEqual(player.token, token)) return json({ error: "Not a member of this room" }, 403);
+
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    this.ctx.acceptWebSocket(server, [pid]);
+    server.serializeAttachment({ pid, tokens: BUCKET_SIZE, last: now } satisfies Attachment);
+    if (this.game.hostId === pid) this.game.hostLostAt = null;
+    // Everyone sees the new connection; the newcomer gets the full state.
+    this.broadcast(now);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // ---- WebSocket events ----
+
+  async webSocketMessage(ws: WebSocket, raw: string | ArrayBuffer) {
+    const now = Date.now();
+    const att = ws.deserializeAttachment() as Attachment | null;
+    if (!att || !this.game) return ws.close(1008, "Unknown connection");
+
+    // Rate limiting: token bucket per connection.
+    att.tokens = Math.min(BUCKET_SIZE, att.tokens + (now - att.last) * REFILL_PER_MS);
+    att.last = now;
+    if (att.tokens < 1) return this.send(ws, { type: "error", message: "Slow down a little" });
+    att.tokens -= 1;
+    ws.serializeAttachment(att);
+
+    const size = typeof raw === "string" ? raw.length : raw.byteLength;
+    if (size > MAX_MESSAGE_BYTES) return this.send(ws, { type: "error", message: "Message too large" });
+
+    let msg: ClientMessage;
+    try {
+      msg = JSON.parse(typeof raw === "string" ? raw : new TextDecoder().decode(raw));
+    } catch {
+      return this.send(ws, { type: "error", message: "Bad message" });
+    }
+    if (!G.findPlayer(this.game, att.pid)) {
+      this.send(ws, { type: "removed" });
+      return ws.close(4003, "Removed from room");
+    }
+
+    const result = this.dispatch(att.pid, msg, now);
+    if (!result.ok) return this.send(ws, { type: "error", message: result.error });
+    await this.persist(now);
+    this.broadcast(now);
+  }
+
+  private dispatch(pid: string, msg: ClientMessage, now: number): G.Outcome {
+    const s = this.game!;
+    switch (msg?.type) {
+      case "sync":
+        return { ok: true };
+      case "settings":
+        return G.updateSettings(s, pid, msg.settings);
+      case "start":
+        return G.startGame(s, pid, ACTORS, secureRng(), now);
+      case "save":
+        return G.saveRoute(s, pid, msg.route);
+      case "submit":
+        return G.submitRoute(s, pid, msg.route, now);
+      case "giveUp":
+        return G.giveUp(s, pid, now);
+      case "endHole":
+        return G.endHole(s, pid, now);
+      case "advance":
+        return G.advance(s, pid, now);
+      case "dispute":
+        return G.dispute(s, pid, String(msg.playerId));
+      case "resolve":
+        return G.resolveDispute(s, pid, String(msg.playerId), msg.decision, msg.strokes);
+      case "remove": {
+        const target = String(msg.playerId);
+        const r = G.removePlayer(s, pid, target, now);
+        if (r.ok)
+          for (const ws of this.ctx.getWebSockets(target)) {
+            this.send(ws, { type: "removed" });
+            ws.close(4003, "Removed from room");
+          }
+        return r;
+      }
+      case "transferHost":
+        return G.transferHost(s, pid, String(msg.playerId));
+      case "claimHost":
+        return G.claimHost(s, pid, this.connectedIds().has(s.hostId), now);
+      case "playAgain":
+        return G.playAgain(s, pid);
+    }
+    return { ok: false, error: "Unknown action" };
+  }
+
+  async webSocketClose(ws: WebSocket) {
+    await this.onDisconnect(ws);
+  }
+
+  async webSocketError(ws: WebSocket) {
+    await this.onDisconnect(ws);
+  }
+
+  private async onDisconnect(closing: WebSocket) {
+    if (!this.game) return;
+    const now = Date.now();
+    const connected = this.connectedIds(closing);
+    if (!connected.has(this.game.hostId) && this.game.hostLostAt === null) {
+      this.game.hostLostAt = now;
+      await this.ctx.storage.put("game", this.game);
+    }
+    this.broadcast(now, closing);
+  }
+
+  // ---- Timer and cleanup ----
+
+  async alarm() {
+    const now = Date.now();
+    if (!this.game) return;
+    const touched = (await this.ctx.storage.get<number>("touched")) ?? this.game.createdAt;
+    if (now - touched >= IDLE_TTL_MS) {
+      for (const ws of this.ctx.getWebSockets()) ws.close(4004, "Room expired");
+      this.game = null;
+      await this.ctx.storage.deleteAll();
+      return;
+    }
+    if (G.onDeadline(this.game, now)) {
+      await this.persist(now);
+      this.broadcast(now);
+    } else {
+      await this.scheduleAlarm(touched);
+    }
+  }
+
+  private async persist(now: number) {
+    await this.ctx.storage.put({ game: this.game, touched: now });
+    await this.scheduleAlarm(now);
+  }
+
+  /** One alarm serves both the hole timer and idle cleanup: whichever is sooner. */
+  private async scheduleAlarm(touched: number) {
+    const expiry = touched + IDLE_TTL_MS;
+    const deadline = this.game?.phase === "playing" ? this.game.deadline : null;
+    await this.ctx.storage.setAlarm(deadline ? Math.min(deadline, expiry) : expiry);
+  }
+
+  // ---- Helpers ----
+
+  private connectedIds(exclude?: WebSocket): Set<string> {
+    const ids = new Set<string>();
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === exclude) continue;
+      const tag = this.ctx.getTags(ws)[0];
+      if (tag) ids.add(tag);
+    }
+    return ids;
+  }
+
+  private broadcast(now: number, exclude?: WebSocket) {
+    if (!this.game) return;
+    const connected = this.connectedIds(exclude);
+    for (const ws of this.ctx.getWebSockets()) {
+      if (ws === exclude) continue;
+      const pid = this.ctx.getTags(ws)[0];
+      if (pid) this.send(ws, G.viewFor(this.game, pid, connected, now));
+    }
+  }
+
+  private send(ws: WebSocket, data: unknown) {
+    try {
+      ws.send(JSON.stringify(data));
+    } catch {
+      // Socket already closing; the client will reconnect and resync.
+    }
+  }
+}
+
+function randomToken(): string {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}

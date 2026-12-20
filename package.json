@@ -1,0 +1,29 @@
+{
+  "name": "cinelinks",
+  "version": "0.1.0",
+  "description": "CineLinks: multiplayer movie-connection golf",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "node test/e2e.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/swsmithuk/cinelinks.git"
+  },
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/swsmithuk/cinelinks/issues"
+  },
+  "homepage": "https://github.com/swsmithuk/cinelinks#readme",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^7.1.2",
+    "vitest": "^3.2.7",
+    "wrangler": "^4.176.0"
+  },
+  "private": true,
+  "type": "module"
+}

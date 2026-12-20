@@ -1,0 +1,222 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { normalizeName, parseActorsCsv } from "../src/engine/actors";
+import { COURSE_PARS, RULES, scoreName } from "../src/engine/config";
+import { generateCourse, seededRng } from "../src/engine/course";
+import * as G from "../src/engine/game";
+import { checkRoute } from "../src/engine/route";
+
+const { actors, errors } = parseActorsCsv(readFileSync(new URL("../data/actors.csv", import.meta.url), "utf8"));
+
+describe("actor dataset", () => {
+  it("parses cleanly with every tier represented", () => {
+    expect(errors).toEqual([]);
+    expect(actors.length).toBeGreaterThan(500);
+    for (const t of ["A", "B", "C", "D"]) expect(actors.some((a) => a.tier === t)).toBe(true);
+  });
+  it("normalises names loosely", () => {
+    expect(normalizeName("Penélope Cruz")).toBe(normalizeName("penelope  cruz"));
+    expect(normalizeName("Robert Downey Jr.")).toBe(normalizeName("robert downey jr"));
+  });
+});
+
+describe("course generation", () => {
+  it("builds par-50 nine-hole and par-100 eighteen-hole courses", () => {
+    expect(COURSE_PARS.nine.reduce((a: number, b) => a + b, 0)).toBe(50);
+    expect(COURSE_PARS.eighteen.reduce((a: number, b) => a + b, 0)).toBe(100);
+    for (let seed = 1; seed <= 50; seed++) {
+      const nine = generateCourse(actors, "nine", "standard", seededRng(seed));
+      expect(nine).toHaveLength(9);
+      expect(nine.reduce((n, h) => n + h.par, 0)).toBe(50);
+      const eighteen = generateCourse(actors, "eighteen", "hard", seededRng(seed));
+      expect(eighteen.reduce((n, h) => n + h.par, 0)).toBe(100);
+    }
+  });
+
+  it("chains holes and never repeats an actor", () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const c = generateCourse(actors, "eighteen", "standard", seededRng(seed));
+      const names = [c[0].start, ...c.map((h) => h.target)];
+      expect(new Set(names).size).toBe(names.length);
+      c.forEach((h, i) => {
+        expect(h.start).not.toBe(h.target);
+        if (i > 0) expect(h.start).toBe(c[i - 1].target);
+      });
+    }
+  });
+
+  it("uses more familiar targets on easy holes than hard ones", () => {
+    const tierOf = new Map(actors.map((a) => [a.name, a.tier]));
+    let par4A = 0, par4 = 0, par7A = 0, par7 = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      for (const h of generateCourse(actors, "eighteen", "standard", seededRng(seed))) {
+        if (h.par === 4) { par4++; if (tierOf.get(h.target) === "A") par4A++; }
+        if (h.par === 7) { par7++; if (tierOf.get(h.target) === "A") par7A++; }
+      }
+    }
+    expect(par4A / par4).toBeGreaterThan(0.7);
+    expect(par7A / par7).toBeLessThan(0.05);
+  });
+
+  it("shuffles hole order", () => {
+    const orders = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++)
+      orders.add(generateCourse(actors, "nine", "standard", seededRng(seed)).map((h) => h.par).join(""));
+    expect(orders.size).toBeGreaterThan(5);
+  });
+});
+
+describe("routes and scoring", () => {
+  const route = [
+    { movie: "A Few Good Men", actor: "Kevin Bacon" },
+    { movie: "Apollo 13", actor: "tom hanks" },
+  ];
+  it("accepts a route ending on the target (case-insensitive)", () => {
+    const r = checkRoute(route, "Tom Hanks");
+    expect(r.ok && r.complete && r.strokes).toBe(2);
+  });
+  it("flags incomplete and invalid routes", () => {
+    const r = checkRoute(route.slice(0, 1), "Tom Hanks");
+    expect(r.ok && r.complete).toBe(false);
+    expect(checkRoute([], "x").ok).toBe(false);
+    expect(checkRoute([{ movie: "", actor: "x" }], "x").ok).toBe(false);
+    expect(checkRoute("nope", "x").ok).toBe(false);
+    const long = Array.from({ length: RULES.maxConnections + 1 }, () => ({ movie: "m", actor: "a" }));
+    expect(checkRoute(long, "a").ok).toBe(false);
+  });
+  it("names scores like golf, with par 6 as standard", () => {
+    expect(scoreName(1, 6, true)).toBe("Hole-in-one");
+    expect(scoreName(3, 6, true)).toBe("3 under par");
+    expect(scoreName(4, 6, true)).toBe("Eagle");
+    expect(scoreName(5, 6, true)).toBe("Birdie");
+    expect(scoreName(6, 6, true)).toBe("Par");
+    expect(scoreName(7, 6, true)).toBe("Bogey");
+    expect(scoreName(8, 6, true)).toBe("Double bogey");
+    expect(scoreName(11, 6, false)).toBe("Incomplete");
+  });
+});
+
+describe("game engine", () => {
+  function setup(players = 3, timer = 0) {
+    const s = G.createState("ABCDE", { mode: "nine", difficulty: "standard", timer }, false, 0);
+    const ids: string[] = [];
+    for (let i = 0; i < players; i++) {
+      const r = G.addPlayer(s, `P${i}`, `p${i}`, `t${i}`, 0);
+      if (r.ok) ids.push(r.player.id);
+    }
+    expect(G.startGame(s, ids[0], actors, seededRng(7), 1000).ok).toBe(true);
+    return { s, ids };
+  }
+  const finish = (s: G.GameState, n: number) => {
+    const target = G.currentHole(s)!.target;
+    return [
+      ...Array.from({ length: n - 1 }, (_, i) => ({ movie: `Movie ${i}`, actor: `Actor ${i}` })),
+      { movie: "Last Movie", actor: target },
+    ];
+  };
+
+  it("makes the first player host and rejects non-host actions", () => {
+    const s = G.createState("ABCDE", G.defaultSettings(), false, 0);
+    G.addPlayer(s, "Ann", "a", "t", 0);
+    G.addPlayer(s, "Ann", "b", "t", 0);
+    expect(s.hostId).toBe("a");
+    expect(s.players[1].name).toBe("Ann 2");
+    expect(G.startGame(s, "b", actors, seededRng(1), 0).ok).toBe(false);
+    expect(G.updateSettings(s, "a", { mode: "eighteen", timer: 60 }).ok).toBe(true);
+    expect(s.settings).toMatchObject({ mode: "eighteen", timer: 60 });
+    expect(G.updateSettings(s, "a", { timer: 999 }).ok).toBe(true);
+    expect(s.settings.timer).toBe(60);
+  });
+
+  it("hides future holes and other players' routes until the reveal", () => {
+    const { s, ids } = setup();
+    G.saveRoute(s, ids[0], finish(s, 4));
+    G.submitRoute(s, ids[0], undefined, 2000);
+    const v = G.viewFor(s, ids[1], new Set(ids), 2000);
+    expect(v.holes).toHaveLength(1);
+    expect(JSON.stringify(v)).not.toContain(s.course[1].target);
+    expect(JSON.stringify(v)).not.toContain("Movie 0");
+    expect(v.players.find((p) => p.id === ids[0])!.submitted).toBe(true);
+    expect(v.results).toEqual({});
+  });
+
+  it("keeps the best saved route, locks submissions and reveals when all are in", () => {
+    const { s, ids } = setup();
+    expect(G.saveRoute(s, ids[0], finish(s, 5)).ok).toBe(true);
+    expect(G.saveRoute(s, ids[0], finish(s, 7)).ok).toBe(true);
+    expect(s.drafts[ids[0]]).toHaveLength(5);
+    expect(G.saveRoute(s, ids[0], [{ movie: "x", actor: "not the target" }]).ok).toBe(false);
+    expect(G.submitRoute(s, ids[0], undefined, 2000).ok).toBe(true);
+    expect(G.submitRoute(s, ids[0], finish(s, 2), 2000).ok).toBe(false); // locked
+    expect(G.submitRoute(s, ids[1], finish(s, 3), 2000).ok).toBe(true);
+    expect(s.phase).toBe("playing");
+    expect(G.giveUp(s, ids[2], 2000).ok).toBe(true);
+    expect(s.phase).toBe("reveal");
+    const strokes = G.leaderboard(s).map((r) => [r.id, r.strokes]);
+    expect(strokes).toEqual([[ids[1], 3], [ids[0], 5], [ids[2], RULES.incompletePenalty]]);
+  });
+
+  it("auto-submits the best saved route when the timer runs out", () => {
+    const { s, ids } = setup(2, 30);
+    expect(s.deadline).toBe(1000 + 30_000);
+    G.saveRoute(s, ids[0], finish(s, 6));
+    expect(G.onDeadline(s, 20_000)).toBe(false);
+    expect(G.onDeadline(s, 31_000)).toBe(true);
+    expect(s.results[0][ids[0]]).toMatchObject({ status: "completed", strokes: 6, auto: true });
+    expect(s.results[0][ids[1]]).toMatchObject({ status: "incomplete", strokes: RULES.incompletePenalty });
+  });
+
+  it("lets the host resolve disputes before advancing", () => {
+    const { s, ids } = setup(2);
+    G.submitRoute(s, ids[0], finish(s, 2), 2000);
+    G.submitRoute(s, ids[1], finish(s, 4), 2000);
+    expect(G.dispute(s, ids[1], ids[0]).ok).toBe(true);
+    expect(s.results[0][ids[0]].disputedBy).toEqual([ids[1]]);
+    expect(G.resolveDispute(s, ids[1], ids[0], "rejected").ok).toBe(false); // not host
+    expect(G.resolveDispute(s, ids[0], ids[0], "rejected").ok).toBe(true);
+    expect(G.leaderboard(s)[0].id).toBe(ids[1]);
+    expect(G.resolveDispute(s, ids[0], ids[0], "adjusted", 3).ok).toBe(true);
+    expect(G.leaderboard(s).find((r) => r.id === ids[0])!.strokes).toBe(3);
+  });
+
+  it("chains holes, finishes the course and can play again", () => {
+    const { s, ids } = setup(2);
+    for (let h = 0; h < 9; h++) {
+      expect(s.phase).toBe("playing");
+      if (h > 0) expect(G.currentHole(s)!.start).toBe(s.course[h - 1].target);
+      G.submitRoute(s, ids[0], finish(s, 3), 0);
+      G.submitRoute(s, ids[1], finish(s, 6), 0);
+      expect(G.advance(s, ids[0], 0).ok).toBe(true);
+    }
+    expect(s.phase).toBe("finished");
+    const lb = G.leaderboard(s);
+    expect(lb[0]).toMatchObject({ id: ids[0], strokes: 27, toPar: -23 });
+    expect(lb[1]).toMatchObject({ strokes: 54, toPar: 4 });
+    expect(G.playAgain(s, ids[0]).ok).toBe(true);
+    expect(s.phase).toBe("lobby");
+    expect(s.round).toBe(2);
+  });
+
+  it("lets the host remove a stuck player and close the hole", () => {
+    const { s, ids } = setup(3);
+    G.submitRoute(s, ids[0], finish(s, 3), 0);
+    G.submitRoute(s, ids[1], finish(s, 3), 0);
+    expect(G.removePlayer(s, ids[0], ids[2], 0).ok).toBe(true);
+    expect(s.phase).toBe("reveal");
+    expect(G.leaderboard(s)).toHaveLength(2);
+  });
+
+  it("allows another player to claim host only after the host has been gone a while", () => {
+    const { s, ids } = setup(2);
+    s.hostLostAt = 10_000;
+    expect(G.claimHost(s, ids[1], false, 20_000).ok).toBe(false);
+    expect(G.claimHost(s, ids[1], true, 60_000).ok).toBe(false);
+    expect(G.claimHost(s, ids[1], false, 60_000).ok).toBe(true);
+    expect(s.hostId).toBe(ids[1]);
+  });
+
+  it("refuses to let new players join after the start", () => {
+    const { s } = setup(2);
+    expect(G.addPlayer(s, "Late", "late", "t", 0).ok).toBe(false);
+  });
+});
