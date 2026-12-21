@@ -929,3 +929,43 @@ input.caps::placeholder { text-transform: none; letter-spacing: 0; }
 .ex-filters .chips-scroll { flex: none; margin: 0; padding: 0; }
 .ex-filters { gap: 6px !important; margin-inline: -4px; }
 .ex-filters .segmented button { padding: 0 7px; font-size: .86rem; }
+
+/* ---------- My Courses cards, overflow sheet, icon picker ---------- */
+.mc-actions > button { min-height: 48px; font-size: .95rem; }
+.course-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.course-card { padding: 14px; border-radius: 18px; background: var(--surface); box-shadow: var(--shadow); }
+.course-card.live { box-shadow: inset 0 0 0 1px rgba(121,198,160,.4), var(--shadow); }
+.course-card.draft { background: transparent; box-shadow: none; border: 1px dashed var(--line-strong); }
+.cc-top { display: flex; align-items: center; gap: 12px; }
+.cc-main { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.cc-main b { font-size: 1.05rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; color: var(--text-2); font-size: .86rem; }
+.course-ico { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--emerald); color: var(--gold); box-shadow: inset 0 0 0 1px rgba(204,177,122,.25); }
+.course-ico .i { width: 22px; height: 22px; }
+.course-card.draft .course-ico { background: var(--surface-2); color: var(--text-2); box-shadow: none; }
+.course-ico.big { width: 56px; height: 56px; border-radius: 18px; margin: 0 auto 8px; }
+.course-ico.big .i { width: 28px; height: 28px; }
+.cc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); }
+.cc-stats div { display: grid; gap: 2px; min-width: 0; }
+.cc-stats dt { display: flex; align-items: center; gap: 4px; color: var(--text-3); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; }
+.cc-stats dt .i { width: 12px; height: 12px; color: var(--gold); }
+.cc-stats dd { margin: 0; font-weight: 600; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.cc-stats dd small { font-weight: 500; font-size: .78rem; color: var(--text-2); }
+.cc-note { margin: 8px 0 0; color: var(--text-3); font-size: .82rem; }
+.cc-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.cc-actions .btn, .cc-actions button { min-height: 44px; }
+.cc-actions .tag.grow { justify-content: center; min-height: 36px; }
+.sheet { display: grid; margin-top: 8px; }
+.sheet-item { justify-content: flex-start; gap: 12px; min-height: 52px; padding: 0 6px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; font-weight: 500; color: var(--white); text-decoration: none; }
+.sheet-item .i { color: var(--mint); }
+.sheet-item.danger, .sheet-item.danger .i { color: var(--red); }
+.sheet-item:hover { background: rgba(245,242,233,.03); }
+.icon-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.icon-pick button { min-height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--surface-2); color: var(--text-2); }
+.icon-pick button[aria-checked="true"] { background: var(--emerald); color: var(--gold); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.cb-auto summary { cursor: pointer; list-style: none; }
+.cb-auto summary::-webkit-details-marker { display: none; }
+@media (max-width: 360px) { .lb-label { display: none; } }
+#my-filter { margin-inline: 0; padding: 0; }
+#my-filter .segmented { width: 100%; min-width: 0; }
+#my-filter .segmented button { flex: 1; padding: 0 6px; }

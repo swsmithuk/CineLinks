@@ -728,24 +728,33 @@ async function courseChallenge() {
 
   // My Courses: listed with status, leader and your result; removing only affects this device.
   await bob.page.goto(`${BASE}/courses/mine`);
-  await bob.page.waitForSelector(`.game-row[data-code="${code}"] small:has-text('You: 52')`);
-  assert.match(await text(bob, `.game-row[data-code="${code}"] .mc-leader`), /Leader: Ann/);
+  const card = `.course-card[data-code="${code}"]`;
+  await bob.page.waitForSelector(`${card} .cc-stats:has-text('52')`);
+  const stats = await text(bob, `${card} .cc-stats`);
+  assert.match(stats, /Finished\s*2/i);
+  assert.match(stats, /Record\s*\d+/i);
+  assert.match(stats, /Your best\s*52/i);
+  assert.match(await text(bob, card), /9 holes · Par \d+[\s\S]*Private/);
   await bob.page.click("[data-seg=show] [data-value=created]");
-  assert.equal(await count(bob, ".game-row"), 0);
+  await bob.page.waitForSelector(".empty:has-text('created a course')");
   await bob.page.click("[data-seg=show] [data-value=received]");
-  await bob.page.waitForSelector(`.game-row[data-code="${code}"]`);
-  await bob.page.click("[data-seg=show] [data-value=done]");
-  await bob.page.waitForSelector(`.game-row[data-code="${code}"]`);
+  await bob.page.waitForSelector(card);
   await shot(bob, "65-my-courses", false);
-  await bob.page.click(`[data-forget="${code}"]`);
+  await bob.page.click(`[data-more="${code}"]`);
+  assert.equal(await count(bob, "[data-menu=archive]"), 0, "management actions are for the creator only");
+  await bob.page.click("[data-menu=forget]");
   await bob.page.click("#m-ok");
   await bob.page.waitForSelector(".empty");
   await bob.page.click("[data-seg=show] [data-value=all]");
   await ann.page.goto(`${BASE}/courses/mine`);
-  await ann.page.waitForSelector(`.game-row[data-code="${code}"] small:has-text('You:')`);
+  await ann.page.waitForSelector(`${card} .cc-stats`);
   await ann.page.click("[data-seg=show] [data-value=created]");
-  await ann.page.waitForSelector(`.game-row[data-code="${code}"] [data-share]`);
-  step("My Courses shows leader and your result, filters by created, received and completed; removing is local only");
+  await ann.page.waitForSelector(`${card} [data-share]`);
+  await ann.page.click(`[data-more="${code}"]`);
+  await ann.page.waitForSelector("[data-menu=archive]");
+  await shot(ann, "66-course-menu", false);
+  await ann.page.click("#modal [data-close]");
+  step("My Courses cards: record, your best, finished count, visibility; filters; overflow menu; removing is local only");
 
   // Rename keeps the competition; duplicate opens a prefilled draft.
   await ann.page.goto(`${BASE}/c/${code}`);
@@ -761,7 +770,7 @@ async function courseChallenge() {
   assert.equal(await ann.page.inputValue("#cb-name"), "Copy of Renamed Links");
   assert.equal(await count(ann, ".cb-hole"), 9);
   await ann.page.click("#cb-draft");
-  await ann.page.waitForSelector(".draft-row:has-text('Copy of Renamed Links')");
+  await ann.page.waitForSelector(".course-card.draft:has-text('Copy of Renamed Links')");
   // Drafts come back automatically when you open the builder again.
   await ann.page.goto(`${BASE}/courses/build`);
   await ann.page.waitForSelector(".notice:has-text('unfinished draft is back')");
@@ -774,17 +783,30 @@ async function courseChallenge() {
   await ann.page.click("#cb-pars");
   step("renamed without touching results; duplicated into a draft that is restored automatically");
 
-  // Generated course: whole course fixed at creation.
-  await ann.page.goto(`${BASE}/courses/new`);
-  await ann.page.click(".hole-pick [data-value='18']");
-  await ann.page.fill("#g-name", "Random 18");
-  await ann.page.click("#gen-go");
+  // Automatic creation: generated in one tap, then edited before publishing.
+  await ann.page.goto(`${BASE}/courses/mine`);
+  await ann.page.click("#mc-create");
+  await ann.page.click("#cc-auto");
+  await ann.page.waitForFunction(() => document.querySelector("#cb-start")?.value.length > 2);
+  await ann.page.click("[data-seg=holes] [data-value='18']");
+  await ann.page.click("#cb-generate");
+  await ann.page.click("#m-ok");
+  await ann.page.waitForFunction(() => document.querySelectorAll(".cb-target").length === 18 && [...document.querySelectorAll(".cb-target")].every((i) => i.value.length > 2));
+  assert.equal(Number(await text(ann, "#cb-par")), 100);
+  await ann.page.fill('.cb-target[data-i="17"]', "Edited Final Star");
+  await ann.page.fill("#cb-name", "Random 18");
+  await ann.page.click('.icon-pick [data-icon="rocket"]');
+  await ann.page.click("#cb-publish");
   await ann.page.waitForSelector(".course-hero");
   assert.match(await text(ann, ".course-facts"), /18[\s\S]*100/);
   const gen = ann.page.url().split("/").pop();
   const api1 = await (await fetch(`${BASE}/api/courses/${gen}`)).json();
   assert.equal(api1.holes, null, "holes are never sent to players who haven't finished");
-  step("generated an 18-hole course (par 100), holes hidden from the public API");
+  const mine = await ann.page.evaluate((c) => fetch(`/api/courses/${c}`, { headers: { "x-player-key": JSON.parse(localStorage.getItem("cinelinks:playerKey")) } }).then((r) => r.json()), gen);
+  assert.equal(mine.holes[17].target, "Edited Final Star");
+  assert.equal(mine.icon, "rocket");
+  assert.equal(mine.settings.difficulty, "medium");
+  step("automatic 18-hole course (par 100) edited before publishing; icon kept; holes hidden from the public API");
   await ann.ctx.close();
   await bob.ctx.close();
 }
@@ -1034,7 +1056,7 @@ async function homeAndShare() {
   await p.page.waitForSelector("#shared-course");
   await p.page.goto(BASE + "/");
   await p.page.click("#my-courses");
-  await p.page.waitForSelector(`.game-row[data-code="${code}"] small:has-text('You: 18')`);
+  await p.page.waitForSelector(`.course-card[data-code="${code}"] .cc-stats:has-text('18')`);
   step(`golf round shared as course ${code}; round is the first leaderboard score; listed in My Courses`);
   await p.ctx.close();
 }
@@ -1058,10 +1080,11 @@ async function publicCourses() {
   // Ann generates a course: Private by default, then publishes one as Public.
   await ann.page.goto(BASE + "/courses/new");
   await ann.page.waitForSelector("[data-seg=visibility] [data-value=private][aria-pressed=true]");
-  await ann.page.fill("#g-creator", "Ann");
-  await ann.page.fill("#g-name", name);
+  await ann.page.waitForFunction(() => document.querySelector("#cb-start")?.value.length > 2);
+  await ann.page.fill("#cb-creator", "Ann");
+  await ann.page.fill("#cb-name", name);
   await ann.page.click("[data-seg=visibility] [data-value=public]");
-  await ann.page.click("#gen-go");
+  await ann.page.click("#cb-publish");
   await ann.page.waitForSelector(".course-hero");
   const code = ann.page.url().split("/").pop();
   assert.match(await text(ann, ".hero-vis"), /Public/);
@@ -1094,13 +1117,12 @@ async function publicCourses() {
 
   // Ann makes it Private from My Courses: gone from Explore, the code still works.
   await ann.page.goto(BASE + "/courses/mine");
-  await ann.page.waitForSelector(`[data-vis="${code}"]`);
-  assert.match(await text(ann, `.course-row[data-code="${code}"]`), new RegExp(`${code}[\\s\\S]*Public`));
+  await ann.page.waitForSelector(`.course-card[data-code="${code}"] .tag.vis.public`);
   await shot(ann, "82-my-courses-share", false);
-  await ann.page.click(`[data-vis="${code}"]`);
-  await ann.page.click("#modal [data-seg=visibility] [data-value=private]");
-  await ann.page.click("#vis-go");
-  await ann.page.waitForFunction((c) => /Private/.test(document.querySelector(`.course-row[data-code="${c}"]`)?.innerText || ""), code);
+  await ann.page.click(`[data-more="${code}"]`);
+  assert.match(await text(ann, "#modal"), new RegExp(code));
+  await ann.page.click("[data-menu=vis]");
+  await ann.page.waitForFunction((c) => /Private/.test(document.querySelector(`.course-card[data-code="${c}"]`)?.innerText || ""), code);
   const listed = await ann.page.evaluate((q) => fetch(`/api/courses/public?q=${q}`).then((r) => r.json()), tag);
   assert.deepEqual(listed.courses, [], "private courses are not listed");
   const info = await ann.page.evaluate((c) => fetch(`/api/courses/${c}`).then((r) => r.json()), code);

@@ -5,8 +5,8 @@
 import { ACTORS, ACTOR_NAMES } from "./data";
 import { normalizeName } from "./engine/actors";
 import { COURSE_PARS, RULES, type Difficulty } from "./engine/config";
-import { cleanVisibility, courseFromRound, customCourse, generatedCourse } from "./engine/courses";
-import { dailyHole, dailyNumber, nextDailyAt, pickActor, secureRng } from "./engine/course";
+import { COURSE_ICONS, cleanVisibility, courseFromRound, customCourse, generatedCourse } from "./engine/courses";
+import { dailyHole, dailyNumber, generateCourse, nextDailyAt, pickActor, secureRng } from "./engine/course";
 import { sanitizeSettings } from "./engine/game";
 import { cleanName } from "./engine/route";
 import type { Env } from "./env";
@@ -104,6 +104,15 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     return json({ courses: out });
   }
 
+  // GET /api/courses/generate?holes=9|18&difficulty=: a random course to edit before publishing (nothing is saved).
+  if (parts[1] === "courses" && parts[2] === "generate" && parts.length === 3 && req.method === "GET") {
+    const d = url.searchParams.get("difficulty");
+    const difficulty: Difficulty = d === "easy" || d === "hard" ? d : "medium";
+    const mode = url.searchParams.get("holes") === "18" ? "eighteen" : "nine";
+    const holes = generateCourse(ACTORS, mode, difficulty, secureRng());
+    return json({ difficulty, holes }, 200, { "cache-control": "no-store" });
+  }
+
   // GET /api/courses/public?q=&holes=9|18&sort=popular|recent&offset=: the public course directory.
   if (parts[1] === "courses" && parts[2] === "public" && parts.length === 3 && req.method === "GET") {
     const q = new URLSearchParams();
@@ -122,7 +131,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   // GET /api/meta: rules and actor names for the browser.
   if (parts[1] === "meta" && req.method === "GET") {
     return json(
-      { rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS },
+      { rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS },
       200,
       { "cache-control": "public, max-age=3600" },
     );
@@ -276,7 +285,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       return withHeaders(
         await stub.fetch("https://course/rename", {
           method: "POST",
-          body: JSON.stringify({ playerHash: viewer, name: body.name, description: body.description }),
+          body: JSON.stringify({ playerHash: viewer, name: body.name, description: body.description, icon: body.icon }),
         }),
       );
     }

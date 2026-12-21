@@ -39,9 +39,24 @@ export interface CourseDef {
   visibility?: Visibility;
   /** When the course was first made public. */
   publishedAt?: number;
+  /** One of COURSE_ICONS, chosen by the creator. */
+  icon?: string;
 }
 
 export type Visibility = "public" | "private";
+
+/** Icons a creator can give a course. Unknown values fall back to one picked from the code. */
+export const COURSE_ICONS = [
+  "flag", "clapperboard", "popcorn", "star", "trophy", "crown", "flame", "zap",
+  "mountain", "tree-palm", "moon", "sun", "rocket", "ghost", "heart", "drama", "swords", "gem", "music", "snowflake",
+] as const;
+export function courseIcon(c: { icon?: string; code: string }): string {
+  if (c.icon && (COURSE_ICONS as readonly string[]).includes(c.icon)) return c.icon;
+  let h = 0;
+  for (const ch of c.code) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return COURSE_ICONS[h % COURSE_ICONS.length];
+}
+const cleanIcon = (v: unknown) => (typeof v === "string" && (COURSE_ICONS as readonly string[]).includes(v) ? v : undefined);
 export const cleanVisibility = (v: unknown): Visibility => (v === "public" ? "public" : "private");
 
 export interface Attempt {
@@ -101,6 +116,7 @@ export function generatedCourse(
       createdAt: now,
       settings,
       holes,
+      icon: cleanIcon(raw.icon),
     },
   };
 }
@@ -116,7 +132,9 @@ export function customCourse(
   code: string,
   now: number,
 ): Outcome<CourseDef> {
-  const settings = { ...sanitizeSettings(raw), difficulty: null };
+  // A course generated automatically and then (optionally) edited keeps its difficulty as a label.
+  const gd = raw.generatedDifficulty;
+  const settings: CourseSettings = { ...sanitizeSettings(raw), difficulty: gd === "easy" || gd === "medium" || gd === "hard" ? gd : null };
   const creator = cleanName(raw.creator);
   if (!creator) return fail("Please enter your name");
   const name = cleanText(raw.name, COURSE_NAME_MAX);
@@ -156,6 +174,7 @@ export function customCourse(
       settings,
       holes,
       basedOn,
+      icon: cleanIcon(raw.icon),
     },
   };
 }
@@ -165,7 +184,7 @@ export function renameCourse(c: CourseDef, raw: Record<string, unknown>): Outcom
   const name = cleanText(raw.name, COURSE_NAME_MAX);
   if (!name) return fail("Give your course a name");
   const description = raw.description === undefined ? c.description : cleanText(raw.description, COURSE_DESC_MAX);
-  return { ok: true, value: { ...c, name, description } };
+  return { ok: true, value: { ...c, name, description, icon: cleanIcon(raw.icon) ?? c.icon } };
 }
 
 /**
@@ -196,6 +215,7 @@ export function courseFromRound(
       createdAt: now,
       settings: { holes: count as 9 | 18, timer, difficulty },
       holes: round.holes.map((h, i) => ({ number: i + 1, par: h.par, start: h.start, target: h.target })),
+      icon: cleanIcon(raw.icon),
     },
   };
 }
@@ -221,6 +241,7 @@ export function publicInfo(c: CourseDef, attempts: Attempt[]) {
     par: coursePar(c),
     archived: Boolean(c.archived),
     visibility: cleanVisibility(c.visibility),
+    icon: courseIcon(c),
     basedOn: c.basedOn ?? null,
     players: new Set(attempts.filter((a) => a.competitive).map((a) => a.playerHash)).size,
     completed: attempts.filter((a) => a.competitive && a.finishedAt).length,
