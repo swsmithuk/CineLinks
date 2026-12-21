@@ -7,6 +7,7 @@ import type { Actor } from "./actors";
 import { AWAY_GRACE_MS, RULES, type Difficulty, type Mode, type Par } from "./config";
 import { dailyHole, generateCourse, holeCount, type Hole, type Rng } from "./course";
 import { normalizeName } from "./actors";
+import { queueDispute, recordsView, type AtlasState } from "./contrib";
 import { checkRoute, cleanEntry, finalStrokes, resultFor, describe, type HoleResult, type Step } from "./route";
 
 export type Phase = "lobby" | "playing" | "reveal" | "finished";
@@ -24,6 +25,8 @@ export interface Player {
   token: string;
   joinedAt: number;
   removed?: boolean;
+  /** Hash of the device's player key, for personal records. Never sent to other players. */
+  keyHash?: string;
 }
 
 export interface GameState {
@@ -54,6 +57,10 @@ export interface GameState {
   /** Course Challenge: the published course this room plays, hole for hole. */
   fixed?: Hole[];
   courseRef?: { code: string; name: string; attemptId: string };
+  /** Connection database: holes sent, records received. */
+  atlas?: AtlasState;
+  /** Set once a finished solo round has been published as a course. */
+  sharedAs?: string;
 }
 
 export type Outcome = { ok: true } | { ok: false; error: string };
@@ -127,11 +134,13 @@ export function addPlayer(
   id: string,
   token: string,
   now: number,
+  keyHash?: string,
 ): { ok: true; player: Player } | { ok: false; error: string } {
   if (s.phase !== "lobby") return { ok: false, error: "This game has already started" };
   if (!name) return { ok: false, error: "Please enter your name" };
   if (activePlayers(s).length >= (s.solo ? 1 : RULES.maxPlayers)) return { ok: false, error: "This room is full" };
   const player: Player = { id, name: uniqueName(s, name), token, joinedAt: now };
+  if (keyHash) player.keyHash = keyHash;
   s.players.push(player);
   if (!s.hostId) s.hostId = id;
   // Counted as away until their device connects.
@@ -416,6 +425,7 @@ export function resolveDispute(
   if (s.phase !== "reveal") return fail("Scores can only be corrected while results are shown");
   const r = s.results[s.holeIndex]?.[targetId];
   if (!r) return fail("No result for that player");
+  const wasRejected = r.resolution === "rejected";
   if (decision === "upheld") {
     delete r.override;
     r.resolution = "upheld";
@@ -429,6 +439,10 @@ export function resolveDispute(
     r.override = n;
     r.resolution = "adjusted";
   } else return fail("Unknown decision");
+  // Tell the connection database: a rejected route stops counting for records.
+  if (decision === "rejected" && !wasRejected && r.route)
+    queueDispute(s, s.holeIndex, targetId, [...(r.disputedBy ?? []), actorId]);
+  else if (decision !== "rejected" && wasRejected && r.route) queueDispute(s, s.holeIndex, targetId, [], true);
   r.disputedBy = [];
   return ok;
 }
@@ -581,6 +595,8 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
         ? { saved: s.drafts[viewerId] ?? null, submitted: s.submissions[viewerId] ?? null }
         : { saved: null, submitted: null },
     results,
+    records: recordsView(s, viewerId),
+    sharedAs: s.sharedAs ?? null,
     leaderboard: leaderboard(s),
   };
 }

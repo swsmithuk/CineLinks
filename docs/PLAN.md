@@ -42,6 +42,22 @@ The simplest reliable multiplayer setup on Cloudflare is one Worker plus one Dur
 | Leaving a game | Home never ends a game. Progress stays on the device and the server, and the game appears under Continue a game. Leaving a multiplayer game from that list only forgets this device's seat. Lists drop games whose room has gone (checked against the server). |
 | Onboarding | Shown automatically on the first visit only (stored on the device); "How to play" opens it any time. |
 | Room lifetime | Deleted after 6 hours without any activity. |
+| Connection database storage | One SQLite-backed Durable Object (ConnectionAtlas) instead of D1: same SQL, serialised writes for idempotency, an in-memory graph cache, no new service. See README. |
+| What counts as a route | Only completed routes that were submitted (or saved and auto-submitted when the hole closed). Give-ups, incomplete holes and unsubmitted drafts are recorded only as outcomes, with no route. A route the host rejects stops counting. |
+| Connection vs credit | Records and search use credits (actor in movie), so connections from different games combine. Connections (actor–movie–actor) are also kept, with the original text, for provenance and the "new connection discovered" achievement. |
+| Corroboration | Two or more different devices submitting the same credit make it "corroborated". It is never shown as verified. A device counts once per credit. |
+| Disputes in the database | A host's rejection adds one dispute per challenger to each credit in the route. A credit is "disputed" once disputes reach half its contributors, so one player can't sink a well-supported credit. |
+| Records and timing | Community records are kept separately for timed and untimed rounds; personal bests count any round. The results screen shows the record for the kind of round played. |
+| First route | The first route for a pairing earns "First route recorded" rather than "New community record". A later route that beats it is a new record. |
+| Where records show | After a hole closes: hole results, daily results, and a per-hole list of shortest known routes on the final screen. In Course Challenge, shortest known routes only unlock after the whole course is finished. |
+| Sharing a golf round | Only random solo 9/18-hole golf rounds (not daily, Quick Play or course rounds). The course gets the round's exact holes and settings, and the round is imported as its first ranked result. Sharing twice returns the same course. |
+| Drafts | Kept on the device, saved on every change, restored automatically when the builder opens, deleted on publish. Empty drafts are not kept. |
+| Home order | Logo, Continue a game, Daily Challenge, the four modes, My Courses, How to play. A new player (who hasn't reached the last tutorial slide or finished a challenge) sees How to play above the modes. |
+
+## Connection database: what happens later
+
+- **Phase 4 (not built):** a movie database (for example TMDB, licensed and attributed, key kept server-side) to verify identities and shared appearances, import cast lists, add headshots and metadata, and calibrate pars from the outcomes table.
+- **Manual maintenance today:** set an `ADMIN_TOKEN` secret to enable the review, alias and insights endpoints.
 
 ## Dataset
 
@@ -49,7 +65,7 @@ There are about 1,500 actors, each with a familiarity tier (A–D) and an era. T
 
 ## Testing done
 
-- **Unit tests (27):** course make-up and par totals, the hole chain, no repeated actors, tier weighting, difficulty mixes, route checking, every score name, host-only actions, hidden information, player statuses, best saved route, submission locking, timer auto-submit, disputes, removal, host claim, the away-player auto-close (and when it must not happen), daily numbering and determinism, and the full 9-hole flow.
+- **Unit tests (52):** connection database: normalisation, aliases and years, recording and splitting routes, reverse direction, duplicate submissions, refusing routes that miss the target, personal bests and records (timed separately), the daily limit, shortest known routes combining games and shared films, no known route, disputed and rejected credits excluded and records recalculated, one disputer can't sink a corroborated credit, player summaries, outcomes; what rooms send (completed routes only, once each, own records only, key hashes never in views, host rejections passed on). Earlier rules: course make-up and par totals, the hole chain, no repeated actors, tier weighting, difficulty mixes, route checking, every score name, host-only actions, hidden information, player statuses, best saved route, submission locking, timer auto-submit, disputes, removal, host claim, the away-player auto-close (and when it must not happen), daily numbering and determinism, and the full 9-hole flow.
 - **Browser test (`test/e2e.mjs`):** independent devices on phone-sized screens, plus a small screen and a desktop.
   - **Onboarding:** Next, swipe, Back, dots, Let's Play, not shown again, reopened from How to play.
   - **Quick Play:** instant start with no name; the Add actor / Hit target bar (order and equal widths), the actor step (focus, tick disabled until typed, Escape, Enter); add, undo, remove, edit and shorten links; finishing by button and by typing the target; never auto-submitting; undoing a target connection; a hole in one and a 4-stroke route; stats and badges; calm mode.

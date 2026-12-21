@@ -10,6 +10,7 @@ import { ACTORS } from "./data";
 import { RULES } from "./engine/config";
 import { secureRng } from "./engine/course";
 import * as G from "./engine/game";
+import { applyRecords, queueClosedHoles } from "./engine/contrib";
 import { cleanName } from "./engine/route";
 import type { Env } from "./env";
 
@@ -20,6 +21,8 @@ const COURSE_IDLE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** Per-connection message budget: a burst of 20, refilled at 2 per second. */
 const BUCKET_SIZE = 20;
 const REFILL_PER_MS = 2 / 1000;
+/** How long a room waits for the connection database before carrying on without it. */
+const ATLAS_TIMEOUT_MS = 2500;
 /** Largest message a client may send, in bytes. */
 const MAX_MESSAGE_BYTES = 8 * 1024;
 
@@ -45,6 +48,7 @@ type ClientMessage =
   | { type: "transferHost"; playerId: string }
   | { type: "claimHost" }
   | { type: "playAgain" }
+  | { type: "path"; hole: number }
   | { type: "sync" };
 
 const json = (data: unknown, status = 200) =>
@@ -94,6 +98,10 @@ export class GameRoom extends DurableObject<Env> {
       }
       case "/ws":
         return this.openSocket(req, url, now);
+      case "/export":
+        return this.exportRound(await req.json());
+      case "/shared":
+        return this.markShared(await req.json(), now);
     }
     return json({ error: "Not found" }, 404);
   }
@@ -114,16 +122,47 @@ export class GameRoom extends DurableObject<Env> {
     return json({ ok: true });
   }
 
-  private async join(body: { name: unknown }, now: number) {
+  private async join(body: { name: unknown; playerHash?: unknown }, now: number) {
     if (!this.game) return json({ error: "Room not found" }, 404);
     const name = cleanName(body.name);
     const id = crypto.randomUUID();
     const token = randomToken();
-    const res = G.addPlayer(this.game, name, id, token, now);
+    const hash = typeof body.playerHash === "string" && /^[0-9a-f]{64}$/.test(body.playerHash) ? body.playerHash : undefined;
+    const res = G.addPlayer(this.game, name, id, token, now, hash);
     if (!res.ok) return json({ error: res.error }, 400);
     await this.persist(now);
     this.broadcast(now);
     return json({ playerId: id, token, name: res.player.name });
+  }
+
+  /**
+   * A finished solo golf round, exactly as played, so it can be published
+   * as a course. Only the player who played it can ask.
+   */
+  private exportRound(body: { playerId?: string; token?: string }) {
+    const g = this.game;
+    if (!g) return json({ error: "Room not found" }, 404);
+    const p = G.findPlayer(g, String(body.playerId));
+    if (!p || !safeEqual(p.token, String(body.token ?? ""))) return json({ error: "Not your round" }, 403);
+    if (!g.solo || g.daily || g.courseRef || g.settings.mode === "quick")
+      return json({ error: "Only solo golf rounds can be shared as courses" }, 400);
+    if (g.phase !== "finished") return json({ error: "Finish the round first" }, 400);
+    return json({
+      sharedAs: g.sharedAs ?? null,
+      name: p.name,
+      keyHash: p.keyHash ?? null,
+      settings: g.settings,
+      holes: g.course,
+      report: G.courseReport(g),
+    });
+  }
+
+  private async markShared(body: { code?: string }, now: number) {
+    if (!this.game) return json({ error: "Room not found" }, 404);
+    this.game.sharedAs = String(body.code);
+    await this.persist(now);
+    this.broadcast(now);
+    return json({ ok: true });
   }
 
   private openSocket(req: Request, url: URL, now: number) {
@@ -173,6 +212,7 @@ export class GameRoom extends DurableObject<Env> {
       this.send(ws, { type: "removed" });
       return ws.close(4003, "Removed from room");
     }
+    if (msg?.type === "path") return this.send(ws, { type: "path", hole: Number(msg.hole), ...(await this.shortestFor(Number(msg.hole))) });
 
     const result = this.dispatch(att.pid, msg, now);
     if (!result.ok) return this.send(ws, { type: "error", message: result.error });
@@ -262,15 +302,98 @@ export class GameRoom extends DurableObject<Env> {
     if (G.onDeadline(this.game, now) || G.closeIfAbandoned(this.game, this.connectedIds(), now)) {
       await this.persist(now);
       this.broadcast(now);
+    } else if (this.game.atlas?.queue.length || this.game.atlas?.disputes.length) {
+      // Retry sending results to the connection database.
+      await this.flushAtlas();
+      this.broadcast(now);
+      await this.scheduleAlarm(touched);
     } else {
       await this.scheduleAlarm(touched);
     }
   }
 
   private async persist(now: number) {
+    if (this.game) queueClosedHoles(this.game, now);
     await this.ctx.storage.put({ game: this.game, touched: now });
     await this.scheduleAlarm(now);
     await this.reportToCourse();
+    await this.flushAtlas();
+  }
+
+  // ---- Connection database ----
+
+  private get atlasStub() {
+    return this.env.ATLAS.get(this.env.ATLAS.idFromName("atlas"));
+  }
+
+  private async atlasCall(path: string, body: unknown): Promise<Response> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error("atlas timeout")), ATLAS_TIMEOUT_MS)));
+    try {
+      return await Promise.race([this.atlasStub.fetch("https://atlas" + path, { method: "POST", body: JSON.stringify(body) }), timeout]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /**
+   * Send closed holes (and host rejections) to the connection database, in
+   * order. If it is slow or down the game carries on, and the rest is sent
+   * later: every submission has a fixed id, so nothing is counted twice.
+   */
+  private flushing = false;
+  private async flushAtlas() {
+    const st = this.game?.atlas;
+    if (!st || this.flushing || (!st.queue.length && !st.disputes.length)) return;
+    this.flushing = true;
+    let changed = false;
+    try {
+      while (st.queue.length) {
+        const job = st.queue[0];
+        const res = await this.atlasCall("/hole", {
+          routes: job.routes,
+          outcomes: job.outcomes,
+          pair: { start: job.start, target: job.target, timed: job.timed },
+        });
+        if (!res.ok) throw new Error(`atlas ${res.status}`);
+        applyRecords(this.game!, job, await res.json());
+        st.queue.shift();
+        changed = true;
+      }
+      while (st.disputes.length) {
+        const d = st.disputes[0];
+        const res = await this.atlasCall(d.restore ? "/restore" : "/dispute", d);
+        if (!res.ok) throw new Error(`atlas ${res.status}`);
+        st.disputes.shift();
+        changed = true;
+      }
+    } catch (err) {
+      console.error("connection database unavailable; will retry", err);
+    } finally {
+      this.flushing = false;
+      if (changed && this.game) await this.ctx.storage.put("game", this.game);
+    }
+  }
+
+  /**
+   * The shortest route the database knows for a closed hole. Never for a
+   * hole still in play; in a Course Challenge, only once the course is done,
+   * so nobody learns connections they could use on later holes.
+   */
+  private async shortestFor(holeNumber: number) {
+    const g = this.game!;
+    const idx = holeNumber - 1;
+    const hole = g.course[idx];
+    if (!hole || !g.results[idx]) return { error: "Finish the hole first" };
+    if (g.courseRef && g.phase !== "finished") return { error: "Shortest known routes are shown once you finish the course" };
+    try {
+      const res = await this.atlasCall("/path", { start: hole.start, target: hole.target });
+      if (!res.ok) throw new Error(`atlas ${res.status}`);
+      const { route } = (await res.json()) as { route: unknown };
+      return { start: hole.start, target: hole.target, route };
+    } catch {
+      return { error: "The connection database isn't available right now. Try again shortly." };
+    }
   }
 
   /** Course Challenge: send each closed hole (and the finish) to the course's leaderboard. */
@@ -303,6 +426,7 @@ export class GameRoom extends DurableObject<Env> {
    */
   private async scheduleAlarm(touched: number, connected = this.connectedIds()) {
     const times = [touched + this.idleTtl];
+    if (this.game?.atlas?.queue.length || this.game?.atlas?.disputes.length) times.push(Date.now() + 60_000);
     if (this.game?.phase === "playing") {
       if (this.game.deadline) times.push(this.game.deadline);
       const away = G.abandonCheckAt(this.game, connected);

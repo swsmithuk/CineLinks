@@ -65,29 +65,38 @@ function forgetGame(code) {
 let homeTick = null;
 let dailyInfo = null;
 
+/** The faint cinema-ticket outline around the main logo (home screen only). */
+const TICKET = `<svg class="ticket-line" viewBox="0 0 132 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <path d="M6 .5H126A5.5 5.5 0 0 1 131.5 6V43A7 7 0 0 0 131.5 57V94A5.5 5.5 0 0 1 126 99.5H6A5.5 5.5 0 0 1 .5 94V57A7 7 0 0 0 .5 43V6A5.5 5.5 0 0 1 6 .5Z"
+    fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`;
+
 export function homeScreen() {
   const games = inProgressGames();
+  // New players see How to Play near the top until they have watched it or finished a challenge.
+  const newcomer = !store.get("howSeen") && !getStats().completed;
+  const how = `<a class="nav-bar" href="/how" data-link id="how-to-play">${icon("circle-help")}<span>How to play<small>A one-minute visual guide</small></span>${icon("chevron-right", "chev")}</a>`;
   app.innerHTML = `<section class="screen home">
     ${topbar({
       home: false,
+      mark: false,
       right: `<a class="icon-btn" href="/stats" data-link aria-label="Your stats">${icon("chart-column")}</a>`,
     })}
     <div class="hero">
       <h1 class="sr-only">CineLinks</h1>
-      <img src="/img/logo.webp" alt="CineLinks logo" width="720" height="678">
+      <div class="ticket">${TICKET}<img src="/img/logo.webp" alt="CineLinks logo" width="720" height="678"></div>
       <p class="tagline">Connect the stars. <span>Beat the par.</span></p>
     </div>
     ${
       games.length
-        ? `<a class="continue-btn" href="/games" data-link id="continue">${icon("history")}<span>Continue a game</span><span class="count" aria-label="${games.length} in progress">${games.length}</span>${icon("chevron-right", "chev")}</a>`
+        ? `<a class="nav-bar" href="/games" data-link id="continue">${icon("history")}<span>Continue a game</span><span class="count" aria-label="${games.length} in progress">${games.length}</span>${icon("chevron-right", "chev")}</a>`
         : ""
     }
-    <a class="continue-btn how-btn" href="/how" data-link id="how-to-play">${icon("circle-help")}<span>How to play<small>A one-minute visual guide</small></span>${icon("chevron-right", "chev")}</a>
     <a class="daily-tile" href="/daily" data-link id="daily-tile">
       <span class="dt-icon">${icon("calendar-days")}</span>
       <span class="dt-text"><b>Daily Challenge</b><small id="daily-sub">Same actors for everyone, every day</small></span>
       <span class="dt-go" id="daily-go">Play</span>
     </a>
+    ${newcomer ? how : ""}
     <nav class="modes" aria-label="Game modes">
       <button class="mode-tile featured" data-home="quick">
         <span class="mt-icon">${icon("zap")}</span><b>Quick Play</b><small>One instant challenge</small></button>
@@ -98,6 +107,8 @@ export function homeScreen() {
       <a class="mode-tile" href="/join" data-link>
         <span class="mt-icon">${icon("ticket")}</span><b>Join a Game</b><small>Room or course code</small></a>
     </nav>
+    <a class="nav-bar my-courses" href="/courses/mine" data-link id="my-courses">${icon("map")}<span>My Courses<small>Create, manage and share courses</small></span>${icon("chevron-right", "chev")}</a>
+    ${newcomer ? "" : how}
   </section>`;
   $("[data-home=quick]").addEventListener("click", (e) => quickStart(e.currentTarget));
   loadDailyTile();
@@ -500,8 +511,30 @@ export function statsScreen() {
       ${tile(s.pars, "Pars")}
       ${tile(s.bogeys + s.worse, "Bogeys or worse")}
     </div></div>
+    <div class="card" id="records-card"><h3>Records and contributions</h3>
+      <p class="small muted">From the CineLinks connection database, which grows with every route players submit. Records are provisional until connections are verified.</p>
+      <div class="stats" id="records-stats"><p class="muted small">Loading…</p></div></div>
     <div class="card"><h3>Achievements</h3><ul class="badges">${achievements()
       .map((a) => `<li class="${a.got ? "got" : ""}">${icon(a.icon)}<b>${esc(a.name)}</b><small>${esc(a.how)}</small></li>`)
       .join("")}</ul></div>
   </section>`;
+  loadRecords(tile);
+}
+
+async function loadRecords(tile) {
+  const el = $("#records-stats");
+  try {
+    const r = await api("/api/me/records");
+    if (!el.isConnected) return;
+    el.innerHTML = [
+      tile(r.personalBests, "Personal bests set"),
+      tile(r.recordsHeld, "Community records held"),
+      tile(r.recordsMatched, "Records matched"),
+      tile(r.newConnections, "New connections found"),
+      tile(r.firstRoutes, "First routes recorded"),
+      tile(r.connections, "Connections submitted"),
+    ].join("");
+  } catch {
+    if (el.isConnected) el.innerHTML = `<p class="muted small">Records aren't available right now. Your games still count and will show here later.</p>`;
+  }
 }

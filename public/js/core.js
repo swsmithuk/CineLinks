@@ -238,7 +238,8 @@ export function playerKey() {
 
 export async function api(path, body) {
   const headers = body ? { "content-type": "application/json" } : {};
-  if (path.startsWith("/api/courses")) headers["x-player-key"] = playerKey();
+  // Every API call carries the device key, so personal records follow the player.
+  if (path.startsWith("/api/")) headers["x-player-key"] = playerKey();
   const res = await fetch(path, {
     method: body ? "POST" : "GET",
     headers,
@@ -293,9 +294,10 @@ let homeGuard = null;
 export const setHomeGuard = (fn) => (homeGuard = fn);
 export const runHomeGuard = () => (homeGuard ? homeGuard() : false);
 
-export function topbar({ center = "", right = "", home = true } = {}) {
-  // The logo mark is always shown; in a game it sits beside the Home button.
-  const mark = `<span class="brand-mark"><img src="/img/mark.webp" alt="CineLinks" width="30" height="30"></span>`;
+export function topbar({ center = "", right = "", home = true, mark: showMark = true } = {}) {
+  // The logo mark sits beside the Home button on every screen but Home itself,
+  // where the main logo is right below.
+  const mark = showMark ? `<span class="brand-mark"><img src="/img/mark.webp" alt="CineLinks" width="30" height="30"></span>` : "";
   const left = home ? `${mark}<a href="/" data-link data-home class="home-btn" aria-label="Home">${icon("house")}<span>Home</span></a>` : mark;
   return `<header class="topbar"><div class="tb-left">${left}</div><div class="tb-center">${center}</div><div class="tb-right">${right}${gearButton()}</div></header>`;
 }
@@ -326,11 +328,6 @@ export function bindSegmented(root, onChange) {
 export function actorImage(_name) {
   return null;
 }
-function hash(s) {
-  let h = 2166136261;
-  for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return h >>> 0;
-}
 export function initials(name) {
   const parts = String(name).replace(/[^\p{L}\p{N} '-]/gu, "").trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "?";
@@ -340,15 +337,16 @@ export function initials(name) {
 export function avatar(name, cls = "") {
   const img = actorImage(name);
   if (img) return `<span class="avatar ${cls}"><img src="${esc(img)}" alt=""></span>`;
-  return `<span class="avatar mono av-${hash(name) % 8} ${cls}" aria-hidden="true">${esc(initials(name))}</span>`;
+  // One branded treatment: start actors green, targets champagne gold, everyone else neutral.
+  return `<span class="avatar mono ${cls}" aria-hidden="true">${esc(initials(name))}</span>`;
 }
 
 /** Start and target cards, used in play, results and the tutorial. */
 export function matchup(start, target, par) {
   return `<div class="matchup" id="matchup">
-    <div class="actor-card">${avatar(start, "lg")}<span class="label">Start</span><span class="name">${esc(start)}</span></div>
+    <div class="actor-card">${avatar(start, "lg start")}<span class="label">Start</span><span class="name">${esc(start)}</span></div>
     <div class="vs"><span class="vs-line" aria-hidden="true"></span>${par ? `<span class="par-chip">Par ${par}</span>` : ""}</div>
-    <div class="actor-card target">${avatar(target, "lg")}<span class="label">${icon("flag")}Target</span><span class="name">${esc(target)}</span></div>
+    <div class="actor-card target">${avatar(target, "lg target")}<span class="label">${icon("flag")}Target</span><span class="name">${esc(target)}</span></div>
   </div>`;
 }
 
@@ -362,11 +360,11 @@ export function linkBody(movie, actor, goal = false) {
  * A route as numbered rows, exactly as it looks while playing. Used on
  * results, the waiting screen, the Daily page and in the tutorial.
  */
-export function routeList(start, steps, { complete = true, summary = "" } = {}) {
+export function routeList(start, steps, { complete = true, summary = "", label = "Route as entered by the player" } = {}) {
   const list = steps || [];
   const n = list.length;
-  return `<ol class="route static">
-    <li class="r-node r-start">${avatar(start, "sm")}<span class="r-who"><small>Start</small><b>${esc(start)}</b></span></li>
+  return `<ol class="route static" aria-label="${esc(label)}">
+    <li class="r-node r-start">${avatar(start, "sm start")}<span class="r-who"><small>Start</small><b>${esc(start)}</b></span></li>
     ${list
       .map(
         (s, i) => `<li class="r-link${complete && i === n - 1 ? " goal" : ""}"><span class="r-num" aria-hidden="true">${i + 1}</span>

@@ -113,7 +113,7 @@ function draftHtml(v, n) {
         </div>`
       : `<div class="choice" id="draft-next" ${d.movie.trim() ? "" : "hidden"}>
           <button type="button" id="add-actor" data-act="chooseActor">${icon("user-plus")}<span>Add actor</span></button>
-          <button type="button" id="hit-target" data-act="finishDraft" aria-label="Hit target: ${esc(target())} is in this film too">${icon("flag")}<span>Hit target</span></button>
+          <button type="button" id="hit-target" data-act="finishDraft" aria-label="Hit target: your claim that ${esc(target())} is also in this film">${icon("flag")}<span>Hit target</span></button>
         </div>`;
   return `<li class="r-draft" id="draft">
     <span class="r-num now" aria-hidden="true">${n + 1}</span>
@@ -184,7 +184,7 @@ export function renderBuilder() {
       </div>
     </div>
     <ol class="route${build.done ? " complete" : ""}">
-      <li class="r-node r-start">${avatar(v.current.start, "sm")}<span class="r-who"><small>Start</small><b>${esc(v.current.start)}</b></span></li>
+      <li class="r-node r-start">${avatar(v.current.start, "sm start")}<span class="r-who"><small>Start</small><b>${esc(v.current.start)}</b></span></li>
       ${links}
       ${draft}
       ${end}

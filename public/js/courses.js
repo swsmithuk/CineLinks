@@ -71,7 +71,11 @@ export function friendsScreen() {
   </section>`;
 }
 
-// ---------- Course Challenge hub and My courses ----------
+// ---------- Course Challenge hub ----------
+/** Small "back to" links so course screens never need a trip home. */
+const crumbs = (...links) =>
+  `<nav class="crumbs" aria-label="Courses">${links.map(([href, label]) => `<a href="${href}" data-link>${icon("chevron-left")}${esc(label)}</a>`).join("")}</nav>`;
+
 export function coursesScreen() {
   app.innerHTML = `<section class="screen courses">
     ${topbar({ center: '<span class="tb-title">Course Challenge</span>' })}
@@ -87,9 +91,7 @@ export function coursesScreen() {
     <a class="choice-card" href="/courses/build" data-link id="build-course">
       <span class="cc-icon">${icon("square-pen")}</span>
       <span class="cc-text"><b>Create a custom course</b><span>Pick every actor and par yourself.</span></span>${icon("chevron-right", "chev")}</a>
-    <div class="route-head field"><h3>My courses</h3></div>
-    <div id="my-filter">${segmented("show", ["all", "created", "playing", "done"], store.get("courseFilter", "all"), (o) => ({ all: "All", created: "Created", playing: "In progress", done: "Completed" })[o])}</div>
-    <ul class="game-list field" id="my-courses"></ul>
+    <a class="nav-bar field" href="/courses/mine" data-link id="to-my-courses">${icon("map")}<span>My Courses<small>Drafts, your courses and ones friends sent you</small></span>${icon("chevron-right", "chev")}</a>
   </section>`;
   $("#course-code").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -98,86 +100,170 @@ export function coursesScreen() {
     if (!code) return toast("Course codes are 6 letters and numbers", "error");
     navigate(`/c/${code}`);
   });
+}
+
+// ---------- My Courses ----------
+const FILTERS = {
+  all: "All",
+  drafts: "Drafts",
+  created: "Created",
+  received: "From friends",
+  playing: "In progress",
+  done: "Completed",
+};
+const summaries = new Map();
+
+export function myCoursesScreen() {
+  const show = FILTERS[store.get("courseFilter")] ? store.get("courseFilter") : "all";
+  app.innerHTML = `<section class="screen courses my-courses">
+    ${topbar({ center: '<span class="tb-title">My Courses</span>' })}
+    <div class="mc-actions">
+      <a class="btn primary grow" href="/courses/build?new=1" data-link id="mc-create">${icon("square-pen")}Create</a>
+      <a class="btn grow" href="/courses/new" data-link id="mc-generate">${icon("shuffle")}Generate</a>
+      <a class="btn grow" href="/courses" data-link id="mc-open">${icon("ticket")}Code</a>
+    </div>
+    <div class="chips-scroll" id="my-filter">${segmented("show", Object.keys(FILTERS), show, (o) => FILTERS[o])}</div>
+    <ul class="game-list" id="my-courses"></ul>
+    <p class="muted small center">Your list is kept on this device. Removing a course here never deletes it, or anyone's results.</p>
+  </section>`;
   bindSegmented($("#my-filter"), (_, v) => {
     store.set("courseFilter", v);
     drawMyCourses();
   });
-  loadMyCourses();
+  $("#my-courses").addEventListener("click", onMyCoursesClick);
+  drawMyCourses();
+  loadSummaries();
 }
 
-const courseInfo = new Map();
-async function loadMyCourses() {
-  drawMyCourses();
-  await Promise.all(
-    Object.keys(myCourses()).map(async (code) => {
-      try {
-        courseInfo.set(code, await api(`/api/courses/${code}`));
-      } catch (err) {
-        if (err.status === 404) courseInfo.set(code, { missing: true });
-      }
-    }),
-  );
+async function loadSummaries() {
+  const codes = Object.keys(myCourses());
+  if (!codes.length) return;
+  try {
+    for (let i = 0; i < codes.length; i += 40) {
+      const r = await api(`/api/courses/summary?codes=${codes.slice(i, i + 40).join(",")}`);
+      for (const [code, info] of Object.entries(r.courses)) summaries.set(code, info);
+    }
+  } catch {
+    return; // the list still shows what this device knows
+  }
   drawMyCourses();
 }
 
 function courseStatus(c, info) {
-  if (!info) return { cats: [c.role === "created" ? "created" : ""], text: "" };
-  if (info.missing) return { cats: [], text: "No longer available" };
-  const mine = info.mine || [];
-  const open = mine.find((a) => !a.finishedAt);
-  const best = info.board.ranked.find((r) => r.you);
-  const cats = [];
-  if (c.role === "created" || info.isCreator) cats.push("created");
+  const created = c.role === "created" || info?.isCreator;
+  const cats = [created ? "created" : "received"];
+  if (!info) return { cats, text: created ? "Created by you" : "From a friend" };
+  if (info.missing) return { cats, text: "No longer available" };
   let text;
-  if (open) {
+  if (info.mine && !info.mine.finished) {
     cats.push("playing");
-    text = `In progress · ${open.holesDone} of ${info.holeCount} holes`;
-  } else if (best) {
+    text = `You: in progress · ${info.mine.holesDone} of ${info.holeCount} holes`;
+  } else if (info.mine?.finished) {
     cats.push("done");
-    text = `Completed · ${best.strokes} (${toPar(best.toPar)}) · ${ordinal(best.rank)} of ${info.board.ranked.length}`;
-  } else text = c.role === "created" || info.isCreator ? "Created by you · not played yet" : "Invited · not started";
+    text = `You: ${info.mine.strokes} (${toPar(info.mine.toPar)})${info.mine.rank ? ` · ${ordinal(info.mine.rank)} of ${info.completed}` : " · practice"}`;
+  } else text = created ? "You haven't played it yet" : "Not started";
   return { cats, text };
+}
+
+function draftRow(d) {
+  const filled = d.list.filter((h) => h.target.trim()).length;
+  const par = d.list.reduce((t, h) => t + h.par, 0);
+  return `<li class="game-row draft-row" data-draft="${esc(d.id)}">
+    <span class="gr-icon">${icon("file-pen-line")}</span>
+    <div class="gr-text"><b>${esc(d.name || "Untitled course")} <span class="tag wait">Draft</span></b>
+      <span>${d.holes} holes · Par ${par} · ${filled} of ${d.holes} targets set</span>
+      <small>Saved ${ago(d.updatedAt || Date.now())}</small></div>
+    <div class="gr-actions">
+      <a class="btn small-btn primary" href="/courses/build?draft=${esc(d.id)}" data-link>Edit</a>
+      <button class="icon-btn small quiet" data-drop-draft="${esc(d.id)}" aria-label="Delete draft ${esc(d.name || "Untitled course")}">${icon("trash-2")}</button>
+    </div></li>`;
+}
+
+function courseRow(c, info, st) {
+  const ok = info && !info.missing;
+  const facts = ok ? `${info.holeCount} holes · Par ${info.par} · ${info.completed} finished` : "";
+  const leader = ok ? (info.leader ? `Leader: ${esc(info.leader.name)}${info.leader.tied > 1 ? ` +${info.leader.tied - 1}` : ""} · ${info.leader.strokes} (${toPar(info.leader.toPar)})` : "No finished rounds yet") : "";
+  const resume = ok && info.resume && store.get("session:" + info.resume);
+  const created = st.cats.includes("created");
+  return `<li class="game-row course-row" data-code="${esc(c.code)}">
+    <span class="gr-icon">${icon(created ? "square-pen" : "inbox")}</span>
+    <div class="gr-text"><b>${esc(info?.name || c.name)}${info?.archived ? ' <span class="tag wait">Archived</span>' : ""}</b>
+      <span>${facts}${ok && !created ? ` · by ${esc(info.creator)}` : ""}</span>
+      ${leader ? `<small class="mc-leader">${info?.leader ? icon("trophy") : ""}${leader}</small>` : ""}
+      <small>${esc(st.text)}</small></div>
+    <div class="gr-actions">
+      ${resume ? `<a class="btn small-btn primary" href="/room/${esc(info.resume)}" data-link>Resume</a>` : `<a class="btn small-btn secondary" href="/c/${esc(c.code)}" data-link>Open</a>`}
+      ${created && ok ? `<button class="icon-btn small" data-share="${esc(c.code)}" aria-label="Share ${esc(info.name)}">${icon("share-2")}</button>` : ""}
+      <button class="icon-btn small quiet" data-forget="${esc(c.code)}" aria-label="Remove ${esc(info?.name || c.name)} from my list">${icon("trash-2")}</button>
+    </div></li>`;
 }
 
 function drawMyCourses() {
   const el = $("#my-courses");
   if (!el) return;
-  const show = store.get("courseFilter", "all");
-  const rows = Object.values(myCourses())
-    .sort((a, b) => b.at - a.at)
-    .map((c) => ({ c, info: courseInfo.get(c.code), st: courseStatus(c, courseInfo.get(c.code)) }))
-    .filter((r) => show === "all" || r.st.cats.includes(show));
-  if (!rows.length) {
-    el.innerHTML = `<li class="empty muted small">${show === "all" ? "Courses you create or open appear here." : "Nothing here yet."}</li>`;
+  const show = FILTERS[store.get("courseFilter")] ? store.get("courseFilter") : "all";
+  const drafts = show === "all" || show === "drafts" ? allDrafts() : [];
+  const rows =
+    show === "drafts"
+      ? []
+      : Object.values(myCourses())
+          .sort((a, b) => b.at - a.at)
+          .map((c) => ({ c, info: summaries.get(c.code), st: courseStatus(c, summaries.get(c.code)) }))
+          .filter((r) => show === "all" || r.st.cats.includes(show));
+  if (!drafts.length && !rows.length) {
+    el.innerHTML = `<li class="empty muted small">${
+      show === "drafts"
+        ? "No drafts. Courses you start building are saved here automatically."
+        : show === "all"
+          ? "Courses you create, and ones friends send you, appear here."
+          : "Nothing here yet."
+    }</li>`;
     return;
   }
-  el.innerHTML = rows
-    .map(({ c, info, st }) => {
-      const sub = info && !info.missing ? `${info.holeCount} holes · Par ${info.par} · by ${esc(info.creator)}` : "";
-      return `<li class="game-row" data-code="${esc(c.code)}">
-        <span class="gr-icon">${icon(st.cats.includes("created") ? "square-pen" : "map")}</span>
-        <div class="gr-text"><b>${esc(info?.name || c.name)}${info?.archived ? ' <span class="tag wait">Archived</span>' : ""}</b>
-          <span>${sub}</span><small>${esc(st.text)}</small></div>
-        <div class="gr-actions">
-          <a class="btn small-btn secondary" href="/c/${esc(c.code)}" data-link>Open</a>
-          <button class="icon-btn small quiet" data-forget="${esc(c.code)}" aria-label="Remove ${esc(info?.name || c.name)} from my list">${icon("trash-2")}</button>
-        </div></li>`;
-    })
-    .join("");
-  $$("[data-forget]", el).forEach((b) =>
-    b.addEventListener("click", () =>
-      confirmModal(
-        "Remove from your list?",
-        "It's removed from this device only. The course, and everyone's results on it, stay as they are.",
-        "Remove",
-        () => {
-          forgetCourse(b.dataset.forget);
-          drawMyCourses();
-        },
-        true,
-      ),
-    ),
-  );
+  el.innerHTML = drafts.map(draftRow).join("") + rows.map(({ c, info, st }) => courseRow(c, info, st)).join("");
+}
+
+function onMyCoursesClick(e) {
+  const forget = e.target.closest("[data-forget]");
+  const drop = e.target.closest("[data-drop-draft]");
+  const share = e.target.closest("[data-share]");
+  if (forget)
+    confirmModal(
+      "Remove from your list?",
+      "It's removed from this device only. The course, and everyone's results on it, stay as they are.",
+      "Remove",
+      () => {
+        forgetCourse(forget.dataset.forget);
+        drawMyCourses();
+      },
+      true,
+    );
+  if (drop)
+    confirmModal("Delete this draft?", "The unpublished course design is deleted from this device.", "Delete draft", () => {
+      deleteDraft(drop.dataset.dropDraft);
+      drawMyCourses();
+    }, true);
+  if (share) {
+    const info = summaries.get(share.dataset.share);
+    shareCourse(share.dataset.share, info?.name ?? "my course", info?.holeCount, info?.par);
+  }
+}
+
+/** Native share where available, otherwise copy the link. */
+export async function shareCourse(code, name, holes, par) {
+  const url = `${location.origin}/c/${code}`;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: `CineLinks course: ${name}`, text: `Can you beat my score on "${name}"?${holes ? ` ${holes} holes, par ${par}.` : ""}`, url });
+    } catch {}
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    toast("Link copied");
+  } catch {
+    toast(url);
+  }
 }
 
 // ---------- Generate a course ----------
@@ -186,6 +272,7 @@ export function generateScreen() {
   const s = { holes: 9, difficulty: fixDiff(prefs.difficulty), timer: 0 };
   app.innerHTML = `<section class="screen">
     ${topbar({ center: '<span class="tb-title">Generate a course</span>' })}
+    ${crumbs(["/courses/mine", "My Courses"], ["/courses", "Course Challenge"])}
     <p class="muted lead">Every actor and par is chosen now and saved, so all your friends play the identical course. Each hole starts where the last one finished.</p>
     <form id="gen">
       <div class="hole-pick" data-seg="holes" role="group">
@@ -228,40 +315,92 @@ export function generateScreen() {
 }
 
 // ---------- Custom course builder ----------
-const DRAFT_KEY = "courseDraft";
+/**
+ * Drafts live on this device until published, and every change is saved as
+ * it is made, so leaving the builder (or closing the app) never loses work.
+ */
+const DRAFTS_KEY = "courseDrafts";
+const balancedPars = (n) => [...(meta.coursePars?.[n === 18 ? "eighteen" : "nine"] ?? Array(n).fill(6))].sort(() => Math.random() - 0.5);
+const newDraftId = () => Math.random().toString(36).slice(2, 10);
 const blankDraft = (n = 9) => ({
+  id: newDraftId(),
   name: "",
   description: "",
   holes: n,
   timer: 0,
   start: "",
-  list: Array.from({ length: n }, () => ({ target: "", par: 6 })),
+  // A balanced mix: mostly par 6, others from 4 to 7.
+  list: balancedPars(n).map((par) => ({ target: "", par })),
   basedOn: null,
+  updatedAt: Date.now(),
 });
+const hasContent = (d) => Boolean(d.name.trim() || d.start.trim() || d.description.trim() || d.list.some((h) => h.target.trim()));
+
+function draftStore() {
+  const all = store.get(DRAFTS_KEY, {});
+  // Drafts from before several were allowed.
+  const old = store.get("courseDraft");
+  if (old) {
+    const id = newDraftId();
+    if (hasContent({ description: "", ...old })) all[id] = { ...old, id, updatedAt: Date.now() };
+    store.del("courseDraft");
+    store.set(DRAFTS_KEY, all);
+  }
+  return all;
+}
+export const allDrafts = () => Object.values(draftStore()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+function saveDraft(d) {
+  const all = draftStore();
+  if (hasContent(d)) all[d.id] = { ...d, updatedAt: Date.now() };
+  else delete all[d.id];
+  store.set(DRAFTS_KEY, all);
+}
+function deleteDraft(id) {
+  const all = draftStore();
+  delete all[id];
+  store.set(DRAFTS_KEY, all);
+}
 
 export async function builderScreen() {
-  const from = new URLSearchParams(location.search).get("from")?.toUpperCase();
-  let d = store.get(DRAFT_KEY) || blankDraft();
-  if (from && CODE_RE.test(from) && d.basedOn !== from) {
-    // "Edit as a new version": start from a published course. The original never changes.
+  const q = new URLSearchParams(location.search);
+  const from = q.get("from")?.toUpperCase();
+  const copy = q.get("copy") === "1";
+  const drafts = draftStore();
+  let restored = false;
+  let d;
+  if (q.get("draft") && drafts[q.get("draft")]) d = drafts[q.get("draft")];
+  else if (from && CODE_RE.test(from)) {
+    // Duplicate, or "edit as a new version": start from a published course. The original never changes.
     loading("Loading the course…");
     try {
       const c = await api(`/api/courses/${from}`);
-      if (!c.holes) throw new Error("Only the creator can copy this course");
+      if (!c.holes) throw new Error("Finish the course before copying it");
       d = {
-        name: `${c.name} v2`.slice(0, 40),
+        ...blankDraft(c.holeCount),
+        name: (copy ? `Copy of ${c.name}` : `${c.name} v2`).slice(0, 40),
         description: c.description,
-        holes: c.holeCount,
         timer: c.settings.timer,
         start: c.holes[0].start,
         list: c.holes.map((h) => ({ target: h.target, par: h.par })),
-        basedOn: from,
+        basedOn: copy ? null : from,
       };
     } catch (err) {
       toast(err.message, "error");
+      d = blankDraft();
     }
-  }
-  const save = () => store.set(DRAFT_KEY, d);
+    history.replaceState({}, "", `/courses/build?draft=${d.id}`);
+  } else if (!q.get("new") && allDrafts().length) {
+    // Unfinished work comes back automatically.
+    d = allDrafts()[0];
+    restored = true;
+  } else d = blankDraft();
+  if (!d.list || d.list.length !== d.holes) d.list = blankDraft(d.holes).list;
+  d.id ??= newDraftId();
+  const save = () => {
+    saveDraft(d);
+    const st = $("#cb-saved");
+    if (st) st.textContent = hasContent(d) ? "Draft saved on this device" : "";
+  };
   save();
 
   const parSeg = (i, par) =>
@@ -272,6 +411,8 @@ export async function builderScreen() {
   const draw = () => {
     app.innerHTML = `<section class="screen builder-course">
       ${topbar({ center: `<span class="tb-title">${d.basedOn ? "New version" : "Custom course"}</span>` })}
+      ${crumbs(["/courses/mine", "My Courses"], ["/courses", "Course Challenge"])}
+      ${restored ? `<p class="notice small row between">${icon("file-pen-line")}<span class="grow">Your unfinished draft is back.</span><a href="/courses/build?new=1" data-link>Start a new one</a></p>` : ""}
       ${d.basedOn ? `<p class="notice small">A copy of course ${esc(d.basedOn)}. Publishing makes a new course; the original and its results stay as they are.</p>` : ""}
       <div class="card">
         <div class="field"><label for="cb-name">Course name</label><input id="cb-name" maxlength="40" value="${esc(d.name)}" placeholder="For example: Friday Night Links" autocomplete="off"></div>
@@ -280,8 +421,8 @@ export async function builderScreen() {
         <div class="field"><label>Holes</label>${segmented("holes", [9, 18], d.holes, (o) => `${o} holes`)}</div>
         <div class="field"><label>Timer per hole</label>${segmented("timer", meta.rules.timerOptions, d.timer, timerLabel)}</div>
       </div>
-      <div class="route-head"><h3>Holes</h3><button type="button" class="small-btn ghost" id="cb-fill">${icon("shuffle")}Randomise the rest</button></div>
-      <p class="muted small">Each hole finishes on its target, and the next hole starts from there.</p>
+      <div class="route-head"><h3>Holes</h3><span class="row"><button type="button" class="small-btn ghost" id="cb-pars">${icon("dices")}Shuffle pars</button><button type="button" class="small-btn ghost" id="cb-fill">${icon("shuffle")}Randomise the rest</button></span></div>
+      <p class="muted small">Each hole finishes on its target, and the next hole starts from there. Most holes are par 6; shuffle pars for the usual mix of 4 to 7.</p>
       <ol class="cb-chain">
         <li class="cb-start">
           <span class="r-num">${icon("user")}</span>
@@ -302,8 +443,10 @@ export async function builderScreen() {
           )
           .join("")}
       </ol>
+      <p class="muted small center" id="cb-saved" aria-live="polite"></p>
       <div class="cta-bar cb-bar">
         <div class="cb-total"><b id="cb-par">0</b><span>course par</span></div>
+        <button type="button" class="icon-btn" id="cb-draft" aria-label="Save as draft">${icon("save")}</button>
         <button type="button" class="grow" id="cb-preview">${icon("eye")}Preview</button>
         <button type="button" class="primary grow" id="cb-publish">Publish</button>
       </div>
@@ -355,13 +498,27 @@ export async function builderScreen() {
       if (k === "holes") {
         const n = Number(v);
         d.holes = n;
-        d.list = Array.from({ length: n }, (_, i) => d.list[i] ?? { target: "", par: 6 });
+        const extra = balancedPars(n);
+        d.list = Array.from({ length: n }, (_, i) => d.list[i] ?? { target: "", par: extra[i] });
         save();
         draw();
       }
     });
     $$("[data-dice]").forEach((b) => b.addEventListener("click", () => randomise(b.dataset.dice, b)));
     $("#cb-fill").addEventListener("click", fillRest);
+    $("#cb-pars").addEventListener("click", () => {
+      balancedPars(d.holes).forEach((par, i) => (d.list[i].par = par));
+      save();
+      draw();
+      toast(`Pars shuffled · course par ${d.list.reduce((t, h) => t + h.par, 0)}`);
+    });
+    $("#cb-draft").addEventListener("click", () => {
+      if (!hasContent(d)) return toast("Add a name or an actor first", "error");
+      save();
+      toast("Draft saved. Pick it up any time from My Courses.");
+      store.set("courseFilter", "drafts");
+      navigate("/courses/mine");
+    });
     $("#cb-preview").addEventListener("click", preview);
     $("#cb-publish").addEventListener("click", publish);
   };
@@ -400,7 +557,7 @@ export async function builderScreen() {
     btn.disabled = true;
     try {
       const empty = d.list.map((h, i) => (h.target.trim() ? -1 : i)).filter((i) => i >= 0);
-      const pars = [...(meta.coursePars?.[d.holes === 18 ? "eighteen" : "nine"] ?? [])].sort(() => Math.random() - 0.5);
+      const pars = balancedPars(d.holes);
       if (!d.start.trim()) d.start = await randomActor();
       for (const [k, i] of empty.entries()) {
         const prev = i ? d.list[i - 1].target : d.start;
@@ -470,7 +627,7 @@ export async function builderScreen() {
         basedOn: d.basedOn || undefined,
       });
       modal(null);
-      store.del(DRAFT_KEY);
+      deleteDraft(d.id);
       rememberCourse(r.code, r.name, "created");
       toast("Course published. It can't be changed now, so every player gets the same course.");
       navigate(`/c/${r.code}`);
@@ -481,6 +638,7 @@ export async function builderScreen() {
   };
 
   draw();
+  save();
 }
 
 // ---------- A course's page: invitation, play, share, leaderboard ----------
@@ -491,7 +649,7 @@ export async function coursePage(code) {
     c = await api(`/api/courses/${code}`);
   } catch (err) {
     if (err.status === 404 || err.status === 400)
-      return messageScreen("Course not found", `There's no course with the code ${code}. Check the code or link.`, `<a class="btn block" href="/courses" data-link>Course Challenge</a><a class="btn block ghost" href="/" data-link>Back to home</a>`, "search");
+      return messageScreen("Course not found", `There's no course with the code ${code}. Check the code or link.`, `<a class="btn block" href="/courses/mine" data-link>My Courses</a><a class="btn block ghost" href="/" data-link>Back to home</a>`, "search");
     return messageScreen("Can't reach CineLinks", "Check your connection and try again.", `<a class="btn block" href="/c/${esc(code)}" data-link>${icon("rotate-cw")}Try again</a>`, "wifi-off");
   }
   rememberCourse(code, c.name, c.isCreator ? "created" : "invited");
@@ -513,8 +671,11 @@ export async function coursePage(code) {
     </form>`;
   }
 
+  const justShared = new URLSearchParams(location.search).get("shared") === "1";
   app.innerHTML = `<section class="screen course-page">
     ${topbar({ center: '<span class="tb-title">Course</span>' })}
+    ${crumbs(["/courses/mine", "My Courses"])}
+    ${justShared ? `<p class="notice small good">${icon("circle-check")}Your course is published, with your round as the first score. Send it to friends.</p>` : ""}
     <div class="card course-hero">
       <p class="eyebrow">${icon("map")}Course challenge · ${esc(code)}</p>
       <h2>${esc(c.name)}</h2>
@@ -550,9 +711,8 @@ export async function coursePage(code) {
       toast(link);
     }
   });
-  $("#share-course")?.addEventListener("click", () =>
-    navigator.share({ title: `CineLinks course: ${c.name}`, text: `Can you beat my score on "${c.name}"? ${c.holeCount} holes, par ${c.par}.`, url: link }).catch(() => {}),
-  );
+  $("#share-course")?.addEventListener("click", () => shareCourse(code, c.name, c.holeCount, c.par));
+  $("#rename-course")?.addEventListener("click", () => renameModal(c, code));
   $("#play-course")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const nameInput = $("#pc-name");
@@ -602,11 +762,38 @@ function creatorPanel(c, code) {
             .join("")}</ol>`
         : ""
     }
-    <div class="row field">
-      <a class="btn grow" href="/courses/build?from=${esc(code)}" data-link id="edit-version">${icon("copy")}Edit as new version</a>
-      <button class="grow ${c.archived ? "" : "danger"}" id="archive-course">${icon(c.archived ? "archive-restore" : "archive")}${c.archived ? "Share again" : "Archive"}</button>
+    <div class="creator-actions field">
+      <button id="rename-course">${icon("pencil")}Rename</button>
+      <a class="btn" href="/courses/build?from=${esc(code)}&copy=1" data-link id="duplicate-course">${icon("copy-plus")}Duplicate</a>
+      <a class="btn" href="/courses/build?from=${esc(code)}" data-link id="edit-version">${icon("copy")}New version</a>
+      <button class="${c.archived ? "" : "danger"}" id="archive-course">${icon(c.archived ? "archive-restore" : "archive")}${c.archived ? "Share again" : "Archive"}</button>
     </div>
+    <p class="muted small">Renaming changes only the name and description. Archiving stops new rounds but keeps every result.</p>
   </details>`;
+}
+
+function renameModal(c, code) {
+  modal(`<h2>Rename course</h2>
+    <p class="small muted">Holes, pars and settings stay exactly the same, so the leaderboard is unaffected.</p>
+    <form id="rn-form">
+      <div class="field"><label for="rn-name">Course name</label><input id="rn-name" maxlength="40" required value="${esc(c.name)}"></div>
+      <div class="field"><label for="rn-desc">Description <span class="muted">(optional)</span></label><input id="rn-desc" maxlength="200" value="${esc(c.description)}"></div>
+      <div class="row field"><button type="button" class="grow" data-close>Cancel</button><button class="grow primary" id="rn-go">Save</button></div>
+    </form>`);
+  $("#rn-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("#rn-go").disabled = true;
+    try {
+      const r = await api(`/api/courses/${code}/rename`, { name: $("#rn-name").value.trim(), description: $("#rn-desc").value.trim() });
+      rememberCourse(code, r.name, "created");
+      modal(null);
+      toast("Course renamed");
+      coursePage(code);
+    } catch (err) {
+      toast(err.message, "error");
+      $("#rn-go").disabled = false;
+    }
+  });
 }
 
 function boardTable(c) {

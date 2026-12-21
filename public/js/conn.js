@@ -81,6 +81,7 @@ function connect() {
       room.offset = msg.serverNow - Date.now();
       hooks.render(false);
     } else if (msg.type === "error") toast(msg.message, "error");
+    else if (msg.type === "path") hooks.path?.(msg);
     else if (msg.type === "removed") room.removed = true;
   };
   ws.onclose = (e) => {

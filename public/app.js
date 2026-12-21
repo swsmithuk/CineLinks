@@ -14,7 +14,7 @@ import {
   quickStart,
   statsScreen,
 } from "./js/home.js";
-import { builderScreen, coursePage, coursesScreen, friendsScreen, generateScreen } from "./js/courses.js";
+import { builderScreen, coursePage, coursesScreen, friendsScreen, generateScreen, myCoursesScreen } from "./js/courses.js";
 import { onboardingScreen } from "./js/onboarding.js";
 import "./js/room.js";
 
@@ -35,6 +35,7 @@ function route() {
   if (p === "/create") return friendsSetupScreen();
   if (p === "/friends") return friendsScreen();
   if (p === "/courses") return coursesScreen();
+  if (p === "/courses/mine") return myCoursesScreen();
   if (p === "/courses/new") return generateScreen();
   if (p === "/courses/build") return builderScreen();
   if ((m = p.match(/^\/c\/([A-Za-z0-9]{6})\/?$/))) return coursePage(m[1].toUpperCase());

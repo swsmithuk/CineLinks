@@ -5,7 +5,7 @@
 import { ACTORS, ACTOR_NAMES } from "./data";
 import { normalizeName } from "./engine/actors";
 import { COURSE_PARS, RULES, type Difficulty } from "./engine/config";
-import { customCourse, generatedCourse } from "./engine/courses";
+import { courseFromRound, customCourse, generatedCourse } from "./engine/courses";
 import { dailyHole, dailyNumber, nextDailyAt, pickActor, secureRng } from "./engine/course";
 import { sanitizeSettings } from "./engine/game";
 import { cleanName } from "./engine/route";
@@ -15,6 +15,7 @@ import { serveStatic } from "./static";
 export { GameRoom } from "./room";
 export { Limiter } from "./limiter";
 export { CourseBook } from "./coursebook";
+export { ConnectionAtlas } from "./atlas";
 
 // No 0/O or 1/I, so codes are easy to read aloud and type.
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -63,8 +64,44 @@ async function readJson(req: Request, max = 4096): Promise<Record<string, unknow
   }
 }
 
+/** The device's pseudonymous player id: a hash of its private key, or "" if it sent none. */
+async function playerHash(req: Request): Promise<string> {
+  const key = req.headers.get("x-player-key") ?? "";
+  return KEY_RE.test(key) ? sha256(key) : "";
+}
+
+const atlasStub = (env: Env) => env.ATLAS.get(env.ATLAS.idFromName("atlas"));
+
 async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   const parts = url.pathname.split("/").filter(Boolean); // ["api", ...]
+
+  // GET /api/me/records: this device's records and contributions to the connection database.
+  if (parts[1] === "me" && parts[2] === "records" && req.method === "GET") {
+    const hash = await playerHash(req);
+    if (!hash) return json({ error: "Missing player key" }, 400);
+    try {
+      return withHeaders(await atlasStub(env).fetch(`https://atlas/player?p=${hash}`));
+    } catch {
+      return json({ error: "Records are unavailable right now" }, 503);
+    }
+  }
+
+  // /api/admin/*: database maintenance, only when an ADMIN_TOKEN secret is set.
+  if (parts[1] === "admin") return admin(req, env, parts[2] ?? "");
+
+  // GET /api/courses/summary?codes=A,B: short summaries for the My Courses list.
+  if (parts[1] === "courses" && parts[2] === "summary" && req.method === "GET") {
+    const viewer = await playerHash(req);
+    const codes = [...new Set((url.searchParams.get("codes") ?? "").toUpperCase().split(","))].filter((c) => COURSE_RE.test(c)).slice(0, 40);
+    const out: Record<string, unknown> = {};
+    await Promise.all(
+      codes.map(async (c) => {
+        const res = await env.COURSES.get(env.COURSES.idFromName(c)).fetch(`https://course/summary${viewer ? `?viewer=${viewer}` : ""}`);
+        out[c] = res.ok ? await res.json() : { missing: true };
+      }),
+    );
+    return json({ courses: out });
+  }
 
   // GET /api/meta: rules and actor names for the browser.
   if (parts[1] === "meta" && req.method === "GET") {
@@ -120,7 +157,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       });
       if (init.status === 409) continue;
       if (!init.ok) return json({ error: "Could not create the room" }, 500);
-      const join = await stub.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name }) });
+      const join = await stub.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name, playerHash: await playerHash(req) }) });
       const data = (await join.json()) as Record<string, unknown>;
       return json({ code, ...data }, join.status);
     }
@@ -135,6 +172,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const key = req.headers.get("x-player-key") ?? "";
     if (!KEY_RE.test(key)) return json({ error: "Missing player key" }, 400);
     const creatorHash = await sha256(key);
+    if (body.kind === "round") return shareRound(env, body, creatorHash);
     for (let attempt = 0; attempt < 6; attempt++) {
       const code = newCode(6);
       const def =
@@ -194,11 +232,23 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
           body: JSON.stringify({ code: roomCode, settings, solo: true, fixed: course.holes, courseRef: { code, name: course.name, attemptId } }),
         });
         if (!init.ok) return json({ error: "Could not start the course" }, 500);
-        const join = await room.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name }) });
+        const join = await room.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name, playerHash: viewer }) });
         const data = (await join.json()) as Record<string, unknown>;
         return json({ code: roomCode, competitive, ...data }, join.status);
       }
       return json({ error: "Could not find a free room. Please try again." }, 503);
+    }
+
+    // POST .../rename: the creator changes the name or description (nothing else).
+    if (parts[3] === "rename" && req.method === "POST") {
+      if (!viewer) return json({ error: "Missing player key" }, 400);
+      const body = await readJson(req);
+      return withHeaders(
+        await stub.fetch("https://course/rename", {
+          method: "POST",
+          body: JSON.stringify({ playerHash: viewer, name: body.name, description: body.description }),
+        }),
+      );
     }
 
     // POST .../archive: the creator stops (or resumes) sharing the course.
@@ -227,7 +277,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         return json({ error: "Too many attempts. Try again in a few minutes." }, 429);
       const body = await readJson(req);
       return withHeaders(
-        await stub.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name: body.name }) }),
+        await stub.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name: body.name, playerHash: await playerHash(req) }) }),
       );
     }
 
@@ -240,6 +290,69 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   }
 
   return json({ error: "Not found" }, 404);
+}
+
+/**
+ * Publish a finished solo golf round as a course, exactly as it was played,
+ * with the round as the first leaderboard result. Asking twice returns the
+ * same course.
+ */
+async function shareRound(env: Env, body: Record<string, unknown>, creatorHash: string): Promise<Response> {
+  const roomCode = String(body.room ?? "").toUpperCase();
+  if (!CODE_RE.test(roomCode)) return json({ error: "Room codes are 5 letters and numbers" }, 400);
+  const room = env.ROOMS.get(env.ROOMS.idFromName(roomCode));
+  const exp = await room.fetch("https://room/export", { method: "POST", body: JSON.stringify({ playerId: body.playerId, token: body.token }) });
+  if (!exp.ok) return withHeaders(exp);
+  const round = (await exp.json()) as {
+    sharedAs: string | null;
+    name: string;
+    keyHash: string | null;
+    settings: { mode: string; timer: number; difficulty: string };
+    holes: { number: number; par: 4 | 5 | 6 | 7; start: string; target: string }[];
+    report: { scores: (number | null)[]; statuses: unknown[]; routes: unknown[] };
+  };
+  if (round.sharedAs) return json({ code: round.sharedAs, existing: true });
+  if (round.keyHash && round.keyHash !== creatorHash) return json({ error: "Only the player who played this round can share it" }, 403);
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const code = newCode(6);
+    const def = courseFromRound(body, round, cleanName(body.creator) || round.name, code, Date.now());
+    if (!def.ok) return json({ error: def.error }, 400);
+    const stub = env.COURSES.get(env.COURSES.idFromName(code));
+    const init = await stub.fetch("https://course/init", { method: "POST", body: JSON.stringify({ course: def.value, creatorHash }) });
+    if (init.status === 409) continue;
+    if (!init.ok) return json({ error: "Could not save the course" }, 500);
+    // The round itself is the first result: same holes, same pars, same settings.
+    await stub.fetch("https://course/import", {
+      method: "POST",
+      body: JSON.stringify({ playerHash: creatorHash, name: def.value.creator, roomCode, ...round.report }),
+    });
+    await room.fetch("https://room/shared", { method: "POST", body: JSON.stringify({ code }) });
+    return json({ code, name: def.value.name });
+  }
+  return json({ error: "Could not find a free course code. Please try again." }, 503);
+}
+
+/**
+ * Maintenance for the connection database: figures for calibration, manual
+ * review of a credit, and aliases for misspellings. Off unless the
+ * ADMIN_TOKEN secret is set (it is never in the code or the repository).
+ */
+async function admin(req: Request, env: Env, action: string): Promise<Response> {
+  const auth = req.headers.get("authorization") ?? "";
+  if (!env.ADMIN_TOKEN || auth.length !== env.ADMIN_TOKEN.length + 7 || !timingSafe(auth, `Bearer ${env.ADMIN_TOKEN}`))
+    return json({ error: "Not found" }, 404);
+  const stub = atlasStub(env);
+  if (action === "insights" && req.method === "GET") return withHeaders(await stub.fetch("https://atlas/insights"));
+  if ((action === "review" || action === "alias") && req.method === "POST")
+    return withHeaders(await stub.fetch(`https://atlas/${action}`, { method: "POST", body: JSON.stringify(await readJson(req)) }));
+  return json({ error: "Not found" }, 404);
+}
+
+function timingSafe(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
 }
 
 function withHeaders(res: Response): Response {

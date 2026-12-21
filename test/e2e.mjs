@@ -726,22 +726,53 @@ async function courseChallenge() {
   assert.equal(await count(bob, "#leaderboard tbody tr"), 2);
   step("creator archived the course; leaderboard kept, no new rounds");
 
-  // My courses: listed with status; removing only affects this device.
-  await bob.page.goto(`${BASE}/courses`);
-  await bob.page.waitForSelector(`.game-row[data-code="${code}"] small:has-text('Completed')`);
+  // My Courses: listed with status, leader and your result; removing only affects this device.
+  await bob.page.goto(`${BASE}/courses/mine`);
+  await bob.page.waitForSelector(`.game-row[data-code="${code}"] small:has-text('You: 52')`);
+  assert.match(await text(bob, `.game-row[data-code="${code}"] .mc-leader`), /Leader: Ann/);
   await bob.page.click("[data-seg=show] [data-value=created]");
   assert.equal(await count(bob, ".game-row"), 0);
+  await bob.page.click("[data-seg=show] [data-value=received]");
+  await bob.page.waitForSelector(`.game-row[data-code="${code}"]`);
   await bob.page.click("[data-seg=show] [data-value=done]");
   await bob.page.waitForSelector(`.game-row[data-code="${code}"]`);
   await shot(bob, "65-my-courses", false);
   await bob.page.click(`[data-forget="${code}"]`);
   await bob.page.click("#m-ok");
   await bob.page.waitForSelector(".empty");
-  await ann.page.goto(`${BASE}/courses`);
-  await ann.page.waitForSelector(`.game-row[data-code="${code}"] small:has-text('Completed')`);
+  await bob.page.click("[data-seg=show] [data-value=all]");
+  await ann.page.goto(`${BASE}/courses/mine`);
+  await ann.page.waitForSelector(`.game-row[data-code="${code}"] small:has-text('You:')`);
   await ann.page.click("[data-seg=show] [data-value=created]");
-  await ann.page.waitForSelector(`.game-row[data-code="${code}"]`);
-  step("My courses filters by created and completed; removing is local only");
+  await ann.page.waitForSelector(`.game-row[data-code="${code}"] [data-share]`);
+  step("My Courses shows leader and your result, filters by created, received and completed; removing is local only");
+
+  // Rename keeps the competition; duplicate opens a prefilled draft.
+  await ann.page.goto(`${BASE}/c/${code}`);
+  await ann.page.click(".creator-card summary");
+  await ann.page.click("#rename-course");
+  await ann.page.fill("#rn-name", "Renamed Links");
+  await ann.page.click("#rn-go");
+  await ann.page.waitForSelector(".course-hero h2:has-text('Renamed Links')");
+  assert.equal(await count(ann, "#leaderboard tbody tr"), 2);
+  await ann.page.click(".creator-card summary");
+  await ann.page.click("#duplicate-course");
+  await ann.page.waitForSelector("#cb-name");
+  assert.equal(await ann.page.inputValue("#cb-name"), "Copy of Renamed Links");
+  assert.equal(await count(ann, ".cb-hole"), 9);
+  await ann.page.click("#cb-draft");
+  await ann.page.waitForSelector(".draft-row:has-text('Copy of Renamed Links')");
+  // Drafts come back automatically when you open the builder again.
+  await ann.page.goto(`${BASE}/courses/build`);
+  await ann.page.waitForSelector(".notice:has-text('unfinished draft is back')");
+  assert.equal(await ann.page.inputValue("#cb-name"), "Copy of Renamed Links");
+  await ann.page.click("text=Start a new one");
+  await ann.page.waitForSelector("#cb-name");
+  assert.equal(await ann.page.inputValue("#cb-name"), "");
+  const par = Number(await text(ann, "#cb-par"));
+  assert.ok(par >= 36 && par <= 63, "default pars are a balanced mix");
+  await ann.page.click("#cb-pars");
+  step("renamed without touching results; duplicated into a draft that is restored automatically");
 
   // Generated course: whole course fixed at creation.
   await ann.page.goto(`${BASE}/courses/new`);
@@ -871,9 +902,146 @@ async function hostHandover() {
   await guest.ctx.close();
 }
 
+// ---------- Connection database: records, achievements, shortest known route ----------
+/** Solo Quick Play: skip the random first challenge, then set our own. */
+async function soloCustomChallenge(p, from, to, first) {
+  if (first) {
+    await p.page.goto(BASE + "/");
+    await p.page.click("[data-home=quick]");
+    await p.page.waitForSelector("#d-movie");
+    await p.page.click("[data-act=giveUp]");
+    await p.page.click("#m-giveup");
+  }
+  await p.page.waitForSelector("#challenge-card");
+  await p.page.click("#challenge-card details.custom summary");
+  await p.page.fill("#c-start", from);
+  await p.page.fill("#c-target", to);
+  await p.page.click("[data-act=customChallenge]");
+  await p.page.waitForSelector("#d-movie");
+}
+async function playSteps(p, steps) {
+  for (const [movie, actor] of steps.slice(0, -1)) await addLink(p, movie, actor);
+  await finishWith(p, steps[steps.length - 1][0]);
+  await p.page.click("#submit-route");
+  await p.page.waitForSelector(".result-hero");
+}
+
+async function records() {
+  console.log("Connection database: records and shortest known routes");
+  const id = Math.random().toString(36).slice(2, 7);
+  const S = `Rec Start ${id}`;
+  const T = `Rec Target ${id}`;
+  const X = `Rec Middle ${id}`;
+  const Y = `Rec Other ${id}`;
+  const a = await player("RecA");
+  await soloCustomChallenge(a, S, T, true);
+  // The play screen shows par once, in the film strip, not between the actor cards.
+  assert.equal(await count(a, ".matchup .par-chip"), 0);
+  assert.equal(await count(a, ".avatar.start"), 2);
+  assert.equal(await count(a, ".matchup .avatar.target"), 1);
+  await playSteps(a, [[`Film One ${id}`, X], [`Film Two ${id}`, Y], [`Film Three ${id}`, T]]);
+  await a.page.waitForSelector("#benchmarks .ach:has-text('First route recorded')");
+  assert.match(await text(a, "#benchmarks"), /Personal best\s*3 strokes[\s\S]*Community record\s*3 strokes[\s\S]*Shortest known route\s*3 strokes/);
+  await shot(a, "70-records-first");
+  step("first route recorded; personal best, community record and shortest known route shown");
+
+  // A shorter route through a different film: a personal best and a new community record.
+  await soloCustomChallenge(a, S, T);
+  await playSteps(a, [[`The Film One ${id}`, X], [`Film Four ${id}`, T]]);
+  await a.page.waitForSelector("#benchmarks .ach.gold:has-text('New community record')");
+  assert.match(await text(a, "#benchmarks"), /Provisional/);
+  assert.match(await text(a, ".ach-more"), /New personal best/);
+  assert.match(await text(a, "#benchmarks"), /Community record\s*2 strokes/);
+  step("shorter route: new community record (provisional) and new personal best; 'The Film One' matched 'Film One'");
+
+  // Another player, other direction of the same pairing: the record is matched.
+  const b = await player("RecB");
+  await soloCustomChallenge(b, T, S, true);
+  await playSteps(b, [[`film four ${id}`, X.toUpperCase()], [`FILM ONE ${id}`, S]]);
+  await b.page.waitForSelector("#benchmarks .ach:has-text('Community record matched')");
+  assert.match(await text(b, "#benchmarks"), /Personal best\s*2 strokes/);
+  step("reverse direction counts as the same pairing; record matched by a second player");
+
+  // A pairing nobody has played: the database joins connections from different games.
+  await soloCustomChallenge(b, S, Y);
+  await playSteps(b, [[`Long A ${id}`, `Rec P ${id}`], [`Long B ${id}`, `Rec Q ${id}`], [`Long C ${id}`, `Rec R ${id}`], [`Long D ${id}`, Y]]);
+  assert.match(await text(b, "#benchmarks"), /Shortest known route\s*2 strokes/);
+  await b.page.click("#benchmarks [data-act=shortest]");
+  await b.page.waitForSelector("#modal .route");
+  const path = await text(b, "#modal");
+  assert.match(path, new RegExp(`Film One ${id}[\\s\\S]*${X}[\\s\\S]*Film Two ${id}[\\s\\S]*${Y}`, "i"));
+  assert.match(path, /not necessarily the shortest possible/);
+  assert.match(path, /Provisional/);
+  await shot(b, "71-shortest-known", false);
+  await b.page.keyboard.press("Escape");
+  step("shortest known route combines connections from different games (2 strokes vs 4 played)");
+
+  // Statistics: records and contributions.
+  await a.page.goto(BASE + "/stats");
+  await a.page.waitForSelector("#records-stats .stat");
+  const st = await text(a, "#records-stats");
+  assert.match(st, /1\s*Personal bests set/);
+  assert.match(st, /5\s*Connections submitted/);
+  assert.match(st, /First routes recorded/);
+  await shot(a, "72-stats-records");
+  step("statistics show records held, personal bests and contributions");
+  await a.ctx.close();
+  await b.ctx.close();
+}
+
+// ---------- Home screen and My Courses navigation ----------
+async function homeAndShare() {
+  console.log("Home screen, sharing a golf round as a course");
+  const p = await player("Share");
+  await p.page.goto(BASE + "/");
+  await p.page.waitForSelector(".ticket .ticket-line");
+  assert.equal(await count(p, ".home .topbar .brand-mark"), 0, "no small logo on the home header");
+  const boxes = await p.page.$$eval(".home .tb-right .icon-btn", (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height, r.top]; }));
+  assert.equal(boxes.length, 2);
+  assert.deepEqual(boxes[0], boxes[1], "stats and settings buttons share size and row");
+  // New player: How to Play sits above the game modes until watched.
+  const order = await p.page.$$eval(".home > a, .home > nav", (els) => els.map((e) => e.id || e.className));
+  assert.ok(order.indexOf("how-to-play") < order.indexOf("modes"));
+  assert.ok(order.indexOf("my-courses") > order.indexOf("modes"));
+  await shot(p, "01-home", false);
+  await p.page.click("#my-courses");
+  await p.page.waitForSelector(".my-courses .empty");
+  step("ticket logo, aligned header icons, How to Play first for new players, My Courses on home");
+
+  // A finished random golf round becomes a course with the round as its first score.
+  await p.page.goto(BASE + "/golf");
+  await p.page.click("#tee-off");
+  for (let h = 1; h <= 9; h++) {
+    await topbarHas(p, new RegExp(`Hole ${h}\\b`));
+    await submitRoute(p, 2);
+    await p.page.click("[data-act=advance]");
+  }
+  await p.page.waitForSelector(".share-course");
+  await p.page.click("[data-act=shareCourse]");
+  await p.page.fill("#sc-name", "Share Test Nine");
+  await p.page.fill("#sc-creator", "Shay");
+  await p.page.click("#sc-go");
+  await p.page.waitForSelector(".notice.good");
+  assert.match(await text(p, ".course-hero"), /Share Test Nine[\s\S]*Shay/);
+  assert.equal(await count(p, "#leaderboard tbody tr"), 1);
+  assert.match(await text(p, "#leaderboard tbody tr"), /Shay[\s\S]*18/);
+  const code = p.page.url().split("/").pop().split("?")[0];
+  // The course holds exactly the round's holes.
+  const info = await (await fetch(`${BASE}/api/courses/${code}`)).json();
+  assert.equal(info.holeCount, 9);
+  assert.equal(info.holes, null);
+  await p.page.goBack();
+  await p.page.waitForSelector("#shared-course");
+  await p.page.goto(BASE + "/");
+  await p.page.click("#my-courses");
+  await p.page.waitForSelector(`.game-row[data-code="${code}"] small:has-text('You: 18')`);
+  step(`golf round shared as course ${code}; round is the first leaderboard score; listed in My Courses`);
+  await p.ctx.close();
+}
+
 const only = process.env.ONLY?.split(",");
 const suites = {
-  onboardingAndQuickPlay, golf9: () => soloGolf(9), multiplayer, quickWithFriends, joinStates, continueGames, courseChallenge, daily, layouts,
+  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, joinStates, continueGames, courseChallenge, daily, layouts,
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

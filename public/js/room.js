@@ -38,6 +38,7 @@ import {
 import { leaveRoom, messageScreen, nameOf, now, room, send, setRoomHooks } from "./conn.js";
 import { builderActions, holeBar, isSavedRoute, loadBuild, refreshBuilder, renderBuilder, submitBar, watchMatchup } from "./builder.js";
 import { roomScorecard } from "./scorecard.js";
+import { rememberCourse } from "./courses.js";
 import { currentStreak, getDaily, recordDaily, recordFinish, recordHole, shareText } from "./stats.js";
 
 const isGolf = (v) => v.room.settings.mode !== "quick";
@@ -99,6 +100,7 @@ export function renderRoom(force = false) {
 
 setRoomHooks({
   render: renderRoom,
+  path: showPath,
   gone(reason, code) {
     if (reason === "removed") return messageScreen("You were removed from the game", `The host removed you from room ${code}.`, undefined, "log-out");
     if (reason === "expired") return messageScreen("This game has ended", "The room closed after a long time without play.", undefined, "film");
@@ -212,6 +214,8 @@ app.addEventListener("click", (e) => {
     share: () => shareInvite(),
     shareDaily: () => shareDaily(),
     giveUp: () => giveUpModal(),
+    shortest: () => requestPath(Number(b.dataset.hole)),
+    shareCourse: () => shareCourseModal(),
   };
   const fn = actions[b.dataset.act];
   if (fn) fn(b);
@@ -415,7 +419,7 @@ function playScreen(v) {
   app.innerHTML = `<section class="screen play">
     ${roomTopbar(v)}
     <div id="host-live"></div>
-    ${matchup(v.current.start, v.current.target, v.current.par)}
+    ${matchup(v.current.start, v.current.target)}
     ${holeBar(v)}
     <div id="saved-line"></div>
     <div id="builder" class="builder"></div>
@@ -454,7 +458,7 @@ function playerStatusList(v) {
     ${
       v.you.isHost
         ? `<button class="small-btn ghost block" data-act="endHole">End ${unit(v)} now</button>
-           <p class="small muted center">Disconnected players are skipped automatically after a minute.</p>`
+           <p class="small muted center">${v.current.deadline ? "Disconnected players are skipped automatically after a minute." : "Untimed: the hole waits for everyone. End it here if someone has gone."}</p>`
         : ""
     }
   </div>`;
@@ -512,6 +516,85 @@ function updateTimers() {
   });
 }
 setInterval(updateTimers, 250);
+
+// ---------- Records and the shortest known route ----------
+/**
+ * The achievements a route can earn in the connection database, most notable
+ * first. Only the top one is shown large; the rest share one quiet line.
+ */
+const ACHIEVEMENTS = [
+  { key: "record", icon: "trophy", gold: true, text: () => "New community record" },
+  { key: "matched", icon: "medal", gold: true, text: () => "Community record matched" },
+  { key: "personalBest", icon: "trending-down", text: () => "New personal best" },
+  { key: "firstRoute", icon: "sparkles", text: () => "First route recorded for this pairing" },
+  { key: "newConnections", icon: "waypoints", text: (n) => `${n} new connection${n === 1 ? "" : "s"} discovered` },
+];
+const strokesText = (n) => `${n} stroke${n === 1 ? "" : "s"}`;
+
+/** Personal best, community record and shortest known route for a closed hole. */
+function benchmarks(v, holeNumber, { canView = true } = {}) {
+  const rec = v.records?.[holeNumber];
+  if (!rec) return "";
+  const mine = rec.mine;
+  const earned = mine ? ACHIEVEMENTS.filter((a) => mine.achievements?.[a.key]) : [];
+  const top = earned[0];
+  const rest = earned.slice(1);
+  const provisional = mine && mine.status !== "verified";
+  const row = (label, value, note = "") =>
+    `<div class="bm-row"><span>${label}</span><b>${value}</b>${note ? `<small>${note}</small>` : ""}</div>`;
+  const none = `<span class="muted">No record yet</span>`;
+  const course = Boolean(v.room.course) && v.room.phase !== "finished";
+  return `<div class="card benchmarks" id="benchmarks">
+    ${
+      top
+        ? `<div class="ach ${top.gold ? "gold" : ""}">${icon(top.icon)}<span><b>${esc(top.text(mine.achievements[top.key]))}</b>
+            ${provisional ? `<small>Provisional: based on routes checked by players, not verified</small>` : ""}</span></div>
+           ${rest.length ? `<p class="ach-more">${rest.map((a) => esc(a.text(mine.achievements[a.key]))).join(" · ")}</p>` : ""}`
+        : ""
+    }
+    <div class="bm">
+      ${row("Personal best", mine?.personalBest ? strokesText(mine.personalBest) : none)}
+      ${row(rec.record?.timed ? "Community record (timed)" : "Community record", rec.record ? strokesText(rec.record.strokes) : none, rec.record?.provisional ? "provisional" : rec.record ? "verified" : "")}
+      ${row("Shortest known route", rec.shortest ? strokesText(rec.shortest.strokes) : `<span class="muted">None known yet</span>`, rec.shortest?.provisional ? "provisional" : "")}
+    </div>
+    ${
+      rec.shortest && canView
+        ? course
+          ? `<p class="small muted">Finish the course to see the shortest known routes.</p>`
+          : `<button class="small-btn ghost block" data-act="shortest" data-hole="${holeNumber}">${icon("route")}View shortest known route</button>`
+        : ""
+    }
+  </div>`;
+}
+
+let pathWanted = null;
+function requestPath(hole) {
+  pathWanted = hole;
+  modal(`<div class="loading small"><span class="spinner" aria-hidden="true"></span>Finding the shortest known route…</div>`);
+  send({ type: "path", hole });
+}
+
+/** The database's answer, shown with the same numbered rows as a played route. */
+function showPath(msg) {
+  if (pathWanted !== msg.hole) return;
+  pathWanted = null;
+  const close = `<div class="field"><button class="block" data-close>Close</button></div>`;
+  if (msg.error) return modal(`<h2>Shortest known route</h2><p class="muted">${esc(msg.error)}</p>${close}`);
+  if (!msg.route)
+    return modal(`<h2>Shortest known route</h2><p class="muted">CineLinks doesn't know a route between ${esc(msg.start)} and ${esc(msg.target)} yet. Every route players submit adds to what it knows.</p>${close}`);
+  const steps = msg.route.steps;
+  const weak = steps.filter((s) => s.status !== "verified" && s.status !== "corroborated").length;
+  modal(`<div class="row between modal-head"><h2>Shortest known route</h2><button class="icon-btn" data-close aria-label="Close">${icon("x")}</button></div>
+    <p class="small muted">${strokesText(steps.length)}, pieced together from routes players have submitted. It's the shortest CineLinks knows of, not necessarily the shortest possible.</p>
+    ${routeList(msg.start, steps, { summary: esc(msg.target), label: "Shortest known route, built from players' submitted connections" })}
+    <p class="small ${msg.route.status === "verified" ? "under" : "muted"}">${
+      msg.route.status === "verified"
+        ? "Every connection on this route has been verified."
+        : weak
+          ? `Provisional: ${weak} of these connection${weak === 1 ? " has" : "s have"} been submitted by one player only and not verified.`
+          : "Provisional: each connection was submitted by more than one player, but none is verified."
+    }</p>${close}`, "wide");
+}
 
 // ---------- Results ----------
 function myRound(v) {
@@ -585,6 +668,7 @@ function revealScreen(v, redraw) {
     ${roomTopbar(v)}
     ${hostNotice(v)}
     ${resultHero(v, mine)}
+    ${benchmarks(v, n)}
     ${mine?.route && v.room.solo ? `<div class="card"><h3>Your route</h3>${routeList(v.current.start, mine.route)}</div>` : ""}
     ${v.room.solo ? "" : `<div class="card"><h3>Routes</h3><p class="muted small">Checked by the players. Spotted a wrong link? Challenge it, and the host decides.</p>${routesList(v)}</div>`}
     ${golf ? roomScorecard(v) : ""}
@@ -655,6 +739,8 @@ function finalScreen(v) {
     ${isGolf(v) ? roomScorecard(v) : `<div class="card"><h3>Challenges</h3>${challengeList(v)}</div>`}
     ${solo || isGolf(v) ? "" : `<div class="card"><h3>Final leaderboard</h3>${standingsTable(v)}</div>`}
     <div class="card"><h3>${solo ? "Your round" : "Round stats"}</h3><div class="stats">${summaryStats(v)}</div></div>
+    ${shortestPicker(v)}
+    ${shareCourseCard(v)}
     ${
       v.room.course
         ? `<a class="btn primary block big" href="/c/${esc(v.room.course.code)}" data-link id="course-board">${icon("list-ordered")}Course leaderboard</a>`
@@ -668,6 +754,70 @@ function finalScreen(v) {
     sfx("great");
     celebrate($("#winner"));
   }
+}
+
+/** Final screen: look up the shortest known route for any hole of the round. */
+function shortestPicker(v) {
+  const holes = v.holes.filter((h) => v.records?.[h.number]?.shortest);
+  if (!holes.length) return "";
+  return `<div class="card"><h3>Shortest known routes</h3>
+    <p class="small muted">Built from every route CineLinks players have submitted.</p>
+    <div class="row wrap hole-links">${holes
+      .map((h) => `<button class="small-btn ghost" data-act="shortest" data-hole="${h.number}" aria-label="Hole ${h.number}: ${esc(h.start)} to ${esc(h.target)}">${isGolf(v) ? `Hole ${h.number}` : `#${h.number}`} · ${v.records[h.number].shortest.strokes}</button>`)
+      .join("")}</div></div>`;
+}
+
+/** A finished random solo golf round can become a course for friends. */
+function canShareCourse(v) {
+  return v.room.solo && isGolf(v) && !v.room.course && !isDaily(v) && v.room.phase === "finished";
+}
+function shareCourseCard(v) {
+  if (!canShareCourse(v)) return "";
+  if (v.sharedAs)
+    return `<a class="nav-bar" href="/c/${esc(v.sharedAs)}" data-link id="shared-course">${icon("map")}<span>Shared as a course<small>Code ${esc(v.sharedAs)} · see the leaderboard and invite friends</small></span>${icon("chevron-right", "chev")}</a>`;
+  return `<div class="card share-course">
+    <div class="row"><span class="cc-icon">${icon("send")}</span><div class="grow"><h3>Share this course</h3>
+    <p class="small muted">Challenge friends to the exact same ${v.room.totalHoles} holes. Your round becomes the first score on its leaderboard.</p></div></div>
+    <button class="primary block" data-act="shareCourse">${icon("share-2")}Share this course</button></div>`;
+}
+
+function shareCourseModal() {
+  const v = room.view;
+  const name = store.get("name", "") || (nameOf(v.you.id) !== "You" ? nameOf(v.you.id) : "");
+  modal(`<h2>Share this course</h2>
+    <p class="small muted">Same actors, pars and settings as your round. Friends can't see the actors until they play.</p>
+    <form id="sc-form">
+      <div class="field"><label for="sc-name">Course name</label><input id="sc-name" maxlength="40" placeholder="e.g. Friday Night Nine" required></div>
+      <div class="field"><label for="sc-desc">Description <span class="muted">(optional)</span></label><input id="sc-desc" maxlength="200" placeholder="A note for your friends"></div>
+      <div class="field"><label for="sc-creator">Your name</label><input id="sc-creator" maxlength="20" autocomplete="nickname" required value="${esc(name)}" placeholder="Shown on the leaderboard"></div>
+      <div class="row field"><button type="button" class="grow" data-close>Cancel</button><button class="grow primary" id="sc-go">Publish course</button></div>
+    </form>`);
+  $("#sc-name").focus();
+  $("#sc-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("#sc-go");
+    btn.disabled = true;
+    const session = store.get("session:" + room.code) || {};
+    try {
+      const creator = $("#sc-creator").value.trim();
+      store.set("name", creator);
+      const r = await api("/api/courses", {
+        kind: "round",
+        room: room.code,
+        playerId: session.pid,
+        token: session.token,
+        name: $("#sc-name").value.trim(),
+        description: $("#sc-desc").value.trim(),
+        creator,
+      });
+      rememberCourse(r.code, r.name, "created");
+      modal(null);
+      navigate(`/c/${r.code}?shared=1`);
+    } catch (err) {
+      toast(err.message, "error");
+      btn.disabled = false;
+    }
+  });
 }
 
 function summaryStats(v) {
@@ -723,6 +873,7 @@ function dailyResultScreen(v) {
       <p class="small muted">Your share shows your score, not your route.</p>
       <p class="next-daily">Next challenge in <b id="daily-count">–</b></p>
     </div>
+    ${benchmarks(v, v.current.number)}
     <div class="card"><h3>Your route</h3>${mineToday.route ? routeList(v.current.start, mineToday.route) : '<p class="muted">No route this time.</p>'}</div>
   </section>`;
   clearInterval(dailyTick);

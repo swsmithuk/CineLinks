@@ -152,6 +152,46 @@ export function customCourse(
   };
 }
 
+/** New name and description; everything that decides the competition stays as it was. */
+export function renameCourse(c: CourseDef, raw: Record<string, unknown>): Outcome<CourseDef> {
+  const name = cleanText(raw.name, COURSE_NAME_MAX);
+  if (!name) return fail("Give your course a name");
+  const description = raw.description === undefined ? c.description : cleanText(raw.description, COURSE_DESC_MAX);
+  return { ok: true, value: { ...c, name, description } };
+}
+
+/**
+ * A finished solo golf round, published as it was played: the same actors,
+ * pars and settings, so the round can stand as the first result.
+ */
+export function courseFromRound(
+  raw: Record<string, unknown>,
+  round: { holes: Hole[]; settings: { mode: string; timer: number; difficulty: string } },
+  creator: string,
+  code: string,
+  now: number,
+): Outcome<CourseDef> {
+  const count = round.holes.length;
+  if (count !== 9 && count !== 18) return fail("Only 9- and 18-hole rounds can be shared as courses");
+  const d = round.settings.difficulty;
+  const difficulty: Difficulty = d === "easy" || d === "hard" ? d : "medium";
+  const timer = (RULES.timerOptions as readonly number[]).includes(round.settings.timer) ? round.settings.timer : 0;
+  const name = cleanText(raw.name, COURSE_NAME_MAX) || `${creator}'s ${count}`;
+  return {
+    ok: true,
+    value: {
+      code,
+      kind: "generated",
+      name,
+      description: cleanText(raw.description, COURSE_DESC_MAX),
+      creator: cleanName(creator) || "Player",
+      createdAt: now,
+      settings: { holes: count as 9 | 18, timer, difficulty },
+      holes: round.holes.map((h, i) => ({ number: i + 1, par: h.par, start: h.start, target: h.target })),
+    },
+  };
+}
+
 /** Pars for "randomise remaining holes": the usual course make-up, shuffled. */
 export function randomPars(holes: 9 | 18, rng: Rng): Par[] {
   return shuffle(COURSE_PARS[holes === 18 ? "eighteen" : "nine"], rng);

@@ -31,6 +31,12 @@ export class CourseBook extends DurableObject<Env> {
         return this.progress(body);
       case "/archive":
         return this.archive(body);
+      case "/rename":
+        return this.rename(body);
+      case "/summary":
+        return this.summary(url.searchParams.get("viewer"));
+      case "/import":
+        return this.importRound(body);
     }
     return json({ error: "Not found" }, 404);
   }
@@ -134,6 +140,81 @@ export class CourseBook extends DurableObject<Env> {
     attempt.updatedAt = Date.now();
     if (body.finished && !attempt.finishedAt && attempt.scores.every((n) => n !== null)) attempt.finishedAt = attempt.updatedAt;
     await this.ctx.storage.put("a:" + id, attempt);
+    return json({ ok: true });
+  }
+
+  /** A short summary for the My Courses list: no actors, no routes. */
+  private async summary(viewer: string | null) {
+    const course = await this.course();
+    if (!course) return json({ error: "Course not found" }, 404);
+    const creatorHash = (await this.ctx.storage.get<string>("creator")) ?? "";
+    const attempts = await this.attempts();
+    const board = C.courseBoard(course, attempts, creatorHash, viewer);
+    const leader = board.ranked[0];
+    const mineDone = viewer ? board.ranked.find((r) => r.you) ?? board.practice.filter((r) => r.you && r.finishedAt).sort((a, b) => a.strokes - b.strokes)[0] : undefined;
+    const mineLive = viewer ? [...board.inProgress, ...board.practice].find((r) => r.you && !r.finishedAt) : undefined;
+    return json({
+      ...C.publicInfo(course, attempts),
+      isCreator: viewer !== null && viewer === creatorHash,
+      leader: leader ? { name: leader.name, strokes: leader.strokes, toPar: leader.toPar, tied: board.ranked.filter((r) => r.rank === 1).length } : null,
+      mine: mineDone
+        ? { strokes: mineDone.strokes, toPar: mineDone.toPar, rank: mineDone.rank, finished: true }
+        : mineLive
+          ? { holesDone: mineLive.holesDone, toPar: mineLive.toPar, finished: false }
+          : null,
+      resume: viewer
+        ? attempts
+            .filter((a) => a.playerHash === viewer && !a.finishedAt)
+            .sort((a, b) => b.updatedAt - a.updatedAt)[0]?.roomCode ?? null
+        : null,
+    });
+  }
+
+  /** The creator renames a course. The holes, pars and settings never change. */
+  private async rename(body: Record<string, unknown>) {
+    const course = await this.course();
+    if (!course) return json({ error: "Course not found" }, 404);
+    const creatorHash = await this.ctx.storage.get<string>("creator");
+    if (String(body.playerHash) !== creatorHash) return json({ error: "Only the course creator can do that" }, 403);
+    const renamed = C.renameCourse(course, body);
+    if (!renamed.ok) return json({ error: renamed.error }, 400);
+    await this.ctx.storage.put("course", renamed.value);
+    return json({ ok: true, name: renamed.value.name, description: renamed.value.description });
+  }
+
+  /**
+   * A finished solo golf round published as this course: the round becomes
+   * the first leaderboard entry. Only for a brand-new course whose holes
+   * are the round's holes exactly (checked by the Worker before init).
+   */
+  private async importRound(body: Record<string, unknown>) {
+    const course = await this.course();
+    if (!course) return json({ error: "Course not found" }, 404);
+    const creatorHash = await this.ctx.storage.get<string>("creator");
+    if (String(body.playerHash) !== creatorHash) return json({ error: "Only the course creator can do that" }, 403);
+    if ((await this.attempts()).length) return json({ error: "This course already has results" }, 409);
+    const n = course.holes.length;
+    const scores = Array.isArray(body.scores) ? body.scores : [];
+    const clean = (i: number) => {
+      const v = Number(scores[i]);
+      return Number.isInteger(v) && v >= 1 && v <= RULES.incompletePenalty ? v : null;
+    };
+    const now = Date.now();
+    const attempt: C.Attempt = {
+      id: crypto.randomUUID(),
+      playerHash: String(body.playerHash),
+      name: String(body.name).slice(0, RULES.maxNameLength),
+      roomCode: String(body.roomCode),
+      competitive: true,
+      startedAt: Number(body.startedAt) || now,
+      updatedAt: now,
+      finishedAt: now,
+      scores: course.holes.map((_, i) => clean(i)),
+      statuses: course.holes.map((_, i) => ((body.statuses as HoleStatus[])?.[i] ?? null)),
+      routes: course.holes.map((_, i) => ((body.routes as (Step[] | null)[])?.[i] ?? null)),
+    };
+    if (attempt.scores.length !== n || attempt.scores.some((x) => x === null)) return json({ error: "The round is not complete" }, 400);
+    await this.ctx.storage.put("a:" + attempt.id, attempt);
     return json({ ok: true });
   }
 

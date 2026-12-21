@@ -61,8 +61,27 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
 - **Local stats and badges:** challenges, rounds, best 9/18, average, daily streaks, multiplayer wins, and badges for first link, hole in one, albatross and more. Kept on the device only.
 - **Settings:** sound on/off and reduced animations (also follows the system setting).
 - **Difficulty:** Easy, Medium or Hard sets the percentage mix of familiarity tiers and eras (`DIFFICULTY_MIX`) for every actor the game picks.
+- **My Courses:** one place (also on the home screen) for drafts, courses you created, courses friends sent you, rounds in progress and finished ones. Each course shows holes, par, finished rounds, the current leader and your own result. Create, generate, resume, share, rename (name and description only), duplicate, publish a new version or archive. Removing a course from the list is local only; archiving stops new rounds but keeps every result.
+- **Course drafts:** the custom builder saves every change on the device, restores an unfinished draft automatically, has Save as Draft, a balanced default par mix (mostly par 6, others 4 to 7), Shuffle pars and a running course par.
+- **Share a golf round as a course:** after a random solo 9- or 18-hole round, "Share this course" publishes exactly those actors, pars and settings, with the round as the first leaderboard score.
+- **Community connection database:** every completed route (all modes) is recorded and broken into actor–movie credits, so CineLinks learns as people play. See [Connection database](#connection-database).
+- **Records:** after each hole, your personal best for the pairing, the community record (kept separately for timed rounds) and the shortest known route, with "View shortest known route". Achievements: new community record, record matched, new personal best, first route recorded and new connections discovered, shown one at a time and marked provisional until verified. Statistics has a Records and contributions section.
 - **Reliability:** abandoned rooms are deleted after 6 hours without activity.
 - **Security:** see [Security](#security).
+
+### Connection database
+
+Players' routes build a growing database of who was in what, without AI and without an external movie database.
+
+- **What is stored:** for each completed submitted route, a stable id (room, round, hole, player, so retries and reconnections never count twice), start and target actors, the ordered movies and actors as typed, strokes, par, time, game mode, timed or not, a reference to the game, course or daily challenge, and a pseudonymous player id (a hash of the device's private key). Give-ups and unfinished drafts are not routes; every finished hole is also kept as an outcome (completed, gave up, incomplete) for completion and give-up rates.
+- **Structure:** actors, movies, credits (actor in movie), connections (actor–movie–actor as submitted, either direction, with original text, first and last dates and how many players submitted it), routes, outcomes, per-player votes and disputes, and alias tables for maintenance.
+- **Normalisation:** case, accents, punctuation and spacing are ignored; "The Matrix" = "Matrix" = "Matrix, The"; "Rocky II" = "Rocky 2" = "Rocky Part II"; a year in brackets ("Heat (1995)") separates same-titled films, and a title with no year only joins a film when exactly one of that title is known. Curated actor names and a short list of unambiguous aliases ("The Rock") give the canonical spelling. Nothing ambiguous is merged automatically; aliases can be added later.
+- **Reliability:** each credit is *unverified* (one player), *corroborated* (two or more different players), *disputed* (challenges reach half its contributors), *verified* or *rejected* (by manual review, or a movie database later). A route is only as reliable as its weakest credit. Disputed and rejected credits are left out of records and of the shortest-route search, and records are worked out afresh each time, so they correct themselves when a credit is rejected. When a host rejects a route in a game, the database is told. Corroboration is never called verification.
+- **Records:** personal best (your fewest strokes for the pairing), community record (fewest strokes by anyone, kept separately for timed and untimed rounds) and shortest known route. A→B and B→A are the same pairing. Missing records show "No record yet", never zero.
+- **Shortest known route:** a bidirectional breadth-first search over credits, so it can join connections from unrelated games into a route nobody has played. One actor-to-actor hop through a shared movie is one stroke. It is described as the shortest *known* route, never the shortest possible.
+- **Fair play:** benchmarks and routes are only shown after a hole closes (in live rounds, after everyone has finished). In a Course Challenge, shortest known routes only unlock once you've finished the course. Other players' routes are never revealed by the database.
+- **Spam limits:** a player counts once per credit however often they submit it, and one device can add at most 400 routes a day.
+- **If it's down:** rooms wait at most 2.5 seconds for it, carry on without records, and resend later.
 
 ### Honesty about pars and links
 
@@ -75,7 +94,9 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
        │                        │
        └──────WebSocket─────────┴──▶ GameRoom Durable Object (src/room.ts)
                                        one per room code; owns all game state
-                                       └─ game engine (src/engine/*): pure rules
+                                       ├─ game engine (src/engine/*): pure rules
+                                       ├─▶ CourseBook Durable Object: one per published course
+                                       └─▶ ConnectionAtlas Durable Object: the connection database
 ```
 
 - **Worker:** serves the single-page app and a small JSON API (`/api/...`). It creates rooms and passes WebSocket connections to the right room.
@@ -87,7 +108,9 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
 - **Limiter Durable Object:** basic per-IP rate limiting for creating rooms, joining and connecting.
 - **Front end (`public/`):** plain HTML, CSS and JavaScript, with no framework and no build step. It renders whatever state the server sends.
 
-**Why no D1 database yet:** Phase 1 has no accounts, saved history or rankings. Each room's state lives in its own Durable Object, which is simpler and stays within the free plan. Add D1 in Phase 3 for player profiles, personal bests and leaderboards that outlive a game.
+- **ConnectionAtlas Durable Object (`src/atlas.ts`):** the connection database, in one SQLite-backed Durable Object.
+
+**Why a Durable Object rather than D1 for the connection database:** both are SQLite on the free plan. One Durable Object gives the same SQL, indexes and transactions, plus two things D1 doesn't: writes are serialised (so a retried submission can never be counted twice) and the actor–movie graph stays cached in memory between requests, so shortest-route searches don't re-read the database. Rooms already talk to Durable Objects, so there is no new service or credential. The trade-off is throughput: one object handles on the order of hundreds of requests a second, far beyond current play. The store (`src/engine/atlas.ts`) only needs a SQLite connection, so moving it to D1 later is a contained change if that ever becomes the bottleneck. No specialist graph database is needed at this size.
 
 **Cost:** everything here, including SQLite-backed Durable Objects, is in the Workers free plan. The free plan allows 100,000 requests a day, and WebSocket messages count 20 to 1 against Durable Object requests. No paid services are enabled.
 
@@ -103,6 +126,11 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
 | `src/room.ts` | GameRoom Durable Object: storage, WebSockets, timer, cleanup. Course attempt rooms report each hole to their course. |
 | `src/engine/courses.ts` | Course Challenge rules: generated and custom courses, checks, leaderboard. |
 | `src/coursebook.ts` | CourseBook Durable Object: one per course, holding the fixed definition and every attempt, separate from game rooms. |
+| `src/engine/atlas.ts` | The connection database: schema, normalised identities, recording routes, credit statuses, records, disputes, review, aliases, player summaries, insights. |
+| `src/engine/normalize.ts` | Actor and movie keys, aliases, the bidirectional pair key. |
+| `src/engine/graph.ts` | The actor–movie graph and bidirectional breadth-first search. |
+| `src/engine/contrib.ts` | What a room sends to the database when a hole closes, and what it keeps of the answer. |
+| `src/atlas.ts` | ConnectionAtlas Durable Object around the store. |
 | `src/index.ts` | Worker: API routes. |
 | `src/static.ts`, `scripts/embed-static.mjs` | Serve the web app from files bundled into the Worker (rebuilt automatically on `dev` and `deploy`). |
 | `public/app.js` | Router: which screen each URL shows. |
@@ -118,6 +146,7 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
 | `public/js/stats.js` | Local stats, daily streaks, share text, badges. |
 | `public/styles.css`, `public/index.html` | Look and page shell. |
 | `test/engine.test.ts` | Unit tests for the rules. |
+| `test/atlas.test.ts`, `test/contrib.test.ts` | Unit tests for the connection database (against an in-memory SQLite) and for what rooms send it. |
 | `test/e2e.mjs` | Browser test: several independent players play full games. |
 | `wrangler.jsonc` | Cloudflare configuration. |
 
@@ -170,13 +199,15 @@ The API token needs these account permissions: Workers Scripts Edit (which cover
 - **Rate limiting:** per connection (a token bucket for messages) and per IP (for creating rooms, joining and connecting).
 - **Browser hardening:** a strict Content Security Policy with no inline scripts or styles and no third-party requests.
 - **No secrets:** the app has no API keys. Deploy credentials live in Wrangler's environment, never in this repository.
+- **Pseudonymous players:** the device's private key is sent only as a header and stored only as a SHA-256 hash. Other players never receive it. No names, emails or IP addresses go into the connection database.
+- **Maintenance API:** `/api/admin/insights` (figures for par calibration: hardest pairs, completion and give-up rates, timed against untimed averages, most-used films and intermediaries, best-connected actors), `/api/admin/review` (mark a credit verified, rejected or neither) and `/api/admin/alias` (point a misspelling at an actor or movie). It is switched off unless you set a secret with `npx wrangler secret put ADMIN_TOKEN`, and then needs `Authorization: Bearer <token>`.
 
 ## Roadmap
 
 - **Movie database (later):** a licensed movie and cast database (for example TMDB, which needs an API key kept server-side and attribution, or a commercial licence). The app is built so it stays optional:
   - **Headshots:** `actorImage(name)` in `public/js/core.js` returns `null` today, so every actor gets a monogram avatar. Return a licensed image URL there (and add its host to the CSP `img-src`) and pictures appear everywhere, falling back to monograms.
-  - **Verified links:** routes are stored as `{movie, actor}` steps, so a server-side check can mark each step valid, unknown or wrong, alongside player challenges.
-  - **Verified pars:** a shortest route by bidirectional BFS could be shown after a hole, kept separate from par until it's trusted.
+  - **Verified links:** a movie database can set credits to *verified* or *rejected* through the same review path the maintenance API uses; records and shortest routes then update by themselves. Imported cast lists can be added as credits.
+  - **Evidence-based pars:** the outcomes table already holds completion rates, give-up rates and average strokes per pairing (timed and untimed). Pars stay as they are (mostly 6, others 4 to 7) until there is enough data, and never change for rounds, courses or daily challenges already played.
   - **Film autocomplete:** the actor autocomplete uses a `<datalist>`, and the same pattern would work for movies.
 - **More modes:** match play, themed and custom courses, profiles and rankings (with D1).
 
