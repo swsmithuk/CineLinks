@@ -281,3 +281,10 @@ tr.me td { background: var(--gold-soft); }
 .gc-table .gm { width: 17px; height: 17px; font-size: .72rem; }
 .gc-table .gm.eagle { box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.75px #c0392b; }
 .gc-table .gm.dbl { box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.75px #2c3e50; }
+
+/* "Target is in this movie too": quiet until wanted, gold when the co-star typed is the target. */
+.finish-here { display: flex; align-items: center; gap: 8px; justify-content: flex-start; text-align: left; width: 100%; min-height: 38px; margin: 6px 0; padding: 6px 12px; font-size: .85rem; font-weight: 500;
+  background: transparent; color: var(--mint); border: 1px dashed rgba(112, 204, 152, .55); border-radius: 12px; }
+.finish-here b { font-weight: 700; }
+.finish-here:hover { background: var(--mint-soft); }
+.finish-here.hit { background: var(--gold-metal); color: #111; border: 1px solid transparent; font-weight: 600; box-shadow: 0 6px 18px rgba(227, 189, 107, .2); }

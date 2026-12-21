@@ -16,13 +16,14 @@ This is the **Phase 1 playable multiplayer prototype** from the development brie
   - If a player types the target's name into an earlier link, a **"You've reached … finish here"** button trims the unused links.
   - Actor boxes autocomplete from the dataset, but any name can be typed.
 - **Golf scoring:** par 4 to 7 holes in a shuffled order, with golf terms from hole-in-one to double bogey and beyond. Incomplete holes get an 11-stroke penalty, and routes are capped at 10 links (both configurable).
-- **Curated dataset:** about 1,500 actors in four familiarity tiers and three eras. Easier holes draw more familiar targets; harder holes draw deeper cuts and cross eras.
+- **Curated dataset:** about 1,500 actors in four familiarity tiers and three eras. Difficulty sets the mix: **Easy** draws well-known, mostly recent stars (tiers A–B, no classic era); **Medium** adds some older films and a few lesser-known names; **Hard** mixes in classic-era stars and deeper cuts but stays about three-quarters mainstream. Within that, par-4 holes lean towards household names and par-7 holes towards deeper cuts.
 - **Multiplayer rooms:**
   - Joining: a 5-character room code, an invite link and a QR code. Guests just type a name.
   - Lobby: everyone sees who has joined, and the host picks the mode, timer and difficulty.
   - Playing: players see who has submitted, but routes stay hidden until the hole closes.
   - Reveal: all routes are shown, with disputes, host rulings and score corrections.
   - In golf mode, a paper-style golf scorecard after every hole (birdies circled, bogeys boxed, front/back nine with OUT/IN/TOT), a leaderboard, final results with stats, and "play another round".
+  - Every link has a "🎯 Target is in this movie too" button once its movie is typed: it ends the route there (and is highlighted if the co-star typed is the target).
   - The stroke counter ticks up, with a small pop and a row of dots, as each link is filled in.
 - **Shared timers** (30 s to 5 min, or untimed), enforced by the server. A completed route is saved on the server as soon as it's finished. When time runs out, the best saved route is submitted automatically.
 - **Host controls:** start, settings, end a stuck hole, remove a player, hand over host. If the host disconnects for 30 seconds, any player can take over as host.
@@ -98,7 +99,7 @@ The API token needs these account permissions: Workers Scripts Edit (which cover
 
 ## Making changes
 
-- **Tune the rules:** edit `src/engine/config.ts`, for example `incompletePenalty`, `maxConnections`, `timerOptions`, `TARGET_TIER_WEIGHTS` or `CROSS_ERA_CHANCE`. Then run `npm test` and `npm run deploy`.
+- **Tune the rules:** edit `src/engine/config.ts`, for example `incompletePenalty`, `maxConnections`, `timerOptions`, `DIFFICULTY_MIX` (the percentage of each tier and era per difficulty) or `PAR_TIER_NUDGE`. Then run `npm test` and `npm run deploy`.
 - **Edit the actors:** change `data/actors.csv`.
   - Tier A = household names, B = widely recognised, C = known to film fans, D = character actors and deep cuts.
   - Era is `classic`, `eighties-nineties` or `modern`.

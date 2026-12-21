@@ -1,12 +1,12 @@
 import type { Actor } from "./actors";
 import {
   COURSE_PARS,
-  CROSS_ERA_CHANCE,
-  DIFFICULTY_TIER_MULTIPLIERS,
+  DIFFICULTY_MIX,
   OPENING_TIERS,
+  PAR_TIER_NUDGE,
   QUICK_PLAY_PARS,
-  TARGET_TIER_WEIGHTS,
   type Difficulty,
+  type Era,
   type Mode,
   type Par,
   type Tier,
@@ -57,7 +57,7 @@ export function holeCount(mode: Mode): number {
 
 export function courseParsFor(mode: Mode, difficulty: Difficulty, rng: Rng): Par[] {
   if (mode === "quick") {
-    const options = QUICK_PLAY_PARS[difficulty];
+    const options = QUICK_PLAY_PARS[difficulty] ?? QUICK_PLAY_PARS.medium;
     return [options[Math.floor(rng() * options.length)]];
   }
   return shuffle(COURSE_PARS[mode], rng);
@@ -76,8 +76,42 @@ function pickWeighted<T>(items: T[], weight: (t: T) => number, rng: Rng): T | un
 }
 
 /**
+ * Draw one actor for a difficulty: a tier, then an era, by the odds in
+ * DIFFICULTY_MIX (tiers nudged by par if one is given). If that exact
+ * pool is used up, the rules are relaxed step by step so an actor is
+ * always found.
+ */
+export function pickActor(
+  actors: Actor[],
+  difficulty: Difficulty,
+  rng: Rng,
+  opts: { par?: Par; tiers?: Tier[]; exclude?: Set<string> } = {},
+): Actor {
+  const mix = DIFFICULTY_MIX[difficulty] ?? DIFFICULTY_MIX.medium; // rooms saved before a rename
+  const nudge = opts.par ? PAR_TIER_NUDGE[opts.par] : undefined;
+  const tierWeight = (t: Tier) =>
+    (opts.tiers && !opts.tiers.includes(t) ? 0 : 1) * mix.tiers[t] * (nudge ? nudge[t] : 1);
+  const tiers: Tier[] = ["A", "B", "C", "D"];
+  const eras: Era[] = ["modern", "eighties-nineties", "classic"];
+  const tier = pickWeighted(tiers, tierWeight, rng) ?? "A";
+  const era = pickWeighted(eras, (e) => mix.eras[e], rng) ?? "modern";
+
+  const available = actors.filter((a) => !opts.exclude?.has(a.name));
+  const allowed = (a: Actor) => tierWeight(a.tier) > 0 && mix.eras[a.era] > 0;
+  const pools = [
+    available.filter((a) => a.tier === tier && a.era === era),
+    available.filter((a) => a.tier === tier && mix.eras[a.era] > 0),
+    available.filter(allowed),
+    available.filter((a) => mix.tiers[a.tier] > 0),
+    available,
+  ];
+  for (const pool of pools) if (pool.length) return pool[Math.floor(rng() * pool.length)];
+  throw new Error("No actors left to choose from");
+}
+
+/**
  * Build a course: the target of each hole is the start of the next, no
- * actor appears twice, and target familiarity follows the hole's par.
+ * actor appears twice, and actors follow the difficulty's mix.
  */
 export function generateCourse(
   actors: Actor[],
@@ -92,45 +126,15 @@ export function generateCourse(
   const byName = new Map(actors.map((a) => [a.name, a]));
 
   let current: Actor | undefined = opts.start ? byName.get(opts.start) : undefined;
-  if (!current) {
-    let openers = actors.filter((a) => OPENING_TIERS.includes(a.tier) && !used.has(a.name));
-    if (!openers.length) openers = actors.filter((a) => !used.has(a.name));
-    current = openers[Math.floor(rng() * openers.length)];
-  }
+  if (!current) current = pickActor(actors, difficulty, rng, { tiers: OPENING_TIERS, exclude: used });
   used.add(current.name);
 
   const holes: Hole[] = [];
   pars.forEach((par, i) => {
-    const target = pickTarget(actors, current!, par, difficulty, used, rng);
+    const target = pickActor(actors, difficulty, rng, { par, exclude: used });
     used.add(target.name);
     holes.push({ number: i + 1, par, start: current!.name, target: target.name });
     current = target;
   });
   return holes;
-}
-
-function pickTarget(
-  actors: Actor[],
-  start: Actor,
-  par: Par,
-  difficulty: Difficulty,
-  used: Set<string>,
-  rng: Rng,
-): Actor {
-  const tierWeights = TARGET_TIER_WEIGHTS[par];
-  const mult = DIFFICULTY_TIER_MULTIPLIERS[difficulty];
-  const tier = pickWeighted<Tier>(["A", "B", "C", "D"], (t) => tierWeights[t] * mult[t], rng) ?? "A";
-  const wantCrossEra = rng() < CROSS_ERA_CHANCE[par];
-
-  const available = actors.filter((a) => !used.has(a.name) && a.name !== start.name);
-  // Try the ideal pool first, then relax the rules so a target is always found.
-  const pools = [
-    available.filter((a) => a.tier === tier && (a.era !== start.era) === wantCrossEra),
-    available.filter((a) => a.tier === tier),
-    available,
-  ];
-  for (const pool of pools) {
-    if (pool.length) return pool[Math.floor(rng() * pool.length)];
-  }
-  throw new Error("No actors left to choose from");
 }

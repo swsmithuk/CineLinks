@@ -58,7 +58,13 @@ const MODE_HINT = {
   eighteen: "Golf: eighteen holes, par 100, with a scorecard after every hole.",
 };
 const isGolf = (v) => v.room.settings.mode !== "quick";
-const DIFF_LABEL = { easy: "Easy", standard: "Standard", hard: "Hard" };
+const DIFF_LABEL = { easy: "Easy", medium: "Medium", hard: "Hard" };
+const DIFF_HINT = {
+  easy: "Well-known, mostly recent stars.",
+  medium: "Mostly big names, with some older films and a few lesser-known actors.",
+  hard: "A mix: still mostly big names, plus classic-era stars and some deeper cuts.",
+};
+const fixDiff = (d) => (d === "standard" ? "medium" : DIFF_LABEL[d] ? d : "medium");
 const timerLabel = (s) => (s === 0 ? "Untimed" : s < 60 ? `${s} sec` : `${s / 60} min`);
 const fmtClock = (ms) => {
   const t = Math.max(0, Math.ceil(ms / 1000));
@@ -203,7 +209,8 @@ function homeScreen() {
 
 // ---------- Create / solo setup ----------
 function setupScreen(solo) {
-  const prefs = store.get("prefs", { mode: "nine", timer: 0, difficulty: "standard" });
+  const prefs = store.get("prefs", { mode: "nine", timer: 0, difficulty: "medium" });
+  prefs.difficulty = fixDiff(prefs.difficulty);
   const settings = { ...prefs };
   app.innerHTML = `<section class="screen">
     ${topbar()}
@@ -215,13 +222,15 @@ function setupScreen(solo) {
       <div class="field"><label>Game</label>${segmented("mode", ["quick", "nine", "eighteen"], settings.mode, (o) => MODE_LABEL[o])}
         <p class="small muted field" id="mode-hint">${MODE_HINT[settings.mode]}</p></div>
       <div class="field"><label>Timer per hole</label>${segmented("timer", meta.rules.timerOptions, settings.timer, timerLabel)}</div>
-      <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "standard", "hard"], settings.difficulty, (o) => DIFF_LABEL[o])}</div>
+      <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "medium", "hard"], settings.difficulty, (o) => DIFF_LABEL[o])}
+        <p class="small muted field" id="diff-hint">${DIFF_HINT[settings.difficulty]}</p></div>
       <div class="field"><button class="primary block" type="submit">${solo ? "Tee off" : "Create room"}</button></div>
     </form>
   </section>`;
   bindSegmented(app, (k, v) => {
     settings[k] = k === "timer" ? Number(v) : v;
     if (k === "mode") $("#mode-hint").textContent = MODE_HINT[v];
+    if (k === "difficulty") $("#diff-hint").textContent = DIFF_HINT[v];
   });
   $("#setup").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -313,6 +322,18 @@ function howScreen() {
       <table class="par-table"><tr><th>Par</th><th>Difficulty</th></tr>
         <tr><td>4</td><td>Easy: household names</td></tr><tr><td>5</td><td>Moderate</td></tr>
         <tr><td>6</td><td>Standard</td></tr><tr><td>7</td><td>Challenging: deeper cuts and different eras</td></tr></table>
+    </div>
+    <div class="card">
+      <h3>Difficulty</h3>
+      <ul>
+        <li><b>Easy</b>: well-known, mostly recent stars.</li>
+        <li><b>Medium</b>: mostly big names, with some older films and a few lesser-known actors.</li>
+        <li><b>Hard</b>: still mostly big names, but with classic-era stars and some deeper cuts mixed in.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Reached the target early?</h3>
+      <p>Once you've typed a movie, tap <b>🎯 Target is in this movie too</b> under it if the target actor was also in that film. Your route ends there, and any links after it are removed.</p>
     </div>
     <div class="card">
       <h3>Scoring on a par 6</h3>
@@ -639,8 +660,9 @@ function lobbyScreen(v) {
     ? `<div class="field"><label>Game</label>${segmented("mode", ["quick", "nine", "eighteen"], s.mode, (o) => MODE_LABEL[o])}</div>
        <p class="small muted field">${MODE_HINT[s.mode]}</p>
        <div class="field"><label>Timer per ${s.mode === "quick" ? "challenge" : "hole"}</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>
-       <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "standard", "hard"], s.difficulty, (o) => DIFF_LABEL[o])}</div>`
-    : `<p>${MODE_LABEL[s.mode]} · ${timerLabel(s.timer)} · ${DIFF_LABEL[s.difficulty]}</p><p class="small muted">${MODE_HINT[s.mode]}</p>`;
+       <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "medium", "hard"], fixDiff(s.difficulty), (o) => DIFF_LABEL[o])}
+         <p class="small muted field">${DIFF_HINT[fixDiff(s.difficulty)]}</p></div>`
+    : `<p>${MODE_LABEL[s.mode]} · ${timerLabel(s.timer)} · ${DIFF_LABEL[fixDiff(s.difficulty)]}</p><p class="small muted">${DIFF_HINT[fixDiff(s.difficulty)]}</p><p class="small muted">${MODE_HINT[s.mode]}</p>`;
   app.innerHTML = `<section class="screen">
     ${topbar(`<button class="small-btn ghost" data-act="leave">Leave</button>`)}
     ${hostNotice(v)}
@@ -710,12 +732,18 @@ function customChallenge() {
   sendChallenge({ kind: "custom", start, target, par: challengeDraft.par });
 }
 
-/** Fill one box with a random actor from the dataset (any tier). */
-function rollActor(field) {
-  const other = norm(challengeDraft[field === "start" ? "target" : "start"]);
-  const pool = meta.actors.filter((n) => norm(n) !== other);
-  if (!pool.length) return;
-  const name = pool[Math.floor(Math.random() * pool.length)];
+/** Fill one box with a random actor, drawn with the room's difficulty odds. */
+async function rollActor(field) {
+  const other = challengeDraft[field === "start" ? "target" : "start"];
+  const difficulty = fixDiff(room.view?.room.settings.difficulty);
+  let name;
+  try {
+    ({ name } = await api(`/api/random-actor?difficulty=${difficulty}&not=${encodeURIComponent(other)}`));
+  } catch {
+    const pool = meta.actors.filter((n) => norm(n) !== norm(other)); // offline fallback
+    name = pool[Math.floor(Math.random() * pool.length)];
+  }
+  if (!name) return;
   challengeDraft[field] = name;
   const el = $(`#c-${field}`);
   if (el) el.value = name;
@@ -884,11 +912,11 @@ function renderBuilder() {
           ${
             last
               ? `<div class="into-target">→ <b>${esc(target)}</b><span class="muted small">target</span></div>`
-              : `<div class="slot actor"><span class="ico" aria-hidden="true">★</span>
+              : `<button type="button" class="finish-here" data-act="finishHere" data-i="${i}" hidden>
+                  🎯 <span><b>${esc(target)}</b> is in this movie too: finish here</span></button>
+                <div class="slot actor"><span class="ico" aria-hidden="true">★</span>
                 <input data-field="actor" data-i="${i}" maxlength="80" list="actor-list" placeholder="Add actor" value="${esc(l.actor)}"
-                  aria-label="Link ${i + 1}: co-star" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
-                <button type="button" class="secondary finish-here" data-act="finishHere" data-i="${i}" hidden>
-                  You've reached ${esc(target)}: finish here</button>`
+                  aria-label="Link ${i + 1}: co-star" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>`
           }
         </div></li>`;
     })
@@ -944,8 +972,14 @@ function refreshBuilder() {
   $("#submit-hint").textContent = complete
     ? `${scoreName(n, v.current.par)}. Saved. Delete links to try for fewer strokes.`
     : `${empty} box${empty === 1 ? "" : "es"} left to fill`;
+  // "Target is in this movie" appears on every link once its movie is filled
+  // in, and is highlighted if the co-star typed there is the target.
   const hit = reachedTargetAt();
-  document.querySelectorAll(".finish-here").forEach((b) => (b.hidden = Number(b.dataset.i) !== hit));
+  document.querySelectorAll(".finish-here").forEach((b) => {
+    const i = Number(b.dataset.i);
+    b.hidden = !build.links[i]?.movie.trim();
+    b.classList.toggle("hit", i === hit);
+  });
   document.querySelectorAll(".conn").forEach((li) => {
     const i = Number(li.dataset.i);
     const l = build.links[i];
@@ -1007,11 +1041,26 @@ function removeLink(i) {
   scheduleAutosave();
 }
 
+/** End the route at link i: its movie leads straight to the target. */
 function finishHere(i) {
-  build.links = build.links.slice(0, i + 1);
-  persistBuild();
-  renderBuilder();
-  scheduleAutosave();
+  const apply = () => {
+    build.links = build.links.slice(0, i + 1);
+    build.links[i].actor = "";
+    persistBuild();
+    renderBuilder();
+    scheduleAutosave();
+    const n = i + 1;
+    toast(`Route ends at link ${n}: ${n} stroke${n === 1 ? "" : "s"}`);
+  };
+  const later = build.links.slice(i + 1).some((l) => l.movie.trim() || l.actor.trim());
+  if (later)
+    confirmModal(
+      "Finish at this link?",
+      `${room.view.current.target} is in this movie, so your route ends here. The links after it will be removed.`,
+      "Finish here",
+      apply,
+    );
+  else apply();
 }
 
 function clearRoute() {

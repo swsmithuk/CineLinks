@@ -2,9 +2,10 @@
  * Worker entry point. Serves the API under /api/*; everything else is the
  * web app from public/ (see src/static.ts).
  */
-import { ACTOR_NAMES } from "./data";
-import { RULES } from "./engine/config";
-import { secureRng } from "./engine/course";
+import { ACTORS, ACTOR_NAMES } from "./data";
+import { normalizeName } from "./engine/actors";
+import { RULES, type Difficulty } from "./engine/config";
+import { pickActor, secureRng } from "./engine/course";
 import { sanitizeSettings } from "./engine/game";
 import { cleanName } from "./engine/route";
 import type { Env } from "./env";
@@ -61,6 +62,17 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       200,
       { "cache-control": "public, max-age=3600" },
     );
+  }
+
+  // GET /api/random-actor?difficulty=easy&not=Name: one actor drawn with the
+  // difficulty's odds, for the Quick Play dice. Never the actor named in "not".
+  if (parts[1] === "random-actor" && req.method === "GET") {
+    const d = url.searchParams.get("difficulty");
+    const difficulty: Difficulty = d === "easy" || d === "hard" ? d : "medium";
+    const not = normalizeName(url.searchParams.get("not") ?? "");
+    const exclude = new Set(ACTORS.filter((a) => normalizeName(a.name) === not).map((a) => a.name));
+    const actor = pickActor(ACTORS, difficulty, secureRng(), { exclude });
+    return json({ name: actor.name }, 200, { "cache-control": "no-store" });
   }
 
   // POST /api/rooms: create a room and join it as host.

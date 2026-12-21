@@ -7,7 +7,7 @@ export type Tier = "A" | "B" | "C" | "D";
 export type Era = "classic" | "eighties-nineties" | "modern";
 export type Par = 4 | 5 | 6 | 7;
 export type Mode = "quick" | "nine" | "eighteen";
-export type Difficulty = "easy" | "standard" | "hard";
+export type Difficulty = "easy" | "medium" | "hard";
 
 export const RULES = {
   /** Longest route a player may submit, in connections (strokes). */
@@ -32,43 +32,50 @@ export const COURSE_PARS: Record<Exclude<Mode, "quick">, Par[]> = {
   eighteen: [4, 4, 4, 4, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7, 7],
 };
 
-/** Par for a Quick Play hole at each difficulty. */
+/** Par for a random Quick Play challenge at each difficulty. */
 export const QUICK_PLAY_PARS: Record<Difficulty, Par[]> = {
   easy: [4, 5],
-  standard: [6],
-  hard: [7],
+  medium: [5, 6],
+  hard: [6, 7],
 };
 
 /**
- * How likely each familiarity tier is to be picked as the target actor
- * for a hole of a given par. Weights are relative, not percentages.
+ * The mix of actors each difficulty draws from, in percentages. Every
+ * actor chosen by the game (targets, the opening actor, random Quick Play
+ * challenges and the dice) is drawn with these odds, first the tier, then
+ * the era. A tier or era at 0 is never drawn at that difficulty.
+ *
+ * Tiers: A household names, B widely recognised, C known to film fans,
+ * D character actors. Eras: modern (2000s on), eighties-nineties, classic.
+ *
+ * Hard is meant to stay fun: well over half its actors are still A or B,
+ * it just mixes in older films and a few lesser-known names.
  */
-export const TARGET_TIER_WEIGHTS: Record<Par, Record<Tier, number>> = {
-  4: { A: 85, B: 15, C: 0, D: 0 },
-  5: { A: 45, B: 45, C: 10, D: 0 },
-  6: { A: 15, B: 50, C: 30, D: 5 },
-  7: { A: 0, B: 20, C: 45, D: 35 },
+export const DIFFICULTY_MIX: Record<Difficulty, { tiers: Record<Tier, number>; eras: Record<Era, number> }> = {
+  easy: {
+    tiers: { A: 70, B: 30, C: 0, D: 0 },
+    eras: { modern: 65, "eighties-nineties": 35, classic: 0 },
+  },
+  medium: {
+    tiers: { A: 45, B: 40, C: 15, D: 0 },
+    eras: { modern: 45, "eighties-nineties": 40, classic: 15 },
+  },
+  hard: {
+    tiers: { A: 35, B: 35, C: 20, D: 10 },
+    eras: { modern: 30, "eighties-nineties": 35, classic: 35 },
+  },
 };
 
 /**
- * Difficulty shifts the tier weights: easy moves weight towards
- * familiar tiers, hard towards less familiar ones.
+ * Within a difficulty, par nudges the tier odds: a par-4 hole leans
+ * towards household names, a par-7 hole towards deeper cuts. Tiers the
+ * difficulty leaves out stay out.
  */
-export const DIFFICULTY_TIER_MULTIPLIERS: Record<Difficulty, Record<Tier, number>> = {
-  easy: { A: 1.6, B: 1.2, C: 0.5, D: 0.15 },
-  standard: { A: 1, B: 1, C: 1, D: 1 },
-  hard: { A: 0.5, B: 0.9, C: 1.3, D: 1.6 },
-};
-
-/**
- * Chance that a target comes from a different era to the hole's starting
- * actor. Different eras usually make a link harder.
- */
-export const CROSS_ERA_CHANCE: Record<Par, number> = {
-  4: 0.1,
-  5: 0.25,
-  6: 0.4,
-  7: 0.7,
+export const PAR_TIER_NUDGE: Record<Par, Record<Tier, number>> = {
+  4: { A: 1.8, B: 1, C: 0.4, D: 0.2 },
+  5: { A: 1.2, B: 1.1, C: 0.8, D: 0.6 },
+  6: { A: 1, B: 1, C: 1, D: 1 },
+  7: { A: 0.7, B: 1, C: 1.3, D: 1.5 },
 };
 
 /** Tiers the very first starting actor of a course is drawn from. */

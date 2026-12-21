@@ -25,7 +25,7 @@ describe("course generation", () => {
     expect(COURSE_PARS.nine.reduce((a: number, b) => a + b, 0)).toBe(50);
     expect(COURSE_PARS.eighteen.reduce((a: number, b) => a + b, 0)).toBe(100);
     for (let seed = 1; seed <= 50; seed++) {
-      const nine = generateCourse(actors, "nine", "standard", seededRng(seed));
+      const nine = generateCourse(actors, "nine", "medium", seededRng(seed));
       expect(nine).toHaveLength(9);
       expect(nine.reduce((n, h) => n + h.par, 0)).toBe(50);
       const eighteen = generateCourse(actors, "eighteen", "hard", seededRng(seed));
@@ -35,7 +35,7 @@ describe("course generation", () => {
 
   it("chains holes and never repeats an actor", () => {
     for (let seed = 1; seed <= 100; seed++) {
-      const c = generateCourse(actors, "eighteen", "standard", seededRng(seed));
+      const c = generateCourse(actors, "eighteen", "medium", seededRng(seed));
       const names = [c[0].start, ...c.map((h) => h.target)];
       expect(new Set(names).size).toBe(names.length);
       c.forEach((h, i) => {
@@ -45,23 +45,50 @@ describe("course generation", () => {
     }
   });
 
-  it("uses more familiar targets on easy holes than hard ones", () => {
+  it("draws actors to match the difficulty", () => {
+    const info = new Map(actors.map((a) => [a.name, a]));
+    const stats = (d: "easy" | "medium" | "hard") => {
+      let n = 0, mainstream = 0, deep = 0, classic = 0, modern = 0;
+      for (let seed = 1; seed <= 150; seed++)
+        for (const h of generateCourse(actors, "eighteen", d, seededRng(seed))) {
+          const a = info.get(h.target)!;
+          n++;
+          if (a.tier === "A" || a.tier === "B") mainstream++;
+          if (a.tier === "C" || a.tier === "D") deep++;
+          if (a.era === "classic") classic++;
+          if (a.era === "modern") modern++;
+        }
+      return { mainstream: mainstream / n, deep: deep / n, classic: classic / n, modern: modern / n };
+    };
+    const easy = stats("easy"), medium = stats("medium"), hard = stats("hard");
+    // Easy: only well-known names, and no classic-era actors.
+    expect(easy.deep).toBe(0);
+    expect(easy.classic).toBe(0);
+    expect(easy.modern).toBeGreaterThan(0.55);
+    // Each step adds older and lesser-known actors...
+    expect(medium.deep).toBeGreaterThan(easy.deep);
+    expect(hard.deep).toBeGreaterThan(medium.deep);
+    expect(hard.classic).toBeGreaterThan(medium.classic);
+    // ...but hard is still mostly mainstream, so it stays fun.
+    expect(hard.mainstream).toBeGreaterThan(0.55);
+  });
+
+  it("leans par-4 holes towards household names", () => {
     const tierOf = new Map(actors.map((a) => [a.name, a.tier]));
     let par4A = 0, par4 = 0, par7A = 0, par7 = 0;
     for (let seed = 1; seed <= 300; seed++) {
-      for (const h of generateCourse(actors, "eighteen", "standard", seededRng(seed))) {
+      for (const h of generateCourse(actors, "eighteen", "medium", seededRng(seed))) {
         if (h.par === 4) { par4++; if (tierOf.get(h.target) === "A") par4A++; }
         if (h.par === 7) { par7++; if (tierOf.get(h.target) === "A") par7A++; }
       }
     }
-    expect(par4A / par4).toBeGreaterThan(0.7);
-    expect(par7A / par7).toBeLessThan(0.05);
+    expect(par4A / par4).toBeGreaterThan(par7A / par7 + 0.2);
   });
 
   it("shuffles hole order", () => {
     const orders = new Set<string>();
     for (let seed = 1; seed <= 20; seed++)
-      orders.add(generateCourse(actors, "nine", "standard", seededRng(seed)).map((h) => h.par).join(""));
+      orders.add(generateCourse(actors, "nine", "medium", seededRng(seed)).map((h) => h.par).join(""));
     expect(orders.size).toBeGreaterThan(5);
   });
 });
@@ -98,7 +125,7 @@ describe("routes and scoring", () => {
 
 describe("game engine", () => {
   function setup(players = 3, timer = 0) {
-    const s = G.createState("ABCDE", { mode: "nine", difficulty: "standard", timer }, false, 0);
+    const s = G.createState("ABCDE", { mode: "nine", difficulty: "medium", timer }, false, 0);
     const ids: string[] = [];
     for (let i = 0; i < players; i++) {
       const r = G.addPlayer(s, `P${i}`, `p${i}`, `t${i}`, 0);
@@ -223,7 +250,7 @@ describe("game engine", () => {
 
 describe("quick play challenges", () => {
   function quickRoom() {
-    const s = G.createState("QUICK", { mode: "quick", difficulty: "standard", timer: 0 }, false, 0);
+    const s = G.createState("QUICK", { mode: "quick", difficulty: "medium", timer: 0 }, false, 0);
     G.addPlayer(s, "Host", "h", "t", 0);
     G.addPlayer(s, "Guest", "g", "t", 0);
     return s;

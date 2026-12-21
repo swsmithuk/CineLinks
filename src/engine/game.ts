@@ -57,13 +57,14 @@ const fail = (error: string): Outcome => ({ ok: false, error });
 export const HOST_CLAIM_DELAY_MS = 30_000;
 
 export function defaultSettings(): Settings {
-  return { mode: "nine", difficulty: "standard", timer: 0 };
+  return { mode: "nine", difficulty: "medium", timer: 0 };
 }
 
 export function sanitizeSettings(raw: unknown, base: Settings = defaultSettings()): Settings {
   const r = (raw && typeof raw === "object" ? raw : {}) as Partial<Settings>;
   const modes: Mode[] = ["quick", "nine", "eighteen"];
-  const diffs: Difficulty[] = ["easy", "standard", "hard"];
+  const diffs: Difficulty[] = ["easy", "medium", "hard"];
+  if ((r.difficulty as string) === "standard") r.difficulty = "medium"; // old name
   return {
     mode: modes.includes(r.mode as Mode) ? (r.mode as Mode) : base.mode,
     difficulty: diffs.includes(r.difficulty as Difficulty) ? (r.difficulty as Difficulty) : base.difficulty,

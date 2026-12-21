@@ -140,8 +140,9 @@ async function multiplayer() {
   await bea.page.fill(box("actor", 1), "Bea Costar 2");
   await bea.page.fill(box("movie", 2), "Bea Film 3");
   await bea.page.fill(box("actor", 2), t.toLowerCase());
-  await bea.page.waitForSelector('[data-act=finishHere][data-i="2"]:visible');
-  assert.equal(await bea.page.locator("[data-act=finishHere]:visible").count(), 1);
+  await bea.page.waitForSelector('.finish-here.hit[data-i="2"]:visible');
+  assert.equal(await bea.page.locator(".finish-here.hit").count(), 1);
+  assert.equal(await bea.page.locator("[data-act=finishHere]:visible").count(), 3); // one per filled movie
   await shot(bea, "05-reached-early");
   await bea.page.click('[data-act=finishHere][data-i="2"]');
   assert.equal(await bea.page.locator(".conn").count(), 3);
@@ -244,6 +245,7 @@ async function quickChallenges() {
   // Host rolls a random start actor and types their own target.
   await host.page.waitForSelector("#challenge-card");
   await host.page.click("[data-act=dice][data-for=start]");
+  await host.page.waitForFunction(() => document.querySelector("#c-start").value.length > 2);
   const rolled = await host.page.inputValue("#c-start");
   assert.ok(rolled.length > 2, "dice filled the start actor");
   await host.page.fill("#c-target", "Bea Arthur Testperson");
@@ -258,7 +260,20 @@ async function quickChallenges() {
   step(`custom challenge set with dice + typed name: ${rolled} → Bea Arthur Testperson (par 5)`);
 
   await submitRoute(host, 2);
-  await submitRoute(amy, 3);
+  // Amy fills three links, then realises the target was in her second movie.
+  await amy.page.fill(box("movie", 0), "Amy Film 1");
+  assert.equal(await amy.page.locator("[data-act=finishHere]:visible").count(), 1);
+  await amy.page.fill(box("actor", 0), "Amy Costar 1");
+  await amy.page.fill(box("movie", 1), "Amy Film 2");
+  await amy.page.fill(box("actor", 1), "Amy Costar 2");
+  await amy.page.fill(box("movie", 2), "Amy Film 3");
+  await amy.page.click('[data-act=finishHere][data-i="1"]');
+  await amy.page.click("#m-ok"); // confirms removing the later link
+  assert.equal(await amy.page.locator(".conn").count(), 2);
+  await amy.page.waitForSelector("#submit-route:not([disabled])");
+  assert.match(await text(amy, "#submit-route"), /Submit 2 strokes/);
+  await amy.page.click("#submit-route");
+  step("Amy ended her route with 'target is in this movie too' (2 strokes)");
   for (const p of [host, amy]) await p.page.waitForSelector("text=Challenge 1 results");
   assert.equal(await host.page.locator(".golfcard").count(), 0);
   assert.equal(await amy.page.locator("[data-act=randomChallenge]").count(), 0);
@@ -278,7 +293,7 @@ async function quickChallenges() {
   assert.match(await text(amy, ".winner"), /Qhost/);
   assert.match(await amy.page.innerText("body"), /Bea Arthur Testperson/);
   await shot(amy, "22-quick-final");
-  step("session ended; final standings and challenge list shown (Qhost 5 v Amy 14)");
+  step("session ended; final standings and challenge list shown (Qhost 5 v Amy 13)");
   await host.ctx.close();
   await amy.ctx.close();
 }
