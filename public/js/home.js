@@ -66,8 +66,8 @@ let homeTick = null;
 let dailyInfo = null;
 
 /** The faint cinema-ticket outline around the main logo (home screen only). */
-const TICKET = `<svg class="ticket-line" viewBox="0 0 132 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-  <path d="M6 .5H126A5.5 5.5 0 0 1 131.5 6V43A7 7 0 0 0 131.5 57V94A5.5 5.5 0 0 1 126 99.5H6A5.5 5.5 0 0 1 .5 94V57A7 7 0 0 0 .5 43V6A5.5 5.5 0 0 1 6 .5Z"
+const TICKET = `<svg class="ticket-line" viewBox="0 0 176 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <path d="M8 .5H168A7.5 7.5 0 0 1 175.5 8V40A10 10 0 0 0 175.5 60V92A7.5 7.5 0 0 1 168 99.5H8A7.5 7.5 0 0 1 .5 92V60A10 10 0 0 0 .5 40V8A7.5 7.5 0 0 1 8 .5Z"
     fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`;
 
 export function homeScreen() {
