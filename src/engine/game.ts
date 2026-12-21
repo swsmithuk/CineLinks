@@ -51,6 +51,9 @@ export interface GameState {
   awayAt?: Record<string, number>;
   /** Set for a Daily Challenge room: the challenge number. */
   daily?: number;
+  /** Course Challenge: the published course this room plays, hole for hole. */
+  fixed?: Hole[];
+  courseRef?: { code: string; name: string; attemptId: string };
 }
 
 export type Outcome = { ok: true } | { ok: false; error: string };
@@ -160,7 +163,9 @@ export function startGame(
   if (!host.ok) return host;
   if (s.phase !== "lobby") return fail("The game has already started");
   if (!activePlayers(s).length) return fail("No players in the room");
-  if (s.daily) {
+  if (s.fixed?.length) {
+    s.course = s.fixed.map((h) => ({ ...h }));
+  } else if (s.daily) {
     s.course = [dailyHole(actors, s.daily)];
   } else if (s.settings.mode === "quick") {
     const hole = quickHole(s, actors, rng, challenge, 1);
@@ -339,7 +344,8 @@ export function closeIfAbandoned(s: GameState, connected: Set<string>, now: numb
 
 /** When closeIfAbandoned would next close the hole, or null if it would not. */
 export function abandonCheckAt(s: GameState, connected: Set<string>): number | null {
-  if (s.phase !== "playing" || s.solo) return null;
+  // Untimed rounds wait for every player: the host can end the hole or remove someone.
+  if (s.phase !== "playing" || s.solo || !s.settings.timer) return null;
   const players = activePlayers(s);
   if (!players.some((p) => connected.has(p.id))) return null; // nobody left to play on
   const waiting = players.filter((p) => !s.submissions[p.id]);
@@ -465,6 +471,7 @@ export function playAgain(s: GameState, actorId: string): Outcome {
   const host = requireHost(s, actorId);
   if (!host.ok) return host;
   if (s.phase !== "finished") return fail("Finish this round first");
+  if (s.courseRef) return fail("Start a new attempt from the course page");
   s.players = activePlayers(s);
   s.phase = "lobby";
   s.course = [];
@@ -530,6 +537,7 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
       code: s.code,
       solo: s.solo,
       daily: s.daily ?? null,
+      course: s.courseRef ? { code: s.courseRef.code, name: s.courseRef.name } : null,
       phase: s.phase,
       round: s.round,
       settings: s.settings,
@@ -578,3 +586,19 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
 }
 
 export type View = ReturnType<typeof viewFor>;
+
+/** Course Challenge: what a room reports to its course after each hole. */
+export function courseReport(s: GameState) {
+  const n = s.course.length;
+  const pid = activePlayers(s)[0]?.id ?? "";
+  const scores: (number | null)[] = [];
+  const statuses: (HoleResult["status"] | null)[] = [];
+  const routes: (Step[] | null)[] = [];
+  for (let i = 0; i < n; i++) {
+    const r = s.results[i]?.[pid];
+    scores.push(r ? finalStrokes(r) : null);
+    statuses.push(r ? r.status : null);
+    routes.push(r ? r.route : null);
+  }
+  return { scores, statuses, routes, finished: s.phase === "finished" };
+}

@@ -14,6 +14,7 @@ import {
   quickStart,
   statsScreen,
 } from "./js/home.js";
+import { builderScreen, coursePage, coursesScreen, friendsScreen, generateScreen } from "./js/courses.js";
 import { onboardingScreen } from "./js/onboarding.js";
 import "./js/room.js";
 
@@ -32,6 +33,11 @@ function route() {
   if (p === "/quick") return quickStart();
   if (p === "/golf" || p === "/play") return golfSetupScreen();
   if (p === "/create") return friendsSetupScreen();
+  if (p === "/friends") return friendsScreen();
+  if (p === "/courses") return coursesScreen();
+  if (p === "/courses/new") return generateScreen();
+  if (p === "/courses/build") return builderScreen();
+  if ((m = p.match(/^\/c\/([A-Za-z0-9]{6})\/?$/))) return coursePage(m[1].toUpperCase());
   if (p === "/daily") return dailyScreen();
   if (p === "/stats") return statsScreen();
   if (p === "/games") return gamesScreen();
@@ -51,7 +57,7 @@ document.addEventListener("click", (e) => {
     if (a.hasAttribute("data-home") && runHomeGuard()) return;
     const href = a.getAttribute("href");
     // "Check again" re-runs the current screen.
-    navigate(href, href === location.pathname);
+    navigate(href, href === location.pathname + location.search);
     return;
   }
   if (e.target.closest("[data-ui=settings]")) settingsModal();

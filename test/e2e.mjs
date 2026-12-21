@@ -386,13 +386,14 @@ async function multiplayer() {
   await submitRoute(host, 4);
   await submitRoute(bea, 5);
   await host.page.waitForSelector(".status.off");
-  if (QUICK) {
-    await host.page.click("[data-act=endHole]");
-    await host.page.click("#m-ok");
-  }
-  await host.page.waitForSelector(".result-hero", { timeout: 90_000 });
+  // Untimed: the hole waits for everyone until the host ends it.
+  await host.page.waitForTimeout(1500);
+  assert.equal(await count(host, ".result-hero"), 0, "untimed hole keeps waiting for Cal");
+  await host.page.click("[data-act=endHole]");
+  await host.page.click("#m-ok");
+  await host.page.waitForSelector(".result-hero");
   assert.match(await text(host, ".result:has-text('Cal')"), /11/);
-  step(QUICK ? "host ended the stuck hole; Cal took the penalty" : "disconnected Cal couldn't block the game: hole closed by itself");
+  step("untimed hole waited for disconnected Cal until the host ended it; Cal took the penalty");
 
   await host.page.click("[data-act=advance]");
   await topbarHas(host, /Hole 3\b/);
@@ -583,6 +584,180 @@ async function continueGames() {
   await p.ctx.close();
 }
 
+// ---------- 9. Course Challenge (asynchronous) ----------
+/** Play a whole solo course attempt: strokes[i] for hole i+1 (0 = give up). */
+async function playCourse(p, strokes, first = 1) {
+  for (let h = 0; h < strokes.length; h++) {
+    await topbarHas(p, new RegExp(`Hole ${h + first}\\b`));
+    await p.page.waitForSelector("#d-movie");
+    if (strokes[h]) await submitRoute(p, strokes[h]);
+    else {
+      await p.page.click("[data-act=giveUp]");
+      await p.page.click("#m-giveup");
+      await p.page.waitForSelector(".result-hero");
+    }
+    await p.page.click("[data-act=advance]");
+  }
+  await p.page.waitForSelector(".winner");
+}
+
+async function courseChallenge() {
+  console.log("Course Challenge: build, share, play at different times, leaderboard");
+  const ann = await player("Ann");
+  const bob = await player("Bob");
+
+  // Play with Friends offers the two experiences.
+  await ann.page.goto(BASE + "/");
+  await ann.page.click(".mode-tile[href='/friends']");
+  await ann.page.waitForSelector("#live-round");
+  await shot(ann, "60-friends", false);
+  await ann.page.click("#course-challenge");
+  await ann.page.click("#build-course");
+  await ann.page.waitForSelector("#cb-start");
+
+  // Custom course: a chain of actors, par per hole, total par, duplicates refused.
+  await ann.page.fill("#cb-name", "Friday Links");
+  await ann.page.fill("#cb-desc", "Can you beat me?");
+  await ann.page.fill("#cb-creator", "Ann");
+  await ann.page.fill("#cb-start", "Tom Hanks");
+  await ann.page.click('[data-dice="0"]');
+  await ann.page.waitForFunction(() => document.querySelector('.cb-target[data-i="0"]').value.length > 2);
+  step("dice picked a random target for hole 1");
+  for (let i = 0; i < 8; i++) await ann.page.fill(`.cb-target[data-i="${i}"]`, `Course Star ${i + 1}`);
+  assert.equal(await text(ann, '.cb-hole[data-i="1"] .cb-from b'), "Course Star 1", "each hole starts at the last target");
+  await ann.page.fill('.cb-target[data-i="2"]', "Course Star 2");
+  await ann.page.waitForSelector('.cb-hole[data-i="2"].bad');
+  await ann.page.click("#cb-publish");
+  await ann.page.waitForSelector(".toast.error");
+  await ann.page.fill('.cb-target[data-i="2"]', "Course Star 3");
+  assert.equal(await count(ann, ".cb-hole.bad"), 0);
+  await ann.page.click('.cb-par[data-i="0"] [data-par="4"]');
+  await ann.page.click("#cb-fill"); // fills hole 9 with a random actor and par
+  await ann.page.waitForFunction(() => document.querySelector('.cb-target[data-i="8"]')?.value.length > 2);
+  const pars = await ann.page.$$eval(".cb-par [aria-pressed=true]", (b) => b.map((x) => Number(x.dataset.par)));
+  assert.equal(pars.length, 9);
+  const coursePar = pars.reduce((a, b) => a + b, 0);
+  assert.equal(Number(await text(ann, "#cb-par")), coursePar);
+  await shot(ann, "61-course-builder");
+  await ann.page.click("#cb-preview");
+  await ann.page.waitForSelector("#modal .preview-list li:nth-child(9)");
+  await shot(ann, "62-course-preview", false);
+  await ann.page.click("#pv-publish");
+  await ann.page.waitForSelector(".course-hero");
+  const code = ann.page.url().split("/").pop();
+  assert.match(code, /^[A-Z0-9]{6}$/);
+  assert.match(await text(ann, ".course-hero"), new RegExp(`Friday Links[\\s\\S]*Ann[\\s\\S]*9[\\s\\S]*${coursePar}`));
+  step(`custom course ${code} published: 9 holes, par ${coursePar}, chained and checked`);
+
+  // Bob opens the invitation: summary only, no actors.
+  await bob.page.goto(`${BASE}/join`);
+  await bob.page.fill("#code", code);
+  await bob.page.click("#code-form button[type=submit]");
+  await bob.page.waitForSelector(".course-hero");
+  const body = await bob.page.innerText("body");
+  assert.match(body, /Friday Links/);
+  assert.ok(!/Course Star|Tom Hanks/.test(body), "the actor sequence stays hidden");
+  assert.match(await text(bob, "#leaderboard"), /No rounds yet/);
+  await shot(bob, "63-course-invite", false);
+  step("a course code in Join a Game opens the invitation; actors hidden");
+
+  // Bob plays two holes, leaves, and resumes later from the course page.
+  await bob.page.fill("#pc-name", "Bob");
+  await bob.page.click("#play-course-btn");
+  await topbarHas(bob, /Hole 1\b/);
+  assert.equal(await start(bob), "Tom Hanks");
+  await submitRoute(bob, 3);
+  await bob.page.click("[data-act=advance]");
+  await topbarHas(bob, /Hole 2\b/);
+  assert.equal(await start(bob), "Course Star 1");
+  await submitRoute(bob, 5);
+  await bob.page.goto(`${BASE}/c/${code}`);
+  await bob.page.waitForSelector("#resume-course");
+  assert.match(await text(bob, "#resume-course"), /2 of 9/);
+  assert.match(await text(bob, "#leaderboard"), /Still playing[\s\S]*Bob[\s\S]*2 of 9/);
+  assert.match(await text(ann, ".course-hero"), /Friday Links/);
+  await ann.page.reload();
+  await ann.page.waitForSelector("#leaderboard :text('Still playing')");
+  step("progress reported hole by hole; Bob resumes from the course page");
+  await bob.page.click("#resume-course");
+  await bob.page.waitForSelector(".result-hero");
+  await bob.page.click("[data-act=advance]");
+  await playCourse(bob, [0, 4, 5, 6, 6, 6, 6], 3); // gives up hole 3
+  await bob.page.click("#course-board");
+  await bob.page.waitForSelector("#leaderboard table");
+  const bobTotal = 3 + 5 + 11 + 4 + 5 + 6 + 6 + 6 + 6;
+  assert.match(await text(bob, "#leaderboard tbody tr"), new RegExp(`1[\\s\\S]*Bob[\\s\\S]*Leader[\\s\\S]*${bobTotal}`));
+  await bob.page.waitForSelector(".course-page .scorecard");
+  assert.match(await text(bob, "#route-list"), /Bob/);
+  step(`Bob finished (${bobTotal}); leaderboard, scorecard and routes unlocked for him`);
+
+  // Ann, the creator, plays later and beats him. Ties and positions follow strokes.
+  await ann.page.click("#play-course-btn");
+  await playCourse(ann, [2, 3, 3, 3, 3, 3, 3, 3, 3]);
+  await ann.page.goto(`${BASE}/c/${code}`);
+  await ann.page.waitForSelector("#leaderboard table");
+  const rows = await ann.page.$$eval("#leaderboard tbody tr", (r) => r.map((x) => x.innerText.replace(/\s+/g, " ")));
+  assert.match(rows[0], /^1 .*Ann.*Leader.*Creator.* 26 /);
+  assert.match(rows[1], /^2 .*Bob/);
+  assert.equal(await count(ann, ".course-page .scorecard thead .c-pl"), 2);
+  await ann.page.selectOption("#route-hole", "2");
+  assert.match(await text(ann, "#route-list"), /Course Star 1[\s\S]*Course Star 2/);
+  await shot(ann, "64-course-leaderboard");
+  step("creator Ann played later and leads; creator and leader marked; scorecards compared");
+
+  // Bob tries again: a practice round, listed apart from the rankings.
+  await bob.page.goto(`${BASE}/c/${code}`);
+  await bob.page.click("#play-course-btn");
+  await playCourse(bob, [1, 1, 1, 1, 1, 1, 1, 1, 1]);
+  await bob.page.goto(`${BASE}/c/${code}`);
+  await bob.page.waitForSelector(".board-sub:has-text('Practice')");
+  assert.match(await text(bob, "#leaderboard tbody tr:nth-child(2)"), /Bob/, "first attempt still ranked");
+  step("a second attempt counts as practice; the first stays ranked");
+
+  // Ann archives the course: no new rounds, results kept.
+  await ann.page.reload();
+  await ann.page.click(".creator-card summary");
+  await ann.page.click("#archive-course");
+  await ann.page.click("#m-ok");
+  await ann.page.waitForSelector(".course-hero .tag:has-text('Archived')");
+  await bob.page.reload();
+  await bob.page.waitForSelector(".notice:has-text('stopped sharing')");
+  assert.equal(await count(bob, "#play-course-btn"), 0);
+  assert.equal(await count(bob, "#leaderboard tbody tr"), 2);
+  step("creator archived the course; leaderboard kept, no new rounds");
+
+  // My courses: listed with status; removing only affects this device.
+  await bob.page.goto(`${BASE}/courses`);
+  await bob.page.waitForSelector(`.game-row[data-code="${code}"] small:has-text('Completed')`);
+  await bob.page.click("[data-seg=show] [data-value=created]");
+  assert.equal(await count(bob, ".game-row"), 0);
+  await bob.page.click("[data-seg=show] [data-value=done]");
+  await bob.page.waitForSelector(`.game-row[data-code="${code}"]`);
+  await shot(bob, "65-my-courses", false);
+  await bob.page.click(`[data-forget="${code}"]`);
+  await bob.page.click("#m-ok");
+  await bob.page.waitForSelector(".empty");
+  await ann.page.goto(`${BASE}/courses`);
+  await ann.page.waitForSelector(`.game-row[data-code="${code}"] small:has-text('Completed')`);
+  await ann.page.click("[data-seg=show] [data-value=created]");
+  await ann.page.waitForSelector(`.game-row[data-code="${code}"]`);
+  step("My courses filters by created and completed; removing is local only");
+
+  // Generated course: whole course fixed at creation.
+  await ann.page.goto(`${BASE}/courses/new`);
+  await ann.page.click(".hole-pick [data-value='18']");
+  await ann.page.fill("#g-name", "Random 18");
+  await ann.page.click("#gen-go");
+  await ann.page.waitForSelector(".course-hero");
+  assert.match(await text(ann, ".course-facts"), /18[\s\S]*100/);
+  const gen = ann.page.url().split("/").pop();
+  const api1 = await (await fetch(`${BASE}/api/courses/${gen}`)).json();
+  assert.equal(api1.holes, null, "holes are never sent to players who haven't finished");
+  step("generated an 18-hole course (par 100), holes hidden from the public API");
+  await ann.ctx.close();
+  await bob.ctx.close();
+}
+
 // ---------- 6. Daily Challenge ----------
 async function daily() {
   console.log("Daily Challenge");
@@ -698,7 +873,7 @@ async function hostHandover() {
 
 const only = process.env.ONLY?.split(",");
 const suites = {
-  onboardingAndQuickPlay, golf9: () => soloGolf(9), multiplayer, quickWithFriends, joinStates, continueGames, daily, layouts,
+  onboardingAndQuickPlay, golf9: () => soloGolf(9), multiplayer, quickWithFriends, joinStates, continueGames, courseChallenge, daily, layouts,
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

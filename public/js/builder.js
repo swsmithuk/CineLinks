@@ -74,7 +74,7 @@ export function holeBar(v) {
     <div class="hb-target" aria-hidden="true">${icon("flag")}<span>${esc(v.current.target)}</span></div>
     <div class="hb-main">
       <div class="hb-strokes"><b id="stroke-count">${build.links.length}</b><span id="stroke-word">strokes</span></div>
-      <div class="hb-track" id="pips" aria-hidden="true"></div>
+      <div class="hb-track" id="pips" aria-hidden="true" data-n="${build.links.length}"></div>
       <div class="hb-par"><b>${v.current.par}</b><span>par</span></div>
       ${v.current.deadline ? `<span class="pill timer" data-timer>–:––</span>` : ""}
     </div>
@@ -212,9 +212,16 @@ export function refreshBuilder() {
   }
   const pips = $("#pips");
   if (pips) {
+    // A film strip: one frame per stroke. The frame a new stroke lights flashes once.
     const segs = Math.max(par, n);
+    const lit = n > (Number(pips.dataset.n) || 0) ? n - 1 : -1;
+    pips.dataset.n = String(n);
+    pips.setAttribute("aria-label", `${n} of par ${par}`);
     pips.innerHTML =
-      Array.from({ length: segs }, (_, i) => `<i class="${i < n ? (i < par ? "on" : "on over") : ""}${i === par - 1 && segs > par ? " par-mark" : ""}"></i>`).join("") +
+      Array.from(
+        { length: segs },
+        (_, i) => `<i class="${i < n ? (i < par ? "on" : "on over") : ""}${i === lit ? " lit" : ""}${i === par - 1 && segs > par ? " par-mark" : ""}"></i>`,
+      ).join("") +
       (n > par ? `<em class="over-tag">+${n - par}</em>` : "");
   }
 

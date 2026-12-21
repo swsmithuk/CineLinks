@@ -4,7 +4,8 @@
  */
 import { ACTORS, ACTOR_NAMES } from "./data";
 import { normalizeName } from "./engine/actors";
-import { RULES, type Difficulty } from "./engine/config";
+import { COURSE_PARS, RULES, type Difficulty } from "./engine/config";
+import { customCourse, generatedCourse } from "./engine/courses";
 import { dailyHole, dailyNumber, nextDailyAt, pickActor, secureRng } from "./engine/course";
 import { sanitizeSettings } from "./engine/game";
 import { cleanName } from "./engine/route";
@@ -13,10 +14,20 @@ import { serveStatic } from "./static";
 
 export { GameRoom } from "./room";
 export { Limiter } from "./limiter";
+export { CourseBook } from "./coursebook";
 
 // No 0/O or 1/I, so codes are easy to read aloud and type.
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const CODE_RE = /^[A-HJ-NP-Z2-9]{5}$/;
+/** Course codes are one character longer, so the two never get mixed up. */
+const COURSE_RE = /^[A-HJ-NP-Z2-9]{6}$/;
+/** A device's private player key (made by the browser, kept on the device). */
+const KEY_RE = /^[A-Za-z0-9_-]{20,64}$/;
+
+async function sha256(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("cinelinks:" + text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 const SECURITY_HEADERS = {
   "x-content-type-options": "nosniff",
@@ -30,9 +41,9 @@ const json = (data: unknown, status = 200, extra: Record<string, string> = {}) =
     headers: { "content-type": "application/json", ...SECURITY_HEADERS, ...extra },
   });
 
-function newCode(): string {
+function newCode(length = 5): string {
   const rng = secureRng();
-  return Array.from({ length: 5 }, () => CODE_ALPHABET[Math.floor(rng() * CODE_ALPHABET.length)]).join("");
+  return Array.from({ length }, () => CODE_ALPHABET[Math.floor(rng() * CODE_ALPHABET.length)]).join("");
 }
 
 async function allowed(env: Env, req: Request, action: string, limit: number, windowMs: number) {
@@ -41,9 +52,9 @@ async function allowed(env: Env, req: Request, action: string, limit: number, wi
   return stub.allow(action, limit, windowMs);
 }
 
-async function readJson(req: Request): Promise<Record<string, unknown>> {
+async function readJson(req: Request, max = 4096): Promise<Record<string, unknown>> {
   const text = await req.text();
-  if (text.length > 4096) throw new Error("Request too large");
+  if (text.length > max) throw new Error("Request too large");
   try {
     const v = JSON.parse(text || "{}");
     return v && typeof v === "object" ? v : {};
@@ -58,7 +69,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   // GET /api/meta: rules and actor names for the browser.
   if (parts[1] === "meta" && req.method === "GET") {
     return json(
-      { rules: RULES, actors: ACTOR_NAMES },
+      { rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS },
       200,
       { "cache-control": "public, max-age=3600" },
     );
@@ -114,6 +125,93 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       return json({ code, ...data }, join.status);
     }
     return json({ error: "Could not find a free room code. Please try again." }, 503);
+  }
+
+  // POST /api/courses: publish a course (random or custom). Courses never change once published.
+  if (parts[1] === "courses" && parts.length === 2 && req.method === "POST") {
+    if (!(await allowed(env, req, "course", 20, 10 * 60_000)))
+      return json({ error: "Too many courses created. Try again in a few minutes." }, 429);
+    const body = await readJson(req, 16_384);
+    const key = req.headers.get("x-player-key") ?? "";
+    if (!KEY_RE.test(key)) return json({ error: "Missing player key" }, 400);
+    const creatorHash = await sha256(key);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const code = newCode(6);
+      const def =
+        body.kind === "custom"
+          ? customCourse(body, ACTORS, code, Date.now())
+          : generatedCourse(body, ACTORS, secureRng(), code, Date.now());
+      if (!def.ok) return json({ error: def.error }, 400);
+      const stub = env.COURSES.get(env.COURSES.idFromName(code));
+      const init = await stub.fetch("https://course/init", {
+        method: "POST",
+        body: JSON.stringify({ course: def.value, creatorHash }),
+      });
+      if (init.status === 409) continue;
+      if (!init.ok) return json({ error: "Could not save the course" }, 500);
+      return json({ code, name: def.value.name });
+    }
+    return json({ error: "Could not find a free course code. Please try again." }, 503);
+  }
+
+  // /api/courses/:code/...
+  if (parts[1] === "courses" && parts[2]) {
+    const code = parts[2].toUpperCase();
+    if (!COURSE_RE.test(code)) return json({ error: "Course codes are 6 letters and numbers" }, 400);
+    const stub = env.COURSES.get(env.COURSES.idFromName(code));
+    const keyHeader = req.headers.get("x-player-key") ?? "";
+    const viewer = KEY_RE.test(keyHeader) ? await sha256(keyHeader) : "";
+
+    // GET: summary and leaderboard; holes and routes only once you've finished it.
+    if (parts.length === 3 && req.method === "GET")
+      return withHeaders(await stub.fetch(`https://course/info${viewer ? `?viewer=${viewer}` : ""}`));
+
+    // POST .../attempts: start an attempt, played in a solo room of its own.
+    if (parts[3] === "attempts" && req.method === "POST") {
+      if (!(await allowed(env, req, "create", 20, 10 * 60_000)))
+        return json({ error: "Too many games started. Try again in a few minutes." }, 429);
+      if (!viewer) return json({ error: "Missing player key" }, 400);
+      const body = await readJson(req);
+      const name = cleanName(body.name) || "Player";
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const roomCode = newCode();
+        const room = env.ROOMS.get(env.ROOMS.idFromName(roomCode));
+        const info = await room.fetch("https://room/info");
+        if (info.status !== 404) continue; // room code taken
+        const started = await stub.fetch("https://course/attempt", {
+          method: "POST",
+          body: JSON.stringify({ playerHash: viewer, name, roomCode }),
+        });
+        if (!started.ok) return withHeaders(started);
+        const { attemptId, competitive, course } = (await started.json()) as {
+          attemptId: string;
+          competitive: boolean;
+          course: { name: string; holes: unknown[]; settings: { holes: number; timer: number } };
+        };
+        const settings = { mode: course.settings.holes === 18 ? "eighteen" : "nine", difficulty: "medium", timer: course.settings.timer };
+        const init = await room.fetch("https://room/init", {
+          method: "POST",
+          body: JSON.stringify({ code: roomCode, settings, solo: true, fixed: course.holes, courseRef: { code, name: course.name, attemptId } }),
+        });
+        if (!init.ok) return json({ error: "Could not start the course" }, 500);
+        const join = await room.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name }) });
+        const data = (await join.json()) as Record<string, unknown>;
+        return json({ code: roomCode, competitive, ...data }, join.status);
+      }
+      return json({ error: "Could not find a free room. Please try again." }, 503);
+    }
+
+    // POST .../archive: the creator stops (or resumes) sharing the course.
+    if (parts[3] === "archive" && req.method === "POST") {
+      if (!viewer) return json({ error: "Missing player key" }, 400);
+      const body = await readJson(req);
+      return withHeaders(
+        await stub.fetch("https://course/archive", {
+          method: "POST",
+          body: JSON.stringify({ playerHash: viewer, archived: body.archived !== false }),
+        }),
+      );
+    }
   }
 
   // /api/rooms/:code/...

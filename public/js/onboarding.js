@@ -99,12 +99,14 @@ const SLIDES = [
   },
   {
     title: "Challenge your friends",
-    text: "Same actors. Different routes. Lowest score wins.",
+    text: "Play a Live Round together, or send a Course Challenge for friends to play in their own time.",
     stage: `<div class="demo d6">
+      <div class="d6-mode"><span class="cc-icon">${icon("radio")}</span><div><b>Live Round</b><small>Same hole, same time</small></div></div>
       <div class="phones">
         ${["Ava", "Sam", "Leo"].map((n, i) => `<div class="phone p${i + 1}"><small>${n}</small><b>${[3, 5, 4][i]}</b><span>strokes</span></div>`).join("")}
       </div>
-      <ol class="d6-board"><li class="first"><span>${icon("trophy")}Ava</span><b>3</b></li><li><span>Leo</span><b>4</b></li><li><span>Sam</span><b>5</b></li></ol>
+      <div class="d6-mode"><span class="cc-icon">${icon("map")}</span><div><b>Course Challenge</b><small>Same course, any time</small></div></div>
+      <ol class="d6-board"><li class="first"><span>${icon("trophy")}Ava</span><b>48 <em class="under">−2</em></b></li><li><span>Leo</span><b>51 <em class="over">+1</em></b></li><li><span>Sam</span><b>55 <em class="over">+5</em></b></li></ol>
     </div>`,
   },
 ];

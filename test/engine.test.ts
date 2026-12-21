@@ -257,8 +257,19 @@ describe("game engine", () => {
     expect(JSON.stringify(v)).not.toContain("Movie 0");
   });
 
-  it("does not let disconnected players hold a hole up for ever", () => {
-    const { s, ids } = setup(3);
+  it("untimed rounds wait for every player; the host decides", () => {
+    const { s, ids } = setup(2);
+    G.markConnection(s, ids[0], true, 500);
+    G.submitRoute(s, ids[0], finish(s, 3), 2000);
+    G.markConnection(s, ids[1], false, 3000);
+    expect(G.abandonCheckAt(s, new Set([ids[0]]))).toBeNull();
+    expect(G.closeIfAbandoned(s, new Set([ids[0]]), 10 * AWAY_GRACE_MS)).toBe(false);
+    expect(G.endHole(s, ids[0], 4000).ok).toBe(true);
+    expect(s.results[0][ids[1]].status).toBe("incomplete");
+  });
+
+  it("does not let disconnected players hold a timed hole up for ever", () => {
+    const { s, ids } = setup(3, 300);
     for (const id of ids) G.markConnection(s, id, true, 1000);
     G.submitRoute(s, ids[0], finish(s, 3), 2000);
     G.submitRoute(s, ids[1], finish(s, 4), 2000);
@@ -274,7 +285,7 @@ describe("game engine", () => {
   });
 
   it("keeps waiting while a connected player is still playing, or nobody is connected", () => {
-    const { s, ids } = setup(2);
+    const { s, ids } = setup(2, 300);
     G.markConnection(s, ids[0], true, 500);
     G.markConnection(s, ids[1], true, 500);
     G.markConnection(s, ids[1], false, 1000);
@@ -375,5 +386,101 @@ describe("daily challenge", () => {
     expect(G.viewFor(s, "me", new Set(["me"]), 10).room.daily).toBe(24);
     G.giveUp(s, "me", 20);
     expect(G.nextChallenge(s, "me", actors, seededRng(1), 30, { kind: "random" }).ok).toBe(false);
+  });
+});
+
+describe("course challenge", () => {
+  const C = () => import("../src/engine/courses");
+  const holes9 = (start: string, targets: string[]) => ({
+    kind: "custom",
+    creator: "Ann",
+    name: "Ann's course",
+    holes: targets.length,
+    holeList: targets.map((t, i) => ({ target: t, par: [4, 5, 6, 7][i % 4] })),
+    start,
+  });
+  const nine = Array.from({ length: 9 }, (_, i) => `Target ${i}`);
+
+  it("generates a whole course up front, chained, with the usual pars", async () => {
+    const { generatedCourse, coursePar } = await C();
+    const r = generatedCourse({ creator: "Ann", holes: 18, difficulty: "easy", timer: 60 }, actors, seededRng(3), "ABCDEF", 0);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.value.holes).toHaveLength(18);
+    expect(coursePar(r.value)).toBe(100);
+    for (let i = 1; i < 18; i++) expect(r.value.holes[i].start).toBe(r.value.holes[i - 1].target);
+    expect(r.value.settings).toEqual({ holes: 18, timer: 60, difficulty: "easy" });
+    expect(r.value.name).toBe("Ann's 18");
+  });
+
+  it("builds a custom course: chained holes, proper spellings, totals, and checks", async () => {
+    const { customCourse, coursePar } = await C();
+    const ok = customCourse({ ...holes9("tom hanks", nine), timer: 120 }, actors, "ABCDEF", 0);
+    if (!ok.ok) throw new Error(ok.error);
+    expect(ok.value.holes[0].start).toBe("Tom Hanks");
+    expect(ok.value.holes[1].start).toBe("Target 0");
+    expect(coursePar(ok.value)).toBe(4 + 5 + 6 + 7 + 4 + 5 + 6 + 7 + 4);
+    expect(ok.value.settings).toEqual({ holes: 9, timer: 120, difficulty: null });
+    // Consecutive duplicates, missing targets, bad pars and short lists are refused.
+    const dup = [...nine];
+    dup[3] = dup[2];
+    expect(customCourse(holes9("Tom Hanks", dup), actors, "X", 0)).toMatchObject({ ok: false, error: expect.stringMatching(/Hole 4/) });
+    expect(customCourse(holes9("Target 0", nine), actors, "X", 0).ok).toBe(false);
+    expect(customCourse(holes9("Tom Hanks", nine.slice(0, 8)), actors, "X", 0).ok).toBe(false);
+    const badPar = { ...holes9("Tom Hanks", nine), holeList: nine.map((t) => ({ target: t, par: 9 })) };
+    expect(customCourse(badPar, actors, "X", 0).ok).toBe(false);
+    expect(customCourse({ ...holes9("Tom Hanks", nine), name: "" }, actors, "X", 0).ok).toBe(false);
+  });
+
+  it("ranks first attempts, shares ties, lists unfinished and practice rounds apart", async () => {
+    const { customCourse, courseBoard, hasFinished, publicInfo } = await C();
+    const r = customCourse(holes9("Tom Hanks", nine), actors, "ABCDEF", 0);
+    if (!r.ok) throw new Error(r.error);
+    const att = (id: string, hash: string, scores: (number | null)[], finishedAt: number | null, competitive = true) => ({
+      id, playerHash: hash, name: id, roomCode: "AAAAA", competitive, startedAt: 1, updatedAt: 1, finishedAt,
+      scores, statuses: scores.map(() => null), routes: scores.map(() => null),
+    });
+    const all = (n: number) => Array(9).fill(n);
+    const attempts = [
+      att("ann", "h-ann", all(5), 30),
+      att("bob", "h-bob", all(4), 20),
+      att("cal", "h-cal", all(5), 10),
+      att("dee", "h-dee", [3, 3, null, null, null, null, null, null, null], null),
+      att("bob2", "h-bob", all(2), 40, false),
+    ];
+    const b = courseBoard(r.value, attempts, "h-ann", "h-cal");
+    expect(b.ranked.map((x) => [x.name, x.rank])).toEqual([["bob", 1], ["cal", 2], ["ann", 2]]);
+    expect(b.ranked[0].leader).toBe(true);
+    expect(b.ranked.find((x) => x.name === "ann")!.creator).toBe(true);
+    expect(b.ranked.find((x) => x.name === "cal")!.you).toBe(true);
+    expect(b.ranked[0].toPar).toBe(36 - 48);
+    expect(b.inProgress.map((x) => [x.name, x.holesDone, x.toPar])).toEqual([["dee", 2, 6 - 9]]);
+    expect(b.practice.map((x) => x.name)).toEqual(["bob2"]);
+    expect(hasFinished(attempts, "h-dee")).toBe(false);
+    expect(hasFinished(attempts, "h-cal")).toBe(true);
+    const info = publicInfo(r.value, attempts);
+    expect(info).toMatchObject({ players: 4, completed: 3, holeCount: 9, par: 48 });
+    expect(JSON.stringify(info)).not.toContain("Target");
+  });
+
+  it("plays a fixed course in a room and reports each hole", () => {
+    const fixed = Array.from({ length: 9 }, (_, i) => ({ number: i + 1, par: 6 as const, start: `S${i}`, target: `S${i + 1}` }));
+    const s = G.createState("ABCDE", { mode: "nine", difficulty: "medium", timer: 0 }, true, 0);
+    s.fixed = fixed;
+    s.courseRef = { code: "ABCDEF", name: "C", attemptId: "a1" };
+    G.addPlayer(s, "Ann", "a", "t", 0);
+    expect(G.startGame(s, "a", actors, seededRng(1), 0).ok).toBe(true);
+    expect(s.course.map((h) => h.target)).toEqual(fixed.map((h) => h.target));
+    G.submitRoute(s, "a", [{ movie: "M", actor: "S1" }], 1);
+    expect(G.courseReport(s)).toMatchObject({ scores: [1, null, null, null, null, null, null, null, null], finished: false });
+    for (let i = 1; i < 9; i++) {
+      G.advance(s, "a", 2);
+      G.giveUp(s, "a", 3);
+    }
+    G.advance(s, "a", 4);
+    const rep = G.courseReport(s);
+    expect(rep.finished).toBe(true);
+    expect(rep.scores).toEqual([1, ...Array(8).fill(RULES.incompletePenalty)]);
+    expect(rep.routes[0]).toEqual([{ movie: "M", actor: "S1" }]);
+    expect(G.playAgain(s, "a").ok).toBe(false);
   });
 });

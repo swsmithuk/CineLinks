@@ -35,6 +35,10 @@ The simplest reliable multiplayer setup on Cloudflare is one Worker plus one Dur
 | Daily Challenge | Number = days since 1 Dec 2026 (UTC). The pair and par are seeded from that number on the server, so everyone gets the same challenge without storing anything. It's played as a solo room. The first finished attempt on a device is the one recorded; a fresh device could play again, which is acceptable without accounts. |
 | Quick Play from home | Solo, no name, medium, untimed. "Play with Friends" covers everything else. |
 | Validation wording | The builder never asks "is this correct?" or implies checking. After a movie it offers two equal buttons, Add actor and Hit target, and results say routes are checked by the players. |
+| Course identity | There are no accounts. Each device makes a private random key; the server stores only its SHA-256 hash. The device that published a course is its creator (it can archive it and see its holes); a device's first attempt on a course is its ranked one. Clearing the browser's storage starts a new identity. |
+| Course storage | One CourseBook Durable Object per course holds the definition and attempts. Attempts are played in ordinary solo GameRooms that carry a copy of the holes and report each closed hole, so rooms and attempts keep independent state while referring to the same course. |
+| Course secrecy | The course API never sends holes, scorecards or routes to a device that hasn't finished the course (the creator can see their own holes). The current hole is revealed only as it is played, as in any round. |
+| Untimed live rounds | Wait for every active player. The earlier one-minute auto-skip now applies to timed rounds only; in untimed rounds the host ends the hole or removes the player. |
 | Leaving a game | Home never ends a game. Progress stays on the device and the server, and the game appears under Continue a game. Leaving a multiplayer game from that list only forgets this device's seat. Lists drop games whose room has gone (checked against the server). |
 | Onboarding | Shown automatically on the first visit only (stored on the device); "How to play" opens it any time. |
 | Room lifetime | Deleted after 6 hours without any activity. |
@@ -55,6 +59,7 @@ There are about 1,500 actors, each with a familiarity tier (A–D) and an era. T
   - **Multiplayer:** joining by link and by code; statuses; hidden routes; reconnecting mid-route; give up; best route highlighted; a challenge and rejection; a late joiner; a disconnected player skipped automatically; removal; final totals; the finished-game join screen; play again.
   - **Quick Play with friends:** custom and random challenges, then ending the session.
   - **Join screens:** not found, solo room, rejoin on the same device.
+  - **Course Challenge:** Play with Friends choice; custom builder (dice, chained starts, duplicate check, par changes, randomise the rest, total par, preview, publish); invitation by code with no actors shown; a player leaving after two holes and resuming from the course page; hole-by-hole progress seen by the creator; leaderboard ranks, creator and leader tags; scorecard comparison and routes after finishing; a practice second attempt; archiving; My courses filters and local removal; a generated 18-hole course whose holes the public API never returns.
   - **Daily:** same pair as the API, share text format, countdown, one attempt, streak.
   - **Layout:** 375×420 with the keyboard focused (target, strokes, par, the input and Submit all visible, no sideways scrolling), and desktop.
   - **Slow checks:** a timed solo round where the saved route is auto-submitted, and host handover.

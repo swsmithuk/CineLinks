@@ -1,0 +1,244 @@
+/**
+ * Course Challenge: saved, reusable courses that friends play at different
+ * times. A course is fixed once published; every attempt plays exactly the
+ * same holes. Pure functions only, so the rules can be unit-tested; the
+ * Course Durable Object stores what these return.
+ */
+import type { Actor } from "./actors";
+import { normalizeName } from "./actors";
+import { COURSE_PARS, RULES, type Difficulty, type Par } from "./config";
+import { generateCourse, shuffle, type Hole, type Rng } from "./course";
+import { cleanEntry, cleanName, type HoleStatus, type Step } from "./route";
+
+export const COURSE_NAME_MAX = 40;
+export const COURSE_DESC_MAX = 200;
+export const PARS: Par[] = [4, 5, 6, 7];
+
+export interface CourseSettings {
+  holes: 9 | 18;
+  /** Seconds per hole; 0 = untimed. */
+  timer: number;
+  /** Set for generated courses; custom courses are whatever the creator chose. */
+  difficulty: Difficulty | null;
+}
+
+export interface CourseDef {
+  code: string;
+  kind: "generated" | "custom";
+  name: string;
+  description: string;
+  creator: string;
+  createdAt: number;
+  settings: CourseSettings;
+  holes: Hole[];
+  /** The course this one was copied from, when an existing course was edited. */
+  basedOn?: string;
+  archived?: boolean;
+}
+
+export interface Attempt {
+  id: string;
+  /** SHA-256 of the player's device key: the same device = the same player. */
+  playerHash: string;
+  name: string;
+  roomCode: string;
+  /** The first attempt on a device counts; later ones are practice rounds. */
+  competitive: boolean;
+  startedAt: number;
+  updatedAt: number;
+  finishedAt: number | null;
+  /** Strokes per hole once that hole is closed. */
+  scores: (number | null)[];
+  statuses: (HoleStatus | null)[];
+  routes: (Step[] | null)[];
+}
+
+export type Outcome<T> = { ok: true; value: T } | { ok: false; error: string };
+
+const fail = <T>(error: string): Outcome<T> => ({ ok: false, error });
+
+function sanitizeSettings(raw: Record<string, unknown>): CourseSettings {
+  const holes = Number(raw.holes) === 18 ? 18 : 9;
+  const timer = (RULES.timerOptions as readonly number[]).includes(Number(raw.timer)) ? Number(raw.timer) : 0;
+  const d = raw.difficulty;
+  const difficulty: Difficulty = d === "easy" || d === "hard" ? d : "medium";
+  return { holes, timer, difficulty };
+}
+
+function cleanText(v: unknown, max: number): string {
+  return cleanEntry(v).slice(0, max);
+}
+
+/** A random course: every actor and par chosen now, so every player gets the same course. */
+export function generatedCourse(
+  raw: Record<string, unknown>,
+  actors: Actor[],
+  rng: Rng,
+  code: string,
+  now: number,
+): Outcome<CourseDef> {
+  const settings = sanitizeSettings(raw);
+  const creator = cleanName(raw.creator);
+  if (!creator) return fail("Please enter your name");
+  const holes = generateCourse(actors, settings.holes === 18 ? "eighteen" : "nine", settings.difficulty!, rng);
+  const name = cleanText(raw.name, COURSE_NAME_MAX) || `${creator}'s ${settings.holes}`;
+  return {
+    ok: true,
+    value: {
+      code,
+      kind: "generated",
+      name,
+      description: cleanText(raw.description, COURSE_DESC_MAX),
+      creator,
+      createdAt: now,
+      settings,
+      holes,
+    },
+  };
+}
+
+/**
+ * A course designed by a player: a starting actor, then a target and a par
+ * for each hole. Each hole starts at the previous hole's target. Names in
+ * the actor list get their proper spelling; others are allowed.
+ */
+export function customCourse(
+  raw: Record<string, unknown>,
+  actors: Actor[],
+  code: string,
+  now: number,
+): Outcome<CourseDef> {
+  const settings = { ...sanitizeSettings(raw), difficulty: null };
+  const creator = cleanName(raw.creator);
+  if (!creator) return fail("Please enter your name");
+  const name = cleanText(raw.name, COURSE_NAME_MAX);
+  if (!name) return fail("Give your course a name");
+  const canonical = new Map(actors.map((a) => [normalizeName(a.name), a.name]));
+  const tidy = (v: unknown) => {
+    const n = cleanText(v, RULES.maxEntryLength);
+    return canonical.get(normalizeName(n)) ?? n;
+  };
+  const start = tidy(raw.start);
+  if (!start) return fail("Choose the starting actor");
+  const list = Array.isArray(raw.holeList) ? raw.holeList : [];
+  if (list.length !== settings.holes) return fail(`Set a target for all ${settings.holes} holes`);
+  const holes: Hole[] = [];
+  let from = start;
+  for (const [i, h] of list.entries()) {
+    const spec = (h && typeof h === "object" ? h : {}) as { target?: unknown; par?: unknown };
+    const target = tidy(spec.target);
+    if (!target) return fail(`Hole ${i + 1} needs a target actor`);
+    if (normalizeName(target) === normalizeName(from))
+      return fail(`Hole ${i + 1} starts and ends with ${target}. Choose a different target.`);
+    const par = Number(spec.par) as Par;
+    if (!PARS.includes(par)) return fail(`Hole ${i + 1} needs a par from 4 to 7`);
+    holes.push({ number: i + 1, par, start: from, target });
+    from = target;
+  }
+  const basedOn = typeof raw.basedOn === "string" && /^[A-Z2-9]{6}$/.test(raw.basedOn) ? raw.basedOn : undefined;
+  return {
+    ok: true,
+    value: {
+      code,
+      kind: "custom",
+      name,
+      description: cleanText(raw.description, COURSE_DESC_MAX),
+      creator,
+      createdAt: now,
+      settings,
+      holes,
+      basedOn,
+    },
+  };
+}
+
+/** Pars for "randomise remaining holes": the usual course make-up, shuffled. */
+export function randomPars(holes: 9 | 18, rng: Rng): Par[] {
+  return shuffle(COURSE_PARS[holes === 18 ? "eighteen" : "nine"], rng);
+}
+
+export const coursePar = (c: CourseDef) => c.holes.reduce((n, h) => n + h.par, 0);
+
+/** What anyone with the link may see: nothing about the actors. */
+export function publicInfo(c: CourseDef, attempts: Attempt[]) {
+  return {
+    code: c.code,
+    kind: c.kind,
+    name: c.name,
+    description: c.description,
+    creator: c.creator,
+    createdAt: c.createdAt,
+    settings: c.settings,
+    holeCount: c.holes.length,
+    par: coursePar(c),
+    archived: Boolean(c.archived),
+    basedOn: c.basedOn ?? null,
+    players: new Set(attempts.filter((a) => a.competitive).map((a) => a.playerHash)).size,
+    completed: attempts.filter((a) => a.competitive && a.finishedAt).length,
+  };
+}
+
+export interface BoardRow {
+  attemptId: string;
+  rank: number | null;
+  name: string;
+  strokes: number;
+  toPar: number;
+  holesDone: number;
+  finishedAt: number | null;
+  startedAt: number;
+  creator: boolean;
+  leader: boolean;
+  you: boolean;
+}
+
+/**
+ * The course leaderboard. First attempts are the competition: finished
+ * rounds ranked by strokes (equal strokes share a rank), then rounds still
+ * in progress by holes played. Later attempts are listed as practice.
+ */
+export function courseBoard(c: CourseDef, attempts: Attempt[], creatorHash: string, viewerHash: string | null) {
+  const row = (a: Attempt): BoardRow => {
+    let strokes = 0;
+    let par = 0;
+    let done = 0;
+    a.scores.forEach((n, i) => {
+      if (n === null || n === undefined) return;
+      strokes += n;
+      par += c.holes[i]?.par ?? 0;
+      done += 1;
+    });
+    return {
+      attemptId: a.id,
+      rank: null,
+      name: a.name,
+      strokes,
+      toPar: strokes - par,
+      holesDone: done,
+      finishedAt: a.finishedAt,
+      startedAt: a.startedAt,
+      creator: a.playerHash === creatorHash,
+      leader: false,
+      you: viewerHash !== null && a.playerHash === viewerHash,
+    };
+  };
+  const ranked = (list: Attempt[]) => {
+    const finished = list.filter((a) => a.finishedAt).map(row);
+    finished.sort((x, y) => x.strokes - y.strokes || (x.finishedAt ?? 0) - (y.finishedAt ?? 0));
+    finished.forEach((r, i) => (r.rank = i > 0 && r.strokes === finished[i - 1].strokes ? finished[i - 1].rank : i + 1));
+    const playing = list.filter((a) => !a.finishedAt).map(row);
+    playing.sort((x, y) => y.holesDone - x.holesDone || x.toPar - y.toPar);
+    return { finished, playing };
+  };
+  const main = ranked(attempts.filter((a) => a.competitive));
+  for (const r of main.finished) r.leader = r.rank === 1;
+  const practice = attempts
+    .filter((a) => !a.competitive)
+    .map(row)
+    .sort((x, y) => (y.finishedAt ?? y.startedAt) - (x.finishedAt ?? x.startedAt));
+  return { ranked: main.finished, inProgress: main.playing, practice };
+}
+
+/** Has this device finished at least one attempt? Then it may see others' routes. */
+export const hasFinished = (attempts: Attempt[], hash: string | null) =>
+  hash !== null && attempts.some((a) => a.playerHash === hash && a.finishedAt);

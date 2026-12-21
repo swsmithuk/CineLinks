@@ -221,10 +221,27 @@ export function settingsModal() {
 }
 
 // ---------- API ----------
+/**
+ * This device's private player key. It identifies the device's attempts on
+ * shared courses (there are no accounts). The server only stores a hash.
+ */
+export function playerKey() {
+  let k = store.get("playerKey");
+  if (!k) {
+    const b = new Uint8Array(24);
+    crypto.getRandomValues(b);
+    k = btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    store.set("playerKey", k);
+  }
+  return k;
+}
+
 export async function api(path, body) {
+  const headers = body ? { "content-type": "application/json" } : {};
+  if (path.startsWith("/api/courses")) headers["x-player-key"] = playerKey();
   const res = await fetch(path, {
     method: body ? "POST" : "GET",
-    headers: body ? { "content-type": "application/json" } : {},
+    headers,
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));

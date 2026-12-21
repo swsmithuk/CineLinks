@@ -119,6 +119,7 @@ function noteGame(v) {
     mode: v.room.settings.mode,
     solo: v.room.solo,
     daily: v.room.daily || null,
+    course: v.room.course || null,
     phase: v.room.phase,
     hole: v.current?.number ?? 0,
     holes: v.room.totalHoles || 0,
@@ -141,7 +142,12 @@ setHomeGuard(() => {
   if (!v || v.room.phase !== "playing" || v.mine.submitted) return false;
   const notes = [];
   if (v.current.deadline) notes.push("The timer keeps running. If it runs out, your best saved route is submitted for you.");
-  if (!v.room.solo) notes.push("The game carries on without you. If everyone else has finished, you're skipped after a minute away.");
+  if (!v.room.solo)
+    notes.push(
+      v.current.deadline
+        ? "The game carries on without you, on the same timer as everyone else."
+        : "The others will wait for your route, or the host can end the hole without you.",
+    );
   modal(`<h2>Leave for now?</h2>
     <p>Your progress is saved on this device. Pick it up any time from <b>Continue a game</b> on the home screen.</p>
     ${notes.map((n) => `<p class="muted small">${esc(n)}</p>`).join("")}
@@ -638,7 +644,7 @@ function finalScreen(v) {
         .map((r, i) => `<div class="pod p${i + 1}"><span class="pod-rank">${r.rank === 1 ? icon("trophy") : ordinal(r.rank)}</span>${avatar(r.name)}<b>${esc(r.name)}</b><span>${r.strokes} · ${toPar(r.toPar)}</span></div>`)
         .join("")}</div>`;
   app.innerHTML = `<section class="screen final">
-    ${topbar({ center: `<span class="tb-title">${isGolf(v) ? "Final results" : "Results"}</span>` })}
+    ${topbar({ center: `<span class="tb-title">${v.room.course ? esc(v.room.course.name) : isGolf(v) ? "Final results" : "Results"}</span>` })}
     <div class="winner" id="winner">
       <img src="/img/mark.webp" alt="" width="80" height="80">
       <h2>${solo ? (isGolf(v) ? "Round complete" : "Session complete") : winners.length > 1 ? `Tie: ${esc(winners.map((w) => w.name).join(" & "))}` : `${esc(winners[0]?.name ?? "")} wins!`}</h2>
@@ -650,7 +656,9 @@ function finalScreen(v) {
     ${solo || isGolf(v) ? "" : `<div class="card"><h3>Final leaderboard</h3>${standingsTable(v)}</div>`}
     <div class="card"><h3>${solo ? "Your round" : "Round stats"}</h3><div class="stats">${summaryStats(v)}</div></div>
     ${
-      v.you.isHost
+      v.room.course
+        ? `<a class="btn primary block big" href="/c/${esc(v.room.course.code)}" data-link id="course-board">${icon("list-ordered")}Course leaderboard</a>`
+        : v.you.isHost
         ? `<button class="primary block big" data-act="playAgain">${solo ? "Play again" : isGolf(v) ? "Play another round" : "New session"}</button>`
         : `<p class="center muted waiting-dots">Waiting for ${esc(nameOf(v.room.hostId))} to start another round</p>`
     }

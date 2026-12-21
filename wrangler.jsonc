@@ -13,10 +13,15 @@
   "durable_objects": {
     "bindings": [
       { "name": "ROOMS", "class_name": "GameRoom" },
-      { "name": "LIMITER", "class_name": "Limiter" }
+      { "name": "LIMITER", "class_name": "Limiter" },
+      { "name": "COURSES", "class_name": "CourseBook" }
     ]
   },
   // SQLite-backed Durable Objects are included in the Workers free plan.
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom", "Limiter"] }],
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["GameRoom", "Limiter"] },
+    // Saved courses for Course Challenge, stored apart from game rooms.
+    { "tag": "v2", "new_sqlite_classes": ["CourseBook"] }
+  ],
   "observability": { "enabled": true }
 }

@@ -15,6 +15,8 @@ import type { Env } from "./env";
 
 /** A room with no activity for this long is deleted. */
 const IDLE_TTL_MS = 6 * 60 * 60 * 1000;
+/** Course Challenge attempts can be resumed for much longer. */
+const COURSE_IDLE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** Per-connection message budget: a burst of 20, refilled at 2 per second. */
 const BUCKET_SIZE = 20;
 const REFILL_PER_MS = 2 / 1000;
@@ -80,6 +82,7 @@ export class GameRoom extends DurableObject<Env> {
           phase: this.game.phase,
           solo: this.game.solo,
           daily: this.game.daily ?? null,
+          course: this.game.courseRef ? { code: this.game.courseRef.code, name: this.game.courseRef.name } : null,
           players: players.length,
           names: this.game.solo ? [] : players.map((p) => p.name),
           host: players.find((p) => p.id === this.game!.hostId)?.name ?? null,
@@ -95,10 +98,18 @@ export class GameRoom extends DurableObject<Env> {
     return json({ error: "Not found" }, 404);
   }
 
-  private async init(body: { code: string; settings: unknown; solo: boolean; daily?: number }, now: number) {
+  private async init(
+    body: { code: string; settings: unknown; solo: boolean; daily?: number; fixed?: G.GameState["fixed"]; courseRef?: G.GameState["courseRef"] },
+    now: number,
+  ) {
     if (this.game) return json({ error: "Room code already in use" }, 409);
     const daily = Number.isInteger(body.daily) && body.daily! > 0 ? body.daily : undefined;
     this.game = G.createState(body.code, G.sanitizeSettings(body.settings), Boolean(body.solo), now, daily);
+    // Only the Worker calls /init, with a course read from the course's own storage.
+    if (body.fixed && body.courseRef) {
+      this.game.fixed = body.fixed;
+      this.game.courseRef = body.courseRef;
+    }
     await this.persist(now);
     return json({ ok: true });
   }
@@ -242,7 +253,7 @@ export class GameRoom extends DurableObject<Env> {
     const now = Date.now();
     if (!this.game) return;
     const touched = (await this.ctx.storage.get<number>("touched")) ?? this.game.createdAt;
-    if (now - touched >= IDLE_TTL_MS) {
+    if (now - touched >= this.idleTtl) {
       for (const ws of this.ctx.getWebSockets()) ws.close(4004, "Room expired");
       this.game = null;
       await this.ctx.storage.deleteAll();
@@ -259,6 +270,31 @@ export class GameRoom extends DurableObject<Env> {
   private async persist(now: number) {
     await this.ctx.storage.put({ game: this.game, touched: now });
     await this.scheduleAlarm(now);
+    await this.reportToCourse();
+  }
+
+  /** Course Challenge: send each closed hole (and the finish) to the course's leaderboard. */
+  private lastReport = "";
+  private async reportToCourse() {
+    const ref = this.game?.courseRef;
+    if (!ref) return;
+    const report = G.courseReport(this.game!);
+    const key = JSON.stringify([report.scores, report.finished]);
+    if (key === this.lastReport) return;
+    try {
+      const stub = this.env.COURSES.get(this.env.COURSES.idFromName(ref.code));
+      const res = await stub.fetch("https://course/progress", {
+        method: "POST",
+        body: JSON.stringify({ attemptId: ref.attemptId, ...report }),
+      });
+      if (res.ok) this.lastReport = key;
+    } catch (err) {
+      console.error("course report failed", err); // retried on the next change
+    }
+  }
+
+  private get idleTtl() {
+    return this.game?.courseRef ? COURSE_IDLE_TTL_MS : IDLE_TTL_MS;
   }
 
   /**
@@ -266,7 +302,7 @@ export class GameRoom extends DurableObject<Env> {
    * idle cleanup: whichever is soonest.
    */
   private async scheduleAlarm(touched: number, connected = this.connectedIds()) {
-    const times = [touched + IDLE_TTL_MS];
+    const times = [touched + this.idleTtl];
     if (this.game?.phase === "playing") {
       if (this.game.deadline) times.push(this.game.deadline);
       const away = G.abandonCheckAt(this.game, connected);

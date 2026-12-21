@@ -34,17 +34,21 @@ import { achievements, currentStreak, getDaily, getStats } from "./stats.js";
 
 // ---------- Games in progress (kept on this device) ----------
 const HOUR = 3600_000;
-/** Rooms close after 6 hours without play, so older sessions are let go. */
+/**
+ * Rooms close after 6 hours without play, so older sessions are let go.
+ * Course Challenge attempts are kept for 30 days.
+ */
 export function inProgressGames() {
   const out = [];
   for (const s of store.sessions()) {
     const age = Date.now() - (s.at || 0);
-    if (age > 12 * HOUR) {
+    const life = s.game?.course ? 30 * 24 * HOUR : 6 * HOUR;
+    if (age > life + 6 * HOUR) {
       store.del("session:" + s.code);
       continue;
     }
     const g = s.game;
-    if (age > 6 * HOUR || g?.phase === "finished" || (g?.daily && g.phase === "reveal")) continue;
+    if (age > life || g?.phase === "finished" || (g?.daily && g.phase === "reveal")) continue;
     out.push(s);
   }
   return out;
@@ -66,8 +70,7 @@ export function homeScreen() {
   app.innerHTML = `<section class="screen home">
     ${topbar({
       home: false,
-      right: `<a class="icon-btn" href="/how" data-link aria-label="How to play">${icon("circle-help")}</a>
-        <a class="icon-btn" href="/stats" data-link aria-label="Your stats">${icon("chart-column")}</a>`,
+      right: `<a class="icon-btn" href="/stats" data-link aria-label="Your stats">${icon("chart-column")}</a>`,
     })}
     <div class="hero">
       <h1 class="sr-only">CineLinks</h1>
@@ -79,6 +82,7 @@ export function homeScreen() {
         ? `<a class="continue-btn" href="/games" data-link id="continue">${icon("history")}<span>Continue a game</span><span class="count" aria-label="${games.length} in progress">${games.length}</span>${icon("chevron-right", "chev")}</a>`
         : ""
     }
+    <a class="continue-btn how-btn" href="/how" data-link id="how-to-play">${icon("circle-help")}<span>How to play<small>A one-minute visual guide</small></span>${icon("chevron-right", "chev")}</a>
     <a class="daily-tile" href="/daily" data-link id="daily-tile">
       <span class="dt-icon">${icon("calendar-days")}</span>
       <span class="dt-text"><b>Daily Challenge</b><small id="daily-sub">Same actors for everyone, every day</small></span>
@@ -89,10 +93,10 @@ export function homeScreen() {
         <span class="mt-icon">${icon("zap")}</span><b>Quick Play</b><small>One instant challenge</small></button>
       <a class="mode-tile" href="/golf" data-link>
         <span class="mt-icon">${icon("flag")}</span><b>Golf Mode</b><small>9 or 18 holes, solo</small></a>
-      <a class="mode-tile" href="/create" data-link>
-        <span class="mt-icon">${icon("users")}</span><b>Play with Friends</b><small>Create a game</small></a>
+      <a class="mode-tile" href="/friends" data-link>
+        <span class="mt-icon">${icon("users")}</span><b>Play with Friends</b><small>Live rounds and courses</small></a>
       <a class="mode-tile" href="/join" data-link>
-        <span class="mt-icon">${icon("ticket")}</span><b>Join a Game</b><small>Enter a room code</small></a>
+        <span class="mt-icon">${icon("ticket")}</span><b>Join a Game</b><small>Room or course code</small></a>
     </nav>
   </section>`;
   $("[data-home=quick]").addEventListener("click", (e) => quickStart(e.currentTarget));
@@ -159,7 +163,7 @@ function ago(t) {
 
 function gameRow(s) {
   const g = s.game || {};
-  const title = g.daily ? `Daily Challenge #${g.daily}` : g.mode === "quick" ? "Quick Play" : g.mode ? `Golf · ${g.holes} holes` : "Game";
+  const title = g.course ? `Course · ${esc(g.course.name)}` : g.daily ? `Daily Challenge #${g.daily}` : g.mode === "quick" ? "Quick Play" : g.mode ? `Golf · ${g.holes} holes` : "Game";
   const kind = g.solo === false ? `${g.players} player${g.players === 1 ? "" : "s"} · Room ${esc(s.code)}` : "Solo";
   const progress =
     g.phase === "lobby"
@@ -170,7 +174,7 @@ function gameRow(s) {
           ? `Hole ${g.hole} of ${g.holes}${g.phase === "reveal" ? " · results" : ""}`
           : "";
   const score = g.played && g.mode !== "quick" && !g.daily ? `${g.strokes} <span class="${g.toPar < 0 ? "under" : g.toPar > 0 ? "over" : "even"}">${toPar(g.toPar)}</span>` : "";
-  const ic = g.daily ? "calendar-days" : g.mode === "quick" ? "zap" : g.solo === false ? "users" : "flag";
+  const ic = g.course ? "map" : g.daily ? "calendar-days" : g.mode === "quick" ? "zap" : g.solo === false ? "users" : "flag";
   return `<li class="game-row" data-code="${esc(s.code)}">
     <span class="gr-icon">${icon(ic)}</span>
     <div class="gr-text">
@@ -289,8 +293,8 @@ export function friendsSetupScreen() {
   const prefs = store.get("prefs", {});
   const s = { mode: prefs.fmode ?? "nine", difficulty: fixDiff(prefs.difficulty), timer: prefs.ftimer ?? 120 };
   app.innerHTML = `<section class="screen">
-    ${topbar({ center: '<span class="tb-title">Play with Friends</span>' })}
-    <p class="muted lead">Everyone gets the same actors. Different routes. Lowest score wins.</p>
+    ${topbar({ center: '<span class="tb-title">Live Round</span>' })}
+    <p class="muted lead">Everyone plays the same hole at the same time. Routes and scores are revealed together.</p>
     <form class="card" id="setup">
       <div class="field"><label for="name">Your name</label>
         <input id="name" maxlength="20" autocomplete="nickname" required value="${esc(store.get("name", ""))}" placeholder="So friends know it's you"></div>
@@ -326,10 +330,10 @@ export function friendsSetupScreen() {
 export function joinCodeScreen() {
   app.innerHTML = `<section class="screen">
     ${topbar({ center: '<span class="tb-title">Join a Game</span>' })}
-    <p class="muted lead">Enter the 5-character code from the host, or scan their QR code.</p>
+    <p class="muted lead">Enter the 5-character room code from the host, or a 6-character course code.</p>
     <form class="card" id="code-form">
       <label for="code">Room code</label>
-      <input id="code" class="code-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="ABCDE" inputmode="text">
+      <input id="code" class="code-input" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="ABCDE" inputmode="text">
       <div class="field"><button class="primary block big" type="submit">Find game</button></div>
     </form>
   </section>`;
@@ -338,7 +342,8 @@ export function joinCodeScreen() {
   $("#code-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const c = $("#code").value.trim().toUpperCase();
-    if (!/^[A-Z0-9]{5}$/.test(c)) return toast("Room codes are 5 letters and numbers", "error");
+    if (/^[A-Z0-9]{6}$/.test(c)) return navigate(`/c/${c}`);
+    if (!/^[A-Z0-9]{5}$/.test(c)) return toast("Room codes are 5 letters and numbers; course codes are 6", "error");
     navigate(`/join/${c}`);
   });
 }

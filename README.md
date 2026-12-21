@@ -8,17 +8,28 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
 
 ## What's in it
 
-- **Home:** a 2×2 grid of modes (Quick Play, Golf Mode, Play with Friends, Join a Game) under the Daily Challenge card. Solo play never asks for a name.
+- **Home:** a How to play card, the Daily Challenge card, and a 2×2 grid of modes (Quick Play, Golf Mode, Play with Friends, Join a Game). Solo play never asks for a name. Join a Game takes a 5-character room code or a 6-character course code.
 - **Continue a game:** shown on Home with a count when games are in progress. The list (most recent first) shows mode, solo or players and room code, progress, score and when it was last played, with Continue and Delete (solo, after a confirmation) or Leave (multiplayer: only forgets this device's seat; the game carries on for the others).
 - **Navigation:** every screen has a Home button in the same place. Leaving mid-hole asks first, keeps the progress, and explains that a timer keeps running and that a multiplayer game carries on.
-- **Look:** black, mint and champagne gold, with gold kept for the main action and the target. Icons are [Lucide](https://lucide.dev) line icons (ISC licence), inlined as SVG so no third-party request is made.
+- **Look:** warm charcoal with a hint of green, green buttons for every main action, and champagne gold kept for the brand, targets, par, trophies and achievements. Scrollbars are hidden everywhere (scrolling still works by touch, wheel and keyboard). Icons are [Lucide](https://lucide.dev) line icons (ISC licence), inlined as SVG so no third-party request is made.
 - **Onboarding:** a six-slide swipeable carousel. Each demo is built from the real game components (progress bar, numbered route rows, Add actor / Hit target, scorecard) and animates the actual flow. It is shown once to first-time players and is always available from "How to play".
 - **Quick Play:** one tap starts a random challenge with sensible defaults (medium, untimed). After each result: next challenge, or finish.
 - **Golf Mode:** solo 9 holes (par 50) or 18 holes (par 100) with difficulty and an optional timer. Each hole starts at the last hole's target.
-- **Play with Friends:**
+- **Play with Friends** offers two experiences:
+  - **Live Round:** everyone plays the same hole at the same time (Quick Play, 9 or 18 holes). Timed rounds share one server timer and close when everyone has submitted or time runs out. Untimed rounds wait until every player has submitted, given up or been removed or skipped by the host (the host's "End hole"). Routes and scores are revealed together, and the host moves on after everyone has looked.
+  - **Course Challenge:** see below.
+- **Live Round details:**
   - Joining: room code (tap to copy), invite link, share sheet, QR code.
   - Lobby: players appear live; the host's settings are shown to everyone.
   - Quick Play rooms: the host rolls random actors or types custom ones (🎲 for either) and picks a par.
+- **Course Challenge (play at different times):**
+  - A course is a saved, fixed list of holes (actors, pars, order, timer). Generate a random 9 or 18-hole course (every actor chosen when it's created, usual par mix, each hole starting at the last target), or build a custom one: name, description, 9/18 holes, starting actor, a target and par per hole, timer, dice per actor, "Randomise the rest", a live total par, a preview, and checks that no hole starts and ends with the same actor. Drafts are kept on the device until published.
+  - Published courses never change. The creator can "Edit as new version", which publishes a new course and leaves the original and its results alone, and can archive a course (no new rounds; results kept).
+  - Each course has a 6-character code and a link (shared with the device's share sheet). The invitation shows the name, creator, holes, par, settings and number of finished rounds, never the actors.
+  - Each attempt is played in its own solo room; every closed hole is reported to the course, so attempts can be resumed (for 30 days) from the course page or Continue a game.
+  - Leaderboard: rank, name, strokes, to-par and date; equal strokes share a rank; creator and leader marked; rounds still in progress shown with holes completed. A device's first attempt is the ranked one; later attempts are listed as practice.
+  - Only after finishing the course can a player compare everyone's scorecards and see everyone's routes, hole by hole.
+  - **My courses** lists courses created on or opened from this device, filtered by created, in progress and completed. Removing one only removes it from the list.
 - **Daily Challenge:** the same start, target and par for everyone each UTC day, worked out on the server from the date.
   - One attempt counts. Shows a streak, best streak and a countdown to the next one.
   - The share text is a 🟩⬜ grid with strokes, par, score name and to-par, plus a link. It never includes the route.
@@ -28,7 +39,7 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
   - Hit target completes the route ("Route complete") and enables Submit; it never submits by itself. Typing the target's name as the actor completes it too.
   - Rows show a clapperboard for the movie and a person (or flag, for the target) for the actor. Tap a row to edit it; the faint ✕ removes it; Undo steps back one move (including un-hitting the target); Clear starts again.
   - Editing a link's actor to the target shortens the route.
-  - A sticky progress bar shows strokes, a segment per stroke against par (strokes over par are red with a +N tag), par and the timer. The target's name joins it only when the actor cards scroll out of view. The Submit bar stays reachable, even on small screens with the keyboard open.
+  - A sticky progress bar shows strokes, a film strip with one frame per stroke (par frames to start, lit green as strokes are added, extra frames in a muted warning colour past par, with a +N tag), par and the timer. The target's name joins it only when the actor cards scroll out of view. The Submit bar stays reachable, even on small screens with the keyboard open.
   - The best saved route is kept: Submit reads "Submit saved · N strokes" while you try a new one.
   - A completed route is saved on the server (and a half-built one on the device), so a refresh loses nothing.
 - **Golf scoring and results:**
@@ -42,7 +53,7 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
 - **Multiplayer play:** live statuses (Thinking, Submitted, Gave up, Disconnected) and an "n of m submitted" bar. Routes stay hidden until the hole closes.
   - The reveal highlights the best route (ties included). Routes expand, and any player can "Challenge a link". The host upholds, rejects or corrects; the host advances.
 - **Nobody blocks the game:**
-  - If everyone still connected has finished, a disconnected player is skipped automatically after a minute (best saved route, or the penalty).
+  - In timed rounds, a disconnected player is skipped automatically once everyone still connected has finished and a minute has passed (best saved route, or the penalty). Untimed rounds wait for them.
   - The host can also end a hole at once.
   - Reconnecting puts you back in your seat.
   - If the host is away for 30 seconds, anyone can take over.
@@ -89,7 +100,9 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
 | `src/engine/course.ts` | Random course generation (controlled randomisation). |
 | `src/engine/route.ts` | Route checking and scoring. |
 | `src/engine/game.ts` | The game state machine: lobby → playing → reveal → finished. |
-| `src/room.ts` | GameRoom Durable Object: storage, WebSockets, timer, cleanup. |
+| `src/room.ts` | GameRoom Durable Object: storage, WebSockets, timer, cleanup. Course attempt rooms report each hole to their course. |
+| `src/engine/courses.ts` | Course Challenge rules: generated and custom courses, checks, leaderboard. |
+| `src/coursebook.ts` | CourseBook Durable Object: one per course, holding the fixed definition and every attempt, separate from game rooms. |
 | `src/index.ts` | Worker: API routes. |
 | `src/static.ts`, `scripts/embed-static.mjs` | Serve the web app from files bundled into the Worker (rebuilt automatically on `dev` and `deploy`). |
 | `public/app.js` | Router: which screen each URL shows. |
@@ -99,6 +112,7 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
 | `public/js/conn.js` | Room connection: WebSocket, reconnect, session. |
 | `public/js/builder.js` | The route builder. |
 | `public/js/room.js` | In-room screens: lobby, play, waiting, results, scorecard, final, daily result. |
+| `public/js/courses.js` | Play with Friends choice, Course Challenge, My courses, generate and custom builder, course page and leaderboard. |
 | `public/js/home.js` | Home, Continue a game, Golf Mode setup, Play with Friends, join screens, Daily Challenge, stats. |
 | `public/js/onboarding.js` | The six-slide carousel. |
 | `public/js/stats.js` | Local stats, daily streaks, share text, badges. |
