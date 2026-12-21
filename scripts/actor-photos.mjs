@@ -147,6 +147,11 @@ for (const [name, f] of candidates) {
   }
   const rawAuthor = field(text, "author") || field(text, "photographer");
   const author = plain(await resolveCreators(rawAuthor)).slice(0, 120);
+  // Stock agencies claim rights whatever the tag says: leave such files out.
+  if (/getty|alamy|shutterstock|corbis|associated press/i.test(rawAuthor + " " + field(text, "source"))) {
+    console.log("skip (stock agency)", name, file);
+    continue;
+  }
   // Creative Commons licences need a named author; public-domain files don't.
   if (!author && lic.licence !== "Public domain") {
     console.log("skip (no author)", name, file);
