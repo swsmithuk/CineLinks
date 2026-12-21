@@ -504,6 +504,7 @@ async function quickDuel() {
   console.log("Quick Duel: Pass & Play, shared link, hidden results, own clocks");
   const p = await player("Pass");
   await p.page.goto(BASE + "/friends");
+  await p.page.waitForSelector("#quick-duel");
   for (const id of ["#quick-duel", "#live-round", "#course-challenge"]) assert.equal(await count(p, id), 1);
   await p.page.click("#quick-duel");
   await p.page.waitForSelector("#duel-setup");

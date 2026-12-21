@@ -57,19 +57,19 @@
   "file": "robin-williams.webp",
   "qid": "Q83338",
   "source": "https://commons.wikimedia.org/wiki/File:Robin_Williams_2011a_(2).jpg",
-  "photographer": "Eva Rinaldi",
+  "photographer": "reator:Eva Rinaldi",
   "licence": "CC BY-SA 2.0",
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
-  "attribution": "Eva Rinaldi, CC BY-SA 2.0, via Wikimedia Commons"
+  "attribution": "reator:Eva Rinaldi, CC BY-SA 2.0, via Wikimedia Commons"
  },
  "Marlon Brando": {
   "file": "marlon-brando.webp",
   "qid": "Q34012",
   "source": "https://commons.wikimedia.org/wiki/File:Marlon_Brando_publicity_for_One-Eyed_Jacks.png",
-  "photographer": "Paramount Pictures",
+  "photographer": "None visible/Paramount Pictures",
   "licence": "Public domain",
   "licenceUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain",
-  "attribution": "Paramount Pictures, Public domain, via Wikimedia Commons"
+  "attribution": "None visible/Paramount Pictures, Public domain, via Wikimedia Commons"
  },
  "Scarlett Johansson": {
   "file": "scarlett-johansson.webp",
@@ -277,5 +277,14 @@
   "licence": "Public domain",
   "licenceUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain",
   "attribution": "Metro-Goldwyn-Mayer Studios; Restored by Adam Cuerden, Public domain, via Wikimedia Commons"
+ },
+ "Sophia Loren": {
+  "file": "sophia-loren.webp",
+  "qid": "Q43252",
+  "source": "https://commons.wikimedia.org/wiki/File:Sophia_Loren_1962.jpg",
+  "photographer": "Unknown. Photo by Mondadori Portfolio via Getty Images",
+  "licence": "Public domain",
+  "licenceUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+  "attribution": "Unknown. Photo by Mondadori Portfolio via Getty Images, Public domain, via Wikimedia Commons"
  }
 }
