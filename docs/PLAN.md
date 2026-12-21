@@ -34,7 +34,7 @@ The simplest reliable multiplayer setup on Cloudflare is one Worker plus one Dur
 | Names of scores | 1 stroke = Hole in one; −4 Condor; −3 Albatross; −2 Eagle; −1 Birdie; 0 Par; +1 Bogey; +2 Double bogey; +3 Triple; +4 Quadruple; anything else is "N under/over par". |
 | Daily Challenge | Number = days since 1 Dec 2026 (UTC). The pair and par are seeded from that number on the server, so everyone gets the same challenge without storing anything. It's played as a solo room. The first finished attempt on a device is the one recorded; a fresh device could play again, which is acceptable without accounts. |
 | Quick Play from home | Solo, no name, medium, untimed. "Play with Friends" covers everything else. |
-| Validation wording | The builder never asks "is this correct?" or implies checking. It says "⛳ Finish here at {target}", and results say routes are checked by the players. |
+| Validation wording | The builder never asks "is this correct?" or implies checking. It offers "⛳ Hit target: {target} is in this film too" (below Add actor), and results say routes are checked by the players. |
 | Onboarding | Shown automatically on the first visit only (stored on the device); "How to play" opens it any time. |
 | Room lifetime | Deleted after 6 hours without any activity. |
 

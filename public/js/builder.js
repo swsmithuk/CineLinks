@@ -129,15 +129,12 @@ export function renderBuilder() {
               <input id="d-movie" maxlength="80" placeholder="Add movie" value="${esc(build.draft.movie)}"
                 aria-label="Link ${n + 1}: a movie ${esc(n ? build.links[n - 1].actor : v.current.start)} was in" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
             <div class="draft-next" id="draft-next" hidden>
-              <div class="final-q">
-                <span>${esc(t)} is in this movie too?</span>
-                <button type="button" class="final-btn" data-act="finishDraft">⛳ Finish here at ${esc(t)}</button>
-              </div>
-              <div class="or-line"><span>or add the next actor</span></div>
               <div class="slot actor"><span class="ico" aria-hidden="true">★</span>
                 <input id="d-actor" maxlength="80" list="actor-list" placeholder="Add actor" value="${esc(build.draft.actor)}"
                   aria-label="Link ${n + 1}: an actor in that movie" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
               <button type="button" class="secondary block" id="add-link" data-act="addDraft">Add link</button>
+              <div class="or-line"><span>or</span></div>
+              <button type="button" class="final-btn" data-act="finishDraft"><span class="fb-kicker">⛳ Hit target</span><span>${esc(t)} is in this film too</span></button>
             </div>
           </div>
         </li>`;
@@ -208,9 +205,11 @@ export function refreshBuilder() {
     btn.textContent = complete ? `Submit · ${n} stroke${n === 1 ? "" : "s"}` : "Submit";
     hint.textContent = complete
       ? "Happy with it? You can still edit or shorten it."
-      : n
-        ? `Keep going to ⛳ ${target()}`
-        : "Start with a movie your starting actor was in";
+      : build.draft.movie.trim()
+        ? "Add the next actor, or hit the target"
+        : n
+          ? `Keep going to ⛳ ${target()}`
+          : "Start with a movie your starting actor was in";
   }
 }
 
@@ -244,7 +243,7 @@ export function addDraft() {
   const movie = build.draft.movie.trim();
   const actor = build.draft.actor.trim();
   if (!movie) return toast("Add a movie first", "error");
-  if (!actor) return toast("Add the next actor, or tap ⛳ to finish at the target", "error");
+  if (!actor) return toast("Add the next actor, or tap Hit target if the target is in this film", "error");
   if (build.links.length >= maxLinks()) return;
   const reaches = norm(actor) === norm(target());
   build.links.push({ movie, actor: reaches ? target() : actor });

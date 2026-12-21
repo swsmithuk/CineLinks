@@ -20,7 +20,7 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
   - One attempt counts. Shows a streak, best streak and a countdown to the next one.
   - The share text is a 🟩⬜ grid with strokes, par, score name and to-par, plus a link. It never includes the route.
 - **Route builder:** starts with one empty connection and offers the next automatically.
-  - Type a movie, then either tap **⛳ Finish here at {target}**, or add the next actor. Typing the target's name as the actor finishes too.
+  - Type a movie, then add the next actor, or tap **⛳ Hit target: {target} is in this film too**. Typing the target's name as the actor finishes too.
   - Links are compact chips: film-strip movies and starred actors. Tap a link to edit it; ✕ cuts it; Undo pops the last link back into the draft.
   - Editing a link's actor to the target shortens the route.
   - A sticky bar keeps the target, strokes against par and the timer visible. The Submit bar stays reachable, even on small screens with the keyboard open.

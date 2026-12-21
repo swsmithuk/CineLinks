@@ -321,6 +321,8 @@ input::placeholder { color: var(--faint); }
 .final-q { display: grid; gap: 6px; padding: 10px; border-radius: 12px; background: var(--gold-soft); border: 1px dashed rgba(227,189,107,.55); }
 .final-q > span { font-size: .9rem; font-weight: 600; color: var(--gold-hi); }
 .final-btn { min-height: 44px; background: transparent; color: var(--gold); border-color: rgba(227,189,107,.7); justify-content: flex-start; text-align: left; font-size: .92rem; }
+.final-btn { flex-direction: column; align-items: flex-start; gap: 0; border-style: dashed; padding: 8px 14px; }
+.fb-kicker { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 800; }
 .final-btn:hover { background: rgba(227,189,107,.12); }
 .or-line { display: flex; align-items: center; gap: 8px; color: var(--faint); font-size: .8rem; }
 .or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--line); }
