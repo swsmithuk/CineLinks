@@ -1,5 +1,7 @@
 # CineLinks
 
+**Live:** https://cinelinks.cinelinks.workers.dev
+
 Movie trivia meets golf. Players link a starting actor to a target actor through films they appeared in; every link is a stroke, and the lowest total wins. CineLinks runs in a mobile browser: no app download or account is needed. It works for solo play or online multiplayer across separate devices.
 
 This is the **Phase 1 playable multiplayer prototype** from the development brief. It's "Classic mode": players type their own films and co-stars, and the group checks them. No AI and no movie database are used.
@@ -26,7 +28,7 @@ This is the **Phase 1 playable multiplayer prototype** from the development brie
 ## How it works
 
 ```
-Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ static files (public/)
+Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (public/, bundled in)
        │                        │
        └──────WebSocket─────────┴──▶ GameRoom Durable Object (src/room.ts)
                                        one per room code; owns all game state
@@ -34,6 +36,9 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ static file
 ```
 
 - **Worker:** serves the single-page app and a small JSON API (`/api/...`). It creates rooms and passes WebSocket connections to the right room.
+  - The files in `public/` are bundled into the Worker at build time (`scripts/embed-static.mjs`) rather than uploaded as Workers Static Assets.
+  - This was needed so the app could be deployed from a cloud session whose network proxy rewrites the asset-upload credentials. For a 120 KB app it makes no practical difference.
+  - To move to Static Assets later, replace `"build"` in `wrangler.jsonc` with an `"assets"` block (`directory: "./public"`, `not_found_handling: "single-page-application"`, `run_worker_first: ["/api/*"]`), and call `env.ASSETS.fetch(req)` in place of `serveStatic`.
 - **GameRoom Durable Object:** one instance per room. It holds the authoritative game state in Durable Object storage, keeps every player's WebSocket, runs the hole timer with an alarm, and sends each player a view filtered for them. It uses the WebSocket Hibernation API, so a quiet room uses no memory or compute while connections stay open.
 - **Game engine (`src/engine/`):** the rules as plain TypeScript functions with no Cloudflare code, so every rule is unit-tested.
 - **Limiter Durable Object:** basic per-IP rate limiting for creating rooms, joining and connecting.
@@ -53,7 +58,8 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ static file
 | `src/engine/route.ts` | Route checking and scoring. |
 | `src/engine/game.ts` | The game state machine: lobby → playing → reveal → finished. |
 | `src/room.ts` | GameRoom Durable Object: storage, WebSockets, timer, cleanup. |
-| `src/index.ts` | Worker: API routes and static files. |
+| `src/index.ts` | Worker: API routes. |
+| `src/static.ts`, `scripts/embed-static.mjs` | Serve the web app from files bundled into the Worker (rebuilt automatically on `dev` and `deploy`). |
 | `public/` | The web app (`app.js`, `styles.css`, `index.html`). |
 | `test/engine.test.ts` | Unit tests for the rules. |
 | `test/e2e.mjs` | Browser test: several independent players play full games. |
@@ -80,7 +86,9 @@ npx wrangler login     # or set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
 npm run deploy
 ```
 
-The account needs a `workers.dev` subdomain. Opening **Workers & Pages** in the Cloudflare dashboard once creates it. To use your own domain, add a route or custom domain in `wrangler.jsonc`.
+This publishes to `https://cinelinks.<your-subdomain>.workers.dev`; this account's subdomain is `cinelinks`. To use your own domain, add a custom domain in `wrangler.jsonc` (`"routes": [{ "pattern": "play.example.com", "custom_domain": true }]`). The domain must be on the Cloudflare account.
+
+The API token needs these account permissions: Workers Scripts Edit (which covers Durable Objects), plus Account Settings Read.
 
 ## Making changes
 

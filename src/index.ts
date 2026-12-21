@@ -1,6 +1,6 @@
 /**
- * Worker entry point. Serves the API under /api/*; everything else is a
- * static file from /public (the single-page app).
+ * Worker entry point. Serves the API under /api/*; everything else is the
+ * web app from public/ (see src/static.ts).
  */
 import { ACTOR_NAMES } from "./data";
 import { RULES } from "./engine/config";
@@ -8,6 +8,7 @@ import { secureRng } from "./engine/course";
 import { sanitizeSettings } from "./engine/game";
 import { cleanName } from "./engine/route";
 import type { Env } from "./env";
+import { serveStatic } from "./static";
 
 export { GameRoom } from "./room";
 export { Limiter } from "./limiter";
@@ -132,6 +133,6 @@ export default {
         return json({ error: "Something went wrong" }, 500);
       }
     }
-    return env.ASSETS.fetch(req);
+    return serveStatic(req, url);
   },
 } satisfies ExportedHandler<Env>;

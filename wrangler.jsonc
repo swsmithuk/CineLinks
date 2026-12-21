@@ -4,14 +4,10 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  // Static front end. API requests go to the Worker first; any other
-  // unknown path falls back to index.html (single-page app).
-  "assets": {
-    "directory": "./public",
-    "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
-  },
+  "preview_urls": false,
+  // The web app in public/ is bundled into the Worker by this build step,
+  // which Wrangler runs before every `dev` and `deploy`.
+  "build": { "command": "node scripts/embed-static.mjs", "watch_dir": "public" },
   // Lets src/data.ts import data/actors.csv as text.
   "rules": [{ "type": "Text", "globs": ["**/*.csv"], "fallthrough": true }],
   "durable_objects": {
