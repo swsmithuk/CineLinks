@@ -1,0 +1,99 @@
+// The golf scorecard, portrait style: one row per hole, then hole, par and a
+// column per player. Hole and par stay put while player columns scroll
+// sideways. 18-hole rounds get Front 9 / Back 9 tabs (plain radio buttons,
+// so no script is needed). The same card is used during play, after each
+// hole, on the final screen and in the tutorial.
+import { esc, parClass, toPar } from "./core.js";
+
+let uid = 0;
+const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const ordinal = (n) => n + (["th", "st", "nd", "rd"][(n % 100 >> 3) ^ 1 && n % 10] || "th");
+
+const MARK_NAME = { ace: "hole in one", eagle: "eagle or better", birdie: "birdie", par: "par", bogey: "bogey", dbl: "double bogey or worse" };
+
+/** A score drawn the golf way: circles under par, squares over. Shapes, not only colour. */
+export function golfMark(n, par) {
+  if (n === null || n === undefined) return "";
+  if (par === null || par === undefined) return `<span class="gm">${n}</span>`;
+  const d = n - par;
+  const cls = n === 1 ? "ace" : d <= -2 ? "eagle" : d === -1 ? "birdie" : d === 0 ? "par" : d === 1 ? "bogey" : "dbl";
+  return `<span class="gm ${cls}"><span class="sr-only">${MARK_NAME[cls]}: </span>${n}</span>`;
+}
+
+/**
+ * players: [{ name, rank, holes: [strokes|null…], strokes, toPar, me }]
+ * holes:   [{ number, par }] for the holes played or in play (later pars stay secret)
+ */
+export function scorecard({ total, coursePar, holes, players, current = null, showPositions = true }) {
+  const par = new Map(holes.map((h) => [h.number, h.par]));
+  const solo = players.length === 1;
+  const id = `sc${++uid}`;
+  const split = total > 9;
+  const backFirst = split && current > 9;
+
+  const head = `<thead><tr><th scope="col" class="c-hole">Hole</th><th scope="col" class="c-par">Par</th>${players
+    .map(
+      (p) => `<th scope="col" class="c-pl${p.me ? " me" : ""}">${
+        solo ? "You" : `${showPositions ? `<span class="pos">${ordinal(p.rank)}</span>` : ""}<span class="pl-name">${esc(p.name)}</span>`
+      }</th>`,
+    )
+    .join("")}</tr></thead>`;
+
+  const rows = (a, b) =>
+    range(a, b)
+      .map((n) => {
+        const known = par.has(n);
+        return `<tr class="${n === current ? "cur" : ""}${known ? "" : " future"}">
+          <th scope="row" class="c-hole">${n}${n === current ? '<span class="sr-only"> (current hole)</span>' : ""}</th>
+          <td class="c-par">${par.get(n) ?? ""}</td>
+          ${players.map((p) => `<td class="${p.me ? "me" : ""}">${golfMark(p.holes[n - 1], par.get(n))}</td>`).join("")}</tr>`;
+      })
+      .join("");
+
+  const subtotal = (a, b, label) => {
+    const parSum = range(a, b).reduce((t, n) => t + (par.get(n) || 0), 0);
+    return `<tr class="sub"><th scope="row" class="c-hole">${label}</th><td class="c-par">${parSum || ""}</td>${players
+      .map((p) => {
+        const played = range(a, b).filter((n) => p.holes[n - 1] !== null && p.holes[n - 1] !== undefined);
+        return `<td class="${p.me ? "me" : ""}">${played.length ? played.reduce((t, n) => t + p.holes[n - 1], 0) : ""}</td>`;
+      })
+      .join("")}</tr>`;
+  };
+
+  const body = split
+    ? `<tbody class="nine front">${rows(1, 9)}${subtotal(1, 9, "Out")}</tbody><tbody class="nine back">${rows(10, total)}${subtotal(10, total, "In")}</tbody>`
+    : `<tbody>${rows(1, total)}</tbody>`;
+
+  const foot = `<tfoot>
+    <tr class="tot"><th scope="row" class="c-hole">Total</th><td class="c-par">${coursePar}</td>${players
+      .map((p) => `<td class="${p.me ? "me" : ""}">${p.holes.some((h) => h !== null && h !== undefined) ? p.strokes : ""}</td>`)
+      .join("")}</tr>
+    <tr class="topar"><th scope="row" class="c-hole">To par</th><td class="c-par"></td>${players
+      .map((p) => `<td class="${p.me ? "me" : ""} ${parClass(p.toPar)}">${p.holes.some((h) => h !== null && h !== undefined) ? toPar(p.toPar) : ""}</td>`)
+      .join("")}</tr></tfoot>`;
+
+  const tabs = split
+    ? `<input type="radio" class="sc-tab f" name="${id}" id="${id}-f" ${backFirst ? "" : "checked"}>
+       <input type="radio" class="sc-tab b" name="${id}" id="${id}-b" ${backFirst ? "checked" : ""}>
+       <div class="sc-tabs" role="presentation"><label for="${id}-f" class="f">Front 9</label><label for="${id}-b" class="b">Back 9</label></div>`
+    : "";
+
+  return `<div class="scorecard${solo ? " solo" : ""}">
+    <div class="sc-head"><img src="/img/mark.webp" alt="" width="24" height="24"><span>Scorecard</span><span class="sc-meta">${total} holes · Par ${coursePar}</span></div>
+    ${tabs}
+    <div class="sc-wrap"><table class="sc-table">${head}${body}${foot}</table></div>
+    <div class="sc-legend" aria-hidden="true"><span><span class="gm ace">1</span>Hole in one</span><span><span class="gm eagle">3</span>Eagle+</span><span><span class="gm birdie">4</span>Birdie</span><span><span class="gm bogey">6</span>Bogey</span><span><span class="gm dbl">7</span>Double+</span></div>
+  </div>`;
+}
+
+/** The scorecard for a game room's current state. */
+export function roomScorecard(v) {
+  return scorecard({
+    total: v.room.totalHoles,
+    coursePar: v.room.coursePar,
+    holes: v.holes,
+    current: v.room.phase === "finished" ? null : v.current?.number,
+    showPositions: !v.room.solo,
+    players: v.leaderboard.map((r) => ({ ...r, me: r.id === v.you.id })),
+  });
+}

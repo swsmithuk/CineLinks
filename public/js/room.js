@@ -7,7 +7,6 @@ import {
   avatar,
   bindSegmented,
   celebrate,
-  chain,
   confirmModal,
   DAILY_EPOCH,
   DAY_MS,
@@ -16,23 +15,29 @@ import {
   fixDiff,
   fmtClock,
   fmtCountdown,
+  icon,
   matchup,
   meta,
   MODE_LABEL,
   modal,
+  navigate,
   norm,
   parClass,
+  routeList,
   scoreName,
   scoreTier,
   segmented,
+  setHomeGuard,
   sfx,
+  store,
   timerLabel,
   toast,
   topbar,
   toPar,
 } from "./core.js";
 import { leaveRoom, messageScreen, nameOf, now, room, send, setRoomHooks } from "./conn.js";
-import { builderActions, holeBar, loadBuild, refreshBuilder, renderBuilder, submitBar } from "./builder.js";
+import { builderActions, holeBar, isSavedRoute, loadBuild, refreshBuilder, renderBuilder, submitBar, watchMatchup } from "./builder.js";
+import { roomScorecard } from "./scorecard.js";
 import { currentStreak, getDaily, recordDaily, recordFinish, recordHole, shareText } from "./stats.js";
 
 const isGolf = (v) => v.room.settings.mode !== "quick";
@@ -64,6 +69,7 @@ export function renderRoom(force = false) {
   if (v.room.phase === "playing") Object.assign(challengeDraft, { start: "", target: "" });
   if (v.room.phase !== "lobby") room.autoStarted = false;
 
+  noteGame(v);
   const key = screenKey(v);
   // While playing, live updates (other players, timers) never redraw the builder.
   if (!force && key === room.screenKey && v.room.phase === "playing") return updatePlayLive();
@@ -94,10 +100,57 @@ export function renderRoom(force = false) {
 setRoomHooks({
   render: renderRoom,
   gone(reason, code) {
-    if (reason === "removed") return messageScreen("You were removed from the game", `The host removed you from room ${code}.`, undefined, "🚪");
-    if (reason === "expired") return messageScreen("This game has ended", "The room closed after a long time without play.", undefined, "🎞️");
-    return messageScreen("Game not found", `Room ${code} no longer exists.`, undefined, "🔍");
+    if (reason === "removed") return messageScreen("You were removed from the game", `The host removed you from room ${code}.`, undefined, "log-out");
+    if (reason === "expired") return messageScreen("This game has ended", "The room closed after a long time without play.", undefined, "film");
+    return messageScreen("Game not found", `Room ${code} no longer exists.`, undefined, "search");
   },
+});
+
+/**
+ * Remember what this game looks like (mode, progress, score) on this
+ * device, for the Continue a game list. Nothing here is sent anywhere.
+ */
+function noteGame(v) {
+  const key = "session:" + room.code;
+  const s = store.get(key);
+  if (!s) return;
+  const mine = (v.leaderboard || []).find((r) => r.id === v.you.id);
+  const game = {
+    mode: v.room.settings.mode,
+    solo: v.room.solo,
+    daily: v.room.daily || null,
+    phase: v.room.phase,
+    hole: v.current?.number ?? 0,
+    holes: v.room.totalHoles || 0,
+    strokes: mine?.strokes ?? 0,
+    toPar: mine?.toPar ?? 0,
+    played: mine ? mine.holes.filter((h) => h !== null && h !== undefined).length : 0,
+    players: v.players.length,
+    host: nameOf(v.room.hostId),
+    submitted: Boolean(v.mine?.submitted),
+  };
+  if (JSON.stringify(game) !== JSON.stringify(s.game)) store.set(key, { ...s, game, at: Date.now() });
+}
+
+/**
+ * Home during a game: nothing is lost, but say what happens while away.
+ * Returns true when it has taken over the navigation.
+ */
+setHomeGuard(() => {
+  const v = room.view;
+  if (!v || v.room.phase !== "playing" || v.mine.submitted) return false;
+  const notes = [];
+  if (v.current.deadline) notes.push("The timer keeps running. If it runs out, your best saved route is submitted for you.");
+  if (!v.room.solo) notes.push("The game carries on without you. If everyone else has finished, you're skipped after a minute away.");
+  modal(`<h2>Leave for now?</h2>
+    <p>Your progress is saved on this device. Pick it up any time from <b>Continue a game</b> on the home screen.</p>
+    ${notes.map((n) => `<p class="muted small">${esc(n)}</p>`).join("")}
+    <div class="row"><button class="grow" data-close>Stay</button><button class="grow primary" id="m-ok">Go home</button></div>`);
+  $("#m-ok").addEventListener("click", () => {
+    modal(null);
+    navigate("/");
+  });
+  return true;
 });
 
 function hostNotice(v) {
@@ -107,17 +160,17 @@ function hostNotice(v) {
 }
 
 function roomTopbar(v) {
-  const pills = [];
+  let center = "";
   if (v.current && v.room.phase !== "lobby") {
-    if (isDaily(v)) pills.push(`<span class="pill gold-pill">Daily #${v.room.daily}</span>`);
-    else if (isGolf(v)) pills.push(`<span class="pill">Hole ${v.current.number}<small>/${v.room.totalHoles}</small></span>`);
-    else pills.push(`<span class="pill">Challenge ${v.current.number}</span>`);
+    if (isDaily(v)) center = `<span class="tb-title">Daily #${v.room.daily}</span>`;
+    else if (isGolf(v)) center = `<span class="tb-title">Hole ${v.current.number}<small> of ${v.room.totalHoles}</small></span>`;
+    else center = `<span class="tb-title">Challenge ${v.current.number}</span>`;
   }
   const card =
-    v.room.phase !== "lobby" && isGolf(v)
-      ? `<button class="small-btn ghost" data-act="scorecard" aria-label="Show scorecard">📋 Card</button>`
+    v.room.phase !== "lobby" && isGolf(v) && !isDaily(v)
+      ? `<button class="icon-btn" data-act="scorecard" aria-label="Scorecard">${icon("clipboard-list")}</button>`
       : "";
-  return topbar(pills.join("") + card, true);
+  return topbar({ center, right: card });
 }
 
 // ---------- Actions ----------
@@ -140,7 +193,7 @@ app.addEventListener("click", (e) => {
     uphold: () => send({ type: "resolve", playerId: id, decision: "upheld" }),
     reject: () => send({ type: "resolve", playerId: id, decision: "rejected" }),
     adjust: () => adjustModal(id),
-    scorecard: () => modal(`<div class="row between"><h2>Scorecard</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div>${golfCard(room.view)}`, "wide"),
+    scorecard: () => modal(`<div class="row between modal-head"><h2>Scorecard</h2><button class="icon-btn" data-close aria-label="Close">${icon("x")}</button></div>${roomScorecard(room.view)}`, "wide"),
     randomChallenge: () => sendChallenge({ kind: "random" }),
     customChallenge: () => customChallenge(),
     dice: () => rollActor(b.dataset.for),
@@ -152,8 +205,6 @@ app.addEventListener("click", (e) => {
     copyLink: () => copyText(inviteUrl(), "Invite link copied"),
     share: () => shareInvite(),
     shareDaily: () => shareDaily(),
-    leave: () => confirmModal("Leave this game?", "You can come back on this device while the game is running.", "Leave", () => (location.href = "/")),
-    submitSaved: () => send({ type: "submit" }),
     giveUp: () => giveUpModal(),
   };
   const fn = actions[b.dataset.act];
@@ -236,9 +287,9 @@ function qrImage(text) {
 // ---------- Lobby ----------
 function settingsChips(s) {
   return `<div class="chips">
-    <span class="chip">${s.mode === "quick" ? "⚡" : "⛳"} ${MODE_LABEL[s.mode]}</span>
-    <span class="chip">🎚️ ${DIFF_LABEL[fixDiff(s.difficulty)]}</span>
-    <span class="chip">⏱️ ${s.timer ? timerLabel(s.timer) : "No timer"}</span></div>`;
+    <span class="chip">${icon(s.mode === "quick" ? "zap" : "flag")}${MODE_LABEL[s.mode]}</span>
+    <span class="chip">${icon("sliders-horizontal")}${DIFF_LABEL[fixDiff(s.difficulty)]}</span>
+    <span class="chip">${icon("timer")}${s.timer ? timerLabel(s.timer) : "No timer"}</span></div>`;
 }
 
 function lobbyScreen(v) {
@@ -250,9 +301,9 @@ function lobbyScreen(v) {
       seenPlayers.add(p.id);
       return `<li class="${fresh ? "joined" : ""}">${avatar(p.name, "sm")}
       <span class="grow">${esc(p.name)}${p.id === v.you.id ? ' <span class="muted">(you)</span>' : ""}</span>
-      ${p.isHost ? '<span class="tag">👑 Host</span>' : ""}
+      ${p.isHost ? `<span class="tag">${icon("crown")}Host</span>` : ""}
       ${p.connected ? "" : '<span class="tag wait">Away</span>'}
-      ${isHost && p.id !== v.you.id ? `<button class="icon-btn small" data-act="makeHost" data-id="${esc(p.id)}" aria-label="Make ${esc(p.name)} host">👑</button><button class="icon-btn danger small" data-act="remove" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button>` : ""}</li>`;
+      ${isHost && p.id !== v.you.id ? `<button class="icon-btn small" data-act="makeHost" data-id="${esc(p.id)}" aria-label="Make ${esc(p.name)} host">${icon("crown")}</button><button class="icon-btn small quiet" data-act="remove" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">${icon("x")}</button>` : ""}</li>`;
     })
     .join("");
   const settingsBlock = isHost
@@ -263,15 +314,15 @@ function lobbyScreen(v) {
       </details>`
     : `<div class="card"><h3>Game settings</h3>${settingsChips(s)}</div>`;
   app.innerHTML = `<section class="screen lobby">
-    ${topbar(`<button class="small-btn ghost" data-act="leave">Leave</button>`)}
+    ${topbar({ center: '<span class="tb-title">Lobby</span>' })}
     ${hostNotice(v)}
     <div class="card invite center">
       <p class="eyebrow">Room code · tap to copy</p>
       <button class="room-code" data-act="copyCode" aria-label="Room code ${esc(v.room.code.split("").join(" "))}. Tap to copy.">${esc(v.room.code)}</button>
       <div class="qr">${qrImage(inviteUrl())}</div>
       <div class="row">
-        <button class="grow" data-act="copyLink">🔗 Copy invite link</button>
-        ${navigator.share ? '<button class="grow" data-act="share">📤 Share</button>' : ""}
+        <button class="grow" data-act="copyLink">${icon("link")}Copy invite link</button>
+        ${navigator.share ? `<button class="grow" data-act="share">${icon("share-2")}Share</button>` : ""}
       </div>
     </div>
     <div class="card">
@@ -284,7 +335,7 @@ function lobbyScreen(v) {
       isHost
         ? s.mode === "quick"
           ? challengePanel(v, false)
-          : `<div class="cta-bar"><button class="primary block big" data-act="start">⛳ Tee off${v.players.length > 1 ? ` · ${v.players.length} players` : ""}</button></div>`
+          : `<div class="cta-bar"><button class="primary block big" data-act="start">${icon("flag")}Tee off${v.players.length > 1 ? ` · ${v.players.length} players` : ""}</button></div>`
         : `<p class="center muted waiting-dots">Waiting for ${esc(nameOf(v.room.hostId))} to ${s.mode === "quick" ? "set the first challenge" : "start"}</p>`
     }
   </section>`;
@@ -303,11 +354,11 @@ function challengePanel(v, next) {
   const actorBox = (field, label) => `<div class="field"><label for="c-${field}">${label}</label>
       <div class="row"><input id="c-${field}" class="grow" list="actor-list" maxlength="80" placeholder="Add actor"
         autocomplete="off" autocapitalize="words" value="${esc(challengeDraft[field])}">
-      <button type="button" class="icon-btn dice" data-act="dice" data-for="${field}" aria-label="Random ${label.toLowerCase()}">🎲</button></div></div>`;
+      <button type="button" class="icon-btn dice" data-act="dice" data-for="${field}" aria-label="Random ${label.toLowerCase()}">${icon("dices")}</button></div></div>`;
   const solo = v.room.solo;
   return `<div class="card gold-edge challenge" id="challenge-card">
     <h3>${next ? "Next challenge" : "First challenge"}</h3>
-    <button type="button" class="primary block big" data-act="randomChallenge">🎲 ${solo ? "Next challenge" : "Random actors"}</button>
+    <button type="button" class="primary block big" data-act="randomChallenge">${icon("dices")}${solo ? "Next challenge" : "Random actors"}</button>
     <details class="custom" ${solo ? "" : "open"}><summary>${solo ? "Or pick your own actors" : "Or pick your own to challenge your friends"}</summary>
       ${actorBox("start", "Start actor")}
       ${actorBox("target", "Target actor")}
@@ -367,6 +418,7 @@ function playScreen(v) {
   </section>`;
   renderBuilder();
   updatePlayLive();
+  watchMatchup();
   // Put the cursor in the first empty box (not on phones, where the
   // keyboard would cover the starting and target actors).
   if (matchMedia("(pointer: fine)").matches) $("#d-movie")?.focus({ preventScroll: true });
@@ -390,7 +442,7 @@ function playerStatusList(v) {
         if (!p.connected && p.status === "thinking") [label, cls] = ["Disconnected", "off"];
         return `<li>${avatar(p.name, "sm")}<span class="grow">${esc(p.name)}${p.id === v.you.id ? ' <span class="muted">(you)</span>' : ""}</span>
           <span class="status ${cls}">${label}</span>
-          ${v.you.isHost && p.id !== v.you.id ? `<button class="icon-btn danger small" data-act="remove" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">✕</button>` : ""}</li>`;
+          ${v.you.isHost && p.id !== v.you.id ? `<button class="icon-btn danger small" data-act="remove" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">${icon("x")}</button>` : ""}</li>`;
       })
       .join("")}</ul>
     ${
@@ -408,8 +460,8 @@ function updatePlayLive() {
   const savedEl = $("#saved-line");
   if (savedEl)
     savedEl.innerHTML = saved
-      ? `<div class="saved-line"><span>✓ Best route saved: <b>${saved.length}</b> stroke${saved.length === 1 ? "" : "s"}</span>
-         <button class="small-btn primary" data-act="submitSaved">Submit it</button></div>`
+      ? `<div class="saved-line">${icon("check")}<span>Best saved: <b>${saved.length}</b> stroke${saved.length === 1 ? "" : "s"}</span>
+         <small>${isSavedRoute(saved) ? "This route" : "You're trying a new route"}</small></div>`
       : "";
   const hostEl = $("#host-live");
   if (hostEl) hostEl.innerHTML = hostNotice(v);
@@ -428,11 +480,11 @@ function waitingScreen(v) {
     ${matchup(v.current.start, v.current.target, v.current.par)}
     ${v.current.deadline ? `<div class="center"><span class="pill timer" data-timer>–:––</span></div>` : ""}
     <div class="card locked center tier-${tier}">
-      <p class="eyebrow">🔒 Locked in</p>
+      <p class="eyebrow">${icon("lock")}Locked in</p>
       <div class="big-score">${r.strokes}</div>
       <p class="label">${r.status === "completed" ? esc(scoreName(r.strokes, v.current.par)) : r.status === "gave-up" ? "Gave up" : "No route"}</p>
-      ${r.route ? chain(v.current.start, r.route) : ""}
     </div>
+    ${r.route ? `<div class="card">${routeList(v.current.start, r.route)}</div>` : ""}
     <div id="status-live"></div>
     <p class="center muted waiting-dots">Waiting for everyone to finish</p>
   </section>`;
@@ -445,7 +497,11 @@ function updateTimers() {
   document.querySelectorAll("[data-timer]").forEach((el) => {
     if (!deadline || v.room.phase !== "playing") return;
     const left = deadline - now();
-    el.textContent = left > 0 ? `⏱ ${fmtClock(left)}` : "Time's up";
+    const text = left > 0 ? fmtClock(left) : "Time's up";
+    if (el.dataset.shown !== text) {
+      el.dataset.shown = text;
+      el.innerHTML = `${icon("timer")}<span>${text}</span>`;
+    }
     el.classList.toggle("low", left <= 10_000);
   });
 }
@@ -493,15 +549,15 @@ function routesList(v) {
       const open = openRoutes.has(pid) || winner || mineRow || disputed;
       return `<details class="result${winner ? " winner-row" : ""}${disputed ? " flagged" : ""}" data-pid="${esc(pid)}" ${open ? "open" : ""}>
         <summary class="result-head">${avatar(nameOf(pid), "sm")}
-          <span class="who">${esc(nameOf(pid))}${mineRow ? ' <span class="muted">(you)</span>' : ""}${winner && !v.room.solo ? ' <span class="best">🏆 Best route</span>' : ""}</span>
+          <span class="who">${esc(nameOf(pid))}${mineRow ? ' <span class="muted">(you)</span>' : ""}${winner && !v.room.solo ? ` <span class="best">${icon("trophy")}Best route</span>` : ""}</span>
           <span class="label tier-${scoreTier(strokes, v.current.par, ok)}">${esc(r.label)}</span><span class="score">${strokes}</span></summary>
-        ${r.route ? chain(v.current.start, r.route) : `<p class="muted small">${r.status === "gave-up" ? "Gave up" : "No completed route"}</p>`}
+        ${r.route ? routeList(v.current.start, r.route) : `<p class="muted small">${r.status === "gave-up" ? "Gave up" : "No completed route"}</p>`}
         ${r.auto ? '<p class="small muted">Submitted automatically</p>' : ""}
         ${r.resolution ? `<p class="small gold">Host ${r.resolution === "upheld" ? "upheld this route" : r.resolution === "rejected" ? "rejected this route" : "corrected this score"}</p>` : ""}
-        ${disputed ? `<div class="disputed">⚠️ Challenged by ${esc(r.disputedBy.map(nameOf).join(", "))}${v.you.isHost ? ". Uphold it or reject it?" : ". The host will decide."}</div>` : ""}
+        ${disputed ? `<div class="disputed">${icon("triangle-alert")}Challenged by ${esc(r.disputedBy.map(nameOf).join(", "))}${v.you.isHost ? ". Uphold it or reject it?" : ". The host will decide."}</div>` : ""}
         <div class="row wrap field">
-          ${canDispute ? `<button class="small-btn ghost" data-act="dispute" data-id="${esc(pid)}">⚠️ Challenge a link</button>` : ""}
-          ${v.you.isHost && !v.room.solo && disputed ? `<button class="small-btn secondary" data-act="uphold" data-id="${esc(pid)}">✓ Uphold</button><button class="small-btn danger" data-act="reject" data-id="${esc(pid)}">✕ Reject</button>` : ""}
+          ${canDispute ? `<button class="small-btn ghost" data-act="dispute" data-id="${esc(pid)}">${icon("triangle-alert")}Challenge a link</button>` : ""}
+          ${v.you.isHost && !v.room.solo && disputed ? `<button class="small-btn secondary" data-act="uphold" data-id="${esc(pid)}">${icon("check")}Uphold</button><button class="small-btn danger" data-act="reject" data-id="${esc(pid)}">${icon("x")}Reject</button>` : ""}
           ${v.you.isHost && !v.room.solo ? `<button class="small-btn ghost" data-act="adjust" data-id="${esc(pid)}">Correct score</button>` : ""}
         </div>
       </details>`;
@@ -517,16 +573,16 @@ function revealScreen(v, redraw) {
   recordHole(v);
 
   const hostCta = golf
-    ? `<div class="cta-bar"><button class="primary block big" data-act="advance">${isLast ? "🏆 See final results" : `Next hole · ${n + 1} of ${v.room.totalHoles} →`}</button></div>`
+    ? `<div class="cta-bar"><button class="primary block big" data-act="advance">${isLast ? `${icon("trophy")}See final results` : `Next hole · ${n + 1} of ${v.room.totalHoles}${icon("arrow-right")}`}</button></div>`
     : challengePanel(v, true);
   app.innerHTML = `<section class="screen reveal">
     ${roomTopbar(v)}
     ${hostNotice(v)}
     ${resultHero(v, mine)}
-    ${mine?.route ? `<div class="card"><h3>Your route</h3>${chain(v.current.start, mine.route)}</div>` : ""}
-    ${v.room.solo ? "" : `<div class="card"><h3>Everyone's routes</h3><p class="muted small">Routes are checked by the players. Spotted a wrong link? Challenge it, and the host decides.</p>${routesList(v)}</div>`}
-    ${golf ? golfCard(v) : ""}
-    ${!v.room.solo ? `<div class="card"><h3>${isLast ? "Final standings" : "Leaderboard"}</h3>${standingsTable(v)}</div>` : !golf && v.holes.length > 1 ? `<div class="card"><h3>This session</h3>${challengeList(v)}</div>` : ""}
+    ${mine?.route && v.room.solo ? `<div class="card"><h3>Your route</h3>${routeList(v.current.start, mine.route)}</div>` : ""}
+    ${v.room.solo ? "" : `<div class="card"><h3>Routes</h3><p class="muted small">Checked by the players. Spotted a wrong link? Challenge it, and the host decides.</p>${routesList(v)}</div>`}
+    ${golf ? roomScorecard(v) : ""}
+    ${!v.room.solo && !golf ? `<div class="card"><h3>Leaderboard</h3>${standingsTable(v)}</div>` : !golf && v.holes.length > 1 ? `<div class="card"><h3>This session</h3>${challengeList(v)}</div>` : ""}
     ${v.you.isHost ? hostCta : `<p class="center muted waiting-dots">Waiting for ${esc(nameOf(v.room.hostId))} to ${golf ? "continue" : "set the next challenge"}</p>`}
   </section>`;
   if (v.you.isHost) bindSegmented(app, onSegment(v.room.settings));
@@ -545,7 +601,7 @@ function revealScreen(v, redraw) {
 function standingsTable(v) {
   return `<table class="standings"><thead><tr><th>#</th><th class="name">Player</th><th>Strokes</th><th>To par</th></tr></thead><tbody>${v.leaderboard
     .map(
-      (r) => `<tr class="${r.id === v.you.id ? "me" : ""}"><td>${r.rank === 1 ? "🏆" : r.rank}</td><td class="name">${esc(r.name)}</td><td>${r.strokes}</td>
+      (r) => `<tr class="${r.id === v.you.id ? "me" : ""}"><td>${r.rank === 1 ? icon("trophy", "gold") : r.rank}</td><td class="name">${esc(r.name)}</td><td>${r.strokes}</td>
       <td class="${parClass(r.toPar)}">${toPar(r.toPar)}</td></tr>`,
     )
     .join("")}</tbody></table>`;
@@ -568,67 +624,6 @@ function challengeList(v) {
     .join("");
 }
 
-// ---------- Golf scorecard ----------
-function golfMark(n, par) {
-  if (n === null || n === undefined) return "";
-  const d = n - par;
-  const cls = n === 1 ? "ace" : d <= -2 ? "eagle" : d === -1 ? "birdie" : d === 0 ? "par" : d === 1 ? "bogey" : "dbl";
-  return `<span class="gm ${cls}">${n}</span>`;
-}
-
-/**
- * A paper-style golf card. Front nine (OUT) and, on 18-hole rounds, back
- * nine (IN). Under each score is the running total against par. Pars of
- * holes not yet played stay blank: future holes are kept secret.
- */
-export function golfCard(v) {
-  const total = v.room.totalHoles;
-  const par = new Map(v.holes.map((h) => [h.number, h.par]));
-  const current = v.current?.number;
-  const nines = total > 9 ? [[1, 9, "Out"], [10, 18, "In"]] : [[1, total, "Out"]];
-  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-  const cur = (n) => (n === current ? ' class="cur"' : "");
-  const running = new Map(
-    v.leaderboard.map((r) => {
-      let acc = 0;
-      return [r.id, r.holes.map((h, i) => (h === null || h === undefined ? null : (acc += h - (par.get(i + 1) ?? 0))))];
-    }),
-  );
-  const tables = nines
-    .map(([a, b, label], idx) => {
-      const nums = range(a, b);
-      const last = idx === nines.length - 1;
-      const parSum = nums.reduce((t, n) => t + (par.get(n) || 0), 0);
-      const rows = v.leaderboard
-        .map((r) => {
-          const sum = nums.reduce((t, n) => t + (r.holes[n - 1] ?? 0), 0);
-          const anyPlayed = nums.some((n) => r.holes[n - 1] !== null && r.holes[n - 1] !== undefined);
-          const run = running.get(r.id);
-          return `<tr class="${r.id === v.you.id ? "me" : ""}"><td class="name"><span class="pos">${r.rank}</span>${esc(r.name)}</td>
-            ${nums
-              .map((n) => {
-                const t = run[n - 1];
-                return `<td${cur(n)}>${golfMark(r.holes[n - 1], par.get(n))}${t === null || t === undefined ? "" : `<small class="run ${parClass(t)}">${toPar(t)}</small>`}</td>`;
-              })
-              .join("")}
-            <td class="tot">${anyPlayed ? sum : ""}</td>
-            ${last ? `<td class="tot">${r.strokes}<small class="${parClass(r.toPar)}">${toPar(r.toPar)}</small></td>` : ""}</tr>`;
-        })
-        .join("");
-      return `<div class="gc-scroll"><table class="gc-table">
-        <tr class="gc-hole"><th class="name">Hole</th>${nums.map((n) => `<th${cur(n)}>${n}</th>`).join("")}<th class="tot">${label}</th>${last ? '<th class="tot">Tot</th>' : ""}</tr>
-        <tr class="gc-par"><td class="name">Par</td>${nums.map((n) => `<td${cur(n)}>${par.get(n) ?? ""}</td>`).join("")}<td class="tot">${parSum || ""}</td>${last ? `<td class="tot">${v.room.coursePar}</td>` : ""}</tr>
-        ${rows}</table></div>`;
-    })
-    .join("");
-  return `<div class="golfcard">
-    <div class="gc-head"><img src="/img/mark.webp" alt="" width="28" height="28"><span>Scorecard</span><span class="gc-room">${v.room.totalHoles} holes · Par ${v.room.coursePar}</span></div>
-    ${tables}
-    <div class="gc-legend"><span><span class="gm ace">1</span>Hole in one</span><span><span class="gm eagle">3</span>Eagle+</span><span><span class="gm birdie">5</span>Birdie</span>
-      <span><span class="gm bogey">7</span>Bogey</span><span><span class="gm dbl">8</span>Double+</span></div>
-  </div>`;
-}
-
 // ---------- Final results ----------
 function finalScreen(v) {
   const lb = v.leaderboard;
@@ -640,19 +635,19 @@ function finalScreen(v) {
     ? ""
     : `<div class="podium">${lb
         .slice(0, 3)
-        .map((r, i) => `<div class="pod p${i + 1}">${avatar(r.name)}<b>${esc(r.name)}</b><span>${r.strokes} · ${toPar(r.toPar)}</span><i>${["🥇", "🥈", "🥉"][r.rank - 1] ?? r.rank}</i></div>`)
+        .map((r, i) => `<div class="pod p${i + 1}"><span class="pod-rank">${r.rank === 1 ? icon("trophy") : ordinal(r.rank)}</span>${avatar(r.name)}<b>${esc(r.name)}</b><span>${r.strokes} · ${toPar(r.toPar)}</span></div>`)
         .join("")}</div>`;
   app.innerHTML = `<section class="screen final">
-    ${topbar(`<a class="small-btn btn ghost" href="/" data-link>Home</a>`)}
+    ${topbar({ center: `<span class="tb-title">${isGolf(v) ? "Final results" : "Results"}</span>` })}
     <div class="winner" id="winner">
       <img src="/img/mark.webp" alt="" width="80" height="80">
       <h2>${solo ? (isGolf(v) ? "Round complete" : "Session complete") : winners.length > 1 ? `Tie: ${esc(winners.map((w) => w.name).join(" & "))}` : `${esc(winners[0]?.name ?? "")} wins!`}</h2>
-      ${mine && !solo ? `<p class="eyebrow">${mine.rank === 1 ? "🏆 Your score" : `You finished ${ordinal(mine.rank)}`}</p>` : ""}
+      ${mine && !solo ? `<p class="eyebrow">${mine.rank === 1 ? "Your winning score" : `You finished ${ordinal(mine.rank)}`}</p>` : ""}
       ${mine ? `<div class="big-score">${mine.strokes}</div><p class="${parClass(mine.toPar)}">${toPar(mine.toPar)} against a par of ${mine.par}</p>` : ""}
     </div>
     ${podium}
-    ${isGolf(v) ? golfCard(v) : `<div class="card"><h3>Challenges</h3>${challengeList(v)}</div>`}
-    ${solo ? "" : `<div class="card"><h3>Final leaderboard</h3>${standingsTable(v)}</div>`}
+    ${isGolf(v) ? roomScorecard(v) : `<div class="card"><h3>Challenges</h3>${challengeList(v)}</div>`}
+    ${solo || isGolf(v) ? "" : `<div class="card"><h3>Final leaderboard</h3>${standingsTable(v)}</div>`}
     <div class="card"><h3>${solo ? "Your round" : "Round stats"}</h3><div class="stats">${summaryStats(v)}</div></div>
     ${
       v.you.isHost
@@ -714,14 +709,13 @@ function dailyResultScreen(v) {
         <span class="rh-topar ${parClass(mineToday.strokes - par)}">${toPar(mineToday.strokes - par)}</span></div>
       <div class="share-grid" aria-hidden="true">${shareText(n, mineToday, "").split("\n")[1]}</div>
     </div>
-    <div class="card"><h3>Your route</h3>${mineToday.route ? chain(v.current.start, mineToday.route) : '<p class="muted">No route this time.</p>'}</div>
     <div class="card center">
-      <div class="streak"><b>🔥 ${currentStreak(n)}</b><span>day streak</span></div>
-      <button class="primary block big" data-act="shareDaily">📤 Share result</button>
+      <div class="streak">${icon("flame")}<b>${currentStreak(n)}</b><span>day streak</span></div>
+      <button class="primary block big" data-act="shareDaily">${icon("share-2")}Share result</button>
       <p class="small muted">Your share shows your score, not your route.</p>
       <p class="next-daily">Next challenge in <b id="daily-count">–</b></p>
     </div>
-    <a class="btn block" href="/" data-link>Back to home</a>
+    <div class="card"><h3>Your route</h3>${mineToday.route ? routeList(v.current.start, mineToday.route) : '<p class="muted">No route this time.</p>'}</div>
   </section>`;
   clearInterval(dailyTick);
   const tick = () => {

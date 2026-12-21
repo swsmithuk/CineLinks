@@ -1,67 +1,99 @@
 // Screens outside a game room: home, quick start, golf and friends setup,
-// joining, the Daily Challenge page and personal stats.
+// Continue a game, joining, the Daily Challenge page and personal stats.
 import {
   $,
   api,
   app,
   avatar,
-  chain,
   bindSegmented,
+  confirmModal,
+  DAILY_EPOCH,
   DIFF_HINT,
   DIFF_LABEL,
   esc,
   fixDiff,
   fmtCountdown,
+  icon,
+  matchup,
   meta,
   MODE_LABEL,
   navigate,
+  routeList,
+  scoreName,
   segmented,
   store,
   timerLabel,
   toast,
   topbar,
   toPar,
-  scoreName,
-  DAILY_EPOCH,
 } from "./core.js";
 import { messageScreen, saveSession } from "./conn.js";
+import { tidyOldRoutes } from "./builder.js";
 import { shareDailyResult } from "./room.js";
 import { achievements, currentStreak, getDaily, getStats } from "./stats.js";
+
+// ---------- Games in progress (kept on this device) ----------
+const HOUR = 3600_000;
+/** Rooms close after 6 hours without play, so older sessions are let go. */
+export function inProgressGames() {
+  const out = [];
+  for (const s of store.sessions()) {
+    const age = Date.now() - (s.at || 0);
+    if (age > 12 * HOUR) {
+      store.del("session:" + s.code);
+      continue;
+    }
+    const g = s.game;
+    if (age > 6 * HOUR || g?.phase === "finished" || (g?.daily && g.phase === "reveal")) continue;
+    out.push(s);
+  }
+  return out;
+}
+
+function forgetGame(code) {
+  store.del("session:" + code);
+  const d = store.get("daily:room");
+  if (d?.code === code) store.del("daily:room");
+  tidyOldRoutes();
+}
 
 // ---------- Home ----------
 let homeTick = null;
 let dailyInfo = null;
 
 export function homeScreen() {
-  const recent = store.sessions().filter((s) => Date.now() - (s.at || 0) < 6 * 3600_000).slice(0, 2);
+  const games = inProgressGames();
   app.innerHTML = `<section class="screen home">
-    <header class="topbar home-top"><span></span><div class="row tb-right">
-      <a class="icon-btn" href="/stats" data-link aria-label="Your stats">📊</a>
-      <button class="icon-btn" data-ui="settings" aria-label="Settings">⚙️</button></div></header>
+    ${topbar({
+      home: false,
+      right: `<a class="icon-btn" href="/how" data-link aria-label="How to play">${icon("circle-help")}</a>
+        <a class="icon-btn" href="/stats" data-link aria-label="Your stats">${icon("chart-column")}</a>`,
+    })}
     <div class="hero">
       <h1 class="sr-only">CineLinks</h1>
       <img src="/img/logo.webp" alt="CineLinks logo" width="720" height="678">
       <p class="tagline">Connect the stars. <span>Beat the par.</span></p>
     </div>
-    ${recent
-      .map((s) => `<a class="btn block secondary rejoin" href="/room/${esc(s.code)}" data-link>↩ Back to your game · ${esc(s.code)}</a>`)
-      .join("")}
+    ${
+      games.length
+        ? `<a class="continue-btn" href="/games" data-link id="continue">${icon("history")}<span>Continue a game</span><span class="count" aria-label="${games.length} in progress">${games.length}</span>${icon("chevron-right", "chev")}</a>`
+        : ""
+    }
     <a class="daily-tile" href="/daily" data-link id="daily-tile">
-      <span class="dt-icon" aria-hidden="true">📅</span>
+      <span class="dt-icon">${icon("calendar-days")}</span>
       <span class="dt-text"><b>Daily Challenge</b><small id="daily-sub">Same actors for everyone, every day</small></span>
       <span class="dt-go" id="daily-go">Play</span>
     </a>
     <nav class="modes" aria-label="Game modes">
-      <button class="mode-tile primary-tile" data-home="quick">
-        <span class="mt-icon" aria-hidden="true">⚡</span><b>Quick Play</b><small>One instant challenge</small></button>
+      <button class="mode-tile featured" data-home="quick">
+        <span class="mt-icon">${icon("zap")}</span><b>Quick Play</b><small>One instant challenge</small></button>
       <a class="mode-tile" href="/golf" data-link>
-        <span class="mt-icon" aria-hidden="true">⛳</span><b>Golf Mode</b><small>9 or 18 holes, solo</small></a>
+        <span class="mt-icon">${icon("flag")}</span><b>Golf Mode</b><small>9 or 18 holes, solo</small></a>
       <a class="mode-tile" href="/create" data-link>
-        <span class="mt-icon" aria-hidden="true">👥</span><b>Play with Friends</b><small>Create a game</small></a>
+        <span class="mt-icon">${icon("users")}</span><b>Play with Friends</b><small>Create a game</small></a>
       <a class="mode-tile" href="/join" data-link>
-        <span class="mt-icon" aria-hidden="true">🎟️</span><b>Join a Game</b><small>Enter a room code</small></a>
+        <span class="mt-icon">${icon("ticket")}</span><b>Join a Game</b><small>Enter a room code</small></a>
     </nav>
-    <div class="home-links"><a href="/how" data-link>How to play</a><span aria-hidden="true">·</span><a href="/stats" data-link>Your stats</a></div>
   </section>`;
   $("[data-home=quick]").addEventListener("click", (e) => quickStart(e.currentTarget));
   loadDailyTile();
@@ -77,19 +109,20 @@ async function loadDailyTile() {
   if (!sub) return;
   const done = getDaily().results[dailyInfo.number];
   const streak = currentStreak(dailyInfo.number);
+  const streakText = streak ? ` · ${streak}-day streak` : "";
   if (done) {
-    $("#daily-go").textContent = "✓";
+    $("#daily-go").innerHTML = `${icon("check")}<span class="sr-only">Done</span>`;
     $("#daily-tile").classList.add("done");
     clearInterval(homeTick);
     const tick = () => {
       const el = $("#daily-sub");
       if (!el) return clearInterval(homeTick);
-      el.textContent = `#${dailyInfo.number} done · next in ${fmtCountdown(dailyInfo.nextAt - Date.now())}${streak ? ` · 🔥 ${streak}` : ""}`;
+      el.textContent = `#${dailyInfo.number} done · next in ${fmtCountdown(dailyInfo.nextAt - Date.now())}${streakText}`;
     };
     tick();
     homeTick = setInterval(tick, 1000);
   } else {
-    sub.textContent = `#${dailyInfo.number} · Par ${dailyInfo.par}${streak ? ` · 🔥 ${streak} day streak` : ""}`;
+    sub.textContent = `#${dailyInfo.number} · Par ${dailyInfo.par}${streakText}`;
   }
 }
 
@@ -115,6 +148,101 @@ export async function quickStart(btn) {
   }
 }
 
+// ---------- Continue a game ----------
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  return `${h} h ago`;
+}
+
+function gameRow(s) {
+  const g = s.game || {};
+  const title = g.daily ? `Daily Challenge #${g.daily}` : g.mode === "quick" ? "Quick Play" : g.mode ? `Golf · ${g.holes} holes` : "Game";
+  const kind = g.solo === false ? `${g.players} player${g.players === 1 ? "" : "s"} · Room ${esc(s.code)}` : "Solo";
+  const progress =
+    g.phase === "lobby"
+      ? "In the lobby"
+      : g.mode === "quick"
+        ? `Challenge ${g.hole}${g.phase === "reveal" ? " · results" : ""}`
+        : g.hole
+          ? `Hole ${g.hole} of ${g.holes}${g.phase === "reveal" ? " · results" : ""}`
+          : "";
+  const score = g.played && g.mode !== "quick" && !g.daily ? `${g.strokes} <span class="${g.toPar < 0 ? "under" : g.toPar > 0 ? "over" : "even"}">${toPar(g.toPar)}</span>` : "";
+  const ic = g.daily ? "calendar-days" : g.mode === "quick" ? "zap" : g.solo === false ? "users" : "flag";
+  return `<li class="game-row" data-code="${esc(s.code)}">
+    <span class="gr-icon">${icon(ic)}</span>
+    <div class="gr-text">
+      <b>${title}</b>
+      <span>${kind}${progress ? ` · ${progress}` : ""}</span>
+      <small>${score ? `Score ${score} · ` : ""}Last played ${ago(s.at || Date.now())}</small>
+    </div>
+    <div class="gr-actions">
+      <a class="btn small-btn primary" href="/room/${esc(s.code)}" data-link>Continue</a>
+      <button class="icon-btn small quiet" data-remove="${esc(s.code)}" aria-label="${g.solo === false ? "Leave" : "Delete"} ${title}">${icon(g.solo === false ? "log-out" : "trash-2")}</button>
+    </div>
+  </li>`;
+}
+
+export function gamesScreen() {
+  const games = inProgressGames();
+  if (!games.length)
+    return messageScreen(
+      "No games in progress",
+      "Games you start or join on this device appear here until they finish.",
+      `<a class="btn primary block" href="/" data-link>Back to home</a>`,
+      "history",
+    );
+  app.innerHTML = `<section class="screen games">
+    ${topbar({ center: '<span class="tb-title">Continue a game</span>' })}
+    <p class="muted small">Most recent first. Progress is kept on this device.</p>
+    <ul class="game-list" id="game-list">${games.map(gameRow).join("")}</ul>
+  </section>`;
+  $("#game-list").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-remove]");
+    if (!b) return;
+    const code = b.dataset.remove;
+    const s = store.get("session:" + code);
+    const multi = s?.game?.solo === false;
+    confirmModal(
+      multi ? "Leave this game?" : "Delete this game?",
+      multi
+        ? "It's removed from your list only. The game carries on for everyone else, but you won't be able to rejoin from this device."
+        : "Your progress in this game will be deleted for good.",
+      multi ? "Leave game" : "Delete",
+      () => {
+        forgetGame(code);
+        gamesScreen();
+      },
+      true,
+    );
+  });
+  checkGames(games);
+}
+
+/** Drop games whose room has closed since they were last played. */
+async function checkGames(games) {
+  let changed = false;
+  await Promise.all(
+    games.map(async (s) => {
+      try {
+        const info = await api(`/api/rooms/${s.code}`);
+        if (info.phase === "finished" && s.game) {
+          store.set("session:" + s.code, { ...s, game: { ...s.game, phase: "finished" } });
+          changed = true;
+        }
+      } catch (err) {
+        if (err.status === 404) {
+          forgetGame(s.code);
+          changed = true;
+        }
+      }
+    }),
+  );
+  if (changed && location.pathname === "/games") gamesScreen();
+}
+
 // ---------- Golf Mode (solo) ----------
 export function golfSetupScreen() {
   const prefs = store.get("prefs", {});
@@ -124,9 +252,8 @@ export function golfSetupScreen() {
     timer: prefs.timer ?? 0,
   };
   app.innerHTML = `<section class="screen">
-    ${topbar()}
-    <h2>Golf Mode</h2>
-    <p class="muted">A solo round against par. Each hole starts where the last one finished.</p>
+    ${topbar({ center: '<span class="tb-title">Golf Mode</span>' })}
+    <p class="muted lead">A solo round against par. Each hole starts where the last one finished.</p>
     <div class="hole-pick" data-seg="mode" role="group">
       <button type="button" data-value="nine" aria-pressed="${s.mode === "nine"}"><b>9</b><span>holes</span><small>Par 50</small></button>
       <button type="button" data-value="eighteen" aria-pressed="${s.mode === "eighteen"}"><b>18</b><span>holes</span><small>Par 100</small></button>
@@ -136,14 +263,15 @@ export function golfSetupScreen() {
         <p class="small muted hint-line" id="diff-hint">${DIFF_HINT[s.difficulty]}</p></div>
       <div class="field"><label>Timer per hole</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>
     </div>
-    <div class="cta-bar"><button class="primary block big" id="tee-off">⛳ Tee off</button></div>
+    <div class="cta-bar"><button class="primary block big" id="tee-off">${icon("flag")}Tee off</button></div>
   </section>`;
   bindSegmented(app, (k, v) => {
     s[k] = k === "timer" ? Number(v) : v;
     if (k === "difficulty") $("#diff-hint").textContent = DIFF_HINT[v];
   });
   $("#tee-off").addEventListener("click", async (e) => {
-    e.currentTarget.disabled = true;
+    const btn = e.currentTarget;
+    btn.disabled = true;
     store.set("prefs", { ...prefs, ...s });
     try {
       const r = await api("/api/rooms", { name: playerName(), solo: true, settings: s });
@@ -151,7 +279,7 @@ export function golfSetupScreen() {
       navigate(`/room/${r.code}`);
     } catch (err) {
       toast(err.message, "error");
-      e.currentTarget.disabled = false;
+      btn.disabled = false;
     }
   });
 }
@@ -161,9 +289,8 @@ export function friendsSetupScreen() {
   const prefs = store.get("prefs", {});
   const s = { mode: prefs.fmode ?? "nine", difficulty: fixDiff(prefs.difficulty), timer: prefs.ftimer ?? 120 };
   app.innerHTML = `<section class="screen">
-    ${topbar()}
-    <h2>Play with Friends</h2>
-    <p class="muted">Everyone gets the same actors. Different routes. Lowest score wins.</p>
+    ${topbar({ center: '<span class="tb-title">Play with Friends</span>' })}
+    <p class="muted lead">Everyone gets the same actors. Different routes. Lowest score wins.</p>
     <form class="card" id="setup">
       <div class="field"><label for="name">Your name</label>
         <input id="name" maxlength="20" autocomplete="nickname" required value="${esc(store.get("name", ""))}" placeholder="So friends know it's you"></div>
@@ -198,9 +325,8 @@ export function friendsSetupScreen() {
 /** Step 1: the room code. */
 export function joinCodeScreen() {
   app.innerHTML = `<section class="screen">
-    ${topbar()}
-    <h2>Join a Game</h2>
-    <p class="muted">Enter the 5-character code from the host, or scan their QR code.</p>
+    ${topbar({ center: '<span class="tb-title">Join a Game</span>' })}
+    <p class="muted lead">Enter the 5-character code from the host, or scan their QR code.</p>
     <form class="card" id="code-form">
       <label for="code">Room code</label>
       <input id="code" class="code-input" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="ABCDE" inputmode="text">
@@ -217,7 +343,7 @@ export function joinCodeScreen() {
   });
 }
 
-const tryAgain = (code) => `<a class="btn block" href="/join/${esc(code)}" data-link data-refresh>↻ Check again</a>`;
+const tryAgain = (code) => `<a class="btn block" href="/join/${esc(code)}" data-link>${icon("rotate-cw")}Check again</a>`;
 const otherCode = `<a class="btn block ghost" href="/join" data-link>Enter a different code</a>`;
 const home = `<a class="btn block ghost" href="/" data-link>Back to home</a>`;
 
@@ -230,30 +356,25 @@ export async function joinRoomScreen(code) {
     info = await api(`/api/rooms/${code}`);
   } catch (err) {
     if (err.status === 404 || err.status === 400)
-      return messageScreen("Room not found", `There's no game with the code ${code}. It may have expired, or the code may be mistyped.`, otherCode + home, "🔍");
-    return messageScreen("Can't reach CineLinks", "Check your connection and try again.", tryAgain(code) + home, "📡");
+      return messageScreen("Room not found", `There's no game with the code ${code}. It may have expired, or the code may be mistyped.`, otherCode + home, "search");
+    return messageScreen("Can't reach CineLinks", "Check your connection and try again.", tryAgain(code) + home, "wifi-off");
   }
-  if (info.solo) return messageScreen("That's a solo game", "This room is someone's solo round, so it can't be joined.", otherCode + home, "🎬");
+  if (info.solo) return messageScreen("That's a solo game", "This room is someone's solo round, so it can't be joined.", otherCode + home, "user");
   if (info.phase === "playing" || info.phase === "reveal") {
     return messageScreen(
       "Game in progress",
       `${info.host ?? "The host"}'s game is on ${info.settings.mode === "quick" ? `challenge ${info.hole}` : `hole ${info.hole} of ${info.holes}`}. New players can join when they start the next round.`,
       tryAgain(code) + `<a class="btn block primary" href="/" data-link>Play something while you wait</a>`,
-      "🎬",
+      "hourglass",
     );
   }
   if (info.phase === "finished")
-    return messageScreen(
-      "This game has finished",
-      `If ${info.host ?? "the host"} starts another round, you'll be able to join.`,
-      tryAgain(code) + home,
-      "🏁",
-    );
-  if (info.full) return messageScreen("This room is full", `Rooms hold up to ${meta.rules.maxPlayers ?? 12} players.`, home, "🎟️");
+    return messageScreen("This game has finished", `If ${info.host ?? "the host"} starts another round, you'll be able to join.`, tryAgain(code) + home, "flag");
+  if (info.full) return messageScreen("This room is full", `Rooms hold up to ${meta.rules.maxPlayers ?? 12} players.`, home, "ticket");
 
   // Waiting room: the game hasn't started, so joining is open.
   app.innerHTML = `<section class="screen">
-    ${topbar()}
+    ${topbar({ center: '<span class="tb-title">Join a Game</span>' })}
     <div class="card invite center">
       <p class="eyebrow">You're invited to</p>
       <div class="room-code static">${esc(code)}</div>
@@ -294,7 +415,7 @@ export async function dailyScreen() {
   try {
     d = await api("/api/daily");
   } catch {
-    return messageScreen("Can't reach CineLinks", "Check your connection and try again.", `<a class="btn block" href="/daily" data-link>↻ Try again</a>${home}`, "📡");
+    return messageScreen("Can't reach CineLinks", "Check your connection and try again.", `<a class="btn block" href="/daily" data-link>${icon("rotate-cw")}Try again</a>${home}`, "wifi-off");
   }
   dailyInfo = d;
   const mine = getDaily().results[d.number];
@@ -303,29 +424,24 @@ export async function dailyScreen() {
   if (!mine && live?.number === d.number && store.get("session:" + live.code)) return navigate(`/room/${live.code}`, true);
   const streak = currentStreak(d.number);
   app.innerHTML = `<section class="screen daily">
-    ${topbar()}
-    <p class="eyebrow center">Daily Challenge #${d.number}</p>
+    ${topbar({ center: `<span class="tb-title">Daily #${d.number}</span>` })}
     <h2 class="center">${mine ? "Today's result" : "Today's challenge"}</h2>
-    <div class="matchup">
-      <div class="actor-card">${avatar(d.start, "lg")}<span class="label">Start</span><span class="name">${esc(d.start)}</span></div>
-      <div class="vs"><span class="reel" aria-hidden="true"></span><span class="par-chip">Par ${d.par}</span></div>
-      <div class="actor-card target">${avatar(d.target, "lg")}<span class="label">⛳ Target</span><span class="name">${esc(d.target)}</span></div>
-    </div>
+    ${matchup(d.start, d.target, d.par)}
     ${
       mine
         ? `<div class="card center"><p class="big-score">${mine.strokes}</p>
             <p>${mine.completed ? `${esc(scoreName(mine.strokes, mine.par))} · ${toPar(mine.strokes - mine.par)}` : "Didn't finish"}</p>
-            ${mine.route ? chain(d.start, mine.route) : ""}
-            <button class="primary block big field" id="share-daily">📤 Share result</button>
-            <p class="small muted">Your share shows your score, not your route.</p></div>`
-        : `<div class="cta-bar"><button class="primary block big" id="play-daily">▶ Play today's challenge</button></div>
-           <p class="small muted center">One attempt counts. Everyone gets the same actors today.</p>`
+            <button class="primary block big field" id="share-daily">${icon("share-2")}Share result</button>
+            <p class="small muted">Your share shows your score, not your route.</p></div>
+          ${mine.route ? `<div class="card"><h3>Your route</h3>${routeList(d.start, mine.route)}</div>` : ""}`
+        : `<p class="small muted center">One attempt counts. Everyone gets the same actors today.</p>`
     }
     <div class="card daily-meta">
-      <div><b>🔥 ${streak}</b><span>day streak</span></div>
+      <div><b>${icon("flame")}${streak}</b><span>day streak</span></div>
       <div><b>${getDaily().maxStreak}</b><span>best streak</span></div>
       <div><b id="next-daily">–</b><span>next challenge</span></div>
     </div>
+    ${mine ? "" : `<div class="cta-bar"><button class="primary block big" id="play-daily">${icon("play")}Play today's challenge</button></div>`}
   </section>`;
   const tick = () => {
     const el = $("#next-daily");
@@ -337,7 +453,8 @@ export async function dailyScreen() {
   homeTick = setInterval(tick, 1000);
   $("#share-daily")?.addEventListener("click", () => shareDailyResult(d.number));
   $("#play-daily")?.addEventListener("click", async (e) => {
-    e.currentTarget.disabled = true;
+    const btn = e.currentTarget;
+    btn.disabled = true;
     try {
       const r = await api("/api/rooms", { name: playerName(), daily: true });
       saveSession(r.code, r);
@@ -345,7 +462,7 @@ export async function dailyScreen() {
       navigate(`/room/${r.code}`);
     } catch (err) {
       toast(err.message, "error");
-      e.currentTarget.disabled = false;
+      btn.disabled = false;
     }
   });
 }
@@ -358,8 +475,7 @@ export function statsScreen() {
   const best = (m) => (s.best[m] ? `${s.best[m].strokes} (${toPar(s.best[m].toPar)})` : "–");
   const tile = (n, label) => `<div class="stat"><b>${esc(n)}</b>${esc(label)}</div>`;
   app.innerHTML = `<section class="screen">
-    ${topbar()}
-    <h2>Your stats</h2>
+    ${topbar({ center: '<span class="tb-title">Your stats</span>' })}
     <p class="muted small">Kept on this device only. No account needed.</p>
     <div class="card"><div class="stats">
       ${tile(s.completed, "Challenges finished")}
@@ -380,7 +496,7 @@ export function statsScreen() {
       ${tile(s.bogeys + s.worse, "Bogeys or worse")}
     </div></div>
     <div class="card"><h3>Achievements</h3><ul class="badges">${achievements()
-      .map((a) => `<li class="${a.got ? "got" : ""}"><span aria-hidden="true">${a.icon}</span><b>${esc(a.name)}</b><small>${esc(a.how)}</small></li>`)
+      .map((a) => `<li class="${a.got ? "got" : ""}">${icon(a.icon)}<b>${esc(a.name)}</b><small>${esc(a.how)}</small></li>`)
       .join("")}</ul></div>
   </section>`;
 }

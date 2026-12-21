@@ -1,6 +1,6 @@
 // The live connection to a game room. The server is the authority on game
 // state: this module keeps the latest view it sent and forwards actions.
-import { $, api, app, banner, esc, navigate, store, toast } from "./core.js";
+import { $, api, app, banner, esc, icon, navigate, store, toast, topbar } from "./core.js";
 
 export const room = {
   code: null,
@@ -137,10 +137,10 @@ export function send(msg) {
   else toast("Reconnecting… try again in a moment", "error");
 }
 
-export function messageScreen(title, text, actions = `<a class="btn primary block" href="/" data-link>Back to home</a>`, icon = "🎬") {
+export function messageScreen(title, text, actions = `<a class="btn primary block" href="/" data-link>Back to home</a>`, iconName = "film") {
   app.innerHTML = `<section class="screen">
-    <header class="topbar"><a href="/" data-link class="brand"><img src="/img/mark.webp" alt="" width="36" height="36"><span class="wordmark"><span class="cine">Cine</span><span class="links">Links</span></span></a></header>
-    <div class="card center state-card"><div class="state-icon" aria-hidden="true">${icon}</div><h2>${esc(title)}</h2><p class="muted">${esc(text)}</p>
+    ${topbar()}
+    <div class="card center state-card"><div class="state-icon">${icon(iconName)}</div><h2>${esc(title)}</h2><p class="muted">${esc(text)}</p>
     <div class="stack">${actions}</div></div></section>`;
 }
 export { $ };

@@ -1,16 +1,18 @@
-// The connection builder: the player grows a route one link at a time,
-// from the starting actor towards the target. No empty boxes to delete:
-// there is only ever the next link to fill, and the player says when a
-// movie is their final connection. Nothing here checks film facts; routes
-// are reviewed by the other players after each hole.
-import { $, avatar, celebrate, confirmModal, esc, norm, scoreName, sfx, store, toast } from "./core.js";
+// The connection builder. The player grows a route one link at a time:
+//   1. type a movie the current actor was in;
+//   2. choose Add actor (continue) or Hit target (the target is in it too);
+//   3. confirm the actor with the tick, and the next movie box appears.
+// Hit target is the player's own declaration: nothing here checks film
+// facts. Routes are reviewed by the other players after each hole.
+import { $, avatar, confirmModal, esc, icon, linkBody, norm, scoreName, sfx, store, toast } from "./core.js";
 import { room, send } from "./conn.js";
 
-const blankDraft = () => ({ movie: "", actor: "" });
+const blankDraft = () => ({ movie: "", actor: "", step: "movie" });
 let build = { key: null, links: [], draft: blankDraft(), done: false, editing: -1 };
 let autosaveTimer = null;
 let lastSaved = "";
 let lastCount = 0;
+let lastRows = 0; // rows drawn last time: only a newly added row animates in
 
 const view = () => room.view;
 const target = () => view().current.target;
@@ -23,7 +25,7 @@ export function loadBuild(v) {
   const saved = store.get(key);
   build =
     saved && Array.isArray(saved.links)
-      ? { key, links: saved.links, draft: saved.draft || blankDraft(), done: Boolean(saved.done), editing: -1 }
+      ? { key, links: saved.links, draft: { ...blankDraft(), ...(saved.draft || {}) }, done: Boolean(saved.done), editing: -1 }
       : { key, links: [], draft: blankDraft(), done: false, editing: -1 };
   // A route saved on the server comes back if this device has nothing (for
   // example after switching phones).
@@ -33,6 +35,7 @@ export function loadBuild(v) {
   }
   lastSaved = "";
   lastCount = build.links.length;
+  lastRows = build.links.length;
   tidyOldRoutes();
 }
 
@@ -41,7 +44,7 @@ function persist() {
 }
 
 /** Forget routes from rooms this device has left. */
-function tidyOldRoutes() {
+export function tidyOldRoutes() {
   try {
     const live = new Set(store.sessions().map((s) => s.code));
     for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -55,28 +58,72 @@ function tidyOldRoutes() {
 export const routeSteps = () => build.links.map((l) => ({ movie: l.movie.trim(), actor: l.actor.trim() }));
 export const routeComplete = () =>
   build.done && build.links.length > 0 && routeSteps().every((s) => s.movie && s.actor);
+/** True when the route on screen is the one saved on the server. */
+export const isSavedRoute = (saved) =>
+  Boolean(saved) && routeComplete() && JSON.stringify(routeSteps()) === JSON.stringify(saved.map((s) => ({ movie: s.movie, actor: s.actor })));
 
 // ---------- Rendering ----------
 
-/** The sticky bar: target, strokes against par, timer. */
+/**
+ * The hole-progress bar under the actor cards: strokes so far, a segment
+ * per stroke against par (over-par strokes in red), par and the timer.
+ * The target's name only appears here once the actor cards scroll away.
+ */
 export function holeBar(v) {
-  const par = v.current.par;
   return `<div class="holebar" id="holebar">
-    <div class="hb-target">${avatar(v.current.target, "sm")}<span><small>⛳ Target</small><b>${esc(v.current.target)}</b></span></div>
-    <div class="hb-score"><span class="hb-strokes"><b id="stroke-count">${build.links.length}</b><small id="stroke-word">/ par ${par}</small></span>
-      <span class="pips" id="pips" aria-hidden="true"></span></div>
-    ${v.current.deadline ? `<span class="pill timer" data-timer>–:––</span>` : ""}
+    <div class="hb-target" aria-hidden="true">${icon("flag")}<span>${esc(v.current.target)}</span></div>
+    <div class="hb-main">
+      <div class="hb-strokes"><b id="stroke-count">${build.links.length}</b><span id="stroke-word">strokes</span></div>
+      <div class="hb-track" id="pips" aria-hidden="true"></div>
+      <div class="hb-par"><b>${v.current.par}</b><span>par</span></div>
+      ${v.current.deadline ? `<span class="pill timer" data-timer>–:––</span>` : ""}
+    </div>
   </div>`;
+}
+
+/** Show the target in the progress bar only while the actor cards are off screen. */
+let cardWatcher = null;
+export function watchMatchup() {
+  cardWatcher?.disconnect();
+  const cards = $("#matchup");
+  const bar = $("#holebar");
+  if (!cards || !bar || !("IntersectionObserver" in window)) return;
+  cardWatcher = new IntersectionObserver(([e]) => bar.classList.toggle("show-target", !e.isIntersecting), { threshold: 0 });
+  cardWatcher.observe(cards);
 }
 
 export function submitBar() {
   return `<div class="submit-bar" id="submit-bar">
-    <p class="hint" id="submit-hint"></p>
-    <div class="row">
-      <button type="button" class="ghost danger-text" data-act="giveUp">Give up</button>
-      <button type="button" class="primary grow" id="submit-route" data-act="submitRoute">Submit</button>
-    </div>
+    <button type="button" class="ghost give-up" data-act="giveUp">Give up</button>
+    <button type="button" class="primary grow" id="submit-route" data-act="submitRoute">Submit</button>
   </div>`;
+}
+
+function draftHtml(v, n) {
+  const d = build.draft;
+  const prev = n ? build.links[n - 1].actor : v.current.start;
+  const next =
+    d.step === "actor"
+      ? `<div class="actor-step" id="draft-next">
+          <button type="button" class="icon-btn step-back" data-act="cancelActor" aria-label="Back to Add actor or Hit target">${icon("chevron-left")}</button>
+          <div class="slot actor grow">${icon("user", "ico")}
+            <input id="d-actor" maxlength="80" list="actor-list" placeholder="Add actor" value="${esc(d.actor)}"
+              aria-label="Link ${n + 1}: an actor in ${esc(d.movie || "that movie")}" autocomplete="off" autocapitalize="words" enterkeyhint="done"></div>
+          <button type="button" class="tick" id="add-link" data-act="addDraft" aria-label="Confirm actor" disabled>${icon("check")}</button>
+        </div>`
+      : `<div class="choice" id="draft-next" ${d.movie.trim() ? "" : "hidden"}>
+          <button type="button" id="add-actor" data-act="chooseActor">${icon("user-plus")}<span>Add actor</span></button>
+          <button type="button" id="hit-target" data-act="finishDraft" aria-label="Hit target: ${esc(target())} is in this film too">${icon("flag")}<span>Hit target</span></button>
+        </div>`;
+  return `<li class="r-draft" id="draft">
+    <span class="r-num now" aria-hidden="true">${n + 1}</span>
+    <div class="r-body">
+      <div class="slot movie">${icon("clapperboard", "ico")}
+        <input id="d-movie" maxlength="80" placeholder="Add movie" value="${esc(d.movie)}"
+          aria-label="Link ${n + 1}: a movie ${esc(prev)} was in" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
+      ${next}
+    </div>
+  </li>`;
 }
 
 export function renderBuilder() {
@@ -85,6 +132,8 @@ export function renderBuilder() {
   if (!el || !v?.current) return;
   const t = target();
   const n = build.links.length;
+  const fresh = n > lastRows ? n - 1 : -1;
+  lastRows = n;
 
   const links = build.links
     .map((l, i) => {
@@ -93,26 +142,23 @@ export function renderBuilder() {
         return `<li class="r-link editing" data-i="${i}">
           <span class="r-num" aria-hidden="true">${i + 1}</span>
           <div class="r-body">
-            <div class="slot movie"><span class="ico" aria-hidden="true">🎬</span>
+            <div class="slot movie">${icon("clapperboard", "ico")}
               <input id="e-movie" maxlength="80" placeholder="Add movie" value="${esc(l.movie)}" aria-label="Link ${i + 1}: movie" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
             ${
               goal
-                ? `<div class="r-goal-line">⛳ ${esc(t)}</div>`
-                : `<div class="slot actor"><span class="ico" aria-hidden="true">★</span>
+                ? `<div class="r-goal-line">${icon("flag")}<span>${esc(t)}</span></div>`
+                : `<div class="slot actor">${icon("user", "ico")}
               <input id="e-actor" maxlength="80" list="actor-list" placeholder="Add actor" value="${esc(l.actor)}" aria-label="Link ${i + 1}: actor" autocomplete="off" autocapitalize="words" enterkeyhint="done"></div>`
             }
             <div class="row"><button type="button" class="small-btn ghost grow" data-act="cancelEdit">Cancel</button>
-              <button type="button" class="small-btn secondary grow" data-act="saveEdit">Save link</button></div>
+              <button type="button" class="small-btn secondary grow" data-act="saveEdit">Save</button></div>
           </div></li>`;
       }
-      return `<li class="r-link${goal ? " goal" : ""}" data-i="${i}">
+      return `<li class="r-link${goal ? " goal" : ""}${i === fresh ? " fresh" : ""}" data-i="${i}">
         <span class="r-num" aria-hidden="true">${i + 1}</span>
         <div class="r-body">
-          <button type="button" class="r-chips" data-act="editLink" data-i="${i}" aria-label="Edit link ${i + 1}: ${esc(l.movie)}, ${esc(l.actor)}">
-            <span class="ch movie">${esc(l.movie)}</span>
-            <span class="ch actor${goal ? " goal" : ""}">${goal ? "⛳ " : ""}${esc(l.actor)}</span>
-          </button>
-          <button type="button" class="r-del" data-act="removeLink" data-i="${i}" aria-label="Remove link ${i + 1}">✕</button>
+          <button type="button" class="r-chips" data-act="editLink" data-i="${i}" aria-label="Edit link ${i + 1}: ${esc(l.movie)}, ${esc(l.actor)}">${linkBody(l.movie, l.actor, goal)}</button>
+          <button type="button" class="r-del" data-act="removeLink" data-i="${i}" aria-label="Remove link ${i + 1}">${icon("x")}</button>
         </div></li>`;
     })
     .join("");
@@ -121,51 +167,32 @@ export function renderBuilder() {
   const draft = build.done
     ? ""
     : atLimit
-      ? `<li class="r-draft limit"><p class="muted small">That's the ${maxLinks()}-link limit. Remove or undo a link to finish your route.</p></li>`
-      : `<li class="r-draft" id="draft">
-          <span class="r-num now" aria-hidden="true">${n + 1}</span>
-          <div class="r-body">
-            <div class="slot movie"><span class="ico" aria-hidden="true">🎬</span>
-              <input id="d-movie" maxlength="80" placeholder="Add movie" value="${esc(build.draft.movie)}"
-                aria-label="Link ${n + 1}: a movie ${esc(n ? build.links[n - 1].actor : v.current.start)} was in" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
-            <div class="draft-next" id="draft-next" hidden>
-              <div class="slot actor"><span class="ico" aria-hidden="true">★</span>
-                <input id="d-actor" maxlength="80" list="actor-list" placeholder="Add actor" value="${esc(build.draft.actor)}"
-                  aria-label="Link ${n + 1}: an actor in that movie" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
-              <button type="button" class="secondary block" id="add-link" data-act="addDraft">Add link</button>
-              <div class="or-line"><span>or</span></div>
-              <button type="button" class="final-btn" data-act="finishDraft"><span class="fb-kicker">⛳ Hit target</span><span>${esc(t)} is in this film too</span></button>
-            </div>
-          </div>
-        </li>`;
+      ? `<li class="r-draft limit"><p class="muted small">That's the ${maxLinks()}-link limit. Undo or remove a link to finish.</p></li>`
+      : draftHtml(v, n);
 
-  const strokes = n;
+  const end = build.done
+    ? `<li class="r-node r-end reached" id="r-end"><span class="end-flag">${icon("flag")}</span>
+        <span class="r-who" id="complete-banner"><b>Route complete</b><small>${n} stroke${n === 1 ? "" : "s"} · ${esc(scoreName(n, v.current.par))} · tap a link to edit</small></span></li>`
+    : `<li class="r-node r-end" id="r-end" aria-label="Target"><span class="end-flag">${icon("flag")}</span></li>`;
+
   el.innerHTML = `
     <div class="route-head">
       <h3>Your route</h3>
       <div class="row">
-        <button type="button" class="small-btn ghost" data-act="undoLink" ${n || build.draft.movie ? "" : "disabled"}>↶ Undo</button>
+        <button type="button" class="small-btn ghost" data-act="undoLink" ${n || build.draft.movie ? "" : "disabled"}>${icon("undo-2")}Undo</button>
         <button type="button" class="small-btn ghost" data-act="clearRoute" ${n ? "" : "disabled"}>Clear</button>
       </div>
     </div>
     <ol class="route${build.done ? " complete" : ""}">
-      <li class="r-node r-start">${avatar(v.current.start, "sm")}<span><small>Start</small><b>${esc(v.current.start)}</b></span></li>
+      <li class="r-node r-start">${avatar(v.current.start, "sm")}<span class="r-who"><small>Start</small><b>${esc(v.current.start)}</b></span></li>
       ${links}
       ${draft}
-      <li class="r-node r-end${build.done ? " reached" : ""}" id="r-end">${avatar(t, "sm")}<span><small>⛳ Target</small><b>${esc(t)}</b></span>
-        ${build.done ? `<span class="flag" aria-hidden="true">⛳</span>` : ""}</li>
-    </ol>
-    ${
-      build.done
-        ? `<div class="complete-banner" id="complete-banner"><b>Route complete</b>
-            <span>${strokes} stroke${strokes === 1 ? "" : "s"} · ${esc(scoreName(strokes, v.current.par))}</span>
-            <small>Tap a link to edit it, or ✕ to cut it and shorten your route.</small></div>`
-        : ""
-    }`;
+      ${end}
+    </ol>`;
   refreshBuilder();
 }
 
-/** Update counts, hints and buttons without redrawing (typing is never interrupted). */
+/** Update counts and buttons without redrawing (typing is never interrupted). */
 export function refreshBuilder() {
   const v = view();
   if (!v?.current) return;
@@ -181,43 +208,47 @@ export function refreshBuilder() {
       lastCount = n;
     }
     counter.classList.toggle("over", n > par);
+    $("#stroke-word").textContent = n === 1 ? "stroke" : "strokes";
   }
   const pips = $("#pips");
-  if (pips)
-    pips.innerHTML = Array.from({ length: Math.max(par, n) }, (_, i) =>
-      `<i class="${i < n ? (i < par ? "on" : "on over") : ""}"></i>`).join("");
+  if (pips) {
+    const segs = Math.max(par, n);
+    pips.innerHTML =
+      Array.from({ length: segs }, (_, i) => `<i class="${i < n ? (i < par ? "on" : "on over") : ""}${i === par - 1 && segs > par ? " par-mark" : ""}"></i>`).join("") +
+      (n > par ? `<em class="over-tag">+${n - par}</em>` : "");
+  }
 
-  const next = $("#draft-next");
-  if (next) next.hidden = !build.draft.movie.trim();
-  const add = $("#add-link");
-  if (add) {
-    const reaches = build.draft.actor.trim() && norm(build.draft.actor) === norm(target());
-    add.textContent = reaches ? `⛳ Finish at ${target()}` : "Add link";
-    add.className = reaches ? "primary block" : "secondary block";
-    add.disabled = !build.draft.actor.trim();
+  const choice = $(".choice#draft-next");
+  if (choice) choice.hidden = !build.draft.movie.trim();
+  const tick = $("#add-link");
+  if (tick) {
+    const typed = build.draft.actor.trim();
+    const reaches = typed && norm(typed) === norm(target());
+    tick.disabled = !typed || !build.draft.movie.trim();
+    tick.classList.toggle("reaches", Boolean(reaches));
+    tick.setAttribute("aria-label", reaches ? `Hit target: ${target()}` : "Confirm actor");
   }
 
   const btn = $("#submit-route");
-  const hint = $("#submit-hint");
   if (btn) {
     const complete = routeComplete();
-    btn.disabled = !complete;
-    btn.textContent = complete ? `Submit · ${n} stroke${n === 1 ? "" : "s"}` : "Submit";
-    hint.textContent = complete
-      ? "Happy with it? You can still edit or shorten it."
-      : build.draft.movie.trim()
-        ? "Add the next actor, or hit the target"
-        : n
-          ? `Keep going to ⛳ ${target()}`
-          : "Start with a movie your starting actor was in";
+    const saved = v.mine.saved;
+    btn.disabled = !complete && !saved;
+    btn.textContent = complete
+      ? `Submit · ${n} stroke${n === 1 ? "" : "s"}`
+      : saved
+        ? `Submit saved · ${saved.length} stroke${saved.length === 1 ? "" : "s"}`
+        : "Submit";
   }
 }
 
 // ---------- Actions ----------
 
-function focusDraft(field = "movie") {
-  const el = $(field === "movie" ? "#d-movie" : "#d-actor");
-  if (el) el.focus({ preventScroll: false });
+function focusField(sel) {
+  const el = $(sel);
+  if (!el) return;
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: "nearest" });
 }
 
 function commit(changed = true) {
@@ -232,18 +263,34 @@ function finishRoute() {
   build.editing = -1;
   commit();
   sfx("complete");
-  const end = $("#r-end");
-  end?.classList.add("pop");
-  celebrate($("#complete-banner"));
+  $("#r-end")?.classList.add("pop");
   document.activeElement?.blur?.(); // put the keyboard away
-  $("#submit-bar")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  $("#r-end")?.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
+/** Step 2A: the player is carrying on, so ask for the next actor. */
+export function chooseActor() {
+  if (!build.draft.movie.trim()) return toast("Add a movie first", "error");
+  build.draft.step = "actor";
+  persist();
+  renderBuilder();
+  focusField("#d-actor");
+}
+
+export function cancelActor() {
+  build.draft.step = "movie";
+  build.draft.actor = "";
+  persist();
+  renderBuilder();
+  focusField("#d-movie");
+}
+
+/** Step 3A: confirm the actor. Typing the target here finishes the route. */
 export function addDraft() {
   const movie = build.draft.movie.trim();
   const actor = build.draft.actor.trim();
   if (!movie) return toast("Add a movie first", "error");
-  if (!actor) return toast("Add the next actor, or tap Hit target if the target is in this film", "error");
+  if (!actor) return;
   if (build.links.length >= maxLinks()) return;
   const reaches = norm(actor) === norm(target());
   build.links.push({ movie, actor: reaches ? target() : actor });
@@ -251,9 +298,10 @@ export function addDraft() {
   sfx("tick");
   if (reaches) return finishRoute();
   commit();
-  focusDraft("movie");
+  focusField("#d-movie");
 }
 
+/** Step 3B: Hit target. The player says the target is in this movie too. */
 export function finishDraft() {
   const movie = build.draft.movie.trim();
   if (!movie) return toast("Add a movie first", "error");
@@ -271,26 +319,31 @@ export function removeLink(i) {
   commit();
 }
 
-/** Step back one link: it goes back into the boxes to be changed. */
+/** Step back one move. */
 export function undoLink() {
+  const d = build.draft;
   if (build.done) {
+    // Un-hit the target: the movie goes back, with the two choices.
     const last = build.links.pop();
     build.done = false;
-    build.draft = { movie: last.movie, actor: "" };
-  } else if (build.draft.movie || build.draft.actor) {
+    build.draft = { movie: last.movie, actor: "", step: "movie" };
+  } else if (d.step === "actor") {
+    build.draft = { ...d, actor: "", step: "movie" };
+  } else if (d.movie) {
     build.draft = blankDraft();
   } else if (build.links.length) {
-    build.draft = build.links.pop();
+    const last = build.links.pop();
+    build.draft = { movie: last.movie, actor: last.actor, step: "actor" };
   }
   build.editing = -1;
   commit();
-  focusDraft(build.draft.movie ? "actor" : "movie");
+  focusField(build.draft.step === "actor" ? "#d-actor" : "#d-movie");
 }
 
 export function editLink(i) {
   build.editing = i;
   renderBuilder();
-  $("#e-movie")?.focus();
+  focusField("#e-movie");
 }
 
 export function cancelEdit() {
@@ -312,7 +365,7 @@ export function saveEdit() {
     const cut = build.links.length - (i + 1);
     build.links = build.links.slice(0, i + 1);
     build.links[i].actor = target();
-    if (cut) toast(`Route now ends at link ${i + 1}`);
+    if (cut) toast(`Route shortened to ${i + 1} stroke${i ? "s" : ""}`);
     build.editing = -1;
     return finishRoute();
   }
@@ -321,24 +374,29 @@ export function saveEdit() {
 }
 
 export function clearRoute() {
-  confirmModal("Clear your route?", "Every link will be removed. A route already saved on the server stays saved.", "Clear", () => {
+  confirmModal("Clear your route?", "Every link will be removed. Your best saved route stays saved.", "Clear", () => {
     build.links = [];
     build.draft = blankDraft();
     build.done = false;
     build.editing = -1;
     commit(false);
-    focusDraft();
+    focusField("#d-movie");
   });
 }
 
+/** The one Submit button: the route on screen if it's complete, otherwise the saved one. */
 export function submitBuilt() {
-  if (!routeComplete()) return toast(`Your route has to reach ${target()} first`, "error");
-  clearTimeout(autosaveTimer); // a late save after submitting would be refused
-  send({ type: "submit", route: routeSteps() });
+  if (routeComplete()) {
+    clearTimeout(autosaveTimer); // a late save after submitting would be refused
+    return send({ type: "submit", route: routeSteps() });
+  }
+  if (view().mine.saved) return send({ type: "submit" });
+  toast(`Your route has to reach ${target()} first`, "error");
 }
 
 // A finished route is saved on the server straight away, so a timeout or a
-// lost connection never costs the player a route they had completed.
+// lost connection never costs the player a route they had completed. The
+// server keeps the shortest one.
 function scheduleAutosave() {
   clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => {
@@ -361,13 +419,14 @@ document.addEventListener("input", (e) => {
   refreshBuilder();
 });
 
-// Enter moves on: movie → actor → add the link.
+// Enter on a movie goes on to Add actor; Enter on an actor confirms it.
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Enter") return;
   const id = e.target.id;
+  if (e.key === "Escape" && id === "d-actor") return cancelActor();
+  if (e.key !== "Enter") return;
   if (id === "d-movie") {
     e.preventDefault();
-    if (build.draft.movie.trim()) focusDraft("actor");
+    if (build.draft.movie.trim()) build.draft.step === "actor" ? focusField("#d-actor") : chooseActor();
   } else if (id === "d-actor") {
     e.preventDefault();
     if (build.draft.actor.trim()) addDraft();
@@ -382,6 +441,8 @@ document.addEventListener("keydown", (e) => {
 });
 
 export const builderActions = {
+  chooseActor,
+  cancelActor,
   addDraft,
   finishDraft,
   removeLink: (b) => removeLink(Number(b.dataset.i)),

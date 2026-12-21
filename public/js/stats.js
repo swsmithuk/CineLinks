@@ -124,15 +124,15 @@ export function achievements() {
   const s = getStats();
   const d = getDaily();
   const list = [
-    ["🎬", "First links", "Finish a hole", s.completed >= 1],
-    ["🐦", "Birdie", "One under par", s.birdies + s.eagles + s.albatrosses + s.condors + s.aces >= 1],
-    ["🦅", "Eagle eye", "Two under par", s.eagles + s.albatrosses + s.condors >= 1],
-    ["🪽", "Albatross", "Three under par", s.albatrosses + s.condors >= 1],
-    ["🎯", "Hole in one", "Reach the target with one movie", s.aces >= 1],
-    ["⛳", "Full round", "Finish a 9 or 18-hole round", s.rounds >= 1],
-    ["🏆", "Champion", "Win a multiplayer game", s.wins >= 1],
-    ["🔥", "On a roll", "3-day Daily streak", d.maxStreak >= 3],
-    ["📅", "Regular", "7-day Daily streak", d.maxStreak >= 7],
+    ["clapperboard", "First links", "Finish a hole", s.completed >= 1],
+    ["bird", "Birdie", "One under par", s.birdies + s.eagles + s.albatrosses + s.condors + s.aces >= 1],
+    ["feather", "Eagle eye", "Two under par", s.eagles + s.albatrosses + s.condors >= 1],
+    ["star", "Albatross", "Three under par", s.albatrosses + s.condors >= 1],
+    ["target", "Hole in one", "Reach the target with one movie", s.aces >= 1],
+    ["flag", "Full round", "Finish a 9 or 18-hole round", s.rounds >= 1],
+    ["trophy", "Champion", "Win a multiplayer game", s.wins >= 1],
+    ["flame", "On a roll", "3-day Daily streak", d.maxStreak >= 3],
+    ["calendar-days", "Regular", "7-day Daily streak", d.maxStreak >= 7],
   ];
   return list.map(([icon, name, how, got]) => ({ icon, name, how, got }));
 }

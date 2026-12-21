@@ -8,8 +8,11 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
 
 ## What's in it
 
-- **Home:** four big choices (Quick Play, Golf Mode, Play with Friends, Join a Game) plus the Daily Challenge. Solo play never asks for a name.
-- **Onboarding:** a six-slide swipeable carousel with small animated demos. It is shown once to first-time players and is always available from "How to play".
+- **Home:** a 2×2 grid of modes (Quick Play, Golf Mode, Play with Friends, Join a Game) under the Daily Challenge card. Solo play never asks for a name.
+- **Continue a game:** shown on Home with a count when games are in progress. The list (most recent first) shows mode, solo or players and room code, progress, score and when it was last played, with Continue and Delete (solo, after a confirmation) or Leave (multiplayer: only forgets this device's seat; the game carries on for the others).
+- **Navigation:** every screen has a Home button in the same place. Leaving mid-hole asks first, keeps the progress, and explains that a timer keeps running and that a multiplayer game carries on.
+- **Look:** black, mint and champagne gold, with gold kept for the main action and the target. Icons are [Lucide](https://lucide.dev) line icons (ISC licence), inlined as SVG so no third-party request is made.
+- **Onboarding:** a six-slide swipeable carousel. Each demo is built from the real game components (progress bar, numbered route rows, Add actor / Hit target, scorecard) and animates the actual flow. It is shown once to first-time players and is always available from "How to play".
 - **Quick Play:** one tap starts a random challenge with sensible defaults (medium, untimed). After each result: next challenge, or finish.
 - **Golf Mode:** solo 9 holes (par 50) or 18 holes (par 100) with difficulty and an optional timer. Each hole starts at the last hole's target.
 - **Play with Friends:**
@@ -20,18 +23,22 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
   - One attempt counts. Shows a streak, best streak and a countdown to the next one.
   - The share text is a 🟩⬜ grid with strokes, par, score name and to-par, plus a link. It never includes the route.
 - **Route builder:** starts with one empty connection and offers the next automatically.
-  - Type a movie, then add the next actor, or tap **⛳ Hit target: {target} is in this film too**. Typing the target's name as the actor finishes too.
-  - Links are compact chips: film-strip movies and starred actors. Tap a link to edit it; ✕ cuts it; Undo pops the last link back into the draft.
+  - Type a movie. Two equal buttons appear: **Add actor** (left) and **Hit target** (right).
+  - Add actor swaps the bar for an actor box with a tick (enabled once something is typed; Enter also confirms; ‹ or Escape goes back). The link then collapses into a numbered row and the next movie box takes focus.
+  - Hit target completes the route ("Route complete") and enables Submit; it never submits by itself. Typing the target's name as the actor completes it too.
+  - Rows show a clapperboard for the movie and a person (or flag, for the target) for the actor. Tap a row to edit it; the faint ✕ removes it; Undo steps back one move (including un-hitting the target); Clear starts again.
   - Editing a link's actor to the target shortens the route.
-  - A sticky bar keeps the target, strokes against par and the timer visible. The Submit bar stays reachable, even on small screens with the keyboard open.
+  - A sticky progress bar shows strokes, a segment per stroke against par (strokes over par are red with a +N tag), par and the timer. The target's name joins it only when the actor cards scroll out of view. The Submit bar stays reachable, even on small screens with the keyboard open.
+  - The best saved route is kept: Submit reads "Submit saved · N strokes" while you try a new one.
   - A completed route is saved on the server (and a half-built one on the device), so a refresh loses nothing.
 - **Golf scoring and results:**
   - Score names: Hole in one, Condor (−4), Albatross (−3), Eagle, Birdie, Par, Bogey, Double, Triple and Quadruple bogey.
   - The results screen shows the score name, strokes, to-par, round total and position, plus the route and a prominent Next button.
   - Gold or mint celebrations for good scores, with optional sound.
-  - A paper scorecard, reachable mid-hole from the 📋 Card button, with:
-    - circles for birdies and better, boxes for bogeys;
-    - running to-par, positions, and front/back nine (OUT/IN/TOT).
+  - A portrait paper scorecard, used mid-hole (scorecard button), after each hole, on the final screen and in the tutorial:
+    - a row per hole; columns for hole, par and each player (hole and par stay fixed while player columns scroll sideways);
+    - circles for birdies and better, boxes for bogeys (shapes, not only colour), the current hole highlighted;
+    - Total and To par rows, and Front 9 / Back 9 tabs (with Out and In) for 18 holes.
 - **Multiplayer play:** live statuses (Thinking, Submitted, Gave up, Disconnected) and an "n of m submitted" bar. Routes stay hidden until the hole closes.
   - The reveal highlights the best route (ties included). Routes expand, and any player can "Challenge a link". The host upholds, rejects or corrects; the host advances.
 - **Nobody blocks the game:**
@@ -41,7 +48,7 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
   - If the host is away for 30 seconds, anyone can take over.
 - **Clear join screens:** waiting room (join form), game in progress, finished, full, solo game, room not found or expired, offline, and an automatic rejoin on the same device. Each only offers actions that work.
 - **Local stats and badges:** challenges, rounds, best 9/18, average, daily streaks, multiplayer wins, and badges for first link, hole in one, albatross and more. Kept on the device only.
-- **Settings (⚙️):** sound on/off and reduced animations (also follows the system setting).
+- **Settings:** sound on/off and reduced animations (also follows the system setting).
 - **Difficulty:** Easy, Medium or Hard sets the percentage mix of familiarity tiers and eras (`DIFFICULTY_MIX`) for every actor the game picks.
 - **Reliability:** abandoned rooms are deleted after 6 hours without activity.
 - **Security:** see [Security](#security).
@@ -86,11 +93,13 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
 | `src/index.ts` | Worker: API routes. |
 | `src/static.ts`, `scripts/embed-static.mjs` | Serve the web app from files bundled into the Worker (rebuilt automatically on `dev` and `deploy`). |
 | `public/app.js` | Router: which screen each URL shows. |
-| `public/js/core.js` | Shared helpers: storage, settings, sound, score names, modals, avatars, route chips, celebrations, and the `actorImage()` hook. |
+| `public/js/core.js` | Shared helpers: storage, settings, sound, score names, modals, header, icons, avatars, route rows, celebrations, and the `actorImage()` hook. |
+| `public/js/icons.js` | The Lucide icons used (ISC licence), as inline SVG. |
+| `public/js/scorecard.js` | The portrait scorecard and the golf score marks. |
 | `public/js/conn.js` | Room connection: WebSocket, reconnect, session. |
 | `public/js/builder.js` | The route builder. |
 | `public/js/room.js` | In-room screens: lobby, play, waiting, results, scorecard, final, daily result. |
-| `public/js/home.js` | Home, Golf Mode setup, Play with Friends, join screens, Daily Challenge, stats. |
+| `public/js/home.js` | Home, Continue a game, Golf Mode setup, Play with Friends, join screens, Daily Challenge, stats. |
 | `public/js/onboarding.js` | The six-slide carousel. |
 | `public/js/stats.js` | Local stats, daily streaks, share text, badges. |
 | `public/styles.css`, `public/index.html` | Look and page shell. |

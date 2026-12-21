@@ -48,8 +48,10 @@ const topbarHas = (p, re) => p.page.waitForFunction((src) => new RegExp(src).tes
 // ---------- Route builder helpers ----------
 async function addLink(p, movie, actor) {
   await p.page.fill("#d-movie", movie);
+  await p.page.click("#add-actor");
   await p.page.fill("#d-actor", actor);
   await p.page.click("#add-link");
+  await p.page.waitForSelector("#d-movie");
 }
 async function finishWith(p, movie) {
   await p.page.fill("#d-movie", movie);
@@ -61,6 +63,11 @@ async function buildRoute(p, n) {
   await p.page.waitForSelector("#d-movie");
   for (let i = 1; i < n; i++) await addLink(p, `${p.label} Film ${i}`, `${p.label} Costar ${i}`);
   await finishWith(p, `${p.label} Film ${n}`);
+  // One segment per stroke up to par; strokes past par add red segments and a +N tag.
+  const par = Number(await text(p, ".hb-par b"));
+  assert.equal(await count(p, "#pips i"), Math.max(par, n));
+  assert.equal(await count(p, "#pips i.over"), Math.max(0, n - par));
+  assert.equal(await count(p, "#pips .over-tag"), n > par ? 1 : 0);
 }
 async function submitRoute(p, n) {
   await buildRoute(p, n);
@@ -114,13 +121,29 @@ async function onboardingAndQuickPlay() {
   assert.equal(await count(p, ".r-draft"), 1, "one empty connection to start");
   step("Quick Play started instantly with one empty connection, no name asked");
 
-  // The actor box appears once a movie is typed.
+  // Add actor / Hit target appear once a movie is typed.
   assert.ok(await p.page.locator("#draft-next").isHidden());
   await p.page.fill("#d-movie", "Film A");
   await p.page.waitForSelector("#draft-next:visible");
-  assert.ok(!(await p.page.innerText("body")).includes("final connection"), "no verification-style wording");
+  assert.equal(await count(p, "#d-actor"), 0, "no actor box until Add actor");
+  assert.ok(!/verified/i.test(await p.page.innerText("body")), "no verification wording");
+  const [a, b] = await Promise.all(["#add-actor", "#hit-target"].map((s) => p.page.locator(s).boundingBox()));
+  assert.ok(a.x < b.x && Math.abs(a.width - b.width) < 2, "Add actor left, Hit target right, equal widths");
+  // Add actor: the actor box replaces the bar and takes focus; the tick waits for text.
+  await p.page.click("#add-actor");
+  await p.page.waitForSelector("#d-actor");
+  assert.equal(await count(p, "#hit-target"), 0);
+  assert.equal(await p.page.evaluate(() => document.activeElement?.id), "d-actor");
+  assert.ok(await p.page.isDisabled("#add-link"));
+  // Cancel (Escape) goes back to the two choices, keeping the movie.
+  await p.page.keyboard.press("Escape");
+  await p.page.waitForSelector("#hit-target");
+  assert.equal(await p.page.inputValue("#d-movie"), "Film A");
+  await p.page.click("#add-actor");
   await p.page.fill("#d-actor", "Costar A");
-  await p.page.click("#add-link");
+  assert.ok(!(await p.page.isDisabled("#add-link")));
+  await shot(p, "04a-actor-step", false);
+  await p.page.press("#d-actor", "Enter");
   await p.page.waitForFunction(() => document.querySelector("#stroke-count").textContent === "1");
   assert.equal(await count(p, ".r-link"), 1);
   assert.equal(await p.page.inputValue("#d-movie"), "", "next connection offered automatically");
@@ -130,11 +153,15 @@ async function onboardingAndQuickPlay() {
   assert.equal(await text(p, "#stroke-count"), "3");
   await shot(p, "04-building");
 
-  // Undo pops the last link back into the draft; ✕ removes a middle link.
+  // Undo steps back one move at a time; ✕ removes a middle link.
   await p.page.click("[data-act=undoLink]");
   assert.equal(await count(p, ".r-link"), 2);
   assert.equal(await p.page.inputValue("#d-movie"), "Film C");
-  await p.page.fill("#d-movie", "");
+  assert.equal(await p.page.inputValue("#d-actor"), "Costar C");
+  await p.page.click("[data-act=undoLink]"); // back to the two choices
+  await p.page.waitForSelector("#hit-target");
+  await p.page.click("[data-act=undoLink]"); // clears the draft
+  assert.equal(await p.page.inputValue("#d-movie"), "");
   await p.page.click('.r-del[data-i="0"]');
   assert.equal(await count(p, ".r-link"), 1);
   assert.match(await text(p, ".r-link .r-chips"), /Film B/);
@@ -147,13 +174,26 @@ async function onboardingAndQuickPlay() {
   assert.match(await text(p, ".r-link .r-chips"), /Film B \(edited\)/);
   const t = await target(p);
   await p.page.fill("#d-movie", "Film Z");
+  await p.page.click("#add-actor");
   await p.page.fill("#d-actor", t.toUpperCase());
-  assert.match(await text(p, "#add-link"), /Finish at/);
+  await p.page.waitForSelector("#add-link.reaches");
   await p.page.click("#add-link");
   await p.page.waitForSelector("#complete-banner");
   assert.equal(await text(p, "#stroke-count"), "2");
+  assert.equal(await count(p, ".result-hero"), 0, "completing never submits by itself");
   await shot(p, "05-complete");
   step("edited a link; typing the target as an actor finished the route (2 strokes)");
+
+  // Undo a target connection: the movie comes back with the two choices.
+  await p.page.waitForSelector(".saved-line"); // complete routes are saved to the server
+  await p.page.click("[data-act=undoLink]");
+  await p.page.waitForSelector("#hit-target");
+  assert.equal(await p.page.inputValue("#d-movie"), "Film Z");
+  assert.equal(await count(p, "#complete-banner"), 0);
+  await p.page.waitForFunction(() => /Submit saved · 2 strokes/.test(document.querySelector("#submit-route").textContent));
+  await p.page.click("#hit-target");
+  await p.page.waitForSelector("#complete-banner");
+  step("undid the target connection, then hit the target again");
 
   // Shorten: changing link 1's actor to the target cuts the rest.
   await p.page.click('[data-act=editLink][data-i="0"]');
@@ -205,12 +245,12 @@ async function soloGolf(holes) {
     await p.page.waitForSelector("#d-movie");
     if (prevTarget) assert.equal(await start(p), prevTarget, "each hole starts at the last target");
     prevTarget = await target(p);
-    parTotal += Number((await text(p, "#stroke-word")).replace(/\D/g, ""));
+    parTotal += Number(await text(p, ".hb-par b"));
     if (h === 2) {
       // The scorecard opens mid-hole without losing the route.
       await addLink(p, "Mid Film", "Mid Costar");
       await p.page.click("[data-act=scorecard]");
-      await p.page.waitForSelector("#modal .golfcard");
+      await p.page.waitForSelector("#modal .scorecard tr.cur");
       await shot(p, `10-golf${holes}-card-midhole`, false);
       await p.page.keyboard.press("Escape");
       await p.page.waitForSelector("#modal", { state: "hidden" });
@@ -230,8 +270,16 @@ async function soloGolf(holes) {
   await p.page.waitForSelector(".winner");
   assert.match(await p.page.innerText("body"), new RegExp(`\\b${total}\\b`));
   assert.equal(parTotal, holes === 9 ? 50 : 100);
-  await p.page.waitForSelector(".golfcard");
-  if (holes === 18) assert.match(await text(p, ".golfcard"), /OUT[\s\S]*IN/);
+  await p.page.waitForSelector(".scorecard");
+  if (holes === 18) {
+    // Front 9 / Back 9 tabs.
+    await p.page.click(".sc-tabs label.f");
+    assert.ok(await p.page.locator(".sc-table tbody.front").isVisible());
+    assert.ok(await p.page.locator(".sc-table tbody.back").isHidden());
+    await p.page.click(".sc-tabs label.b");
+    assert.ok(await p.page.locator(".sc-table tbody.back").isVisible());
+    assert.match(await text(p, ".sc-table tbody.back"), /In/);
+  }
   await shot(p, `12-golf${holes}-final`);
   step(`played all ${holes} holes (${total} strokes, par ${parTotal}); chained starts, mid-hole scorecard, final card`);
   await p.ctx.close();
@@ -307,7 +355,8 @@ async function multiplayer() {
   for (const p of [host, bea, cal]) await p.page.waitForSelector(".result-hero");
   assert.ok((await bea.page.content()).includes("Host Film 2"));
   assert.match(await text(host, ".winner-row"), /Host[\s\S]*Best route/);
-  for (const p of [host, bea]) await p.page.waitForSelector(".golfcard");
+  for (const p of [host, bea]) await p.page.waitForSelector(".scorecard .c-pl");
+  assert.equal(await count(host, ".scorecard thead .c-pl"), 3, "a column per player");
   await shot(host, "23-reveal");
   step("hole closed; routes revealed; best route highlighted; scorecard shown");
 
@@ -408,14 +457,14 @@ async function quickWithFriends() {
   for (const p of [host, amy]) await p.page.waitForSelector("#d-movie");
   assert.equal(await start(amy), rolled);
   assert.equal(await target(amy), "Bea Arthur Testperson");
-  assert.match(await text(amy, "#stroke-word"), /par 5/);
+  assert.equal(await text(amy, ".hb-par b"), "5");
   step(`custom challenge: ${rolled} → Bea Arthur Testperson (par 5)`);
 
   await submitRoute(host, 2);
   await submitRoute(amy, 1);
   for (const p of [host, amy]) await p.page.waitForSelector(".result-hero");
   assert.match(await text(amy, ".rh-name"), /Hole in one/);
-  assert.equal(await count(host, ".golfcard"), 0);
+  assert.equal(await count(host, ".scorecard"), 0);
   await host.page.click("[data-act=randomChallenge]");
   for (const p of [host, amy]) await topbarHas(p, /Challenge 2/);
   await submitRoute(host, 3);
@@ -450,9 +499,87 @@ async function joinStates() {
   await s.page.goto(`${BASE}/join/${soloCode}`);
   await s.page.waitForSelector("#d-movie");
   await s.page.goto(BASE + "/");
-  await s.page.waitForSelector("text=Back to your game");
+  await s.page.waitForSelector("#continue .count");
   step("not found, solo room, and rejoin from the same device handled");
   await s.ctx.close();
+  await p.ctx.close();
+}
+
+// ---------- 5b. Home mid-game, and Continue a game ----------
+async function continueGames() {
+  console.log("Home mid-game, Continue a game, delete and leave");
+  const p = await player("C");
+  await p.page.goto(BASE + "/");
+  await p.page.waitForSelector(".modes");
+  assert.equal(await count(p, "#continue"), 0, "no Continue button without games");
+  // A solo golf hole, part built, then Home.
+  await p.page.goto(BASE + "/golf");
+  await p.page.click("[data-seg=timer] [data-value='60']");
+  await p.page.click("#tee-off");
+  await p.page.waitForSelector("#d-movie");
+  const golfCode = p.page.url().split("/").pop();
+  await addLink(p, "Kept Film", "Kept Costar");
+  await p.page.click(".topbar [data-home]");
+  await p.page.waitForSelector("#modal :text('Leave for now?')");
+  assert.match(await text(p, "#modal"), /timer keeps running/i);
+  await shot(p, "35-home-guard", false);
+  await p.page.click("#modal [data-close]");
+  assert.equal(await count(p, ".r-link"), 1, "Stay keeps you in the game");
+  await p.page.click(".topbar [data-home]");
+  await p.page.click("#m-ok");
+  await p.page.waitForSelector("#continue .count");
+  assert.equal(await text(p, "#continue .count"), "1");
+  // A Quick Play game too, then Home (Quick Play is untimed: same guard, no timer note).
+  await p.page.click("[data-home=quick]");
+  await p.page.waitForSelector("#d-movie");
+  const quickCode = p.page.url().split("/").pop();
+  await p.page.click(".topbar [data-home]");
+  assert.ok(!/timer/i.test(await text(p, "#modal")));
+  await p.page.click("#m-ok");
+  await p.page.waitForFunction(() => document.querySelector("#continue .count")?.textContent === "2");
+  // A multiplayer lobby.
+  await p.page.goto(BASE + "/create");
+  await p.page.fill("#name", "Cee");
+  await p.page.click("#setup button[type=submit]");
+  await p.page.waitForSelector(".room-code");
+  const multiCode = (await text(p, ".room-code")).trim();
+  await p.page.click(".topbar [data-home]");
+  await p.page.waitForFunction(() => document.querySelector("#continue .count")?.textContent === "3");
+  await p.page.click("#continue");
+  await p.page.waitForSelector(".game-row");
+  assert.equal(await count(p, ".game-row"), 3);
+  assert.match(await text(p, ".game-row:nth-child(1)"), new RegExp(`1 player · Room ${multiCode}`));
+  assert.match(await text(p, ".game-row:nth-child(2)"), /Quick Play[\s\S]*Solo/);
+  assert.match(await text(p, ".game-row:nth-child(3)"), /Golf · 9 holes[\s\S]*Hole 1 of 9/);
+  await shot(p, "36-continue-list", false);
+  step("Home asks first mid-hole; three games listed, most recent first");
+
+  // Resume the golf game with its link intact.
+  await p.page.click(`.game-row[data-code="${golfCode}"] a`);
+  await p.page.waitForSelector(".r-link");
+  assert.match(await text(p, ".r-link"), /Kept Film/);
+  step("resumed the golf hole with the half-built route");
+
+  // Delete the Quick Play game (with confirmation); leave the multiplayer one.
+  await p.page.goto(BASE + "/games");
+  await p.page.waitForSelector(".game-row");
+  assert.equal(await p.page.getAttribute(".game-row:nth-child(1)", "data-code"), golfCode, "resumed game moves to the top");
+  const quickRow = `.game-row[data-code="${quickCode}"] [data-remove]`;
+  await p.page.click(quickRow);
+  assert.match(await text(p, "#modal"), /Delete this game/);
+  await p.page.click("#modal [data-close]");
+  assert.equal(await count(p, ".game-row"), 3, "Cancel keeps it");
+  await p.page.click(quickRow);
+  await p.page.click("#m-ok");
+  await p.page.waitForFunction(() => document.querySelectorAll(".game-row").length === 2);
+  await p.page.click(`.game-row[data-code="${multiCode}"] [data-remove]`);
+  assert.match(await text(p, "#modal"), /carries on for everyone else/);
+  await p.page.click("#m-ok");
+  await p.page.waitForFunction(() => document.querySelectorAll(".game-row").length === 1);
+  // Leaving only forgets this device's seat: the room still exists.
+  const info = await (await fetch(`${BASE}/api/rooms/${multiCode}`)).json();
+  assert.equal(info.phase, "lobby");
+  step("deleted a solo game after confirming; left a multiplayer game without closing it");
   await p.ctx.close();
 }
 
@@ -500,7 +627,7 @@ async function layouts() {
   await s.page.waitForSelector("#d-movie");
   await addLink(s, "Small Film", "Small Costar");
   await s.page.fill("#d-movie", "Typing");
-  await s.page.focus("#d-actor");
+  await s.page.click("#add-actor");
   await s.page.waitForTimeout(400);
   const vis = await s.page.evaluate(() => {
     const inView = (el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; };
@@ -536,8 +663,10 @@ async function soloTimed() {
   await p.page.waitForSelector("[data-timer]");
   await buildRoute(p, 4);
   await p.page.waitForSelector(".saved-line");
-  await p.page.click("[data-act=undoLink]"); // reopens the last link: the route is incomplete again
-  await p.page.waitForSelector("#submit-route[disabled]");
+  await p.page.click("[data-act=undoLink]"); // un-hits the target: the route is incomplete again
+  await p.page.waitForSelector("#hit-target");
+  assert.match(await text(p, "#submit-route"), /Submit saved · 4/);
+  assert.ok(!(await p.page.isDisabled("#submit-route")));
   step("route autosaved, then reopened while hunting for a shorter one");
   await p.page.waitForSelector(".result-hero", { timeout: 45_000 });
   assert.match(await text(p, ".rh-line"), /4/);
@@ -569,7 +698,7 @@ async function hostHandover() {
 
 const only = process.env.ONLY?.split(",");
 const suites = {
-  onboardingAndQuickPlay, golf9: () => soloGolf(9), multiplayer, quickWithFriends, joinStates, daily, layouts,
+  onboardingAndQuickPlay, golf9: () => soloGolf(9), multiplayer, quickWithFriends, joinStates, continueGames, daily, layouts,
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

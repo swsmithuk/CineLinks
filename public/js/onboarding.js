@@ -1,66 +1,101 @@
-// The swipeable "How to play" tutorial. Each slide shows one idea with a
-// small animated demo built from the same pieces as the real game. Shown
-// once to new players (they can skip), and any time from How to play.
-import { $, $$, app, avatar, esc, navigate, prefs, store } from "./core.js";
+// The swipeable "How to play" tutorial. Each slide is a small, animated
+// copy of the real game screen (same cards, progress bar, route rows,
+// buttons and scorecard), so players recognise it the moment they start.
+// Shown once to new players, and any time from How to play.
+import { $, $$, app, avatar, esc, icon, linkBody, matchup, navigate, prefs, store } from "./core.js";
+import { golfMark, scorecard } from "./scorecard.js";
 
-const card = (name, cls = "") =>
-  `<div class="actor-card mini ${cls}">${avatar(name, "md")}<span class="name">${esc(name)}</span></div>`;
-const movie = (title, cls = "") => `<span class="ch movie ${cls}">${esc(title)}</span>`;
-const actor = (name, cls = "") => `<span class="ch actor ${cls}">${esc(name)}</span>`;
+/** The hole-progress bar, as in play. `from`/`to` animate the stroke count. */
+const bar = (par, from, to, extra = "") => `<div class="holebar mock-bar">
+  <div class="hb-main">
+    <div class="hb-strokes"><b class="cnt"><span class="c-from">${from}</span><span class="c-to">${to}</span></b><span>strokes</span></div>
+    <div class="hb-track">${Array.from({ length: par }, (_, i) => `<i class="${i < from ? "on" : i < to ? "fill" : ""}"></i>`).join("")}</div>
+    <div class="hb-par"><b>${par}</b><span>par</span></div>${extra}
+  </div></div>`;
+
+const start = (name) => `<li class="r-node r-start">${avatar(name, "sm")}<span class="r-who"><small>Start</small><b>${esc(name)}</b></span></li>`;
+const link = (n, movie, actor, goal = false) => `<div class="r-link${goal ? " goal" : ""}"><span class="r-num">${n}</span>
+  <div class="r-body"><div class="r-chips">${linkBody(movie, actor, goal)}</div></div></div>`;
+const movieSlot = (text, typed = true) => `<div class="slot movie">${icon("clapperboard", "ico")}<span class="fake-input">${
+  typed ? `<span class="type">${esc(text)}</span>` : `<span class="ph">${esc(text)}</span>`
+}</span></div>`;
+const choice = (tap) => `<div class="choice"><span class="btn-like${tap === "actor" ? " tap" : ""}">${icon("user-plus")}<span>Add actor</span></span>
+  <span class="btn-like${tap === "target" ? " tap" : ""}">${icon("flag")}<span>Hit target</span></span></div>`;
+const endFlag = (text = "", tag = "li") =>
+  `<${tag} class="r-node r-end${text ? " reached" : ""}"><span class="end-flag">${icon("flag")}</span>${text ? `<span class="r-who"><b>${text}</b></span>` : ""}</${tag}>`;
 
 const SLIDES = [
   {
     title: "Connect the stars",
-    text: "Connect two actors through the movies they've appeared in.",
-    stage: `<div class="demo d1">
-      ${card("Tom Hanks")}
-      <div class="d1-link" aria-hidden="true"><i></i><i></i><i></i><b>?</b></div>
-      ${card("Kevin Bacon", "target")}
-    </div>`,
+    text: "Link the starting actor to the target through movies they've been in.",
+    stage: `<div class="demo d1">${matchup("Tom Hanks", "Kevin Bacon", 6)}</div>`,
   },
   {
     title: "Build your links",
-    text: "Each shared movie counts as one stroke.",
-    stage: `<div class="demo d2">
-      <div class="d2-row">${actor("Tom Hanks")}<span class="ch-arrow">›</span>${movie("Apollo 13", "slide-in")}<span class="ch-arrow">›</span>${actor("Kevin Bacon", "goal fade-in")}</div>
-      <div class="d2-counter"><span class="from">0</span><span class="to">1</span><small>stroke</small></div>
+    text: "Type a movie, tap Add actor, then confirm with the tick. Each movie is one stroke.",
+    stage: `<div class="demo mock d2">
+      ${bar(6, 0, 1)}
+      <ol class="route">
+        ${start("Tom Hanks")}
+        <li class="layers">
+          <div class="layer L1"><div class="r-draft"><span class="r-num now">1</span><div class="r-body">${movieSlot("Apollo 13")}${choice("actor")}</div></div></div>
+          <div class="layer L2"><div class="r-draft"><span class="r-num now">1</span><div class="r-body">${movieSlot("Apollo 13", true)}
+            <div class="actor-step"><span class="icon-btn step-back">${icon("chevron-left")}</span>
+              <div class="slot actor grow">${icon("user", "ico")}<span class="fake-input"><span class="type">Kevin Bacon</span></span></div>
+              <span class="tick tap">${icon("check")}</span></div></div></div></div>
+          <div class="layer L3">${link(1, "Apollo 13", "Kevin Bacon")}
+            <div class="r-draft"><span class="r-num now">2</span><div class="r-body">${movieSlot("Add movie", false)}</div></div></div>
+        </li>
+        ${endFlag()}
+      </ol>
     </div>`,
   },
   {
-    title: "Find the shortest route",
-    text: "Use as few connections as possible.",
-    stage: `<div class="demo d3">
-      <div class="d3-chain">
-        ${actor("Tom Cruise")}
-        <span class="d3-step s1">${movie("A Few Good Men")}<em>1</em></span>
-        ${actor("Kevin Bacon", "s1b")}
-        <span class="d3-step s2">${movie("Apollo 13")}<em>2</em></span>
-        ${actor("⛳ Tom Hanks", "goal s2b")}
-      </div>
-      <div class="d3-total">2 strokes</div>
+    title: "Hit the target",
+    text: "When the target was in your movie too, tap Hit target. Then submit.",
+    stage: `<div class="demo mock d3">
+      ${bar(6, 1, 2)}
+      <ol class="route">
+        ${start("Tom Cruise")}
+        <li>${link(1, "A Few Good Men", "Kevin Bacon")}</li>
+        <li class="layers">
+          <div class="layer L1"><div class="r-draft"><span class="r-num now">2</span><div class="r-body">${movieSlot("Apollo 13")}${choice("target")}</div></div></div>
+          <div class="layer L2">${link(2, "Apollo 13", "Tom Hanks", true)}</div>
+        </li>
+        <li class="layers end-layers">
+          <div class="layer L1"></div>
+          <div class="layer L2">${endFlag("Route complete · 2 strokes", "div")}</div>
+        </li>
+      </ol>
+      <div class="submit-bar mock-submit"><span class="give-up">Give up</span><span class="btn-like primary grow">Submit · 2 strokes</span></div>
     </div>`,
   },
   {
     title: "Beat the par",
-    text: "Fewer strokes. Better scores.",
+    text: "Fewer strokes, better score. Every hole has a par.",
     stage: `<div class="demo d4">
-      <div class="d4-card"><span>Par <b>6</b></span><span>You <b>4</b></span></div>
-      <div class="d4-stamp"><b>EAGLE</b><span>−2</span></div>
-      <div class="d4-terms"><span class="t good"><span class="gm birdie">5</span>Birdie −1</span><span class="t great"><span class="gm eagle">4</span>Eagle −2</span><span class="t over"><span class="gm bogey">7</span>Bogey +1</span></div>
+      ${bar(6, 4, 4)}
+      <div class="result-hero tier-great mini-hero"><div class="eyebrow">Hole 1 · Par 6</div><div class="rh-name">Eagle</div>
+        <div class="rh-line"><span class="rh-strokes"><b>4</b> strokes</span><span class="rh-topar under">−2</span></div></div>
+      <div class="d4-terms"><span>${golfMark(5, 6)}Birdie −1</span><span>${golfMark(4, 6)}Eagle −2</span><span>${golfMark(7, 6)}Bogey +1</span></div>
     </div>`,
   },
   {
     title: "Play a round",
-    text: "Play 9 or 18 holes. Every stroke counts.",
-    stage: `<div class="demo d5">
-      <div class="d5-holes">
-        <div class="d5-hole h1"><small>Hole 1</small>${actor("Meryl Streep")}<span class="ch-arrow">›</span>${actor("Tom Hanks", "pass")}</div>
-        <div class="d5-hole h2"><small>Hole 2</small>${actor("Tom Hanks", "pass")}<span class="ch-arrow">›</span>${actor("Zendaya")}</div>
-      </div>
-      <table class="gc-table mini-card"><tr class="gc-hole"><th class="name">Hole</th><th>1</th><th>2</th><th>3</th><th>4</th><th class="tot">Tot</th></tr>
-        <tr class="gc-par"><td class="name">Par</td><td>6</td><td>5</td><td>6</td><td>7</td><td class="tot">24</td></tr>
-        <tr><td class="name">You</td><td class="f f1"><span class="gm birdie">5</span></td><td class="f f2"><span class="gm par">5</span></td><td class="f f3"><span class="gm eagle">4</span></td><td class="f f4"><span class="gm bogey">8</span></td><td class="tot f f5">22</td></tr></table>
-    </div>`,
+    text: "9 or 18 holes. Each hole starts where the last one finished.",
+    stage: `<div class="demo d5">${scorecard({
+      total: 4,
+      coursePar: 24,
+      holes: [
+        { number: 1, par: 6 },
+        { number: 2, par: 5 },
+        { number: 3, par: 6 },
+        { number: 4, par: 7 },
+      ],
+      current: 4,
+      showPositions: false,
+      players: [{ name: "You", rank: 1, holes: [5, 5, 4, null], strokes: 14, toPar: -3, me: true }],
+    })}</div>`,
   },
   {
     title: "Challenge your friends",
@@ -69,7 +104,7 @@ const SLIDES = [
       <div class="phones">
         ${["Ava", "Sam", "Leo"].map((n, i) => `<div class="phone p${i + 1}"><small>${n}</small><b>${[3, 5, 4][i]}</b><span>strokes</span></div>`).join("")}
       </div>
-      <ol class="d6-board"><li class="first"><span>🏆 Ava</span><b>3</b></li><li><span>Leo</span><b>4</b></li><li><span>Sam</span><b>5</b></li></ol>
+      <ol class="d6-board"><li class="first"><span>${icon("trophy")}Ava</span><b>3</b></li><li><span>Leo</span><b>4</b></li><li><span>Sam</span><b>5</b></li></ol>
     </div>`,
   },
 ];
@@ -80,25 +115,24 @@ export function onboardingScreen(first = false) {
     navigate("/", true);
   };
   app.innerHTML = `<section class="onboarding" aria-roledescription="carousel" aria-label="How to play">
-    <header class="ob-top">
-      <img src="/img/mark.webp" alt="" width="32" height="32">
-      <span class="muted small">How to play</span>
-      <button class="small-btn ghost" id="ob-skip">${first ? "Skip" : "Close"}</button>
+    <header class="topbar ob-top">
+      <div class="tb-left"><span class="brand-mark"><img src="/img/mark.webp" alt="" width="30" height="30"></span></div>
+      <div class="tb-center"><span class="tb-title">How to play</span></div>
+      <div class="tb-right"><button class="small-btn ghost" id="ob-skip">${first ? "Skip" : `${icon("house")}Home`}</button></div>
     </header>
     <div class="carousel" id="carousel" tabindex="0">
       ${SLIDES.map(
         (s, i) => `<article class="slide${i === 0 ? " active" : ""}" aria-roledescription="slide" aria-label="${i + 1} of ${SLIDES.length}">
           <div class="stage">${s.stage}</div>
-          <h2>${esc(s.title)}</h2>
-          <p>${esc(s.text)}</p>
-          ${i === SLIDES.length - 1 ? `<button class="primary big lets-play" id="ob-play">Let's Play</button>` : ""}
+          <div class="slide-text"><h2>${esc(s.title)}</h2><p>${esc(s.text)}</p>
+          ${i === SLIDES.length - 1 ? `<button class="primary big lets-play" id="ob-play">Let's Play</button>` : ""}</div>
         </article>`,
       ).join("")}
     </div>
     <footer class="ob-nav">
-      <button class="small-btn ghost" id="ob-back" aria-label="Previous">‹ Back</button>
+      <button class="small-btn ghost" id="ob-back" aria-label="Previous">${icon("chevron-left")}Back</button>
       <div class="dots" role="tablist">${SLIDES.map((_, i) => `<button class="dot-btn" data-go="${i}" role="tab" aria-label="Slide ${i + 1}"></button>`).join("")}</div>
-      <button class="small-btn primary" id="ob-next">Next ›</button>
+      <button class="small-btn primary" id="ob-next">Next${icon("chevron-right")}</button>
     </footer>
   </section>`;
 

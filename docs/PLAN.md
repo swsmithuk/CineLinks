@@ -34,7 +34,8 @@ The simplest reliable multiplayer setup on Cloudflare is one Worker plus one Dur
 | Names of scores | 1 stroke = Hole in one; −4 Condor; −3 Albatross; −2 Eagle; −1 Birdie; 0 Par; +1 Bogey; +2 Double bogey; +3 Triple; +4 Quadruple; anything else is "N under/over par". |
 | Daily Challenge | Number = days since 1 Dec 2026 (UTC). The pair and par are seeded from that number on the server, so everyone gets the same challenge without storing anything. It's played as a solo room. The first finished attempt on a device is the one recorded; a fresh device could play again, which is acceptable without accounts. |
 | Quick Play from home | Solo, no name, medium, untimed. "Play with Friends" covers everything else. |
-| Validation wording | The builder never asks "is this correct?" or implies checking. It offers "⛳ Hit target: {target} is in this film too" (below Add actor), and results say routes are checked by the players. |
+| Validation wording | The builder never asks "is this correct?" or implies checking. After a movie it offers two equal buttons, Add actor and Hit target, and results say routes are checked by the players. |
+| Leaving a game | Home never ends a game. Progress stays on the device and the server, and the game appears under Continue a game. Leaving a multiplayer game from that list only forgets this device's seat. Lists drop games whose room has gone (checked against the server). |
 | Onboarding | Shown automatically on the first visit only (stored on the device); "How to play" opens it any time. |
 | Room lifetime | Deleted after 6 hours without any activity. |
 
@@ -47,8 +48,10 @@ There are about 1,500 actors, each with a familiarity tier (A–D) and an era. T
 - **Unit tests (27):** course make-up and par totals, the hole chain, no repeated actors, tier weighting, difficulty mixes, route checking, every score name, host-only actions, hidden information, player statuses, best saved route, submission locking, timer auto-submit, disputes, removal, host claim, the away-player auto-close (and when it must not happen), daily numbering and determinism, and the full 9-hole flow.
 - **Browser test (`test/e2e.mjs`):** independent devices on phone-sized screens, plus a small screen and a desktop.
   - **Onboarding:** Next, swipe, Back, dots, Let's Play, not shown again, reopened from How to play.
-  - **Quick Play:** instant start with no name; add, undo, remove, edit and shorten links; finishing by button and by typing the target; a hole in one and a 4-stroke route; stats and badges; calm mode.
-  - **Golf:** solo 9 and 18 holes with chained starts, the scorecard opened mid-hole without losing the route, and the totals checked.
+  - **Quick Play:** instant start with no name; the Add actor / Hit target bar (order and equal widths), the actor step (focus, tick disabled until typed, Escape, Enter); add, undo, remove, edit and shorten links; finishing by button and by typing the target; never auto-submitting; undoing a target connection; a hole in one and a 4-stroke route; stats and badges; calm mode.
+  - **Progress bar:** segments match max(par, strokes), with red over-par segments and a +N tag, on every route built.
+  - **Continue a game:** the Home guard mid-hole (Stay keeps you there; timer note), three games listed most recent first, resuming with the half-built route, deleting a solo game after confirming, and leaving a multiplayer game while the room carries on.
+  - **Golf:** solo 9 and 18 holes with chained starts, the scorecard opened mid-hole without losing the route, the Front 9 / Back 9 tabs, and the totals checked.
   - **Multiplayer:** joining by link and by code; statuses; hidden routes; reconnecting mid-route; give up; best route highlighted; a challenge and rejection; a late joiner; a disconnected player skipped automatically; removal; final totals; the finished-game join screen; play again.
   - **Quick Play with friends:** custom and random challenges, then ending the session.
   - **Join screens:** not found, solo room, rejoin on the same device.

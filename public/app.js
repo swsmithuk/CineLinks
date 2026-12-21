@@ -1,11 +1,12 @@
 // CineLinks front end. Plain JavaScript modules, no build step.
 // The server is the authority on game state; the screens in js/ render
 // what it sends and forward the player's actions over a WebSocket.
-import { loadMeta, modal, navigate, setRouter, settingsModal, store } from "./js/core.js";
+import { loadMeta, modal, navigate, runHomeGuard, setRouter, settingsModal, store } from "./js/core.js";
 import { enterRoom, leaveRoom } from "./js/conn.js";
 import {
   dailyScreen,
   friendsSetupScreen,
+  gamesScreen,
   golfSetupScreen,
   homeScreen,
   joinCodeScreen,
@@ -33,6 +34,7 @@ function route() {
   if (p === "/create") return friendsSetupScreen();
   if (p === "/daily") return dailyScreen();
   if (p === "/stats") return statsScreen();
+  if (p === "/games") return gamesScreen();
   if (p === "/join") return joinCodeScreen();
   if ((m = p.match(/^\/join\/([A-Za-z0-9]{5})\/?$/))) return joinRoomScreen(m[1].toUpperCase());
   if (roomMatch) return enterRoom(roomMatch[1].toUpperCase());
@@ -45,6 +47,8 @@ document.addEventListener("click", (e) => {
   const a = e.target.closest("a[data-link]");
   if (a && !e.metaKey && !e.ctrlKey) {
     e.preventDefault();
+    // Home from inside a game explains what happens while away first.
+    if (a.hasAttribute("data-home") && runHomeGuard()) return;
     const href = a.getAttribute("href");
     // "Check again" re-runs the current screen.
     navigate(href, href === location.pathname);

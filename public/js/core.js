@@ -1,5 +1,6 @@
 // Shared building blocks: storage, preferences, sound, dialogs, the API,
 // formatting and small UI pieces used on every screen.
+import { ICONS } from "./icons.js";
 
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -206,7 +207,7 @@ export function confirmModal(title, text, okLabel, onOk, danger = false) {
 }
 
 export function settingsModal() {
-  modal(`<div class="row between"><h2>Settings</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+  modal(`<div class="row between"><h2>Settings</h2><button class="icon-btn" data-close aria-label="Close">${icon("x")}</button></div>
     <label class="switch"><span><b>Sound effects</b><small>Chimes for links and great scores</small></span>
       <input type="checkbox" id="s-sound" ${prefs.sound ? "checked" : ""}><i aria-hidden="true"></i></label>
     <label class="switch"><span><b>Reduce animations</b><small>Calmer screens, no celebrations</small></span>
@@ -262,12 +263,25 @@ export const norm = (s) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
-// ---------- Small UI pieces ----------
-const GEAR = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>`;
-export const gearButton = () => `<button class="icon-btn" data-ui="settings" aria-label="Settings">${GEAR}</button>`;
+// ---------- Icons (Lucide line icons, one size and stroke everywhere) ----------
+export function icon(name, cls = "") {
+  return `<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] ?? ""}</svg>`;
+}
 
-export const topbar = (right = "", compact = false) =>
-  `<header class="topbar${compact ? " compact" : ""}"><a href="/" data-link class="brand" aria-label="CineLinks home"><img src="/img/mark.webp" alt="" width="36" height="36"><span class="wordmark"><span class="cine">Cine</span><span class="links">Links</span></span></a><div class="row tb-right">${right}${gearButton()}</div></header>`;
+// ---------- Header: Home on the left, context in the middle, settings on the right ----------
+export const gearButton = () => `<button class="icon-btn" data-ui="settings" aria-label="Settings">${icon("settings")}</button>`;
+
+/** Set by the room screens: asked before Home leaves a game in progress. */
+let homeGuard = null;
+export const setHomeGuard = (fn) => (homeGuard = fn);
+export const runHomeGuard = () => (homeGuard ? homeGuard() : false);
+
+export function topbar({ center = "", right = "", home = true } = {}) {
+  const left = home
+    ? `<a href="/" data-link data-home class="home-btn" aria-label="Home">${icon("house")}<span>Home</span></a>`
+    : `<span class="brand-mark"><img src="/img/mark.webp" alt="" width="30" height="30"></span>`;
+  return `<header class="topbar"><div class="tb-left">${left}</div><div class="tb-center">${center}</div><div class="tb-right">${right}${gearButton()}</div></header>`;
+}
 
 export function segmented(name, options, value, labels) {
   return `<div class="segmented" role="group" data-seg="${name}">${options
@@ -314,23 +328,36 @@ export function avatar(name, cls = "") {
 
 /** Start and target cards, used in play, results and the tutorial. */
 export function matchup(start, target, par) {
-  return `<div class="matchup">
+  return `<div class="matchup" id="matchup">
     <div class="actor-card">${avatar(start, "lg")}<span class="label">Start</span><span class="name">${esc(start)}</span></div>
-    <div class="vs"><span class="reel" aria-hidden="true"></span>${par ? `<span class="par-chip">Par ${par}</span>` : ""}</div>
-    <div class="actor-card target">${avatar(target, "lg")}<span class="label">⛳ Target</span><span class="name">${esc(target)}</span></div>
+    <div class="vs"><span class="vs-line" aria-hidden="true"></span>${par ? `<span class="par-chip">Par ${par}</span>` : ""}</div>
+    <div class="actor-card target">${avatar(target, "lg")}<span class="label">${icon("flag")}Target</span><span class="name">${esc(target)}</span></div>
   </div>`;
 }
 
-/** A route as a compact chain of chips: actor, movie, actor... */
-export function chain(start, route, opts = {}) {
-  const steps = route || [];
-  const parts = [`<span class="ch actor">${esc(start)}</span>`];
-  steps.forEach((s, i) => {
-    const last = i === steps.length - 1;
-    parts.push(`<span class="ch movie">${esc(s.movie)}</span>`);
-    parts.push(`<span class="ch actor${last && opts.complete !== false ? " goal" : ""}">${last && opts.complete !== false ? "⛳ " : ""}${esc(s.actor)}</span>`);
-  });
-  return `<div class="chain">${parts.join('<span class="ch-arrow" aria-hidden="true">›</span>')}</div>`;
+/** One link of a route: the movie, then the actor it leads to. */
+export function linkBody(movie, actor, goal = false) {
+  return `<span class="lk-movie">${icon("clapperboard")}<span>${esc(movie)}</span></span>
+    <span class="lk-actor${goal ? " goal" : ""}">${icon(goal ? "flag" : "user")}<span>${esc(actor)}</span></span>`;
+}
+
+/**
+ * A route as numbered rows, exactly as it looks while playing. Used on
+ * results, the waiting screen, the Daily page and in the tutorial.
+ */
+export function routeList(start, steps, { complete = true, summary = "" } = {}) {
+  const list = steps || [];
+  const n = list.length;
+  return `<ol class="route static">
+    <li class="r-node r-start">${avatar(start, "sm")}<span class="r-who"><small>Start</small><b>${esc(start)}</b></span></li>
+    ${list
+      .map(
+        (s, i) => `<li class="r-link${complete && i === n - 1 ? " goal" : ""}"><span class="r-num" aria-hidden="true">${i + 1}</span>
+          <div class="r-body"><div class="r-chips">${linkBody(s.movie, s.actor, complete && i === n - 1)}</div></div></li>`,
+      )
+      .join("")}
+    ${complete ? `<li class="r-node r-end reached"><span class="end-flag">${icon("flag")}</span>${summary ? `<span class="r-who"><b>${summary}</b></span>` : ""}</li>` : ""}
+  </ol>`;
 }
 
 /** Burst of confetti in the brand colours (skipped in calm mode). */
@@ -339,7 +366,7 @@ export function celebrate(anchor) {
   const box = document.createElement("div");
   box.className = "confetti";
   box.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < 28; i++) {
+  for (let i = 0; i < 16; i++) {
     const p = document.createElement("i");
     p.className = `c${i % 4} d${i % 7}`;
     box.appendChild(p);
