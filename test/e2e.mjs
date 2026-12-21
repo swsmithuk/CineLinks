@@ -586,6 +586,88 @@ async function quickDuel() {
   for (const x of [p, host, friend, third]) await x.ctx.close();
 }
 
+// ---------- Golf Match Play ----------
+async function matchPlay() {
+  console.log("Live Golf match play: points, up/down, decided early, played out");
+  const ann = await player("Mann");
+  const bob = await player("Mbob");
+  await ann.page.goto(BASE + "/create");
+  await ann.page.fill("#name", "Mann");
+  await ann.page.click("[data-seg=mode] [data-value=nine]");
+  await ann.page.click("[data-seg=format] [data-value=match]");
+  assert.match(await text(ann, "#format-hint"), /Two players/);
+  await ann.page.click("[data-seg=timer] [data-value='0']");
+  await ann.page.click("#setup button[type=submit]");
+  await ann.page.waitForSelector(".room-code");
+  assert.equal(await ann.page.isDisabled(".cta-bar button"), true); // needs an opponent
+  const code = (await text(ann, ".room-code")).trim();
+  await bob.page.goto(`${BASE}/join/${code}`);
+  await bob.page.fill("#name", "Mbob");
+  await bob.page.click("#join button[type=submit]");
+  await ann.page.waitForSelector("[data-act=start]");
+  assert.match(await text(ann, "[data-act=start]"), /match play/);
+  await ann.page.click("[data-act=start]");
+  for (let h = 1; h <= 9; h++) {
+    if (h <= 5) {
+      await submitRoute(ann, 1);
+      await submitRoute(bob, 2);
+    } else if (h === 6) {
+      await submitRoute(ann, 3);
+      await submitRoute(bob, 3);
+    } else {
+      // Played out after the match is decided: Bob takes these holes.
+      await submitRoute(ann, 3);
+      await submitRoute(bob, 2);
+    }
+    for (const p of [ann, bob]) await p.page.waitForSelector("#match-card");
+    const card = await text(bob, "#match-card");
+    if (h === 1) assert.match(card, /Mann 1 up/), assert.match(card, /Mann wins hole 1/);
+    if (h === 3) await shot(bob, "70-match-reveal");
+    if (h === 5) assert.match(card, /Mann wins 5 & 4/), assert.match(card, /Decided after hole 5/);
+    if (h === 6) assert.match(card, /Hole 6 halved/);
+    await ann.page.click("[data-act=advance]");
+    if (h < 9) await bob.page.waitForSelector("#d-movie");
+  }
+  for (const p of [ann, bob]) await p.page.waitForSelector("#winner");
+  assert.match(await text(bob, "#winner h2"), /Mann wins 5 & 4/);
+  const final = await text(ann, "#match-card");
+  assert.match(final, /5½/); // five holes won and one halved
+  assert.match(final, /3½/); // three won after the match was decided, and the half
+  assert.equal(await count(ann, ".podium"), 0);
+  await shot(ann, "71-match-final");
+  step("match won 5 & 4, remaining holes played; halved hole scores ½ each; strokes kept on the card");
+  for (const p of [ann, bob]) await p.ctx.close();
+}
+
+// ---------- Actor photos ----------
+async function photos() {
+  console.log("Actor photos: start and target cards, credits, initials fallback");
+  const credits = await (await fetch(BASE + "/img/actors/credits.json")).json();
+  const [name, c] = Object.entries(credits).find(([n]) => n === "Tom Hanks") ?? Object.entries(credits)[0];
+  for (const k of ["file", "qid", "source", "photographer", "licence", "licenceUrl", "attribution"]) assert.ok(c[k], `credit field ${k}`);
+  const p = await player("Photo");
+  await p.page.goto(BASE + "/credits");
+  await p.page.waitForSelector("#credits-list li");
+  assert.ok((await count(p, "#credits-list li")) >= Object.keys(credits).length);
+  assert.match(await text(p, "#credits-list"), new RegExp(c.licence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  // The tutorial's first card pairs Tom Hanks with Kevin Bacon.
+  await p.page.goto(BASE + "/how");
+  if (name === "Tom Hanks") {
+    await p.page.waitForSelector(".actor-card .avatar.photo img");
+    await p.page.waitForFunction(() => document.querySelector(".actor-card .avatar.photo img")?.naturalWidth > 0);
+    await p.page.waitForSelector(".photo-credit a[href='/credits']");
+  }
+  assert.equal(await count(p, ".r-node .avatar.photo"), 0); // photos only on start and target cards
+  const q = await player("NoPhoto");
+  await q.page.route("**/img/actors/*.webp", (r) => r.abort());
+  await q.page.goto(BASE + "/how");
+  await q.page.waitForSelector(".actor-card .avatar");
+  if (name === "Tom Hanks") await q.page.waitForSelector(".actor-card .avatar.mono:text('TH')");
+  assert.equal(await count(q, ".actor-card .avatar img"), 0);
+  step("photo with credit on the cards; a photo that fails to load falls back to initials");
+  for (const x of [p, q]) await x.ctx.close();
+}
+
 // ---------- 5. Join screens ----------
 async function joinStates() {
   console.log("Join screens");
@@ -1267,7 +1349,7 @@ async function publicCourses() {
 
 const only = process.env.ONLY?.split(",");
 const suites = {
-  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, joinStates, continueGames, courseChallenge, publicCourses, daily, layouts,
+  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, layouts,
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

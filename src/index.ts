@@ -202,7 +202,8 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       const res = await env.COURSES.get(env.COURSES.idFromName(courseCode)).fetch("https://course/def");
       if (!res.ok) return withHeaders(res);
       const c = (await res.json()) as { code: string; name: string; settings: { holes: number; timer: number }; holes: unknown[] };
-      settings = sanitizeSettings({ mode: c.settings.holes === 18 ? "eighteen" : "nine", difficulty: "medium", timer: c.settings.timer });
+      const format = (body.settings as { format?: unknown } | undefined)?.format;
+      settings = sanitizeSettings({ mode: c.settings.holes === 18 ? "eighteen" : "nine", difficulty: "medium", timer: c.settings.timer, format });
       fixed = c.holes;
       courseRef = { code: c.code, name: c.name, attemptId: "", live: true };
     }

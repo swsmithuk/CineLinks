@@ -73,7 +73,8 @@ export function recordFinish(v) {
   }
   if (!v.room.solo && mine) {
     s.games++;
-    if (mine.rank === 1) s.wins++;
+    // Match play is won on holes, not total strokes.
+    if (v.match?.result ? v.match.result.winner === v.you.id : mine.rank === 1) s.wins++;
   }
   saveStats(s);
 }

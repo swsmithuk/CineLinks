@@ -366,7 +366,15 @@ export function bindSegmented(root, onChange) {
 let photos = {};
 export const photosReady = fetch("/img/actors/credits.json")
   .then((r) => (r.ok ? r.json() : {}))
-  .then((c) => (photos = c && typeof c === "object" ? c : {}))
+  .then((c) => {
+    photos = c && typeof c === "object" ? c : {};
+    // Cards drawn before the list arrived get their photo now.
+    document.querySelectorAll(".avatar[data-photo]").forEach((el) => {
+      const cls = el.className.replace(/\b(avatar|mono)\b/g, "").trim();
+      if (actorPhoto(el.dataset.photo)) el.outerHTML = avatar(el.dataset.photo, cls, true);
+    });
+    document.querySelectorAll(".photo-credit[data-start]").forEach((el) => (el.innerHTML = creditText(el.dataset.start, el.dataset.target)));
+  })
   .catch(() => (photos = {}));
 export function actorPhoto(name) {
   return photos[name] ?? null;
@@ -394,7 +402,7 @@ export function avatar(name, cls = "", photo = false) {
   const p = photo ? actorPhoto(name) : null;
   if (p) return `<span class="avatar photo ${cls}" data-name="${esc(name)}"><img src="/img/actors/${esc(p.file)}" alt="" width="58" height="58" decoding="async"></span>`;
   // One branded treatment: start actors green, targets champagne gold, everyone else neutral.
-  return `<span class="avatar mono ${cls}" aria-hidden="true">${esc(initials(name))}</span>`;
+  return `<span class="avatar mono ${cls}" aria-hidden="true"${photo ? ` data-photo="${esc(name)}"` : ""}>${esc(initials(name))}</span>`;
 }
 
 /** Start and target cards, used in play, results and the tutorial. */
@@ -405,12 +413,15 @@ export function matchup(start, target, par) {
     <div class="actor-card target">${avatar(target, "lg target", true)}<span class="label">${icon("flag")}Target</span><span class="name">${esc(target)}</span></div>
   </div>${photoCredit(start, target)}`;
 }
-/** One small line crediting the photos on a matchup, linking to the full credits. */
+/** One small line crediting the photos on a matchup, linking to the full credits (empty without photos). */
 function photoCredit(start, target) {
+  return `<p class="photo-credit" data-start="${esc(start)}" data-target="${esc(target)}">${creditText(start, target)}</p>`;
+}
+function creditText(start, target) {
   const shown = [start, target].map(actorPhoto).filter(Boolean);
   if (!shown.length) return "";
   const who = [...new Set(shown.map((p) => p.photographer))].join(", ");
-  return `<p class="photo-credit">Photos: ${esc(who)} · <a href="/credits" data-link>Wikimedia Commons credits</a></p>`;
+  return `Photos: ${esc(who)} · <a href="/credits" data-link>Wikimedia Commons credits</a>`;
 }
 
 /** One link of a route: the movie, then the actor it leads to. */

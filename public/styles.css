@@ -301,6 +301,7 @@ input:focus { border-color: var(--gold-line); outline: none; }
 .actor-card .avatar.photo.target { border: 2px solid var(--gold-line); }
 .photo-credit { margin: -4px 0 10px; font-size: .66rem; color: var(--text-3); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .photo-credit a { color: var(--text-2); }
+.photo-credit:empty { display: none; }
 .credits-list { list-style: none; margin: 0; padding: 0; }
 .credits-list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); font-size: .82rem; }
 .credits-list li:first-child { border-top: 0; }
@@ -992,3 +993,18 @@ select.select { width: 100%; min-height: 48px; appearance: none; padding-right: 
 .turn-icon .i { width: 26px; height: 26px; }
 .turn-card.locked .turn-icon { background: rgba(207,174,112,.14); color: var(--gold-hi); border-color: var(--gold-line); }
 .name-row { gap: 6px; margin-bottom: 6px; }
+
+/* Match play */
+.match-card h3.match-status { margin: 2px 0 2px; font-size: 1.35rem; }
+.match-card .eyebrow .i { width: 14px; height: 14px; }
+.match-table { margin-top: 10px; }
+.match-table td.name { display: flex; align-items: center; gap: 8px; }
+.match-table tr.winner-row td:first-child span { color: var(--gold-hi); font-weight: 600; }
+.match-strip { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+.mh { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-style: normal; font-size: .7rem; font-weight: 700; background: var(--surface-3); color: var(--text-3); border: 1px solid var(--line); }
+.mh.p1 { background: rgba(121,198,160,.2); color: var(--mint-hi); border-color: rgba(121,198,160,.45); }
+.mh.p2 { background: rgba(207,174,112,.18); color: var(--gold-hi); border-color: var(--gold-line); }
+.mh.halved { color: var(--white); }
+.match-line { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -2px 0 10px; font-size: .85rem; font-weight: 600; color: var(--white); }
+.match-line .i { width: 15px; height: 15px; color: var(--gold); }
+.match-line small { color: var(--text-3); font-weight: 500; }

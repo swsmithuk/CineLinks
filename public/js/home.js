@@ -34,7 +34,7 @@ import {
 } from "./core.js";
 import { messageScreen, saveSession } from "./conn.js";
 import { tidyOldRoutes } from "./builder.js";
-import { shareDailyResult } from "./room.js";
+import { FORMAT_HINT, FORMAT_LABEL, shareDailyResult } from "./room.js";
 import { achievements, currentStreak, getDaily, getStats } from "./stats.js";
 
 // ---------- Games in progress (kept on this device) ----------
@@ -342,7 +342,13 @@ export function courseCodeFrom(raw) {
 
 export function friendsSetupScreen() {
   const prefs = store.get("prefs", {});
-  const s = { mode: prefs.fmode === "eighteen" ? "eighteen" : "nine", difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: prefs.ftimer ?? 120 };
+  const s = {
+    mode: prefs.fmode === "eighteen" ? "eighteen" : "nine",
+    difficulty: fixDiff(prefs.difficulty),
+    category: fixCategory(prefs.category),
+    timer: prefs.ftimer ?? 120,
+    format: prefs.fformat === "match" ? "match" : "stroke",
+  };
   const preset = courseCodeFrom(new URLSearchParams(location.search).get("course") ?? "");
   let source = preset ? "course" : "random";
   app.innerHTML = `<section class="screen">
@@ -362,11 +368,17 @@ export function friendsSetupScreen() {
           <input id="fc-code" class="caps" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" value="${esc(preset ?? "")}"></div>
         <p class="small muted">Everyone plays the course exactly as published: same actors, pars, hole order and timer. Live rounds don't change its leaderboard. <a href="/courses/explore" data-link>Explore courses</a></p>
       </div>
+      <div class="field"><label>Scoring</label>${segmented("format", ["stroke", "match"], s.format, (o) => FORMAT_LABEL[o])}
+        <p class="small muted hint-line" id="format-hint">${FORMAT_HINT[s.format]}</p></div>
       <div class="field"><button class="primary block big" type="submit">Create room</button></div>
     </form>
   </section>`;
   bindSetupFields(app, s, (k, v) => {
     if (k === "mode") s.mode = v;
+    if (k === "format") {
+      s.format = v;
+      $("#format-hint").textContent = FORMAT_HINT[v];
+    }
     if (k === "source") {
       source = v;
       $("#src-random").hidden = v !== "random";
@@ -381,7 +393,7 @@ export function friendsSetupScreen() {
     btn.disabled = true;
     try {
       store.set("name", name);
-      store.set("prefs", { ...prefs, fmode: s.mode, ftimer: s.timer, difficulty: s.difficulty, category: s.category });
+      store.set("prefs", { ...prefs, fmode: s.mode, ftimer: s.timer, fformat: s.format, difficulty: s.difficulty, category: s.category });
       let course;
       if (source === "course") {
         course = courseCodeFrom($("#fc-code").value);

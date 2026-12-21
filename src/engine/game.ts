@@ -9,6 +9,7 @@ import { AWAY_GRACE_MS, RULES, type Difficulty, type Mode, type Par } from "./co
 import { dailyHole, generateCourse, holeCount, type Hole, type Rng } from "./course";
 import { normalizeName } from "./actors";
 import { queueDispute, recordsView, type AtlasState } from "./contrib";
+import { matchState, type MatchPlayer, type MatchState } from "./match";
 import { checkRoute, cleanEntry, finalStrokes, resultFor, describe, type HoleResult, type Step } from "./route";
 
 export type Phase = "lobby" | "playing" | "reveal" | "finished";
@@ -20,7 +21,10 @@ export interface Settings {
   timer: number;
   /** Actor category for random starting and target actors ("all" when missing: rooms from before categories). */
   category?: Category;
+  /** Golf scoring: total strokes (default) or two-player match play. */
+  format?: Format;
 }
+export type Format = "stroke" | "match";
 
 export interface Player {
   id: string;
@@ -110,6 +114,7 @@ export function sanitizeSettings(raw: unknown, base: Settings = defaultSettings(
     difficulty: diffs.includes(r.difficulty as Difficulty) ? (r.difficulty as Difficulty) : base.difficulty,
     timer: (RULES.timerOptions as readonly number[]).includes(Number(r.timer)) ? Number(r.timer) : base.timer,
     category: r.category === undefined ? (base.category ?? "all") : cleanCategory(r.category),
+    format: r.format === "match" || r.format === "stroke" ? r.format : (base.format ?? "stroke"),
   };
 }
 
@@ -202,6 +207,7 @@ export function startGame(
   if (!host.ok) return host;
   if (s.phase !== "lobby") return fail("The game has already started");
   if (!activePlayers(s).length) return fail("No players in the room");
+  if (isMatchPlay(s) && activePlayers(s).length !== 2) return fail("Match play is for exactly two players");
   if (s.fixed?.length) {
     s.course = s.fixed.map((h) => ({ ...h }));
   } else if (s.daily) {
@@ -674,10 +680,27 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
     records: recordsView(s, viewerId),
     sharedAs: s.sharedAs ?? null,
     leaderboard: leaderboard(s),
+    match: matchView(s),
   };
 }
 
 export type View = ReturnType<typeof viewFor>;
+
+/** Match play: a two-player golf round (9 or 18 holes) scored hole by hole. */
+export const isMatchPlay = (s: GameState) => s.settings.format === "match" && s.settings.mode !== "quick" && !s.solo;
+
+/** The match so far, or null for any other game (or if a player has since left). */
+export function matchView(s: GameState): MatchState | null {
+  if (!isMatchPlay(s) || s.phase === "lobby") return null;
+  const players = activePlayers(s);
+  if (players.length !== 2) return null;
+  const pair = players.map((p) => ({ id: p.id, name: p.name })) as [MatchPlayer, MatchPlayer];
+  const byHole = s.course.map((_, i) => {
+    const r = s.results[i];
+    return r ? Object.fromEntries(pair.map((p) => [p.id, r[p.id] ? finalStrokes(r[p.id]) : RULES.incompletePenalty])) : null;
+  });
+  return matchState(pair, byHole, s.course.length);
+}
 
 /** Course Challenge: what a room reports to its course after each hole. */
 export function courseReport(s: GameState) {

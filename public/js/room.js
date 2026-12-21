@@ -310,8 +310,66 @@ function settingsChips(s) {
     <span class="chip">${icon(s.mode === "quick" ? "zap" : "flag")}${MODE_LABEL[s.mode]}</span>
     <span class="chip">${icon("sliders-horizontal")}${DIFF_LABEL[fixDiff(s.difficulty)]}</span>
     ${s.category && s.category !== "all" ? `<span class="chip">${icon("users")}${esc(categoryLabel(s.category))}</span>` : ""}
-    <span class="chip">${icon("timer")}${s.timer ? timerLabel(s.timer) : "No timer"}</span></div>`;
+    <span class="chip">${icon("timer")}${s.timer ? timerLabel(s.timer) : "No timer"}</span>
+    ${s.format === "match" && s.mode !== "quick" ? `<span class="chip">${icon("swords")}Match play</span>` : ""}</div>`;
 }
+
+// ---------- Match play ----------
+export const FORMAT_LABEL = { stroke: "Stroke play", match: "Match play" };
+export const FORMAT_HINT = {
+  stroke: "Fewest strokes over the round wins. Any number of players.",
+  match: "Two players. Each hole is won by the fewer strokes (1 point) or halved (½ each). Most holes won takes the match.",
+};
+const half = (n) => (n % 1 ? `${Math.floor(n) || ""}½` : String(n));
+/** What happened on one hole of a match, from the viewer's side. */
+function matchHoleLine(m, number) {
+  const h = m.holes.find((x) => x.number === number);
+  if (!h) return "";
+  const name = (id) => m.players.find((p) => p.id === id)?.name ?? "";
+  return h.winner === "halved" ? `Hole ${number} halved` : `${esc(name(h.winner))} wins hole ${number}`;
+}
+/** The match standing: status, points, holes won, lost and halved, and a strip of hole results. */
+function matchCard(v, { line = "" } = {}) {
+  const m = v.match;
+  if (!m) return "";
+  const done = m.result;
+  const left = m.remaining;
+  const sub = done
+    ? left
+      ? `Decided after hole ${done.decidedAt}. ${left} hole${left === 1 ? "" : "s"} left to play for the record.`
+      : done.winner
+        ? "Final result"
+        : "All square after the last hole: a draw."
+    : m.played
+      ? `${left} hole${left === 1 ? "" : "s"} to play`
+      : `${left} holes to play`;
+  const rows = m.players
+    .map((p) => {
+      const lost = m.won[m.players.find((x) => x.id !== p.id).id];
+      return `<tr class="${p.id === v.you.id ? "me" : ""} ${done?.winner === p.id ? "winner-row" : ""}"><td class="name">${avatar(p.name, "sm")}<span>${esc(p.name)}</span></td>
+        <td><b>${half(m.points[p.id])}</b></td><td>${m.won[p.id]}</td><td>${lost}</td><td>${m.halved}</td></tr>`;
+    })
+    .join("");
+  const total = m.played + m.remaining;
+  const strip = Array.from({ length: total }, (_, i) => {
+    const h = m.holes.find((x) => x.number === i + 1);
+    if (!h) return `<i class="mh" title="Hole ${i + 1}">${i + 1}</i>`;
+    if (h.winner === "halved") return `<i class="mh halved" title="Hole ${i + 1} halved">½</i>`;
+    const first = h.winner === m.players[0].id;
+    return `<i class="mh ${first ? "p1" : "p2"}" title="Hole ${i + 1}: ${esc(m.players[first ? 0 : 1].name)}">${esc(initial(m.players[first ? 0 : 1].name))}</i>`;
+  }).join("");
+  return `<div class="card match-card" id="match-card">
+    <p class="eyebrow">${icon("swords")}Match play</p>
+    <h3 class="match-status">${esc(done ? done.text : m.status)}</h3>
+    <p class="small muted">${line ? `${line} · ` : ""}${sub}</p>
+    <table class="standings match-table"><thead><tr><th class="name">Player</th><th>Points</th><th>Won</th><th>Lost</th><th>Halved</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="match-strip" aria-label="Hole by hole">${strip}</div>
+  </div>`;
+}
+const initial = (name) => (String(name).trim()[0] || "?").toUpperCase();
+/** One line for the play screen: the match standing before this hole. */
+const matchLine = (v) =>
+  v.match ? `<p class="match-line">${icon("swords")}<span>${esc(v.match.result ? v.match.result.text : v.match.status)}</span>${v.match.result ? "" : `<small>${v.match.remaining} to play</small>`}</p>` : "";
 
 function lobbyScreen(v) {
   const isHost = v.you.isHost;
@@ -340,6 +398,8 @@ function lobbyScreen(v) {
           .map((c) => `<option value="${esc(c.id)}" ${c.id === (s.category ?? "all") ? "selected" : ""}>${esc(c.label)}</option>`)
           .join("")}</select></div>
         <div class="field"><label>Timer per ${s.mode === "quick" ? "challenge" : "hole"}</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>
+        ${s.mode === "quick" ? "" : `<div class="field"><label>Scoring</label>${segmented("format", ["stroke", "match"], s.format ?? "stroke", (o) => FORMAT_LABEL[o])}
+          <p class="small muted hint-line">${FORMAT_HINT[s.format ?? "stroke"]}</p></div>`}
       </details>`
     : `<div class="card"><h3>Game settings</h3>${settingsChips(s)}</div>`;
   app.innerHTML = `<section class="screen lobby">
@@ -364,7 +424,10 @@ function lobbyScreen(v) {
       isHost
         ? s.mode === "quick"
           ? challengePanel(v, false)
-          : `<div class="cta-bar"><button class="primary block big" data-act="start">${icon("flag")}Tee off${v.players.length > 1 ? ` · ${v.players.length} players` : ""}</button></div>`
+          : s.format === "match" && v.players.length !== 2
+            ? `<div class="cta-bar"><button class="primary block big" disabled>${icon("swords")}Match play needs 2 players</button></div>
+               <p class="center small muted">${v.players.length < 2 ? "Waiting for your opponent to join." : "Switch to stroke play for more than two players."}</p>`
+            : `<div class="cta-bar"><button class="primary block big" data-act="start">${icon("flag")}Tee off${v.players.length > 1 ? ` · ${s.format === "match" ? "match play" : `${v.players.length} players`}` : ""}</button></div>`
         : `<p class="center muted waiting-dots">Waiting for ${esc(nameOf(v.room.hostId))} to ${s.mode === "quick" ? "set the first challenge" : "start"}</p>`
     }
   </section>`;
@@ -442,6 +505,7 @@ function playScreen(v) {
     ${roomTopbar(v)}
     <div id="host-live"></div>
     ${matchup(v.current.start, v.current.target)}
+    ${matchLine(v)}
     ${holeBar(v)}
     <div id="saved-line"></div>
     <div id="builder" class="builder"></div>
@@ -519,6 +583,7 @@ function waitingScreen(v) {
     ${roomTopbar(v)}
     <div id="host-live"></div>
     ${matchup(v.current.start, v.current.target, v.current.par)}
+    ${matchLine(v)}
     ${v.current.deadline ? `<div class="center"><span class="pill timer" data-timer>–:––</span></div>` : ""}
     <div class="card locked center tier-${tier}">
       <p class="eyebrow">${icon("lock")}Locked in</p>
@@ -764,6 +829,7 @@ function revealScreen(v, redraw) {
     ${roomTopbar(v)}
     ${hostNotice(v)}
     ${resultHero(v, mine)}
+    ${matchCard(v, { line: v.match ? matchHoleLine(v.match, n) : "" })}
     ${benchmarks(v, n)}
     ${mine?.route && v.room.solo ? `<div class="card"><h3>Your route</h3>${routeList(v.current.start, mine.route)}</div>` : ""}
     ${v.room.solo ? "" : `<div class="card"><h3>Routes</h3><p class="muted small">Checked by the players. Spotted a wrong link? Challenge it, and the host decides.</p>${routesList(v)}</div>`}
@@ -816,8 +882,9 @@ function finalScreen(v) {
   const winners = lb.filter((r) => r.rank === 1);
   const mine = lb.find((r) => r.id === v.you.id);
   const solo = v.room.solo;
+  const match = v.match?.result;
   recordFinish(v);
-  const podium = solo
+  const podium = solo || match
     ? ""
     : `<div class="podium">${lb
         .slice(0, 3)
@@ -827,11 +894,12 @@ function finalScreen(v) {
     ${topbar({ center: `<span class="tb-title">${v.room.course ? esc(v.room.course.name) : isGolf(v) ? "Final results" : "Results"}</span>` })}
     <div class="winner" id="winner">
       <img src="/img/mark.webp" alt="" width="80" height="80">
-      <h2>${solo ? (isGolf(v) ? "Round complete" : "Session complete") : winners.length > 1 ? `Tie: ${esc(winners.map((w) => w.name).join(" & "))}` : `${esc(winners[0]?.name ?? "")} wins!`}</h2>
-      ${mine && !solo ? `<p class="eyebrow">${mine.rank === 1 ? "Your winning score" : `You finished ${ordinal(mine.rank)}`}</p>` : ""}
+      <h2>${match ? esc(match.text) : solo ? (isGolf(v) ? "Round complete" : "Session complete") : winners.length > 1 ? `Tie: ${esc(winners.map((w) => w.name).join(" & "))}` : `${esc(winners[0]?.name ?? "")} wins!`}</h2>
+      ${match ? `<p class="eyebrow">${match.winner === v.you.id ? "You won the match" : match.winner ? "Match lost" : "Honours even"} · your strokes</p>` : mine && !solo ? `<p class="eyebrow">${mine.rank === 1 ? "Your winning score" : `You finished ${ordinal(mine.rank)}`}</p>` : ""}
       ${mine ? `<div class="big-score">${mine.strokes}</div><p class="${parClass(mine.toPar)}">${toPar(mine.toPar)} against a par of ${mine.par}</p>` : ""}
     </div>
     ${podium}
+    ${matchCard(v)}
     ${isGolf(v) ? roomScorecard(v) : `<div class="card"><h3>Challenges</h3>${challengeList(v)}</div>`}
     ${solo || isGolf(v) ? "" : `<div class="card"><h3>Final leaderboard</h3>${standingsTable(v)}</div>`}
     <div class="card"><h3>${solo ? "Your round" : "Round stats"}</h3><div class="stats">${summaryStats(v)}</div></div>
@@ -847,7 +915,7 @@ function finalScreen(v) {
     ${v.room.course?.live ? `<a class="btn block ghost field" href="/c/${esc(v.room.course.code)}" data-link id="course-page">${icon("map")}About this course</a>` : ""}
     <div class="field"><a class="btn block ghost" href="/" data-link>Back to home</a></div>
   </section>`;
-  if (mine && (mine.rank === 1 || mine.toPar < 0)) {
+  if (match ? match.winner === v.you.id : mine && (mine.rank === 1 || mine.toPar < 0)) {
     sfx("great");
     celebrate($("#winner"));
   }
