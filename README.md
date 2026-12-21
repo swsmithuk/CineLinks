@@ -10,6 +10,10 @@ This is the **Phase 1 playable multiplayer prototype** from the development brie
 
 - **Game modes:** Quick Play (1 hole), 9 holes (par 50) and 18 holes (par 100), solo or multiplayer.
 - **Continuous journey:** each hole's target is the next hole's start. Future targets stay on the server until their hole begins.
+- **Route builder:** each hole opens with boxes laid out for par (a par 6 hole shows 6 links). Each link has an "Add movie" box and an "Add actor" box; the last link always leads to the target.
+  - Every link has its own **✕ Delete** button, and **+ Add a link** adds more, up to 10.
+  - If a player types the target's name into an earlier link, a **"You've reached … finish here"** button trims the unused links.
+  - Actor boxes autocomplete from the dataset, but any name can be typed.
 - **Golf scoring:** par 4 to 7 holes in a shuffled order, with golf terms from hole-in-one to double bogey and beyond. Incomplete holes get an 11-stroke penalty, and routes are capped at 10 links (both configurable).
 - **Curated dataset:** about 1,500 actors in four familiarity tiers and three eras. Easier holes draw more familiar targets; harder holes draw deeper cuts and cross eras.
 - **Multiplayer rooms:**
@@ -102,6 +106,9 @@ The API token needs these account permissions: Workers Scripts Edit (which cover
   2. Add a button label in `MODE_LABEL` in `public/app.js`.
   3. Modes with different flow (Match Play, Speed Golf) belong as new phases or scoring functions in `game.ts`, where they can be unit-tested.
 - **Change the look:** colours and fonts are CSS variables at the top of `public/styles.css`.
+  - The palette comes from the logo: black, mint `#70CC98`, metallic gold `#E3BD6B` (a gradient from `#F5DC9C` to `#B88A3C`) and white.
+  - The font is Outfit (SIL Open Font License), self-hosted in `public/fonts/`.
+  - The images in `public/img/` were made from the original logo: a transparent full logo, the symbol alone, app icons and a social sharing image.
 - **Change the state players see:** `viewFor()` in `game.ts` is the only place state is filtered per player. Anything secret must stay out of it until its reveal.
 
 ## Security

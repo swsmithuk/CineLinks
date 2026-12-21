@@ -152,8 +152,8 @@ function route() {
   navigate("/", true);
 }
 
-const topbar = (right = "") =>
-  `<header class="topbar"><a href="/" data-link class="brand"><span class="rings" aria-hidden="true"></span>CineLinks</a>${right}</header>`;
+const topbar = (right = "", compact = false) =>
+  `<header class="topbar${compact ? " compact" : ""}"><a href="/" data-link class="brand"><img src="/img/mark.webp" alt="" width="36" height="36"><span class="wordmark"><span class="cine">Cine</span><span class="links">Links</span></span></a>${right}</header>`;
 
 function segmented(name, options, value, labels) {
   return `<div class="segmented" role="group" data-seg="${name}">${options
@@ -177,7 +177,8 @@ function homeScreen() {
   const recent = store.sessions().filter((s) => Date.now() - (s.at || 0) < 6 * 3600_000).slice(0, 2);
   app.innerHTML = `<section class="screen">
     <div class="hero">
-      <h1>Cine<span>Links</span></h1>
+      <h1 class="sr-only">CineLinks</h1>
+      <img src="/img/logo.webp" alt="CineLinks logo" width="720" height="678">
       <p class="tagline">Link two actors through their films.<br>Fewest strokes wins.</p>
     </div>
     ${recent
@@ -185,7 +186,7 @@ function homeScreen() {
         (s) => `<a class="btn block primary" href="/room/${esc(s.code)}" data-link>Return to game ${esc(s.code)}</a>`,
       )
       .join("")}
-    <div class="menu ${recent.length ? "" : ""}">
+    <div class="menu">
       <a class="btn block ${recent.length ? "" : "primary"}" href="/create" data-link>Create a multiplayer game</a>
       <a class="btn block" href="/join" data-link>Join a game</a>
       <a class="btn block" href="/play" data-link>Play solo</a>
@@ -499,7 +500,7 @@ function roomTopbar(v, extra = "") {
     v.room.phase !== "lobby" && v.room.totalHoles > 1
       ? `<button class="small-btn ghost" data-act="scorecard" aria-label="Show scorecard">Scorecard</button>`
       : ""
-  }</div>`);
+  }</div>`, true);
 }
 
 // Shared click handling for every room screen.
@@ -525,24 +526,11 @@ app.addEventListener("click", (e) => {
     share: () => shareInvite(),
     leave: () => confirmModal("Leave this game?", "You can come back with the same device while the game is running.", "Leave", () => navigate("/")),
     // Route builder
-    useTarget: () => {
-      $("#f-actor").value = room.view.current.target;
-      $("#f-movie").focus();
-    },
-    editStep: () => editStep(Number(b.dataset.i)),
-    removeStep: () => removeStep(Number(b.dataset.i)),
-    cancelEdit: () => {
-      build.editing = null;
-      renderBuilder();
-    },
-    newRoute: () => {
-      build.steps = [];
-      build.editing = null;
-      persistBuild();
-      renderBuilder();
-      $("#f-movie")?.focus();
-    },
-    submitRoute: () => send({ type: "submit", route: build.steps }),
+    addLink: () => addLink(),
+    removeLink: () => removeLink(Number(b.dataset.i)),
+    finishHere: () => finishHere(Number(b.dataset.i)),
+    clearRoute: () => clearRoute(),
+    submitRoute: () => submitBuilt(),
     submitSaved: () => send({ type: "submit" }),
     giveUp: () => giveUpModal(),
   };
@@ -649,22 +637,45 @@ function lobbyScreen(v) {
 }
 
 // ---------- Playing ----------
-const build = { key: null, steps: [], editing: null };
+// A route is a list of links. Each link is a movie plus the co-star it leads
+// to. The last link always leads to the target, so it has no actor box.
+// Boxes for par-many links are laid out ready to fill in.
+const build = { key: null, links: [] };
+let autosaveTimer = null;
+let lastSaved = "";
+
+const blankLinks = (n) => Array.from({ length: n }, () => ({ movie: "", actor: "" }));
 
 function buildKey(v) {
-  return `route:${room.code}:${v.room.round}:${v.current.number}`;
+  return `links:${room.code}:${v.room.round}:${v.current.number}`;
 }
 function loadBuild(v) {
   const key = buildKey(v);
   if (build.key === key) return;
   build.key = key;
-  build.steps = store.get(key, []) || [];
-  build.editing = null;
+  const saved = store.get(key, null);
+  build.links =
+    Array.isArray(saved) && saved.length ? saved : blankLinks(Math.min(v.current.par, v.room.rules.maxConnections));
+  lastSaved = "";
 }
 function persistBuild() {
-  store.set(build.key, build.steps);
+  store.set(build.key, build.links);
 }
-const isComplete = (steps, target) => steps.length > 0 && norm(steps[steps.length - 1].actor) === norm(target);
+
+/** The route in the form the server takes: [{movie, actor}], ending on the target. */
+function routeSteps() {
+  const target = room.view.current.target;
+  return build.links.map((l, i) => ({
+    movie: l.movie.trim(),
+    actor: i === build.links.length - 1 ? target : l.actor.trim(),
+  }));
+}
+const routeComplete = () => build.links.length > 0 && routeSteps().every((s) => s.movie && s.actor);
+/** Index of a link whose co-star is already the target, if any (reached it early). */
+const reachedTargetAt = () =>
+  build.links.findIndex(
+    (l, i) => i < build.links.length - 1 && l.actor.trim() && norm(l.actor) === norm(room.view.current.target),
+  );
 
 function matchup(v) {
   return `<div class="matchup">
@@ -687,7 +698,7 @@ function playScreen(v) {
     ${matchup(v)}
     <div id="saved-line"></div>
     <div id="builder"></div>
-    <div class="card"><div id="status-live"></div></div>
+    <div class="card field"><div id="status-live"></div></div>
   </section>`;
   renderBuilder();
   updatePlayLive();
@@ -697,99 +708,151 @@ function renderBuilder() {
   const v = room.view;
   const el = $("#builder");
   if (!el || !v?.current) return;
-  const target = v.current.target;
-  const complete = isComplete(build.steps, target) && build.editing === null;
   const max = v.room.rules.maxConnections;
-  const editing = build.editing;
-  const editStepData = editing !== null ? build.steps[editing] : null;
-  const strokes = build.steps.length;
-  const steps = build.steps
-    .map(
-      (s, i) => `<li class="${i === build.steps.length - 1 && complete ? "end" : ""}">
-      <div class="step ${editing === i ? "editing" : ""}"><div class="text"><div class="movie">${esc(s.movie)}</div><div class="actor">${esc(s.actor)}</div></div>
-      <button class="icon-btn small" data-act="editStep" data-i="${i}" aria-label="Edit connection ${i + 1}">✎</button>
-      <button class="icon-btn small danger" data-act="removeStep" data-i="${i}" aria-label="Remove connection ${i + 1}">✕</button></div></li>`,
-    )
+  const n = build.links.length;
+  const target = v.current.target;
+  const rows = build.links
+    .map((l, i) => {
+      const last = i === n - 1;
+      return `<li class="conn" data-i="${i}">
+        <span class="bullet" aria-hidden="true">${i + 1}</span>
+        <div class="conn-body">
+          <div class="conn-top"><span class="label">Link ${i + 1}</span>
+            ${n > 1 ? `<button type="button" class="del" data-act="removeLink" data-i="${i}" aria-label="Delete link ${i + 1}">✕ Delete</button>` : ""}
+          </div>
+          <div class="slot movie"><span class="ico" aria-hidden="true">🎬</span>
+            <input data-field="movie" data-i="${i}" maxlength="80" placeholder="Add movie" value="${esc(l.movie)}"
+              aria-label="Link ${i + 1}: movie" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
+          ${
+            last
+              ? `<div class="into-target">→ <b>${esc(target)}</b><span class="muted small">target</span></div>`
+              : `<div class="slot actor"><span class="ico" aria-hidden="true">★</span>
+                <input data-field="actor" data-i="${i}" maxlength="80" list="actor-list" placeholder="Add actor" value="${esc(l.actor)}"
+                  aria-label="Link ${i + 1}: co-star" autocomplete="off" autocapitalize="words" enterkeyhint="next"></div>
+                <button type="button" class="secondary finish-here" data-act="finishHere" data-i="${i}" hidden>
+                  You've reached ${esc(target)}: finish here</button>`
+          }
+        </div></li>`;
+    })
     .join("");
-  const last = build.steps.length ? build.steps[build.steps.length - 1].actor : v.current.start;
-  const entry = complete
-    ? `<div class="complete-box">
-        <div class="celebrate">${esc(scoreName(strokes, v.current.par))}!</div>
-        <p>Route complete in <b>${strokes}</b> stroke${strokes === 1 ? "" : "s"}. It's saved, so you can look for a shorter one.</p>
-        <div class="stack"><button class="primary block" data-act="submitRoute">Submit ${strokes} stroke${strokes === 1 ? "" : "s"}</button>
-        <button class="block" data-act="newRoute">Look for a shorter route</button></div>
-      </div>`
-    : build.steps.length >= max && editing === null
-      ? `<div class="entry"><p>That's the ${max}-link limit. Edit or remove a link, or start again.</p></div>`
-      : `<form class="entry" id="step-form" autocomplete="off">
-        <p class="small muted">${editing !== null ? `Editing link ${editing + 1}` : `Next link from <b>${esc(last)}</b>`}</p>
-        <div class="field"><label for="f-movie">Movie</label>
-          <input id="f-movie" maxlength="80" placeholder="A film ${esc(last)} was in" value="${esc(editStepData?.movie ?? "")}" enterkeyhint="next"></div>
-        <div class="field"><label for="f-actor">Co-star</label>
-          <input id="f-actor" maxlength="80" list="actor-list" placeholder="Another actor in that film" value="${esc(editStepData?.actor ?? "")}" enterkeyhint="done"></div>
-        <div class="row field">
-          <button type="button" class="grow" data-act="useTarget">Co-star is ${esc(target.split(" ").slice(-1)[0])}</button>
-          <button type="submit" class="grow primary">${editing !== null ? "Update link" : "Add link"}</button>
-        </div>
-        ${editing !== null ? '<button type="button" class="block ghost small-btn" data-act="cancelEdit">Cancel editing</button>' : ""}
-      </form>`;
-  el.innerHTML = `<div class="strokes"><b>${strokes}</b><span class="muted"> stroke${strokes === 1 ? "" : "s"} · par ${v.current.par}</span></div>
-    <ol class="chain">
-      <li class="start"><div class="step"><div class="text"><div class="actor">${esc(v.current.start)}</div></div></div></li>
-      ${steps}
+  el.innerHTML = `
+    <div class="ladder-head">
+      <span class="strokes"><b id="stroke-count">${n}</b> <span class="muted" id="stroke-word"></span></span>
+      <button type="button" class="small-btn ghost" data-act="clearRoute">Clear all</button>
+    </div>
+    <ol class="ladder">
+      <li class="node start"><span class="bullet" aria-hidden="true">S</span><span class="who"><small>Start</small>${esc(v.current.start)}</span></li>
+      ${rows}
+      <li class="node end"><span class="bullet" aria-hidden="true">⚑</span><span class="who"><small>Target</small>${esc(target)}</span></li>
     </ol>
-    ${entry}
-    <div class="row field">
-      ${build.steps.length && !complete ? '<button class="grow ghost" data-act="newRoute">Start new route</button>' : ""}
-      <button class="grow danger" data-act="giveUp">Give up</button>
+    <button type="button" class="add-conn" data-act="addLink" ${n >= max ? "disabled" : ""}>+ Add a link${n >= max ? ` (limit ${max})` : ""}</button>
+    <div class="submit-bar">
+      <div class="row">
+        <button type="button" class="danger" data-act="giveUp">Give up</button>
+        <button type="button" class="primary grow" id="submit-route" data-act="submitRoute">Submit</button>
+      </div>
+      <p class="hint" id="submit-hint"></p>
     </div>`;
-  const form = $("#step-form");
-  if (form) {
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      addStep($("#f-movie").value, $("#f-actor").value);
-    });
-    $("#f-movie").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault();
-        $("#f-actor").focus();
-      }
-    });
-  }
+  refreshBuilder();
 }
 
-function addStep(movie, actor) {
-  movie = movie.replace(/\s+/g, " ").trim();
-  actor = actor.replace(/\s+/g, " ").trim();
-  if (!movie) return toast("Enter a movie title", "error");
-  if (!actor) return toast("Enter a co-star", "error");
+/** Update counts, buttons and hints without redrawing (so typing is never interrupted). */
+function refreshBuilder() {
   const v = room.view;
-  if (build.editing !== null) {
-    build.steps[build.editing] = { movie, actor };
-    build.editing = null;
-  } else {
-    if (build.steps.length >= v.room.rules.maxConnections) return toast("Route is at the link limit", "error");
-    build.steps.push({ movie, actor });
-  }
-  persistBuild();
-  // Completed routes are saved on the server straight away, so a timeout
-  // or a lost connection never costs the player a finished route.
-  if (isComplete(build.steps, v.current.target)) send({ type: "save", route: build.steps });
-  renderBuilder();
-  $("#f-movie")?.focus();
+  const btn = $("#submit-route");
+  if (!btn) return;
+  const n = build.links.length;
+  const complete = routeComplete();
+  $("#stroke-word").textContent = `stroke${n === 1 ? "" : "s"} · par ${v.current.par}`;
+  btn.disabled = !complete;
+  btn.textContent = complete ? `Submit ${n} stroke${n === 1 ? "" : "s"}` : "Submit";
+  const empty = build.links.reduce(
+    (c, l, i) => c + (l.movie.trim() ? 0 : 1) + (i < n - 1 && !l.actor.trim() ? 1 : 0),
+    0,
+  );
+  $("#submit-hint").textContent = complete
+    ? `${scoreName(n, v.current.par)}. Saved. Delete links to try for fewer strokes.`
+    : `${empty} box${empty === 1 ? "" : "es"} left to fill`;
+  const hit = reachedTargetAt();
+  document.querySelectorAll(".finish-here").forEach((b) => (b.hidden = Number(b.dataset.i) !== hit));
+  document.querySelectorAll(".conn").forEach((li) => {
+    const i = Number(li.dataset.i);
+    const l = build.links[i];
+    li.classList.toggle("filled", Boolean(l && l.movie.trim() && (i === n - 1 || l.actor.trim())));
+  });
 }
 
-function editStep(i) {
-  build.editing = i;
-  renderBuilder();
-  $("#f-movie")?.focus();
+// Completed routes are saved on the server as soon as they are finished, so
+// a timeout or a lost connection never costs the player a finished route.
+function scheduleAutosave() {
+  clearTimeout(autosaveTimer);
+  autosaveTimer = setTimeout(() => {
+    if (!build.key || !routeComplete()) return;
+    const steps = routeSteps();
+    const sig = JSON.stringify(steps);
+    if (sig === lastSaved) return;
+    lastSaved = sig;
+    send({ type: "save", route: steps });
+  }, 500);
 }
 
-function removeStep(i) {
-  build.steps.splice(i, 1);
-  build.editing = null;
+app.addEventListener("input", (e) => {
+  const f = e.target.closest?.("input[data-field]");
+  if (!f || !build.key) return;
+  const link = build.links[Number(f.dataset.i)];
+  if (!link) return;
+  link[f.dataset.field] = f.value;
+  persistBuild();
+  refreshBuilder();
+  scheduleAutosave();
+});
+
+// Enter moves to the next box.
+app.addEventListener("keydown", (e) => {
+  const f = e.target.closest?.("input[data-field]");
+  if (!f || e.key !== "Enter") return;
+  e.preventDefault();
+  const inputs = [...document.querySelectorAll("input[data-field]")];
+  const next = inputs[inputs.indexOf(f) + 1];
+  if (next) next.focus();
+  else f.blur();
+});
+
+function addLink() {
+  if (build.links.length >= room.view.room.rules.maxConnections) return;
+  build.links.push({ movie: "", actor: "" });
   persistBuild();
   renderBuilder();
+  // The link that used to be last now needs its co-star.
+  $(`input[data-field=actor][data-i="${build.links.length - 2}"]`)?.focus();
+}
+
+function removeLink(i) {
+  if (build.links.length <= 1) return;
+  build.links.splice(i, 1);
+  persistBuild();
+  renderBuilder();
+  scheduleAutosave();
+}
+
+function finishHere(i) {
+  build.links = build.links.slice(0, i + 1);
+  persistBuild();
+  renderBuilder();
+  scheduleAutosave();
+}
+
+function clearRoute() {
+  confirmModal("Clear your route?", "All boxes will be emptied. Any saved route stays saved.", "Clear", () => {
+    build.links = blankLinks(Math.min(room.view.current.par, room.view.room.rules.maxConnections));
+    persistBuild();
+    renderBuilder();
+  });
+}
+
+function submitBuilt() {
+  if (!routeComplete()) return toast("Fill in every movie and actor first", "error");
+  send({ type: "submit", route: routeSteps() });
 }
 
 function giveUpModal() {
@@ -975,7 +1038,7 @@ function finalScreen(v) {
   app.innerHTML = `<section class="screen">
     ${topbar(`<a class="small-btn btn ghost" href="/" data-link>Home</a>`)}
     <div class="winner">
-      <div class="trophy" aria-hidden="true">🏆</div>
+      <img src="/img/mark.webp" alt="" width="88" height="88">
       <h2>${solo ? "Round complete" : winners.length > 1 ? `Tie: ${esc(winners.map((w) => w.name).join(" & "))}` : `${esc(winners[0]?.name ?? "")} wins!`}</h2>
       ${mine ? `<div class="big-score">${mine.strokes}</div><p class="${parClass(mine.toPar)}">${toPar(mine.toPar)} against a par of ${mine.par}</p>` : ""}
     </div>

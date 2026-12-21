@@ -1,0 +1,13 @@
+{
+  "name": "CineLinks",
+  "short_name": "CineLinks",
+  "description": "Movie trivia meets golf.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

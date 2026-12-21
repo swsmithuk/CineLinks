@@ -34,21 +34,34 @@ const target = (p) => text(p, ".actor-card.target .name");
 const start = (p) => text(p, ".actor-card:not(.target) .name");
 const step = (msg) => console.log("  ✓", msg);
 
-async function addLink(p, movie, actor) {
-  await p.page.fill("#f-movie", movie);
-  await p.page.fill("#f-actor", actor);
-  await p.page.click("#step-form button[type=submit]");
+const box = (field, i) => `input[data-field=${field}][data-i="${i}"]`;
+
+/** Delete or add links until there are exactly n, using the on-screen buttons. */
+async function setLinks(p, n) {
+  let count = await p.page.locator(".conn").count();
+  while (count > n) {
+    await p.page.locator(".conn [data-act=removeLink]").last().click();
+    count--;
+  }
+  while (count < n) {
+    await p.page.click("[data-act=addLink]");
+    count++;
+  }
+  assert.equal(await p.page.locator(".conn").count(), n);
 }
-/** Build a complete route of n links ending on the target. */
+/** Fill in a complete route of n links (the last link leads to the target). */
 async function completeRoute(p, n) {
-  const t = await target(p);
-  for (let i = 1; i < n; i++) await addLink(p, `${p.label} Film ${i}`, `${p.label} Costar ${i}`);
-  await addLink(p, `${p.label} Final Film`, t);
-  await p.page.waitForSelector(".complete-box");
+  await p.page.waitForSelector(".conn");
+  await setLinks(p, n);
+  for (let i = 0; i < n; i++) {
+    await p.page.fill(box("movie", i), `${p.label} Film ${i + 1}`);
+    if (i < n - 1) await p.page.fill(box("actor", i), `${p.label} Costar ${i + 1}`);
+  }
+  await p.page.waitForSelector("#submit-route:not([disabled])");
 }
 async function submitRoute(p, n) {
   await completeRoute(p, n);
-  await p.page.click("[data-act=submitRoute]");
+  await p.page.click("#submit-route");
   await p.page.waitForSelector(".big-score");
 }
 
@@ -98,30 +111,45 @@ async function multiplayer() {
 
   // Host submits 2 strokes. Bea starts a route then reloads the page.
   await submitRoute(host, 2);
-  await addLink(bea, "Bea Film 1", "Bea Costar 1");
+  const par1 = await bea.page.locator(".conn").count();
+  assert.ok(par1 >= 4 && par1 <= 7, `boxes laid out for par (${par1})`);
+  assert.equal(await bea.page.getAttribute(box("movie", 0), "placeholder"), "Add movie");
+  assert.equal(await bea.page.getAttribute(box("actor", 0), "placeholder"), "Add actor");
+  assert.ok(await bea.page.isDisabled("#submit-route"));
+  await bea.page.fill(box("movie", 0), "Bea Film 1");
+  await bea.page.fill(box("actor", 0), "Bea Costar 1");
   await bea.page.reload();
-  await bea.page.waitForSelector(".chain");
-  assert.match(await text(bea, ".chain"), /Bea Costar 1/);
-  step("Bea's half-built route survived a page reload");
+  await bea.page.waitForSelector(".conn");
+  assert.equal(await bea.page.inputValue(box("actor", 0)), "Bea Costar 1");
+  step("boxes for par laid out with Add movie / Add actor ghost text; half-built route survived a reload");
 
   // Before the reveal Bea can see Host submitted, but not Host's route.
   await bea.page.waitForFunction(() => document.body.innerText.includes("1 of 3 submitted"));
-  assert.ok(!(await bea.page.content()).includes("Host Final Film"));
+  assert.ok(!(await bea.page.content()).includes("Host Film 2"));
   await shot(bea, "04-playing");
   step("other players' routes stay hidden until the hole closes");
 
-  // Bea finishes in 3 (2 more links + target). Cal gives up.
+  // Bea reaches the target early, on link 3, and uses "finish here". Cal gives up.
   const t = await target(bea);
-  await addLink(bea, "Bea Film 2", "Bea Costar 2");
-  await addLink(bea, "Bea Final Film", t);
-  await shot(bea, "05-route-complete");
-  await bea.page.click("[data-act=submitRoute]");
+  await bea.page.fill(box("movie", 1), "Bea Film 2");
+  await bea.page.fill(box("actor", 1), "Bea Costar 2");
+  await bea.page.fill(box("movie", 2), "Bea Film 3");
+  await bea.page.fill(box("actor", 2), t.toLowerCase());
+  await bea.page.waitForSelector('[data-act=finishHere][data-i="2"]:visible');
+  assert.equal(await bea.page.locator("[data-act=finishHere]:visible").count(), 1);
+  await shot(bea, "05-reached-early");
+  await bea.page.click('[data-act=finishHere][data-i="2"]');
+  assert.equal(await bea.page.locator(".conn").count(), 3);
+  await bea.page.waitForSelector("#submit-route:not([disabled])");
+  assert.match(await text(bea, "#submit-route"), /Submit 3 strokes/);
+  await shot(bea, "05b-route-complete");
+  await bea.page.click("#submit-route");
   await shot(bea, "06-waiting");
   await cal.page.click("[data-act=giveUp]");
   await cal.page.click("#m-giveup");
   for (const p of [host, bea, cal]) await p.page.waitForSelector("text=Hole 1 results");
-  assert.ok((await bea.page.content()).includes("Host Final Film"));
-  step("hole closed when everyone was in; all routes revealed");
+  assert.ok((await bea.page.content()).includes("Host Film 2"));
+  step("Bea reached the target early and finished there (3 strokes); hole closed; all routes revealed");
 
   // Bea disputes Host's route; the host rejects it.
   await bea.page.click(".result:has-text('Host') [data-act=dispute]");
@@ -159,7 +187,7 @@ async function multiplayer() {
   await host.page.waitForFunction(() => !document.querySelector(".players")?.innerText.includes("Cal"));
   step("host removed Cal");
   for (let h = 3; h <= 9; h++) {
-    for (const p of [host, bea]) await p.page.waitForSelector(`#f-movie >> nth=0`, { state: "visible" });
+    for (const p of [host, bea]) await p.page.waitForSelector(".conn");
     for (const p of [host, bea]) await p.page.waitForSelector(`text=Hole ${h}/9`);
     if (h === 5) {
       const s = await start(bea);
@@ -200,8 +228,8 @@ async function soloTimed() {
   step("solo game skipped the lobby and started with a timer");
   await completeRoute(p, 4);
   await p.page.waitForSelector(".saved-line");
-  await p.page.click(".complete-box [data-act=newRoute]");
-  await addLink(p, "Unfinished Film", "Someone Else");
+  await p.page.fill(box("movie", 0), ""); // break the route while hunting for a shorter one
+  await p.page.waitForSelector("#submit-route[disabled]");
   step("completed route saved on the server; started looking for a shorter one");
   await p.page.waitForSelector("text=Hole 1 results", { timeout: 45_000 });
   assert.match(await text(p, ".result"), /Submitted automatically/);
