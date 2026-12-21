@@ -81,13 +81,16 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: 0s !i
 
 /* ---------- Header: Home · context · settings ---------- */
 .topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; min-height: 52px; margin-bottom: 10px; }
-.tb-left { display: flex; align-items: center; }
+.tb-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tb-center { text-align: center; min-width: 0; }
 .tb-right { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
 .home-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px 0 10px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--white); text-decoration: none; font-weight: 600; font-size: .9rem; }
 .home-btn:hover { border-color: var(--gold-line); }
 .home-btn .i { width: 18px; height: 18px; color: var(--gold); }
-.brand-mark img { display: block; }
+.brand-mark { flex: none; }
+.brand-mark img { display: block; width: 30px; height: 30px; }
+.card-btn { min-height: 38px; padding: 0 10px; border-color: var(--line-strong); }
+.card-btn .i { color: var(--gold); }
 .tb-title { font-weight: 600; font-size: .98rem; white-space: nowrap; }
 .tb-title small { color: var(--text-3); font-weight: 500; font-size: .85em; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: .85rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -179,6 +182,11 @@ input:focus { border-color: var(--gold-line); outline: none; }
 .submit-bar { display: flex; gap: 8px; align-items: center; }
 .give-up { min-height: 48px; padding: 0 14px; border-color: transparent; background: transparent; color: var(--text-2); font-weight: 500; }
 .give-up:hover { color: var(--red); }
+/* Submitting a route is a "good" action: green, so it stands apart from the gold target. */
+#submit-route { background: var(--mint); color: #08170f; border-color: transparent; }
+#submit-route:hover:not(:disabled) { background: #8fdcb0; }
+#submit-route:disabled { background: var(--surface-3); color: var(--text-3); opacity: 1; }
+.mock-submit .btn-like.primary { background: var(--mint); color: #08170f; }
 
 /* ---------- Home ---------- */
 .hero { text-align: center; padding: 0 0 4px; }
@@ -434,11 +442,14 @@ td.name, th.name { text-align: left; }
 .sc-table .c-hole { position: sticky; left: 0; z-index: 2; width: 4.2rem; min-width: 4.2rem; white-space: nowrap; text-align: left; padding-left: 12px; background: var(--paper); font-weight: 600; }
 .sc-table .c-par { position: sticky; left: 4.2rem; z-index: 2; width: 3rem; min-width: 3rem; background: var(--paper); color: var(--mint-deep); font-weight: 600; border-right: 1px solid #ddd6c6; }
 .sc-table thead .c-hole, .sc-table thead .c-par { background: #efe9db; z-index: 3; }
-.sc-table .c-pl { min-width: 4.8rem; white-space: nowrap; }
+.sc-table .c-pl { white-space: nowrap; border-left: 1px solid #ddd6c6; }
+.sc-table .c-st { min-width: 3.2rem; border-left: 1px solid #ddd6c6; }
+.sc-table .c-vs { min-width: 2.8rem; font-size: .88rem; font-weight: 600; }
+.sc-table thead .sc-sub-head th { height: 26px; font-size: .64rem; letter-spacing: .04em; background: #f3eee2; }
 .sc-table .c-pl .pos { display: block; font-size: .66rem; color: #9a7b33; }
 .sc-table .c-pl .pl-name { display: block; max-width: 7rem; overflow: hidden; text-overflow: ellipsis; text-transform: none; letter-spacing: 0; font-size: .82rem; color: var(--ink); }
 .sc-table .c-pl.me .pl-name { color: var(--mint-deep); }
-.scorecard.solo .sc-table .c-pl { width: 100%; }
+
 .sc-table td.me { background: rgba(112, 204, 152, .06); }
 .sc-table tr.future th, .sc-table tr.future td { color: #b8b1a1; }
 .sc-table tr.cur th, .sc-table tr.cur td { background: #f3e4bd; }
@@ -643,13 +654,16 @@ td.name, th.name { text-align: left; }
   .phone { height: 104px; }
   .ob-nav { padding-top: 6px; }
 }
+@media (max-width: 400px) {
+  .home-btn span { display: none; }
+  .home-btn { padding: 0 10px; }
+}
 @media (max-width: 360px) {
   .matchup { grid-template-columns: 1fr 30px 1fr; }
   .actor-card .name { font-size: .98rem; }
   .avatar.lg { width: 46px; height: 46px; font-size: 1rem; }
   .rh-name { font-size: 1.9rem; }
   .mode-tile { min-height: 108px; padding: 12px; }
-  .home-btn span { display: none; }
   .choice button, .choice .btn-like { font-size: .88rem; gap: 5px; }
   .home-btn { padding: 0 10px; }
 }

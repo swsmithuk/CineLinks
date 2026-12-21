@@ -31,32 +31,52 @@ export function scorecard({ total, coursePar, holes, players, current = null, sh
   const split = total > 9;
   const backFirst = split && current > 9;
 
-  const head = `<thead><tr><th scope="col" class="c-hole">Hole</th><th scope="col" class="c-par">Par</th>${players
+  const has = (v) => v !== null && v !== undefined;
+  const diff = (d) => `<span class="${parClass(d)}">${toPar(d)}</span>`;
+
+  // Each player has two columns: strokes, and the difference from par.
+  const head = `<thead><tr><th scope="col" rowspan="2" class="c-hole">Hole</th><th scope="col" rowspan="2" class="c-par">Par</th>${players
     .map(
-      (p) => `<th scope="col" class="c-pl${p.me ? " me" : ""}">${
+      (p) => `<th scope="colgroup" colspan="2" class="c-pl${p.me ? " me" : ""}">${
         solo ? "You" : `${showPositions ? `<span class="pos">${ordinal(p.rank)}</span>` : ""}<span class="pl-name">${esc(p.name)}</span>`
       }</th>`,
     )
+    .join("")}</tr><tr class="sc-sub-head">${players
+    .map((p) => `<th scope="col" class="c-st${p.me ? " me" : ""}">Score</th><th scope="col" class="c-vs${p.me ? " me" : ""}">+/−</th>`)
     .join("")}</tr></thead>`;
+
+  const cells = (p, strokes, vsPar, mark = false) =>
+    `<td class="c-st${p.me ? " me" : ""}">${has(strokes) ? (mark ? golfMark(strokes, mark) : strokes) : ""}</td>` +
+    `<td class="c-vs${p.me ? " me" : ""}">${has(vsPar) ? diff(vsPar) : ""}</td>`;
 
   const rows = (a, b) =>
     range(a, b)
       .map((n) => {
         const known = par.has(n);
+        const hp = par.get(n);
         return `<tr class="${n === current ? "cur" : ""}${known ? "" : " future"}">
           <th scope="row" class="c-hole">${n}${n === current ? '<span class="sr-only"> (current hole)</span>' : ""}</th>
-          <td class="c-par">${par.get(n) ?? ""}</td>
-          ${players.map((p) => `<td class="${p.me ? "me" : ""}">${golfMark(p.holes[n - 1], par.get(n))}</td>`).join("")}</tr>`;
+          <td class="c-par">${hp ?? ""}</td>
+          ${players
+            .map((p) => {
+              const st = p.holes[n - 1];
+              return cells(p, st, has(st) && has(hp) ? st - hp : null, has(hp) ? hp : null);
+            })
+            .join("")}</tr>`;
       })
       .join("");
+
+  /** Strokes and difference from par over the holes a player has played in a stretch. */
+  const sums = (p, a, b) => {
+    const played = range(a, b).filter((n) => has(p.holes[n - 1]));
+    if (!played.length) return [null, null];
+    return [played.reduce((t, n) => t + p.holes[n - 1], 0), played.reduce((t, n) => t + p.holes[n - 1] - (par.get(n) || 0), 0)];
+  };
 
   const subtotal = (a, b, label) => {
     const parSum = range(a, b).reduce((t, n) => t + (par.get(n) || 0), 0);
     return `<tr class="sub"><th scope="row" class="c-hole">${label}</th><td class="c-par">${parSum || ""}</td>${players
-      .map((p) => {
-        const played = range(a, b).filter((n) => p.holes[n - 1] !== null && p.holes[n - 1] !== undefined);
-        return `<td class="${p.me ? "me" : ""}">${played.length ? played.reduce((t, n) => t + p.holes[n - 1], 0) : ""}</td>`;
-      })
+      .map((p) => cells(p, ...sums(p, a, b)))
       .join("")}</tr>`;
   };
 
@@ -66,10 +86,10 @@ export function scorecard({ total, coursePar, holes, players, current = null, sh
 
   const foot = `<tfoot>
     <tr class="tot"><th scope="row" class="c-hole">Total</th><td class="c-par">${coursePar}</td>${players
-      .map((p) => `<td class="${p.me ? "me" : ""}">${p.holes.some((h) => h !== null && h !== undefined) ? p.strokes : ""}</td>`)
-      .join("")}</tr>
-    <tr class="topar"><th scope="row" class="c-hole">To par</th><td class="c-par"></td>${players
-      .map((p) => `<td class="${p.me ? "me" : ""} ${parClass(p.toPar)}">${p.holes.some((h) => h !== null && h !== undefined) ? toPar(p.toPar) : ""}</td>`)
+      .map((p) => {
+        const [st, vs] = sums(p, 1, total);
+        return cells(p, st, vs);
+      })
       .join("")}</tr></tfoot>`;
 
   const tabs = split

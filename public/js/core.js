@@ -277,9 +277,9 @@ export const setHomeGuard = (fn) => (homeGuard = fn);
 export const runHomeGuard = () => (homeGuard ? homeGuard() : false);
 
 export function topbar({ center = "", right = "", home = true } = {}) {
-  const left = home
-    ? `<a href="/" data-link data-home class="home-btn" aria-label="Home">${icon("house")}<span>Home</span></a>`
-    : `<span class="brand-mark"><img src="/img/mark.webp" alt="" width="30" height="30"></span>`;
+  // The logo mark is always shown; in a game it sits beside the Home button.
+  const mark = `<span class="brand-mark"><img src="/img/mark.webp" alt="CineLinks" width="30" height="30"></span>`;
+  const left = home ? `${mark}<a href="/" data-link data-home class="home-btn" aria-label="Home">${icon("house")}<span>Home</span></a>` : mark;
   return `<header class="topbar"><div class="tb-left">${left}</div><div class="tb-center">${center}</div><div class="tb-right">${right}${gearButton()}</div></header>`;
 }
 

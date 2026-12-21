@@ -38,7 +38,7 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
   - A portrait paper scorecard, used mid-hole (scorecard button), after each hole, on the final screen and in the tutorial:
     - a row per hole; columns for hole, par and each player (hole and par stay fixed while player columns scroll sideways);
     - circles for birdies and better, boxes for bogeys (shapes, not only colour), the current hole highlighted;
-    - Total and To par rows, and Front 9 / Back 9 tabs (with Out and In) for 18 holes.
+    - each player has a Score column and a +/− column (difference from par per hole), both totalled at the bottom, with Out and In subtotals and Front 9 / Back 9 tabs for 18 holes.
 - **Multiplayer play:** live statuses (Thinking, Submitted, Gave up, Disconnected) and an "n of m submitted" bar. Routes stay hidden until the hole closes.
   - The reveal highlights the best route (ties included). Routes expand, and any player can "Challenge a link". The host upholds, rejects or corrects; the host advances.
 - **Nobody blocks the game:**

@@ -168,7 +168,7 @@ function roomTopbar(v) {
   }
   const card =
     v.room.phase !== "lobby" && isGolf(v) && !isDaily(v)
-      ? `<button class="icon-btn" data-act="scorecard" aria-label="Scorecard">${icon("clipboard-list")}</button>`
+      ? `<button class="small-btn ghost card-btn" data-act="scorecard" aria-label="Scorecard">${icon("clipboard-list")}<span>Card</span></button>`
       : "";
   return topbar({ center, right: card });
 }
