@@ -528,8 +528,8 @@ td.name, th.name { text-align: left; }
 .gm.ace { background: var(--gold); border-radius: 50%; color: #17130a; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px #9a7b33; }
 .gm.bogey { border: 1.5px solid #2c3e50; color: #2c3e50; }
 .gm.dbl { border: 1.5px solid #2c3e50; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px #2c3e50; color: #2c3e50; }
-.sc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; padding: 10px; font-size: .74rem; color: #5d5849; }
-.sc-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.sc-legend { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 10px 6px; font-size: .7rem; line-height: 1.2; color: #5d5849; }
+.sc-legend > span { display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center; }
 .sc-legend .gm { width: 20px; height: 20px; font-size: .72rem; }
 .modal-body.wide .scorecard { margin: 0; }
 
