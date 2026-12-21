@@ -8,7 +8,8 @@ This is the **Phase 1 playable multiplayer prototype** from the development brie
 
 ## What's in Phase 1
 
-- **Game modes:** Quick Play (1 hole), 9 holes (par 50) and 18 holes (par 100), solo or multiplayer.
+- **Game modes:** 9 holes (par 50) and 18 holes (par 100), or Quick Play, solo or multiplayer.
+- **Quick Play:** one link challenge at a time. The host rolls two random actors, or types their own start and target actors (with a 🎲 button to roll either one, and a par of 4 to 7) to challenge friends. After each challenge's results the host sets the next one or ends the session; the final screen lists every challenge.
 - **Continuous journey:** each hole's target is the next hole's start. Future targets stay on the server until their hole begins.
 - **Route builder:** each hole opens with boxes laid out for par (a par 6 hole shows 6 links). Each link has an "Add movie" box and an "Add actor" box; the last link always leads to the target.
   - Every link has its own **✕ Delete** button, and **+ Add a link** adds more, up to 10.
@@ -21,7 +22,8 @@ This is the **Phase 1 playable multiplayer prototype** from the development brie
   - Lobby: everyone sees who has joined, and the host picks the mode, timer and difficulty.
   - Playing: players see who has submitted, but routes stay hidden until the hole closes.
   - Reveal: all routes are shown, with disputes, host rulings and score corrections.
-  - Leaderboard and scorecard after every hole, final results with stats, and "play another round".
+  - In golf mode, a paper-style golf scorecard after every hole (birdies circled, bogeys boxed, front/back nine with OUT/IN/TOT), a leaderboard, final results with stats, and "play another round".
+  - The stroke counter ticks up, with a small pop and a row of dots, as each link is filled in.
 - **Shared timers** (30 s to 5 min, or untimed), enforced by the server. A completed route is saved on the server as soon as it's finished. When time runs out, the best saved route is submitted automatically.
 - **Host controls:** start, settings, end a stuck hole, remove a player, hand over host. If the host disconnects for 30 seconds, any player can take over as host.
 - **Reliability:**

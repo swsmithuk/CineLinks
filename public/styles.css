@@ -231,3 +231,53 @@ tr.me td { background: var(--gold-soft); }
 .modal-body { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 18px; width: 100%; max-width: 640px; max-height: 85vh; overflow: auto; animation: fade .2s ease both; }
 @media (min-width: 700px) { .modal { align-items: center; } }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- Stroke counter: ticks up as links are filled ---------- */
+.strokes b { display: inline-block; min-width: 1.2ch; text-align: center; }
+.strokes b.bump { animation: bump .38s cubic-bezier(.3, 1.6, .5, 1); }
+.strokes b.over { color: #ff8f7a; }
+@keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.45); color: var(--mint); } 100% { transform: scale(1); } }
+.pips { display: inline-flex; gap: 4px; margin-left: 8px; vertical-align: middle; }
+.pip { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid rgba(227, 189, 107, .55); transition: background .2s, transform .2s; }
+.pip.on { background: var(--gold); border-color: var(--gold); transform: scale(1.15); }
+
+/* ---------- Quick Play challenge panel ---------- */
+.or { margin: 12px 0 4px; }
+.dice { font-size: 1.25rem; border: 1px solid var(--line, rgba(255,255,255,.15)); }
+.chip { display: inline-flex; gap: 6px; align-items: center; padding: 3px 10px; border-radius: 999px; background: rgba(255,255,255,.06); font-size: .85rem; }
+.chip.me { outline: 1px solid var(--mint); }
+.chip .under { color: var(--mint); } .chip .over { color: #ff8f7a; } .chip .even { color: var(--gold); }
+
+/* ---------- Golf scorecard (paper card, as at the clubhouse) ---------- */
+.golfcard { background: #fff; color: #1a1a1a; border-radius: 14px; overflow: hidden; margin: 14px 0; box-shadow: 0 10px 30px rgba(0,0,0,.35); animation: cardIn .45s ease-out; }
+@keyframes cardIn { from { transform: translateY(12px) rotate(-1deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.gc-head { display: flex; align-items: center; gap: 8px; background: var(--mint); color: #062615; padding: 8px 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: .85rem; }
+.gc-head .gc-room { margin-left: auto; font-weight: 600; letter-spacing: .06em; opacity: .8; }
+.gc-table { width: 100%; border-collapse: collapse; font-size: .78rem; font-variant-numeric: tabular-nums; table-layout: fixed; }
+.gc-table + .gc-table { border-top: 2px solid var(--mint-deep); }
+.gc-table th, .gc-table td { border: 1px solid #e3e3e3; text-align: center; padding: 5px 0; height: 30px; }
+.gc-table .name { width: 22%; text-align: left; padding-left: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.gc-hole th { background: #f4f1e8; font-weight: 700; color: #5b4a22; }
+.gc-par td { color: #3e9b6a; font-weight: 700; background: #f7fbf8; }
+.gc-table .tot { font-weight: 800; background: #faf7ef; }
+.gc-table .tot small { display: block; font-size: .65rem; font-weight: 700; }
+.gc-table .tot small.under { color: var(--mint-deep); } .gc-table .tot small.over { color: #c0392b; } .gc-table .tot small.even { color: #8a6a24; }
+.gc-table .cur { background: rgba(227, 189, 107, .28); }
+.gc-table tr.me .name { color: var(--mint-deep); }
+.gm { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; font-weight: 700; line-height: 1; }
+.gm.birdie { border: 1.5px solid #c0392b; border-radius: 50%; color: #c0392b; }
+.gm.eagle { border: 1.5px solid #c0392b; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #c0392b; color: #c0392b; }
+.gm.ace { background: var(--gold-metal); border-radius: 50%; color: #111; }
+.gm.bogey { border: 1.5px solid #2c3e50; }
+.gm.dbl { border: 1.5px solid #2c3e50; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px #2c3e50; }
+.gc-legend { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; padding: 8px; font-size: .72rem; color: #555; background: #fafafa; }
+.gc-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.gc-legend .gm { transform: scale(.85); }
+@media (prefers-reduced-motion: reduce) { .strokes b.bump, .golfcard { animation: none; } }
+.gc-table th { font-size: .7rem; letter-spacing: .02em; }
+.gc-table th.tot, .gc-table td.tot { width: 12%; }
+.gc-table tr > :nth-last-child(-n+2) { min-width: 0; }
+.gc-table th.tot, .gc-table td.tot { width: 11%; }
+.gc-table .gm { width: 17px; height: 17px; font-size: .72rem; }
+.gc-table .gm.eagle { box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.75px #c0392b; }
+.gc-table .gm.dbl { box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.75px #2c3e50; }

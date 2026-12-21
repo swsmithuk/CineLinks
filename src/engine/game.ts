@@ -4,9 +4,10 @@
  * stores this state and calls these functions when players act.
  */
 import type { Actor } from "./actors";
-import { RULES, type Difficulty, type Mode } from "./config";
+import { RULES, type Difficulty, type Mode, type Par } from "./config";
 import { generateCourse, holeCount, type Hole, type Rng } from "./course";
-import { checkRoute, finalStrokes, resultFor, describe, type HoleResult, type Step } from "./route";
+import { normalizeName } from "./actors";
+import { checkRoute, cleanEntry, finalStrokes, resultFor, describe, type HoleResult, type Step } from "./route";
 
 export type Phase = "lobby" | "playing" | "reveal" | "finished";
 
@@ -132,15 +133,90 @@ export function updateSettings(s: GameState, actorId: string, raw: unknown): Out
   return ok;
 }
 
-export function startGame(s: GameState, actorId: string, actors: Actor[], rng: Rng, now: number): Outcome {
+export function startGame(
+  s: GameState,
+  actorId: string,
+  actors: Actor[],
+  rng: Rng,
+  now: number,
+  challenge?: unknown,
+): Outcome {
   const host = requireHost(s, actorId);
   if (!host.ok) return host;
   if (s.phase !== "lobby") return fail("The game has already started");
   if (!activePlayers(s).length) return fail("No players in the room");
-  s.course = generateCourse(actors, s.settings.mode, s.settings.difficulty, rng);
+  if (s.settings.mode === "quick") {
+    const hole = quickHole(s, actors, rng, challenge, 1);
+    if ("error" in hole) return fail(hole.error);
+    s.course = [hole];
+  } else {
+    s.course = generateCourse(actors, s.settings.mode, s.settings.difficulty, rng);
+  }
   s.results = {};
   s.holeIndex = 0;
   beginHole(s, now);
+  return ok;
+}
+
+/**
+ * Quick Play: one challenge at a time. The host either asks for a random
+ * pair (drawn like a golf hole, by difficulty) or names both actors, to
+ * set friends a specific challenge. Names outside the dataset are allowed.
+ */
+export const QUICK_PARS: Par[] = [4, 5, 6, 7];
+
+function quickHole(s: GameState, actors: Actor[], rng: Rng, raw: unknown, number: number): Hole | { error: string } {
+  const spec = (raw && typeof raw === "object" ? raw : { kind: "random" }) as {
+    kind?: string;
+    start?: unknown;
+    target?: unknown;
+    par?: unknown;
+  };
+  if (spec.kind === "custom") {
+    const canonical = new Map(actors.map((a) => [normalizeName(a.name), a.name]));
+    const tidy = (v: unknown) => {
+      const name = cleanEntry(v);
+      return canonical.get(normalizeName(name)) ?? name;
+    };
+    const start = tidy(spec.start);
+    const target = tidy(spec.target);
+    if (!start || !target) return { error: "Enter both a start actor and a target actor" };
+    if (normalizeName(start) === normalizeName(target)) return { error: "Start and target must be different actors" };
+    const par = QUICK_PARS.includes(Number(spec.par) as Par) ? (Number(spec.par) as Par) : 6;
+    return { number, par, start, target };
+  }
+  const used = s.course.flatMap((h) => [h.start, h.target]);
+  const [hole] = generateCourse(actors, "quick", s.settings.difficulty, rng, { exclude: used });
+  return { ...hole, number };
+}
+
+/** Quick Play: the host sets the next challenge after the results. */
+export function nextChallenge(
+  s: GameState,
+  actorId: string,
+  actors: Actor[],
+  rng: Rng,
+  now: number,
+  challenge: unknown,
+): Outcome {
+  const host = requireHost(s, actorId);
+  if (!host.ok) return host;
+  if (s.settings.mode !== "quick") return fail("Only Quick Play has open-ended challenges");
+  if (s.phase !== "reveal") return fail("Finish the current challenge first");
+  const hole = quickHole(s, actors, rng, challenge, s.course.length + 1);
+  if ("error" in hole) return fail(hole.error);
+  s.course.push(hole);
+  s.holeIndex = s.course.length - 1;
+  beginHole(s, now);
+  return ok;
+}
+
+/** Quick Play: the host ends the session and shows the final standings. */
+export function endSession(s: GameState, actorId: string): Outcome {
+  const host = requireHost(s, actorId);
+  if (!host.ok) return host;
+  if (s.phase !== "reveal") return fail("Finish the current challenge first");
+  s.phase = "finished";
   return ok;
 }
 
@@ -244,6 +320,7 @@ export function advance(s: GameState, actorId: string, now: number): Outcome {
   const host = requireHost(s, actorId);
   if (!host.ok) return host;
   if (s.phase !== "reveal") return fail("Finish the current hole first");
+  if (s.settings.mode === "quick") return fail("Choose the next challenge, or end the session");
   if (s.holeIndex + 1 >= s.course.length) {
     s.phase = "finished";
   } else {
@@ -389,7 +466,8 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
       Object.entries(byPlayer).map(([pid, r]) => [pid, { ...r, label: describe(r, par) }]),
     );
   }
-  const totalHoles = s.phase === "lobby" ? holeCount(s.settings.mode) : s.course.length;
+  const totalHoles =
+    s.settings.mode === "quick" ? s.course.length : s.phase === "lobby" ? holeCount(s.settings.mode) : s.course.length;
   return {
     type: "state" as const,
     serverNow: now,

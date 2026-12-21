@@ -84,16 +84,17 @@ export function generateCourse(
   mode: Mode,
   difficulty: Difficulty,
   rng: Rng,
-  opts: { start?: string } = {},
+  opts: { start?: string; exclude?: Iterable<string> } = {},
 ): Hole[] {
   if (actors.length < 40) throw new Error("Actor list is too small to build a course");
   const pars = courseParsFor(mode, difficulty, rng);
-  const used = new Set<string>();
+  const used = new Set<string>(opts.exclude ?? []);
   const byName = new Map(actors.map((a) => [a.name, a]));
 
   let current: Actor | undefined = opts.start ? byName.get(opts.start) : undefined;
   if (!current) {
-    const openers = actors.filter((a) => OPENING_TIERS.includes(a.tier));
+    let openers = actors.filter((a) => OPENING_TIERS.includes(a.tier) && !used.has(a.name));
+    if (!openers.length) openers = actors.filter((a) => !used.has(a.name));
     current = openers[Math.floor(rng() * openers.length)];
   }
   used.add(current.name);

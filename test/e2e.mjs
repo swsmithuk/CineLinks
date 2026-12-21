@@ -116,12 +116,17 @@ async function multiplayer() {
   assert.equal(await bea.page.getAttribute(box("movie", 0), "placeholder"), "Add movie");
   assert.equal(await bea.page.getAttribute(box("actor", 0), "placeholder"), "Add actor");
   assert.ok(await bea.page.isDisabled("#submit-route"));
+  assert.equal(await text(bea, "#stroke-count"), "0");
   await bea.page.fill(box("movie", 0), "Bea Film 1");
+  assert.equal(await text(bea, "#stroke-count"), "0");
   await bea.page.fill(box("actor", 0), "Bea Costar 1");
+  assert.equal(await text(bea, "#stroke-count"), "1");
+  assert.equal(await bea.page.locator(".pip.on").count(), 1);
   await bea.page.reload();
   await bea.page.waitForSelector(".conn");
   assert.equal(await bea.page.inputValue(box("actor", 0)), "Bea Costar 1");
-  step("boxes for par laid out with Add movie / Add actor ghost text; half-built route survived a reload");
+  assert.equal(await text(bea, "#stroke-count"), "1");
+  step("boxes for par laid out with ghost text; stroke counter counts filled links; half-built route survived a reload");
 
   // Before the reveal Bea can see Host submitted, but not Host's route.
   await bea.page.waitForFunction(() => document.body.innerText.includes("1 of 3 submitted"));
@@ -149,7 +154,10 @@ async function multiplayer() {
   await cal.page.click("#m-giveup");
   for (const p of [host, bea, cal]) await p.page.waitForSelector("text=Hole 1 results");
   assert.ok((await bea.page.content()).includes("Host Film 2"));
-  step("Bea reached the target early and finished there (3 strokes); hole closed; all routes revealed");
+  for (const p of [host, bea]) await p.page.waitForSelector(".golfcard");
+  assert.match(await text(host, ".gc-par"), /Par/);
+  assert.equal(await host.page.locator(".golfcard .gm.birdie, .golfcard .gm.eagle, .golfcard .gm.ace").count() >= 1, true);
+  step("Bea reached the target early and finished there (3 strokes); hole closed; routes revealed with the golf scorecard");
 
   // Bea disputes Host's route; the host rejects it.
   await bea.page.click(".result:has-text('Host') [data-act=dispute]");
@@ -215,6 +223,66 @@ async function multiplayer() {
   await bea.ctx.close();
 }
 
+async function quickChallenges() {
+  console.log("Quick Play with friends: custom challenge, then random, then end");
+  const host = await player("Qhost");
+  const amy = await player("Amy");
+  await host.page.goto(BASE + "/create");
+  await host.page.fill("#name", "Qhost");
+  await host.page.click("[data-seg=mode] [data-value=quick]");
+  await host.page.click("[data-seg=timer] [data-value='0']");
+  await host.page.click("button[type=submit]");
+  await host.page.waitForSelector(".room-code");
+  const code = (await text(host, ".room-code")).trim();
+  await amy.page.goto(`${BASE}/join/${code}`);
+  await amy.page.fill("#name", "Amy");
+  await amy.page.click("button[type=submit]");
+  await amy.page.waitForSelector(".room-code");
+  await host.page.waitForSelector("text=Amy");
+  assert.equal(await amy.page.locator("#challenge-card").count(), 0);
+
+  // Host rolls a random start actor and types their own target.
+  await host.page.waitForSelector("#challenge-card");
+  await host.page.click("[data-act=dice][data-for=start]");
+  const rolled = await host.page.inputValue("#c-start");
+  assert.ok(rolled.length > 2, "dice filled the start actor");
+  await host.page.fill("#c-target", "Bea Arthur Testperson");
+  await host.page.click("[data-seg=cpar] [data-value='5']");
+  await shot(host, "20-quick-challenge");
+  await host.page.click("[data-act=customChallenge]");
+  for (const p of [host, amy]) await p.page.waitForSelector(".matchup");
+  assert.equal(await start(amy), rolled);
+  assert.equal(await target(amy), "Bea Arthur Testperson");
+  assert.equal(await amy.page.locator(".conn").count(), 5);
+  assert.match(await text(amy, ".topbar"), /Challenge 1/);
+  step(`custom challenge set with dice + typed name: ${rolled} → Bea Arthur Testperson (par 5)`);
+
+  await submitRoute(host, 2);
+  await submitRoute(amy, 3);
+  for (const p of [host, amy]) await p.page.waitForSelector("text=Challenge 1 results");
+  assert.equal(await host.page.locator(".golfcard").count(), 0);
+  assert.equal(await amy.page.locator("[data-act=randomChallenge]").count(), 0);
+  await shot(host, "21-quick-reveal");
+  await host.page.click("[data-act=randomChallenge]");
+  for (const p of [host, amy]) await p.page.waitForSelector("text=Challenge 2");
+  await amy.page.waitForSelector(".matchup");
+  step("results shown; host rolled a random next challenge");
+
+  await submitRoute(host, 3);
+  await amy.page.click("[data-act=giveUp]");
+  await amy.page.click("#m-giveup");
+  for (const p of [host, amy]) await p.page.waitForSelector("text=Challenge 2 results");
+  await host.page.click("[data-act=endSession]");
+  await host.page.click("#m-ok");
+  for (const p of [host, amy]) await p.page.waitForSelector(".winner");
+  assert.match(await text(amy, ".winner"), /Qhost/);
+  assert.match(await amy.page.innerText("body"), /Bea Arthur Testperson/);
+  await shot(amy, "22-quick-final");
+  step("session ended; final standings and challenge list shown (Qhost 5 v Amy 14)");
+  await host.ctx.close();
+  await amy.ctx.close();
+}
+
 async function soloTimed() {
   console.log("Solo Quick Play with a 30-second timer");
   const p = await player("Solo");
@@ -231,13 +299,15 @@ async function soloTimed() {
   await p.page.fill(box("movie", 0), ""); // break the route while hunting for a shorter one
   await p.page.waitForSelector("#submit-route[disabled]");
   step("completed route saved on the server; started looking for a shorter one");
-  await p.page.waitForSelector("text=Hole 1 results", { timeout: 45_000 });
+  await p.page.waitForSelector("text=Challenge 1 results", { timeout: 45_000 });
   assert.match(await text(p, ".result"), /Submitted automatically/);
   assert.match(await text(p, ".big-score"), /4/);
   step("timer expired; best saved route (4) was submitted automatically");
-  await p.page.click("[data-act=advance]");
+  assert.equal(await p.page.locator(".golfcard").count(), 0);
+  await p.page.click("[data-act=endSession]");
+  await p.page.click("#m-ok");
   await p.page.waitForSelector(".winner");
-  step("solo final results shown");
+  step("solo session ended from the challenge panel; final results shown");
   await p.ctx.close();
 }
 
@@ -258,13 +328,14 @@ async function hostHandover() {
   await guest.page.waitForSelector("[data-act=claimHost]");
   await guest.page.waitForTimeout(31_000);
   await guest.page.click("[data-act=claimHost]");
-  await guest.page.waitForSelector("[data-act=start]");
+  await guest.page.waitForSelector("[data-act=start], #challenge-card");
   step("guest claimed host 30 s after the host disconnected");
   await guest.ctx.close();
 }
 
 try {
   await multiplayer();
+  await quickChallenges();
   if (!QUICK) {
     await soloTimed();
     await hostHandover();

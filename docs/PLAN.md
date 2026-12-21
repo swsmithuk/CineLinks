@@ -24,10 +24,11 @@ The simplest reliable multiplayer setup on Cloudflare is one Worker plus one Dur
 | When is a route "complete"? | When its last co-star matches the target. Case, accents and punctuation are ignored, so "Penelope Cruz" matches "Penélope Cruz". |
 | Can players join after the game starts? | No, only in the lobby. Existing players can always reconnect. "Play another round" returns to the lobby, so new players can join between rounds. |
 | What does "give up" score? | The incomplete penalty (11). If a saved route exists, the app offers to submit that instead. |
+| Quick Play sessions | One challenge at a time, set by the host: random, or custom start and target names. Custom names don't have to be in the actor list (it is a challenge between friends); names that are in it are matched to their proper spelling. Actors already used in the session are not rolled again. |
 | Disputes | Any player can dispute another's completed route after the reveal. The host can uphold it, reject it (penalty) or set the strokes by hand, before moving on. |
 | Host disconnects | The game keeps going. After 30 seconds any player can take over as host. The host can also hand over the role, or remove a player. |
 | Disconnected player in an untimed game | The host can end the hole (missing players get their best saved route or the penalty) and remove them. |
-| Difficulty setting | Shifts which familiarity tiers targets are drawn from. In Quick Play it also sets the par: easy = 4–5, standard = 6, hard = 7. Course pars always follow the brief's fixed make-up. |
+| Difficulty setting | Shifts which familiarity tiers targets are drawn from. In Quick Play, a random challenge's par follows it: easy = 4–5, standard = 6, hard = 7. A custom challenge uses the par the host picks. Course pars always follow the brief's fixed make-up. |
 | Par vs. real difficulty | Par is an estimate based on tier and era, as the brief says. No shortest-path calculation is done in Phase 1. |
 | Solo play | Uses the same server engine as a one-player room, so there's one code path to maintain and test. The lobby is skipped. |
 | Names of scores beyond the brief | 1 stroke = hole-in-one; −2 = eagle; −1 birdie; 0 par; +1 bogey; +2 double; +3 triple; anything else is "N under/over par". |

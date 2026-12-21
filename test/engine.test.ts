@@ -220,3 +220,58 @@ describe("game engine", () => {
     expect(G.addPlayer(s, "Late", "late", "t", 0).ok).toBe(false);
   });
 });
+
+describe("quick play challenges", () => {
+  function quickRoom() {
+    const s = G.createState("QUICK", { mode: "quick", difficulty: "standard", timer: 0 }, false, 0);
+    G.addPlayer(s, "Host", "h", "t", 0);
+    G.addPlayer(s, "Guest", "g", "t", 0);
+    return s;
+  }
+  const finishIt = (s: G.GameState, pid: string, n: number) =>
+    G.submitRoute(
+      s,
+      pid,
+      [...Array.from({ length: n - 1 }, (_, i) => ({ movie: `M${i}`, actor: `A${i}` })), { movie: "Last", actor: G.currentHole(s)!.target }],
+      0,
+    );
+
+  it("starts a host-chosen challenge, matching dataset spelling and allowing any name", () => {
+    const s = quickRoom();
+    expect(G.startGame(s, "g", actors, seededRng(1), 0, { kind: "custom", start: "x", target: "y" }).ok).toBe(false);
+    expect(G.startGame(s, "h", actors, seededRng(1), 0, { kind: "custom", start: "tom hanks", target: "Tom Hanks" }).ok).toBe(false);
+    expect(G.startGame(s, "h", actors, seededRng(1), 0, { kind: "custom", start: "", target: "Tom Hanks" }).ok).toBe(false);
+    const r = G.startGame(s, "h", actors, seededRng(1), 0, {
+      kind: "custom",
+      start: "penelope cruz",
+      target: "My Uncle Dave",
+      par: 5,
+    });
+    expect(r.ok).toBe(true);
+    expect(G.currentHole(s)).toMatchObject({ number: 1, par: 5, start: "Penélope Cruz", target: "My Uncle Dave" });
+  });
+
+  it("plays one challenge at a time until the host ends the session", () => {
+    const s = quickRoom();
+    expect(G.startGame(s, "h", actors, seededRng(2), 0).ok).toBe(true); // random by default
+    const first = G.currentHole(s)!;
+    finishIt(s, "h", 3);
+    finishIt(s, "g", 5);
+    expect(s.phase).toBe("reveal");
+    expect(G.advance(s, "h", 0).ok).toBe(false);
+    expect(G.nextChallenge(s, "g", actors, seededRng(3), 0, { kind: "random" }).ok).toBe(false);
+    expect(G.nextChallenge(s, "h", actors, seededRng(3), 0, { kind: "random" }).ok).toBe(true);
+    const second = G.currentHole(s)!;
+    expect(second.number).toBe(2);
+    expect([second.start, second.target]).not.toContain(first.start);
+    expect([second.start, second.target]).not.toContain(first.target);
+    finishIt(s, "h", 4);
+    finishIt(s, "g", 2);
+    expect(G.endSession(s, "h").ok).toBe(true);
+    expect(s.phase).toBe("finished");
+    const lb = G.leaderboard(s);
+    // Tied on 7; ties list alphabetically and share the rank.
+    expect(lb.map((r) => [r.id, r.strokes, r.rank])).toEqual([["g", 7, 1], ["h", 7, 1]]);
+    expect(G.viewFor(s, "h", new Set(), 0).room.totalHoles).toBe(2);
+  });
+});

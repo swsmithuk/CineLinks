@@ -28,7 +28,9 @@ interface Attachment {
 
 type ClientMessage =
   | { type: "settings"; settings: unknown }
-  | { type: "start" }
+  | { type: "start"; challenge?: unknown }
+  | { type: "next"; challenge: unknown }
+  | { type: "endSession" }
   | { type: "save"; route: unknown }
   | { type: "submit"; route?: unknown }
   | { type: "giveUp" }
@@ -161,7 +163,11 @@ export class GameRoom extends DurableObject<Env> {
       case "settings":
         return G.updateSettings(s, pid, msg.settings);
       case "start":
-        return G.startGame(s, pid, ACTORS, secureRng(), now);
+        return G.startGame(s, pid, ACTORS, secureRng(), now, msg.challenge);
+      case "next":
+        return G.nextChallenge(s, pid, ACTORS, secureRng(), now, msg.challenge);
+      case "endSession":
+        return G.endSession(s, pid);
       case "save":
         return G.saveRoute(s, pid, msg.route);
       case "submit":

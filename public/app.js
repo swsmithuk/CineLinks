@@ -52,6 +52,12 @@ const norm = (s) =>
 const toPar = (n) => (n === 0 ? "E" : n > 0 ? `+${n}` : `${n}`);
 const parClass = (n) => (n < 0 ? "under" : n > 0 ? "over" : "even");
 const MODE_LABEL = { quick: "Quick Play", nine: "9 holes", eighteen: "18 holes" };
+const MODE_HINT = {
+  quick: "One challenge at a time. Roll random actors, or pick your own to challenge friends.",
+  nine: "Golf: nine holes, par 50, with a scorecard after every hole.",
+  eighteen: "Golf: eighteen holes, par 100, with a scorecard after every hole.",
+};
+const isGolf = (v) => v.room.settings.mode !== "quick";
 const DIFF_LABEL = { easy: "Easy", standard: "Standard", hard: "Hard" };
 const timerLabel = (s) => (s === 0 ? "Untimed" : s < 60 ? `${s} sec` : `${s / 60} min`);
 const fmtClock = (ms) => {
@@ -206,13 +212,17 @@ function setupScreen(solo) {
     <form class="card" id="setup">
       <div class="field"><label for="name">Your name</label>
         <input id="name" maxlength="20" autocomplete="nickname" required value="${esc(store.get("name", ""))}" placeholder="e.g. Sam"></div>
-      <div class="field"><label>Game</label>${segmented("mode", ["quick", "nine", "eighteen"], settings.mode, (o) => MODE_LABEL[o])}</div>
+      <div class="field"><label>Game</label>${segmented("mode", ["quick", "nine", "eighteen"], settings.mode, (o) => MODE_LABEL[o])}
+        <p class="small muted field" id="mode-hint">${MODE_HINT[settings.mode]}</p></div>
       <div class="field"><label>Timer per hole</label>${segmented("timer", meta.rules.timerOptions, settings.timer, timerLabel)}</div>
       <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "standard", "hard"], settings.difficulty, (o) => DIFF_LABEL[o])}</div>
       <div class="field"><button class="primary block" type="submit">${solo ? "Tee off" : "Create room"}</button></div>
     </form>
   </section>`;
-  bindSegmented(app, (k, v) => (settings[k] = k === "timer" ? Number(v) : v));
+  bindSegmented(app, (k, v) => {
+    settings[k] = k === "timer" ? Number(v) : v;
+    if (k === "mode") $("#mode-hint").textContent = MODE_HINT[v];
+  });
   $("#setup").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = $("#name").value.trim();
@@ -295,8 +305,8 @@ function howScreen() {
     <div class="card">
       <h3>Courses</h3>
       <ol>
-        <li><b>Quick Play</b>: one hole.</li>
-        <li><b>9 holes</b> (par 50) or <b>18 holes</b> (par 100).</li>
+        <li><b>Quick Play</b>: one link challenge at a time. The host rolls two random actors 🎲, or types in their own start and target actors to challenge friends, then picks the next one after the results. End the session whenever you like.</li>
+        <li><b>9 holes</b> (par 50) or <b>18 holes</b> (par 100). A golf scorecard is shown between holes: birdies circled, bogeys boxed.</li>
         <li>The target of each hole becomes the start of the next, so you travel across the movie universe.</li>
         <li>Par 6 is the standard hole, a nod to six degrees of separation.</li>
       </ol>
@@ -471,19 +481,33 @@ function renderRoom(force = false) {
   // A solo game skips the lobby.
   if (v.room.solo && v.room.phase === "lobby" && v.you.isHost && !room.autoStarted) {
     room.autoStarted = true;
-    send({ type: "start" });
+    send({ type: "start", challenge: { kind: "random" } });
   }
+  if (v.room.phase === "playing") Object.assign(challengeDraft, { start: "", target: "" });
   if (v.room.phase !== "lobby") room.autoStarted = false;
 
   const key = screenKey(v);
   if (!force && key === room.screenKey && v.room.phase === "playing") return updatePlayLive();
   const scrollKeep = key === room.screenKey ? window.scrollY : 0;
+  // Keep the cursor where it was if the same screen is redrawn while typing.
+  const active = document.activeElement;
+  const focusId = key === room.screenKey && active?.id ? active.id : null;
+  const caret = focusId ? active.selectionStart : null;
   room.screenKey = key;
   if (v.room.phase === "lobby") lobbyScreen(v);
   else if (v.room.phase === "playing") v.mine.submitted ? waitingScreen(v) : playScreen(v);
   else if (v.room.phase === "reveal") revealScreen(v);
   else finalScreen(v);
   window.scrollTo(0, scrollKeep);
+  if (focusId) {
+    const el = document.getElementById(focusId);
+    if (el) {
+      el.focus({ preventScroll: true });
+      try {
+        if (caret !== null) el.setSelectionRange(caret, caret);
+      } catch {}
+    }
+  }
 }
 
 function hostNotice(v) {
@@ -495,9 +519,13 @@ function hostNotice(v) {
 function roomTopbar(v, extra = "") {
   const pills = [];
   if (v.current && v.room.phase !== "lobby")
-    pills.push(`<span class="pill">Hole ${v.current.number}/${v.room.totalHoles}</span>`);
+    pills.push(
+      isGolf(v)
+        ? `<span class="pill">Hole ${v.current.number}/${v.room.totalHoles}</span>`
+        : `<span class="pill">Challenge ${v.current.number}</span>`,
+    );
   return topbar(`<div class="row">${pills.join("")}${extra}${
-    v.room.phase !== "lobby" && v.room.totalHoles > 1
+    v.room.phase !== "lobby" && isGolf(v)
       ? `<button class="small-btn ghost" data-act="scorecard" aria-label="Show scorecard">Scorecard</button>`
       : ""
   }</div>`, true);
@@ -521,7 +549,13 @@ app.addEventListener("click", (e) => {
     uphold: () => send({ type: "resolve", playerId: id, decision: "upheld" }),
     reject: () => send({ type: "resolve", playerId: id, decision: "rejected" }),
     adjust: () => adjustModal(id),
-    scorecard: () => modal(`<div class="row between"><h2>Scorecard</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div>${scorecardTable(room.view)}`),
+    scorecard: () => modal(`<div class="row between"><h2>Scorecard</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div>${golfCard(room.view)}`),
+    // Quick Play challenges
+    randomChallenge: () => sendChallenge({ kind: "random" }),
+    customChallenge: () => customChallenge(),
+    dice: () => rollActor(b.dataset.for),
+    endSession: () =>
+      confirmModal("End the session?", "Everyone will see the final standings.", "End session", () => send({ type: "endSession" })),
     copyLink: () => copyInvite(),
     share: () => shareInvite(),
     leave: () => confirmModal("Leave this game?", "You can come back with the same device while the game is running.", "Leave", () => navigate("/")),
@@ -603,9 +637,10 @@ function lobbyScreen(v) {
     .join("");
   const settingsBlock = isHost
     ? `<div class="field"><label>Game</label>${segmented("mode", ["quick", "nine", "eighteen"], s.mode, (o) => MODE_LABEL[o])}</div>
-       <div class="field"><label>Timer per hole</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>
+       <p class="small muted field">${MODE_HINT[s.mode]}</p>
+       <div class="field"><label>Timer per ${s.mode === "quick" ? "challenge" : "hole"}</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>
        <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "standard", "hard"], s.difficulty, (o) => DIFF_LABEL[o])}</div>`
-    : `<p>${MODE_LABEL[s.mode]} · ${timerLabel(s.timer)} · ${DIFF_LABEL[s.difficulty]}</p>`;
+    : `<p>${MODE_LABEL[s.mode]} · ${timerLabel(s.timer)} · ${DIFF_LABEL[s.difficulty]}</p><p class="small muted">${MODE_HINT[s.mode]}</p>`;
   app.innerHTML = `<section class="screen">
     ${topbar(`<button class="small-btn ghost" data-act="leave">Leave</button>`)}
     ${hostNotice(v)}
@@ -628,12 +663,135 @@ function lobbyScreen(v) {
     </div>
     ${
       isHost
-        ? `<button class="primary block" data-act="start">Start game${v.players.length > 1 ? ` with ${v.players.length} players` : ""}</button>`
-        : `<p class="center muted">Waiting for ${esc(nameOf(v.room.hostId))} to start the game…</p>`
+        ? s.mode === "quick"
+          ? challengePanel(v, false)
+          : `<button class="primary block" data-act="start">Start game${v.players.length > 1 ? ` with ${v.players.length} players` : ""}</button>`
+        : `<p class="center muted">Waiting for ${esc(nameOf(v.room.hostId))} to ${s.mode === "quick" ? "set the first challenge" : "start the game"}…</p>`
     }
   </section>`;
-  if (isHost)
-    bindSegmented(app, (k, val) => send({ type: "settings", settings: { ...s, [k]: k === "timer" ? Number(val) : val } }));
+  if (isHost) bindSegmented(app, onSegment(s));
+}
+
+// ---------- Quick Play challenges ----------
+const challengeDraft = { start: "", target: "", par: 6 };
+
+/** Segmented-control handler for host screens: settings, or the challenge par. */
+const onSegment = (settings) => (k, val) => {
+  if (k === "cpar") challengeDraft.par = Number(val);
+  else send({ type: "settings", settings: { ...settings, [k]: k === "timer" ? Number(val) : val } });
+};
+
+function challengePanel(v, next) {
+  const actorBox = (field, label) => `<div class="field"><label for="c-${field}">${label}</label>
+      <div class="row"><input id="c-${field}" class="grow" list="actor-list" maxlength="80" placeholder="Add actor"
+        autocomplete="off" autocapitalize="words" value="${esc(challengeDraft[field])}">
+      <button type="button" class="icon-btn dice" data-act="dice" data-for="${field}" aria-label="Random ${label.toLowerCase()}">🎲</button></div></div>`;
+  return `<div class="card gold-edge" id="challenge-card">
+    <h3>${next ? "Next challenge" : "First challenge"}</h3>
+    <button type="button" class="primary block" data-act="randomChallenge">🎲 Random actors</button>
+    <p class="center muted small or">or pick your own to challenge your friends</p>
+    ${actorBox("start", "Start actor")}
+    ${actorBox("target", "Target actor")}
+    <div class="field"><label>Par</label>${segmented("cpar", [4, 5, 6, 7], challengeDraft.par, (o) => `Par ${o}`)}</div>
+    <button type="button" class="secondary block field" data-act="customChallenge">Start this challenge</button>
+    ${next ? `<button type="button" class="ghost block field" data-act="endSession">End session and see results</button>` : ""}
+  </div>`;
+}
+
+function sendChallenge(challenge) {
+  send({ type: room.view.room.phase === "lobby" ? "start" : "next", challenge });
+}
+
+function customChallenge() {
+  const start = challengeDraft.start.trim();
+  const target = challengeDraft.target.trim();
+  if (!start || !target) return toast("Add a start actor and a target actor", "error");
+  if (norm(start) === norm(target)) return toast("Pick two different actors", "error");
+  sendChallenge({ kind: "custom", start, target, par: challengeDraft.par });
+}
+
+/** Fill one box with a random actor from the dataset (any tier). */
+function rollActor(field) {
+  const other = norm(challengeDraft[field === "start" ? "target" : "start"]);
+  const pool = meta.actors.filter((n) => norm(n) !== other);
+  if (!pool.length) return;
+  const name = pool[Math.floor(Math.random() * pool.length)];
+  challengeDraft[field] = name;
+  const el = $(`#c-${field}`);
+  if (el) el.value = name;
+}
+
+app.addEventListener("input", (e) => {
+  const id = e.target.id;
+  if (id === "c-start") challengeDraft.start = e.target.value;
+  if (id === "c-target") challengeDraft.target = e.target.value;
+});
+
+/** Quick Play results so far: each challenge with everyone's strokes. */
+function challengeList(v) {
+  return v.holes
+    .map((h) => {
+      const res = v.results[h.number] || {};
+      const chips = v.leaderboard
+        .map((r) => {
+          const x = res[r.id];
+          const n = x ? x.override ?? x.strokes : null;
+          return `<span class="chip ${r.id === v.you.id ? "me" : ""}">${esc(r.name)} <b class="${n === null ? "" : parClass(n - h.par)}">${n ?? "–"}</b></span>`;
+        })
+        .join("");
+      return `<div class="result"><div class="result-head"><span class="who">${h.number}. ${esc(h.start)} → ${esc(h.target)}</span>
+        <span class="label">Par ${h.par}</span></div><div class="row wrap field">${chips}</div></div>`;
+    })
+    .join("");
+}
+
+// ---------- Golf scorecard ----------
+function golfMark(n, par) {
+  if (n === null || n === undefined) return "";
+  const d = n - par;
+  const cls = n === 1 ? "ace" : d <= -2 ? "eagle" : d === -1 ? "birdie" : d === 0 ? "par" : d === 1 ? "bogey" : "dbl";
+  return `<span class="gm ${cls}">${n}</span>`;
+}
+
+/**
+ * A paper-style golf card: front nine (OUT) and, on 18-hole courses, back
+ * nine (IN). Birdies are circled, bogeys boxed, as on a real card. Pars of
+ * holes not yet played stay blank: future holes are kept secret.
+ */
+function golfCard(v) {
+  const total = v.room.totalHoles;
+  const par = new Map(v.holes.map((h) => [h.number, h.par]));
+  const current = v.current?.number;
+  const nines = total > 9 ? [[1, 9, "Out"], [10, 18, "In"]] : [[1, total, "Out"]];
+  const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  const cur = (n) => (n === current ? ' class="cur"' : "");
+  const tables = nines
+    .map(([a, b, label], idx) => {
+      const nums = range(a, b);
+      const last = idx === nines.length - 1;
+      const parSum = nums.reduce((t, n) => t + (par.get(n) || 0), 0);
+      const rows = v.leaderboard
+        .map((r) => {
+          const sum = nums.reduce((t, n) => t + (r.holes[n - 1] ?? 0), 0);
+          const played = nums.some((n) => r.holes[n - 1] !== null && r.holes[n - 1] !== undefined);
+          return `<tr class="${r.id === v.you.id ? "me" : ""}"><td class="name">${esc(r.name)}</td>
+            ${nums.map((n) => `<td${cur(n)}>${golfMark(r.holes[n - 1], par.get(n))}</td>`).join("")}
+            <td class="tot">${played ? sum : ""}</td>
+            ${last ? `<td class="tot">${r.strokes}<small class="${parClass(r.toPar)}">${toPar(r.toPar)}</small></td>` : ""}</tr>`;
+        })
+        .join("");
+      return `<table class="gc-table">
+        <tr class="gc-hole"><th class="name">Hole</th>${nums.map((n) => `<th${cur(n)}>${n}</th>`).join("")}<th class="tot">${label}</th>${last ? '<th class="tot">Tot</th>' : ""}</tr>
+        <tr class="gc-par"><td class="name">Par</td>${nums.map((n) => `<td${cur(n)}>${par.get(n) ?? ""}</td>`).join("")}<td>${parSum || ""}</td>${last ? `<td>${v.room.coursePar}</td>` : ""}</tr>
+        ${rows}</table>`;
+    })
+    .join("");
+  return `<div class="golfcard">
+    <div class="gc-head"><img src="/img/mark.webp" alt="" width="30" height="30"><span>Scorecard</span><span class="gc-room">Room ${esc(v.room.code)}</span></div>
+    ${tables}
+    <div class="gc-legend"><span><span class="gm eagle">3</span>Eagle</span><span><span class="gm birdie">5</span>Birdie</span>
+      <span><span class="gm bogey">7</span>Bogey</span><span><span class="gm dbl">8</span>Double+</span></div>
+  </div>`;
 }
 
 // ---------- Playing ----------
@@ -737,7 +895,8 @@ function renderBuilder() {
     .join("");
   el.innerHTML = `
     <div class="ladder-head">
-      <span class="strokes"><b id="stroke-count">${n}</b> <span class="muted" id="stroke-word"></span></span>
+      <span class="strokes"><b id="stroke-count">0</b> <span class="muted" id="stroke-word"></span>
+        <span class="pips" id="pips" aria-hidden="true"></span></span>
       <button type="button" class="small-btn ghost" data-act="clearRoute">Clear all</button>
     </div>
     <ol class="ladder">
@@ -763,7 +922,19 @@ function refreshBuilder() {
   if (!btn) return;
   const n = build.links.length;
   const complete = routeComplete();
-  $("#stroke-word").textContent = `stroke${n === 1 ? "" : "s"} · par ${v.current.par}`;
+  // The counter only counts links that are filled in, so it ticks up as you go.
+  const filledFlags = build.links.map((l, i) => Boolean(l.movie.trim() && (i === n - 1 || l.actor.trim())));
+  const filled = filledFlags.filter(Boolean).length;
+  const counter = $("#stroke-count");
+  if (counter.textContent !== String(filled)) {
+    counter.textContent = String(filled);
+    counter.classList.remove("bump");
+    void counter.offsetWidth; // restart the animation
+    counter.classList.add("bump");
+  }
+  counter.classList.toggle("over", filled > v.current.par);
+  $("#stroke-word").textContent = `stroke${filled === 1 ? "" : "s"} · par ${v.current.par}`;
+  $("#pips").innerHTML = filledFlags.map((f) => `<span class="pip${f ? " on" : ""}"></span>`).join("");
   btn.disabled = !complete;
   btn.textContent = complete ? `Submit ${n} stroke${n === 1 ? "" : "s"}` : "Submit";
   const empty = build.links.reduce(
@@ -787,7 +958,8 @@ function refreshBuilder() {
 function scheduleAutosave() {
   clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => {
-    if (!build.key || !routeComplete()) return;
+    const v = room.view;
+    if (!build.key || !routeComplete() || v?.room.phase !== "playing" || v.mine.submitted) return;
     const steps = routeSteps();
     const sig = JSON.stringify(steps);
     if (sig === lastSaved) return;
@@ -852,6 +1024,7 @@ function clearRoute() {
 
 function submitBuilt() {
   if (!routeComplete()) return toast("Fill in every movie and actor first", "error");
+  clearTimeout(autosaveTimer); // a late save after submitting would be refused
   send({ type: "submit", route: routeSteps() });
 }
 
@@ -956,7 +1129,8 @@ function revealScreen(v) {
   const rows = Object.entries(results)
     .map(([pid, r]) => ({ pid, r, strokes: r.override ?? r.strokes }))
     .sort((a, b) => a.strokes - b.strokes);
-  const isLast = n >= v.room.totalHoles;
+  const golf = isGolf(v);
+  const isLast = golf && n >= v.room.totalHoles;
   const list = rows
     .map(({ pid, r, strokes }) => {
       const mineRow = pid === v.you.id;
@@ -984,18 +1158,30 @@ function revealScreen(v) {
   app.innerHTML = `<section class="screen">
     ${roomTopbar(v, `<span class="pill">Par ${v.current.par}</span>`)}
     ${hostNotice(v)}
-    <h2>Hole ${n} results</h2>
+    <h2>${golf ? "Hole" : "Challenge"} ${n} results</h2>
     ${matchup(v)}
     ${mine ? `<div class="card gold-edge center">${celebrate ? `<div class="celebrate">${esc(mine.label)}!</div>` : `<p class="label">${esc(mine.label)}</p>`}
-      <div class="big-score">${myStrokes}</div><p class="muted small">Your strokes on this hole</p></div>` : ""}
+      <div class="big-score">${myStrokes}</div><p class="muted small">Your strokes on this ${golf ? "hole" : "challenge"}</p></div>` : ""}
+    ${golf ? golfCard(v) : ""}
     <div class="card"><h3>${v.room.solo ? "Your route" : "Everyone's routes"}</h3>${list}</div>
-    ${v.room.totalHoles > 1 || !v.room.solo ? `<div class="card"><h3>${isLast ? "Final standings" : "Leaderboard"}</h3>${standingsTable(v)}</div>` : ""}
+    ${
+      golf
+        ? v.room.solo
+          ? ""
+          : `<div class="card"><h3>${isLast ? "Final standings" : "Leaderboard"}</h3>${standingsTable(v)}</div>`
+        : v.holes.length > 1 || !v.room.solo
+          ? `<div class="card"><h3>Session so far</h3>${standingsTable(v)}</div>`
+          : ""
+    }
     ${
       v.you.isHost
-        ? `<button class="primary block" data-act="advance">${isLast ? "See final results" : `Tee off hole ${n + 1} →`}</button>`
-        : `<p class="center muted">Waiting for ${esc(nameOf(v.room.hostId))} to continue…</p>`
+        ? golf
+          ? `<button class="primary block" data-act="advance">${isLast ? "See final results" : `Tee off hole ${n + 1} →`}</button>`
+          : challengePanel(v, true)
+        : `<p class="center muted">Waiting for ${esc(nameOf(v.room.hostId))} to ${golf ? "continue" : "set the next challenge"}…</p>`
     }
   </section>`;
+  if (v.you.isHost) bindSegmented(app, onSegment(v.room.settings));
 }
 
 function standingsTable(v) {
@@ -1005,27 +1191,6 @@ function standingsTable(v) {
       <td class="${parClass(r.toPar)}">${toPar(r.toPar)}</td></tr>`,
     )
     .join("")}</tbody></table>`;
-}
-
-function scorecardTable(v) {
-  const holes = v.holes;
-  const head = holes.map((h) => `<th>${h.number}</th>`).join("");
-  const pars = holes.map((h) => `<td>${h.par}</td>`).join("");
-  const rows = v.leaderboard
-    .map((r) => {
-      const cells = holes
-        .map((h, i) => {
-          const s = r.holes[i];
-          return s === null || s === undefined ? "<td>–</td>" : `<td class="${parClass(s - h.par)}">${s}</td>`;
-        })
-        .join("");
-      return `<tr class="${r.id === v.you.id ? "me" : ""}"><td class="name">${esc(r.name)}</td>${cells}<td><b>${r.strokes}</b></td><td class="${parClass(r.toPar)}">${toPar(r.toPar)}</td></tr>`;
-    })
-    .join("");
-  const totalPar = holes.reduce((n, h) => n + h.par, 0);
-  return `<div class="scorecard-wrap"><table class="scorecard"><thead><tr><th class="name">Hole</th>${head}<th>Tot</th><th>±</th></tr></thead>
-    <tbody><tr><td class="name muted">Par</td>${pars}<td>${totalPar}</td><td></td></tr>${rows}</tbody></table></div>
-    <p class="small muted">Course par ${v.room.coursePar}. Holes not yet played aren't shown.</p>`;
 }
 
 // ---------- Final results ----------
@@ -1039,15 +1204,15 @@ function finalScreen(v) {
     ${topbar(`<a class="small-btn btn ghost" href="/" data-link>Home</a>`)}
     <div class="winner">
       <img src="/img/mark.webp" alt="" width="88" height="88">
-      <h2>${solo ? "Round complete" : winners.length > 1 ? `Tie: ${esc(winners.map((w) => w.name).join(" & "))}` : `${esc(winners[0]?.name ?? "")} wins!`}</h2>
+      <h2>${solo ? (isGolf(v) ? "Round complete" : "Session complete") : winners.length > 1 ? `Tie: ${esc(winners.map((w) => w.name).join(" & "))}` : `${esc(winners[0]?.name ?? "")} wins!`}</h2>
       ${mine ? `<div class="big-score">${mine.strokes}</div><p class="${parClass(mine.toPar)}">${toPar(mine.toPar)} against a par of ${mine.par}</p>` : ""}
     </div>
     ${solo ? "" : `<div class="card"><h3>Final leaderboard</h3>${standingsTable(v)}</div>`}
-    ${v.holes.length > 1 ? `<div class="card"><h3>Scorecard</h3>${scorecardTable(v)}</div>` : ""}
+    ${isGolf(v) ? golfCard(v) : `<div class="card"><h3>Challenges</h3>${challengeList(v)}</div>`}
     <div class="card"><h3>${solo ? "Your round" : "Round stats"}</h3><div class="stats">${stats}</div></div>
     ${
       v.you.isHost
-        ? `<button class="primary block" data-act="playAgain">${solo ? "Play again" : "Play another round"}</button>`
+        ? `<button class="primary block" data-act="playAgain">${solo ? "Play again" : isGolf(v) ? "Play another round" : "New session"}</button>`
         : `<p class="center muted">Waiting for ${esc(nameOf(v.room.hostId))} to start another round…</p>`
     }
     <div class="field"><a class="btn block ghost" href="/" data-link>Back to home</a></div>
