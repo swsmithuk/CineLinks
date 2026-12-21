@@ -13,11 +13,23 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
 - **Navigation:** every screen has a Home button in the same place. Leaving mid-hole asks first, keeps the progress, and explains that a timer keeps running and that a multiplayer game carries on.
 - **Look:** warm charcoal with a hint of green, green buttons for every main action, and champagne gold kept for the brand, targets, par, trophies and achievements. Scrollbars are hidden everywhere (scrolling still works by touch, wheel and keyboard). Icons are [Lucide](https://lucide.dev) line icons (ISC licence), inlined as SVG so no third-party request is made.
 - **Onboarding:** a six-slide swipeable carousel. Each demo is built from the real game components (progress bar, numbered route rows, Add actor / Hit target, scorecard) and animates the actual flow. It is shown once to first-time players and is always available from "How to play".
-- **Quick Play:** one tap starts a random challenge with sensible defaults (medium, untimed). After each result: next challenge, or finish.
+- **Quick Play:** a short setup screen (difficulty, actor category, optional timer; new players start on Medium, All actors, untimed) that remembers the last choices. After each result: next challenge, or finish.
+- **Actor categories:** All actors, American, British, Australian, Classic cinema, Modern Hollywood, 1980s and 1990s, Oscar winners, Action stars, Comedy legends and Superhero cinema. A category only chooses the random starting and target actors (anyone can be used in between), is offered in Quick Play, Golf Mode, Play with Friends, room lobbies and automatic course generation, and is listed only when it has at least 40 actors (Australian currently has fewer, so it is hidden). An actor can be in several. Eras come from `data/actors.csv`; nationality (citizenship) and Oscar wins from a one-time Wikidata import (`scripts/wikidata-actors.mjs` → `data/actor-wikidata.json`); action, comedy and superhero from curated lists in `data/curated-categories.json`. `scripts/build-categories.mjs` combines them into `data/actor-categories.json`, which ships with the Worker. Nothing is looked up at runtime.
+- **Actor photos (pilot):** 50 well-known actors have a photo on the start and target cards only, with a credit line and a [credits page](/credits); everyone else, and any photo that fails to load, shows initials. Photos are optional and never needed to play. `scripts/actor-photos.mjs` imported them once from Wikimedia Commons: each is the actor's own Wikidata image (tied to the person through their English Wikipedia article, and the file must name them), under CC BY, CC BY-SA, CC0 or public domain only, with photographer, licence, source and Wikidata ID saved in `public/img/actors/credits.json`. Images are 160×160 WebP (about 5 KB each), served with the app.
 - **Golf Mode:** solo 9 holes (par 50) or 18 holes (par 100) with difficulty and an optional timer. Each hole starts at the last hole's target.
-- **Play with Friends** offers two experiences:
-  - **Live Round:** everyone plays the same hole at the same time (Quick Play, 9 or 18 holes). Timed rounds share one server timer and close when everyone has submitted or time runs out. Untimed rounds wait until every player has submitted, given up or been removed or skipped by the host (the host's "End hole"). Routes and scores are revealed together, and the host moves on after everyone has looked.
+- **Play with Friends** offers three experiences:
+  - **Quick Duel:** one challenge, the same pairing for everyone, played one of three ways:
+    - **Pass & Play:** 2 to 6 named players take turns on one phone. Each turn starts on a hand-over screen; the pairing is shown only when that player starts, their clock starts then, and their route and score stay hidden from the next player.
+    - **Same time:** a live room (code, link, QR), with the host rolling or typing the challenge.
+    - **Shared link:** for 2 to 6 players who play whenever they like within a week. Each joins by link and gets the same pairing and the same timer, starting when they tap Start.
+    - In every style routes and scores are revealed only once every player has finished. The creator can reveal early (anyone who hasn't played gets the penalty). A rematch draws a new pairing.
+  - **Live Golf:** everyone plays the same hole at the same time, over 9 or 18 holes, scored as stroke play or two-player **match play**. Timed rounds share one server timer and close when everyone has submitted or time runs out. Untimed rounds wait until every player has submitted, given up or been removed or skipped by the host (the host's "End hole"). Routes and scores are revealed together, and the host moves on after everyone has looked.
   - **Course Challenge:** see below.
+- **Match play:** two players, 9 or 18 holes.
+  - The fewer strokes wins a hole (1 point); equal strokes halve it (½ each). Strokes are those of stroke play, so an incomplete hole counts as the 11-stroke penalty: any completed route beats it, and two incomplete holes are halved.
+  - Players see the standing ("Ann 2 up", "All square", "dormie 2"), points, holes won, lost and halved, holes to play and a hole-by-hole strip.
+  - The match is decided as soon as the lead is bigger than the holes left ("Ann wins 5 & 4"). The remaining holes are still played, for the scorecard and records, but can't change the result. All square after the last hole is a halved match (a draw).
+  - Stroke counts are kept for every hole, the scorecard and community records. The lobby only starts a match with exactly two players.
 - **Live Round details:**
   - Joining: room code (tap to copy), invite link, share sheet, QR code.
   - Lobby: players appear live; the host's settings are shown to everyone.
@@ -61,7 +73,8 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
 - **Local stats and badges:** challenges, rounds, best 9/18, average, daily streaks, multiplayer wins, and badges for first link, hole in one, albatross and more. Kept on the device only.
 - **Settings:** sound on/off and reduced animations (also follows the system setting).
 - **Difficulty:** Easy, Medium or Hard sets the percentage mix of familiarity tiers and eras (`DIFFICULTY_MIX`) for every actor the game picks.
-- **My Courses:** one place (also on the home screen) for drafts, courses you created, courses friends sent you, rounds in progress and finished ones. Each course shows holes, par, finished rounds, the current leader and your own result. Create, generate, resume, share, rename (name and description only), duplicate, publish a new version or archive. Removing a course from the list is local only; archiving stops new rounds but keeps every result.
+- **My Courses:** **Create a Course** (Automatic or Custom) and **Find a Course** (Explore public courses, or a code or link), with filters All, Created, From Friends and Drafts. Each course card shows its icon (chosen from a set of 20), name, holes, par, visibility, finished rounds, course record and your best, with Play or Resume, Leaderboard and Share; rename, icon, duplicate, new version, visibility, archive and remove sit in a ⋯ menu. Drafts are marked as drafts and resume in the builder. Removing a course from the list is local only; archiving stops new rounds but keeps every result.
+- **One course builder:** Automatic generates every hole (holes, difficulty, actor category) and opens it in the same editor as Custom, where any actor or par can be changed before publishing.
 - **Course drafts:** the custom builder saves every change on the device, restores an unfinished draft automatically, has Save as Draft, a balanced default par mix (mostly par 6, others 4 to 7), Shuffle pars and a running course par.
 - **Share a golf round as a course:** after a random solo 9- or 18-hole round, "Share this course" publishes exactly those actors, pars and settings, with the round as the first leaderboard score.
 - **Community connection database:** every completed route (all modes) is recorded and broken into actor–movie credits, so CineLinks learns as people play. See [Connection database](#connection-database).
@@ -122,7 +135,11 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
 | `src/engine/config.ts` | **Game rules:** penalties, link limit, timer options, course pars, tier weights per par, difficulty. |
 | `src/engine/course.ts` | Random course generation (controlled randomisation). |
 | `src/engine/route.ts` | Route checking and scoring. |
-| `src/engine/game.ts` | The game state machine: lobby → playing → reveal → finished. |
+| `src/engine/game.ts` | The game state machine: lobby → playing → reveal → finished; Quick Duel turns. |
+| `src/engine/match.ts` | Match play scoring: points, up/down, dormie, decided and halved matches. |
+| `src/engine/categories.ts` | Actor categories and the 40-actor minimum. |
+| `data/actor-categories.json`, `scripts/` | Category data and the one-time Wikidata, category and photo import scripts. |
+| `public/img/actors/` | Pilot actor photos and `credits.json`. |
 | `src/room.ts` | GameRoom Durable Object: storage, WebSockets, timer, cleanup. Course attempt rooms report each hole to their course. |
 | `src/engine/courses.ts` | Course Challenge rules: generated and custom courses, checks, leaderboard. |
 | `src/coursebook.ts` | CourseBook Durable Object: one per course, holding the fixed definition and every attempt, separate from game rooms. |
@@ -134,7 +151,7 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
 | `src/index.ts` | Worker: API routes. |
 | `src/static.ts`, `scripts/embed-static.mjs` | Serve the web app from files bundled into the Worker (rebuilt automatically on `dev` and `deploy`). |
 | `public/app.js` | Router: which screen each URL shows. |
-| `public/js/core.js` | Shared helpers: storage, settings, sound, score names, modals, header, icons, avatars, route rows, celebrations, and the `actorImage()` hook. |
+| `public/js/core.js` | Shared helpers: storage, settings, sound, score names, modals, header, icons, avatars, route rows, celebrations, and actor photos with their credits. |
 | `public/js/icons.js` | The Lucide icons used (ISC licence), as inline SVG. |
 | `public/js/scorecard.js` | The portrait scorecard and the golf score marks. |
 | `public/js/conn.js` | Room connection: WebSocket, reconnect, session. |
@@ -147,6 +164,7 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
 | `public/styles.css`, `public/index.html` | Look and page shell. |
 | `test/engine.test.ts` | Unit tests for the rules. |
 | `test/atlas.test.ts`, `test/contrib.test.ts` | Unit tests for the connection database (against an in-memory SQLite) and for what rooms send it. |
+| `test/duel.test.ts`, `test/match.test.ts` | Unit tests for Quick Duel turns and match play. |
 | `test/e2e.mjs` | Browser test: several independent players play full games. |
 | `wrangler.jsonc` | Cloudflare configuration. |
 
@@ -185,7 +203,8 @@ The API token needs these account permissions: Workers Scripts Edit (which cover
 - **Add a game mode:**
   1. Add the mode to `Mode` and `COURSE_PARS` in `config.ts`, and to `sanitizeSettings` in `game.ts`.
   2. Add a button label in `MODE_LABEL` in `public/js/core.js`.
-  3. Modes with different flow (Match Play, Speed Golf) belong as new phases or scoring functions in `game.ts`, where they can be unit-tested.
+  3. Modes with different flow (like match play in `match.ts`) belong as scoring functions or phases in the engine, where they can be unit-tested.
+- **Refresh categories or photos:** `NODE_USE_ENV_PROXY=1 node scripts/wikidata-actors.mjs` (resumes; new actors only), then `node scripts/build-categories.mjs`. `node scripts/actor-photos.mjs 80` would extend the photo set to 80 (it resumes, needs ImageMagick, and skips any file whose licence or identity check fails).
 - **Change the look:** colours and fonts are CSS variables at the top of `public/styles.css`.
   - The palette comes from the logo: black, mint `#70CC98`, metallic gold `#E3BD6B` (a gradient from `#F5DC9C` to `#B88A3C`) and white.
   - The font is Outfit (SIL Open Font License), self-hosted in `public/fonts/`.
@@ -205,10 +224,10 @@ The API token needs these account permissions: Workers Scripts Edit (which cover
 ## Roadmap
 
 - **Movie database (later):** a licensed movie and cast database (for example TMDB, which needs an API key kept server-side and attribution, or a commercial licence). The app is built so it stays optional:
-  - **Headshots:** `actorImage(name)` in `public/js/core.js` returns `null` today, so every actor gets a monogram avatar. Return a licensed image URL there (and add its host to the CSP `img-src`) and pictures appear everywhere, falling back to monograms.
+  - **Headshots:** the photo pilot covers 50 actors from Wikimedia Commons. More can be added with the same script, and `actorPhoto(name)` in `public/js/core.js` is the single place to change if photos ever come from elsewhere.
   - **Verified links:** a movie database can set credits to *verified* or *rejected* through the same review path the maintenance API uses; records and shortest routes then update by themselves. Imported cast lists can be added as credits.
   - **Evidence-based pars:** the outcomes table already holds completion rates, give-up rates and average strokes per pairing (timed and untimed). Pars stay as they are (mostly 6, others 4 to 7) until there is enough data, and never change for rounds, courses or daily challenges already played.
   - **Film autocomplete:** the actor autocomplete uses a `<datalist>`, and the same pattern would work for movies.
-- **More modes:** match play, themed and custom courses, profiles and rankings (with D1).
+- **More modes:** themed courses, match play for courses, profiles and rankings (with D1).
 
 See `docs/PLAN.md` for the decisions made while building Phase 1.

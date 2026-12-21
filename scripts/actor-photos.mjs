@@ -58,8 +58,8 @@ export const slug = (name) =>
 function plain(s) {
   return String(s ?? "")
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/\{\{\s*(?:c|u|user|creator:)\s*\|?([^{}]*)\}\}/gi, (_, a) => a.split("|").filter((x) => !x.includes("=")).pop() ?? "")
     .replace(/\{\{\s*creator\s*:\s*([^}|]+)[^}]*\}\}/gi, "$1")
+    .replace(/\{\{\s*(?:c|u|user)\s*\|([^{}]*)\}\}/gi, (_, a) => a.split("|").filter((x) => !x.includes("=")).pop() ?? "")
     .replace(/\{\{[^{}]*\}\}/g, "")
     .replace(/\[\[(?:[^|\]]*\|)?([^\]]+)\]\]/g, "$1")
     .replace(/\[\S+\s+([^\]]+)\]/g, "$1")

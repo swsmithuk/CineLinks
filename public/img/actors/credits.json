@@ -1,0 +1,281 @@
+{
+ "Charlie Chaplin": {
+  "file": "charlie-chaplin.webp",
+  "qid": "Q882",
+  "source": "https://commons.wikimedia.org/wiki/File:Charlie_Chaplin_portrait_Getty_1739411952.jpg",
+  "photographer": "Strauss-Peyton Studio",
+  "licence": "Public domain",
+  "licenceUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+  "attribution": "Strauss-Peyton Studio, Public domain, via Wikimedia Commons"
+ },
+ "Marilyn Monroe": {
+  "file": "marilyn-monroe.webp",
+  "qid": "Q4616",
+  "source": "https://commons.wikimedia.org/wiki/File:Marilyn_Monroe_in_How_to_Marry_a_Millionaire.jpg",
+  "photographer": "Sam Shaw",
+  "licence": "Public domain",
+  "licenceUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+  "attribution": "Sam Shaw, Public domain, via Wikimedia Commons"
+ },
+ "Elvis Presley": {
+  "file": "elvis-presley.webp",
+  "qid": "Q303",
+  "source": "https://commons.wikimedia.org/wiki/File:Elvis_Presley_1973_RCA_Records_and_Tapes_publicity_2_-_cropped.png",
+  "photographer": "RCA Records",
+  "licence": "Public domain",
+  "licenceUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+  "attribution": "RCA Records, Public domain, via Wikimedia Commons"
+ },
+ "Angelina Jolie": {
+  "file": "angelina-jolie.webp",
+  "qid": "Q13909",
+  "source": "https://commons.wikimedia.org/wiki/File:Angelina_Jolie-643531_(cropped).jpg",
+  "photographer": "Harald Krichel",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "Harald Krichel, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "Bruce Lee": {
+  "file": "bruce-lee.webp",
+  "qid": "Q16397",
+  "source": "https://commons.wikimedia.org/wiki/File:Bruce_Lee_1973_(cropped).jpg",
+  "photographer": "National General Pictures",
+  "licence": "Public domain",
+  "licenceUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+  "attribution": "National General Pictures, Public domain, via Wikimedia Commons"
+ },
+ "Jackie Chan": {
+  "file": "jackie-chan.webp",
+  "qid": "Q36970",
+  "source": "https://commons.wikimedia.org/wiki/File:Jackie_Chan_-_2025_Locarno_Film_Festival.jpg",
+  "photographer": "Segolene Liger",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "Segolene Liger, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "Robin Williams": {
+  "file": "robin-williams.webp",
+  "qid": "Q83338",
+  "source": "https://commons.wikimedia.org/wiki/File:Robin_Williams_2011a_(2).jpg",
+  "photographer": "Eva Rinaldi",
+  "licence": "CC BY-SA 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "attribution": "Eva Rinaldi, CC BY-SA 2.0, via Wikimedia Commons"
+ },
+ "Marlon Brando": {
+  "file": "marlon-brando.webp",
+  "qid": "Q34012",
+  "source": "https://commons.wikimedia.org/wiki/File:Marlon_Brando_publicity_for_One-Eyed_Jacks.png",
+  "photographer": "Paramount Pictures",
+  "licence": "Public domain",
+  "licenceUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+  "attribution": "Paramount Pictures, Public domain, via Wikimedia Commons"
+ },
+ "Scarlett Johansson": {
+  "file": "scarlett-johansson.webp",
+  "qid": "Q34436",
+  "source": "https://commons.wikimedia.org/wiki/File:Scarlett_Johansson-8588.jpg",
+  "photographer": "Harald Krichel",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "Harald Krichel, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "Arnold Schwarzenegger": {
+  "file": "arnold-schwarzenegger.webp",
+  "qid": "Q2685",
+  "source": "https://commons.wikimedia.org/wiki/File:Arnold_Schwarzenegger_2025_(cropped).jpg",
+  "photographer": "DHSgov",
+  "licence": "Public domain",
+  "licenceUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+  "attribution": "DHSgov, Public domain, via Wikimedia Commons"
+ },
+ "Audrey Hepburn": {
+  "file": "audrey-hepburn.webp",
+  "qid": "Q42786",
+  "source": "https://commons.wikimedia.org/wiki/File:Audrey_Hepburn_in_1966.jpg",
+  "photographer": "Anefo",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "attribution": "Anefo, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "Judy Garland": {
+  "file": "judy-garland.webp",
+  "qid": "Q11637",
+  "source": "https://commons.wikimedia.org/wiki/File:Judy_Garland_The_Harvey_Girls_MGM_Publicity_still.jpeg",
+  "photographer": "Eric Carpenter for Metro-Goldwyn-Mayer",
+  "licence": "Public domain",
+  "licenceUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+  "attribution": "Eric Carpenter for Metro-Goldwyn-Mayer, Public domain, via Wikimedia Commons"
+ },
+ "Leonardo DiCaprio": {
+  "file": "leonardo-dicaprio.webp",
+  "qid": "Q38111",
+  "source": "https://commons.wikimedia.org/wiki/File:Leonardo_DiCaprio_-_BFI_Southbank_3_(crop).jpg",
+  "photographer": "Raph_PH",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Raph_PH, CC BY 4.0, via Wikimedia Commons"
+ },
+ "Brad Pitt": {
+  "file": "brad-pitt.webp",
+  "qid": "Q35332",
+  "source": "https://commons.wikimedia.org/wiki/File:Brad_Pitt_2019_by_Glenn_Francis.jpg",
+  "photographer": "Toglenn",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "Toglenn, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "Johnny Depp": {
+  "file": "johnny-depp.webp",
+  "qid": "Q37175",
+  "source": "https://commons.wikimedia.org/wiki/File:Johnny_Depp_2020.jpg",
+  "photographer": "Harald Krichel",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "attribution": "Harald Krichel, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "Elizabeth Taylor": {
+  "file": "elizabeth-taylor.webp",
+  "qid": "Q34851",
+  "source": "https://commons.wikimedia.org/wiki/File:Elizabeth_Taylor_with_Kennedy_award.jpg",
+  "photographer": "Kingkongphoto & www.celebrity-photos.com from Laurel Maryland, USA",
+  "licence": "CC BY-SA 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "attribution": "Kingkongphoto & www.celebrity-photos.com from Laurel Maryland, USA, CC BY-SA 2.0, via Wikimedia Commons"
+ },
+ "Emma Watson": {
+  "file": "emma-watson.webp",
+  "qid": "Q39476",
+  "source": "https://commons.wikimedia.org/wiki/File:Emma_Watson_2013.jpg",
+  "photographer": "Georges Biard",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "attribution": "Georges Biard, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "Frank Sinatra": {
+  "file": "frank-sinatra.webp",
+  "qid": "Q40912",
+  "source": "https://commons.wikimedia.org/wiki/File:Frank_Sinatra_'57.jpg",
+  "photographer": "Columbia Pictures Corporation",
+  "licence": "Public domain",
+  "licenceUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+  "attribution": "Columbia Pictures Corporation, Public domain, via Wikimedia Commons"
+ },
+ "Robert De Niro": {
+  "file": "robert-de-niro.webp",
+  "qid": "Q36949",
+  "source": "https://commons.wikimedia.org/wiki/File:Robert_De_Niro_Cannes_2016.jpg",
+  "photographer": "Georges Biard",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "attribution": "Georges Biard, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "Jennifer Lopez": {
+  "file": "jennifer-lopez.webp",
+  "qid": "Q40715",
+  "source": "https://commons.wikimedia.org/wiki/File:Jennifer_Lopez_at_the_2025_Sundance_Film_Festival_(cropped_3).jpg",
+  "photographer": "Everwest",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Everwest, CC BY 4.0, via Wikimedia Commons"
+ },
+ "Natalie Portman": {
+  "file": "natalie-portman.webp",
+  "qid": "Q37876",
+  "source": "https://commons.wikimedia.org/wiki/File:NataliePortman.jpg",
+  "photographer": "Colleen Sturtevant",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Colleen Sturtevant, CC BY 4.0, via Wikimedia Commons"
+ },
+ "Clint Eastwood": {
+  "file": "clint-eastwood.webp",
+  "qid": "Q43203",
+  "source": "https://commons.wikimedia.org/wiki/File:Clint_Eastwood_at_2010_New_York_Film_Festival.jpg",
+  "photographer": "Raffi Asdourian",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "attribution": "Raffi Asdourian, CC BY 2.0, via Wikimedia Commons"
+ },
+ "Tom Hanks": {
+  "file": "tom-hanks.webp",
+  "qid": "Q2263",
+  "source": "https://commons.wikimedia.org/wiki/File:Tom_Hanks_at_the_Elvis_Premiere_2022.jpg",
+  "photographer": "Eva Rinaldi from Abbotsford, Australia",
+  "licence": "CC BY-SA 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "attribution": "Eva Rinaldi from Abbotsford, Australia, CC BY-SA 2.0, via Wikimedia Commons"
+ },
+ "Will Smith": {
+  "file": "will-smith.webp",
+  "qid": "Q40096",
+  "source": "https://commons.wikimedia.org/wiki/File:Will_Smith_by_Gage_Skidmore_2.jpg",
+  "photographer": "Gage Skidmore",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "attribution": "Gage Skidmore, CC BY-SA 3.0, via Wikimedia Commons"
+ },
+ "Meryl Streep": {
+  "file": "meryl-streep.webp",
+  "qid": "Q873",
+  "source": "https://commons.wikimedia.org/wiki/File:Meryl_Streep-_Press_conference_for_the_film_%22The_Devil_Wears_Prada_2%22_-_55194765350_(cropped1).jpg",
+  "photographer": "Ministry of culture, sports and Tourism- Lee Jeong-woo",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "Ministry of culture, sports and Tourism- Lee Jeong-woo, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "Al Pacino": {
+  "file": "al-pacino.webp",
+  "qid": "Q41163",
+  "source": "https://commons.wikimedia.org/wiki/File:ALPACINO_0234e_(30401875260)_(cropped).jpg",
+  "photographer": "Embajada de EEUU en la Argentina",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+  "attribution": "Embajada de EEUU en la Argentina, CC BY 2.0, via Wikimedia Commons"
+ },
+ "Nicole Kidman": {
+  "file": "nicole-kidman.webp",
+  "qid": "Q37459",
+  "source": "https://commons.wikimedia.org/wiki/File:Nicole_Kidman-66060_(cropped).jpg",
+  "photographer": "Harald Krichel",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "Harald Krichel, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "Bradley Cooper": {
+  "file": "bradley-cooper.webp",
+  "qid": "Q205707",
+  "source": "https://commons.wikimedia.org/wiki/File:Bradley_Cooper.jpg",
+  "photographer": "Raph_PH",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "attribution": "Raph_PH, CC BY 4.0, via Wikimedia Commons"
+ },
+ "Kate Winslet": {
+  "file": "kate-winslet.webp",
+  "qid": "Q202765",
+  "source": "https://commons.wikimedia.org/wiki/File:KateWinslet_(cropped).jpg",
+  "photographer": "Colleen Sturtevant",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "Colleen Sturtevant, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "Cate Blanchett": {
+  "file": "cate-blanchett.webp",
+  "qid": "Q80966",
+  "source": "https://commons.wikimedia.org/wiki/File:Cate_Blanchett-63298_(cropped_2).jpg",
+  "photographer": "Harald Krichel",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "attribution": "Harald Krichel, CC BY-SA 4.0, via Wikimedia Commons"
+ },
+ "Katharine Hepburn": {
+  "file": "katharine-hepburn.webp",
+  "qid": "Q56016",
+  "source": "https://commons.wikimedia.org/wiki/File:Katharine_Hepburn_publicity_photograph.jpg",
+  "photographer": "Metro-Goldwyn-Mayer Studios; Restored by Adam Cuerden",
+  "licence": "Public domain",
+  "licenceUrl": "https://commons.wikimedia.org/wiki/Help:Public_domain",
+  "attribution": "Metro-Goldwyn-Mayer Studios; Restored by Adam Cuerden, Public domain, via Wikimedia Commons"
+ }
+}
