@@ -1,6 +1,10 @@
 import type { Actor } from "./actors";
 import {
   COURSE_PARS,
+  DAILY_DIFFICULTY,
+  DAILY_EPOCH,
+  DAILY_PARS,
+  DAY_MS,
   DIFFICULTY_MIX,
   OPENING_TIERS,
   PAR_TIER_NUDGE,
@@ -137,4 +141,28 @@ export function generateCourse(
     current = target;
   });
   return holes;
+}
+
+/** The Daily Challenge number for a moment in time (#1 = 1 December 2026, UTC). */
+export function dailyNumber(now: number): number {
+  return Math.floor((now - DAILY_EPOCH) / DAY_MS) + 1;
+}
+
+/** When the next Daily Challenge starts (the next UTC midnight). */
+export function nextDailyAt(now: number): number {
+  return DAILY_EPOCH + dailyNumber(now) * DAY_MS;
+}
+
+/**
+ * The Daily Challenge for a given number. It is worked out from the number
+ * alone, so every player and every server gets the same one. (Editing
+ * data/actors.csv can change the challenges from then on.)
+ */
+export function dailyHole(actors: Actor[], n: number): Hole {
+  const rng = seededRng(Math.imul(n ^ 0x5bd1e995, 0x27d4eb2d) >>> 0);
+  rng(); // let the seed mix
+  const par = DAILY_PARS[Math.floor(rng() * DAILY_PARS.length)];
+  const start = pickActor(actors, DAILY_DIFFICULTY, rng, { tiers: OPENING_TIERS });
+  const target = pickActor(actors, DAILY_DIFFICULTY, rng, { par, exclude: new Set([start.name]) });
+  return { number: 1, par, start: start.name, target: target.name };
 }

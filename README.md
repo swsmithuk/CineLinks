@@ -4,33 +4,51 @@
 
 Movie trivia meets golf. Players link a starting actor to a target actor through films they appeared in; every link is a stroke, and the lowest total wins. CineLinks runs in a mobile browser: no app download or account is needed. It works for solo play or online multiplayer across separate devices.
 
-This is the **Phase 1 playable multiplayer prototype** from the development brief. It's "Classic mode": players type their own films and co-stars, and the group checks them. No AI and no movie database are used.
+It's "Classic mode": players type their own films and co-stars, and the group checks them. No AI and no movie database are used, and nothing in the app claims a link or a par has been verified.
 
-## What's in Phase 1
+## What's in it
 
-- **Game modes:** 9 holes (par 50) and 18 holes (par 100), or Quick Play, solo or multiplayer.
-- **Quick Play:** one link challenge at a time. The host rolls two random actors, or types their own start and target actors (with a 🎲 button to roll either one, and a par of 4 to 7) to challenge friends. After each challenge's results the host sets the next one or ends the session; the final screen lists every challenge.
-- **Continuous journey:** each hole's target is the next hole's start. Future targets stay on the server until their hole begins.
-- **Route builder:** each hole opens with boxes laid out for par (a par 6 hole shows 6 links). Each link has an "Add movie" box and an "Add actor" box; the last link always leads to the target.
-  - Every link has its own **✕ Delete** button, and **+ Add a link** adds more, up to 10.
-  - If a player types the target's name into an earlier link, a **"You've reached … finish here"** button trims the unused links.
-  - Actor boxes autocomplete from the dataset, but any name can be typed.
-- **Golf scoring:** par 4 to 7 holes in a shuffled order, with golf terms from hole-in-one to double bogey and beyond. Incomplete holes get an 11-stroke penalty, and routes are capped at 10 links (both configurable).
-- **Curated dataset:** about 1,500 actors in four familiarity tiers and three eras. Difficulty sets the mix: **Easy** draws well-known, mostly recent stars (tiers A–B, no classic era); **Medium** adds some older films and a few lesser-known names; **Hard** mixes in classic-era stars and deeper cuts but stays about three-quarters mainstream. Within that, par-4 holes lean towards household names and par-7 holes towards deeper cuts.
-- **Multiplayer rooms:**
-  - Joining: a 5-character room code, an invite link and a QR code. Guests just type a name.
-  - Lobby: everyone sees who has joined, and the host picks the mode, timer and difficulty.
-  - Playing: players see who has submitted, but routes stay hidden until the hole closes.
-  - Reveal: all routes are shown, with disputes, host rulings and score corrections.
-  - In golf mode, a paper-style golf scorecard after every hole (birdies circled, bogeys boxed, front/back nine with OUT/IN/TOT), a leaderboard, final results with stats, and "play another round".
-  - Every link has a "🎯 Target is in this movie too" button once its movie is typed: it ends the route there (and is highlighted if the co-star typed is the target).
-  - The stroke counter ticks up, with a small pop and a row of dots, as each link is filled in.
-- **Shared timers** (30 s to 5 min, or untimed), enforced by the server. A completed route is saved on the server as soon as it's finished. When time runs out, the best saved route is submitted automatically.
-- **Host controls:** start, settings, end a stuck hole, remove a player, hand over host. If the host disconnects for 30 seconds, any player can take over as host.
-- **Reliability:**
-  - Refreshing the page or losing signal reconnects you to the same seat with the same state. A half-built route is kept on the device.
-  - Abandoned rooms are deleted after 6 hours without activity.
+- **Home:** four big choices (Quick Play, Golf Mode, Play with Friends, Join a Game) plus the Daily Challenge. Solo play never asks for a name.
+- **Onboarding:** a six-slide swipeable carousel with small animated demos. It is shown once to first-time players and is always available from "How to play".
+- **Quick Play:** one tap starts a random challenge with sensible defaults (medium, untimed). After each result: next challenge, or finish.
+- **Golf Mode:** solo 9 holes (par 50) or 18 holes (par 100) with difficulty and an optional timer. Each hole starts at the last hole's target.
+- **Play with Friends:**
+  - Joining: room code (tap to copy), invite link, share sheet, QR code.
+  - Lobby: players appear live; the host's settings are shown to everyone.
+  - Quick Play rooms: the host rolls random actors or types custom ones (🎲 for either) and picks a par.
+- **Daily Challenge:** the same start, target and par for everyone each UTC day, worked out on the server from the date.
+  - One attempt counts. Shows a streak, best streak and a countdown to the next one.
+  - The share text is a 🟩⬜ grid with strokes, par, score name and to-par, plus a link. It never includes the route.
+- **Route builder:** starts with one empty connection and offers the next automatically.
+  - Type a movie, then either tap **⛳ Finish here at {target}**, or add the next actor. Typing the target's name as the actor finishes too.
+  - Links are compact chips: film-strip movies and starred actors. Tap a link to edit it; ✕ cuts it; Undo pops the last link back into the draft.
+  - Editing a link's actor to the target shortens the route.
+  - A sticky bar keeps the target, strokes against par and the timer visible. The Submit bar stays reachable, even on small screens with the keyboard open.
+  - A completed route is saved on the server (and a half-built one on the device), so a refresh loses nothing.
+- **Golf scoring and results:**
+  - Score names: Hole in one, Condor (−4), Albatross (−3), Eagle, Birdie, Par, Bogey, Double, Triple and Quadruple bogey.
+  - The results screen shows the score name, strokes, to-par, round total and position, plus the route and a prominent Next button.
+  - Gold or mint celebrations for good scores, with optional sound.
+  - A paper scorecard, reachable mid-hole from the 📋 Card button, with:
+    - circles for birdies and better, boxes for bogeys;
+    - running to-par, positions, and front/back nine (OUT/IN/TOT).
+- **Multiplayer play:** live statuses (Thinking, Submitted, Gave up, Disconnected) and an "n of m submitted" bar. Routes stay hidden until the hole closes.
+  - The reveal highlights the best route (ties included). Routes expand, and any player can "Challenge a link". The host upholds, rejects or corrects; the host advances.
+- **Nobody blocks the game:**
+  - If everyone still connected has finished, a disconnected player is skipped automatically after a minute (best saved route, or the penalty).
+  - The host can also end a hole at once.
+  - Reconnecting puts you back in your seat.
+  - If the host is away for 30 seconds, anyone can take over.
+- **Clear join screens:** waiting room (join form), game in progress, finished, full, solo game, room not found or expired, offline, and an automatic rejoin on the same device. Each only offers actions that work.
+- **Local stats and badges:** challenges, rounds, best 9/18, average, daily streaks, multiplayer wins, and badges for first link, hole in one, albatross and more. Kept on the device only.
+- **Settings (⚙️):** sound on/off and reduced animations (also follows the system setting).
+- **Difficulty:** Easy, Medium or Hard sets the percentage mix of familiarity tiers and eras (`DIFFICULTY_MIX`) for every actor the game picks.
+- **Reliability:** abandoned rooms are deleted after 6 hours without activity.
 - **Security:** see [Security](#security).
+
+### Honesty about pars and links
+
+Par is an estimate from the actors' familiarity tiers and the fixed course make-up. It is not a computed shortest path. Links are checked by the players, not by the app, which is why results say "Routes are checked by the players" and offer "Challenge a link".
 
 ## How it works
 
@@ -67,7 +85,15 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
 | `src/room.ts` | GameRoom Durable Object: storage, WebSockets, timer, cleanup. |
 | `src/index.ts` | Worker: API routes. |
 | `src/static.ts`, `scripts/embed-static.mjs` | Serve the web app from files bundled into the Worker (rebuilt automatically on `dev` and `deploy`). |
-| `public/` | The web app (`app.js`, `styles.css`, `index.html`). |
+| `public/app.js` | Router: which screen each URL shows. |
+| `public/js/core.js` | Shared helpers: storage, settings, sound, score names, modals, avatars, route chips, celebrations, and the `actorImage()` hook. |
+| `public/js/conn.js` | Room connection: WebSocket, reconnect, session. |
+| `public/js/builder.js` | The route builder. |
+| `public/js/room.js` | In-room screens: lobby, play, waiting, results, scorecard, final, daily result. |
+| `public/js/home.js` | Home, Golf Mode setup, Play with Friends, join screens, Daily Challenge, stats. |
+| `public/js/onboarding.js` | The six-slide carousel. |
+| `public/js/stats.js` | Local stats, daily streaks, share text, badges. |
+| `public/styles.css`, `public/index.html` | Look and page shell. |
 | `test/engine.test.ts` | Unit tests for the rules. |
 | `test/e2e.mjs` | Browser test: several independent players play full games. |
 | `wrangler.jsonc` | Cloudflare configuration. |
@@ -84,7 +110,7 @@ npm run typecheck
 npm run test:e2e     # with `npm run dev` running; uses Playwright
 ```
 
-`BASE=https://your-site npm run test:e2e` runs the same browser test against the deployed site. `QUICK=1` skips the two slow checks (the 30-second timer and the host handover).
+`BASE=https://your-site npm run test:e2e` runs the same browser test against the deployed site. `QUICK=1` skips the slow checks (18 holes, the 30-second timer, the one-minute away-player skip and the host handover). `ONLY=daily,layouts` runs chosen suites. `SHOTS=dir` saves screenshots.
 
 ## Deploying
 
@@ -106,7 +132,7 @@ The API token needs these account permissions: Workers Scripts Edit (which cover
   - Duplicate or malformed rows are skipped, and the unit test fails if any exist.
 - **Add a game mode:**
   1. Add the mode to `Mode` and `COURSE_PARS` in `config.ts`, and to `sanitizeSettings` in `game.ts`.
-  2. Add a button label in `MODE_LABEL` in `public/app.js`.
+  2. Add a button label in `MODE_LABEL` in `public/js/core.js`.
   3. Modes with different flow (Match Play, Speed Golf) belong as new phases or scoring functions in `game.ts`, where they can be unit-tested.
 - **Change the look:** colours and fonts are CSS variables at the top of `public/styles.css`.
   - The palette comes from the logo: black, mint `#70CC98`, metallic gold `#E3BD6B` (a gradient from `#F5DC9C` to `#B88A3C`) and white.
@@ -124,9 +150,11 @@ The API token needs these account permissions: Workers Scripts Edit (which cover
 
 ## Roadmap
 
-- **Phase 2, movie intelligence:** a licensed movie and cast database (for example TMDB, which needs an API key and attribution, or a commercial licence), giving verified links, autocomplete for films, shortest-route calculation with bidirectional BFS, posters and photos.
-  - The engine already keeps routes as `{movie, actor}` steps, so a verified mode can check each step without changing the game flow.
-  - The answer to show after a hole would be the shortest route found by BFS, kept separate from par.
-- **Phase 3:** daily challenge, match play, themed and custom courses, profiles and rankings (with D1).
+- **Movie database (later):** a licensed movie and cast database (for example TMDB, which needs an API key kept server-side and attribution, or a commercial licence). The app is built so it stays optional:
+  - **Headshots:** `actorImage(name)` in `public/js/core.js` returns `null` today, so every actor gets a monogram avatar. Return a licensed image URL there (and add its host to the CSP `img-src`) and pictures appear everywhere, falling back to monograms.
+  - **Verified links:** routes are stored as `{movie, actor}` steps, so a server-side check can mark each step valid, unknown or wrong, alongside player challenges.
+  - **Verified pars:** a shortest route by bidirectional BFS could be shown after a hole, kept separate from par until it's trusted.
+  - **Film autocomplete:** the actor autocomplete uses a `<datalist>`, and the same pattern would work for movies.
+- **More modes:** match play, themed and custom courses, profiles and rankings (with D1).
 
 See `docs/PLAN.md` for the decisions made while building Phase 1.

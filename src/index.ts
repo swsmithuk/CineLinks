@@ -5,7 +5,7 @@
 import { ACTORS, ACTOR_NAMES } from "./data";
 import { normalizeName } from "./engine/actors";
 import { RULES, type Difficulty } from "./engine/config";
-import { pickActor, secureRng } from "./engine/course";
+import { dailyHole, dailyNumber, nextDailyAt, pickActor, secureRng } from "./engine/course";
 import { sanitizeSettings } from "./engine/game";
 import { cleanName } from "./engine/route";
 import type { Env } from "./env";
@@ -75,21 +75,37 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     return json({ name: actor.name }, 200, { "cache-control": "no-store" });
   }
 
+  // GET /api/daily: today's Daily Challenge (the same for everyone).
+  if (parts[1] === "daily" && req.method === "GET") {
+    const now = Date.now();
+    const number = dailyNumber(now);
+    const hole = dailyHole(ACTORS, number);
+    return json(
+      { number, par: hole.par, start: hole.start, target: hole.target, nextAt: nextDailyAt(now) },
+      200,
+      { "cache-control": "public, max-age=60" },
+    );
+  }
+
   // POST /api/rooms: create a room and join it as host.
   if (parts[1] === "rooms" && parts.length === 2 && req.method === "POST") {
     if (!(await allowed(env, req, "create", 20, 10 * 60_000)))
       return json({ error: "Too many games created. Try again in a few minutes." }, 429);
     const body = await readJson(req);
-    const name = cleanName(body.name);
+    const daily = body.daily === true ? dailyNumber(Date.now()) : undefined;
+    const solo = Boolean(body.solo) || Boolean(daily);
+    // Solo players don't need to give a name.
+    const name = cleanName(body.name) || (solo ? "You" : "");
     if (!name) return json({ error: "Please enter your name" }, 400);
-    const settings = sanitizeSettings(body.settings);
-    const solo = Boolean(body.solo);
+    const settings = daily
+      ? sanitizeSettings({ mode: "quick", difficulty: "medium", timer: 0 })
+      : sanitizeSettings(body.settings);
     for (let attempt = 0; attempt < 6; attempt++) {
       const code = newCode();
       const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
       const init = await stub.fetch("https://room/init", {
         method: "POST",
-        body: JSON.stringify({ code, settings, solo }),
+        body: JSON.stringify({ code, settings, solo, daily }),
       });
       if (init.status === 409) continue;
       if (!init.ok) return json({ error: "Could not create the room" }, 500);

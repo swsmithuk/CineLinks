@@ -7,6 +7,7 @@
  */
 import { DurableObject } from "cloudflare:workers";
 import { ACTORS } from "./data";
+import { RULES } from "./engine/config";
 import { secureRng } from "./engine/course";
 import * as G from "./engine/game";
 import { cleanName } from "./engine/route";
@@ -69,24 +70,35 @@ export class GameRoom extends DurableObject<Env> {
         return this.init(await req.json(), now);
       case "/join":
         return this.join(await req.json(), now);
-      case "/info":
+      case "/info": {
+        // What the join screen needs to show the right state. Only names
+        // and settings: nothing about routes or scores.
         if (!this.game) return json({ exists: false }, 404);
+        const players = G.activePlayers(this.game);
         return json({
           exists: true,
           phase: this.game.phase,
           solo: this.game.solo,
-          players: G.activePlayers(this.game).length,
+          daily: this.game.daily ?? null,
+          players: players.length,
+          names: this.game.solo ? [] : players.map((p) => p.name),
+          host: players.find((p) => p.id === this.game!.hostId)?.name ?? null,
+          full: players.length >= RULES.maxPlayers,
+          hole: this.game.phase === "lobby" ? 0 : this.game.holeIndex + 1,
+          holes: this.game.course.length,
           settings: this.game.settings,
         });
+      }
       case "/ws":
         return this.openSocket(req, url, now);
     }
     return json({ error: "Not found" }, 404);
   }
 
-  private async init(body: { code: string; settings: unknown; solo: boolean }, now: number) {
+  private async init(body: { code: string; settings: unknown; solo: boolean; daily?: number }, now: number) {
     if (this.game) return json({ error: "Room code already in use" }, 409);
-    this.game = G.createState(body.code, G.sanitizeSettings(body.settings), Boolean(body.solo), now);
+    const daily = Number.isInteger(body.daily) && body.daily! > 0 ? body.daily : undefined;
+    this.game = G.createState(body.code, G.sanitizeSettings(body.settings), Boolean(body.solo), now, daily);
     await this.persist(now);
     return json({ ok: true });
   }
@@ -116,6 +128,8 @@ export class GameRoom extends DurableObject<Env> {
     this.ctx.acceptWebSocket(server, [pid]);
     server.serializeAttachment({ pid, tokens: BUCKET_SIZE, last: now } satisfies Attachment);
     if (this.game.hostId === pid) this.game.hostLostAt = null;
+    G.markConnection(this.game, pid, true, now);
+    this.ctx.waitUntil(this.persist(now));
     // Everyone sees the new connection; the newcomer gets the full state.
     this.broadcast(now);
     return new Response(null, { status: 101, webSocket: client });
@@ -214,10 +228,11 @@ export class GameRoom extends DurableObject<Env> {
     if (!this.game) return;
     const now = Date.now();
     const connected = this.connectedIds(closing);
-    if (!connected.has(this.game.hostId) && this.game.hostLostAt === null) {
-      this.game.hostLostAt = now;
-      await this.ctx.storage.put("game", this.game);
-    }
+    const pid = this.ctx.getTags(closing)[0];
+    if (pid && !connected.has(pid)) G.markConnection(this.game, pid, false, now);
+    if (!connected.has(this.game.hostId) && this.game.hostLostAt === null) this.game.hostLostAt = now;
+    await this.ctx.storage.put("game", this.game);
+    await this.scheduleAlarm(now, connected);
     this.broadcast(now, closing);
   }
 
@@ -233,7 +248,7 @@ export class GameRoom extends DurableObject<Env> {
       await this.ctx.storage.deleteAll();
       return;
     }
-    if (G.onDeadline(this.game, now)) {
+    if (G.onDeadline(this.game, now) || G.closeIfAbandoned(this.game, this.connectedIds(), now)) {
       await this.persist(now);
       this.broadcast(now);
     } else {
@@ -246,11 +261,18 @@ export class GameRoom extends DurableObject<Env> {
     await this.scheduleAlarm(now);
   }
 
-  /** One alarm serves both the hole timer and idle cleanup: whichever is sooner. */
-  private async scheduleAlarm(touched: number) {
-    const expiry = touched + IDLE_TTL_MS;
-    const deadline = this.game?.phase === "playing" ? this.game.deadline : null;
-    await this.ctx.storage.setAlarm(deadline ? Math.min(deadline, expiry) : expiry);
+  /**
+   * One alarm serves the hole timer, the wait for disconnected players and
+   * idle cleanup: whichever is soonest.
+   */
+  private async scheduleAlarm(touched: number, connected = this.connectedIds()) {
+    const times = [touched + IDLE_TTL_MS];
+    if (this.game?.phase === "playing") {
+      if (this.game.deadline) times.push(this.game.deadline);
+      const away = G.abandonCheckAt(this.game, connected);
+      if (away !== null) times.push(away);
+    }
+    await this.ctx.storage.setAlarm(Math.min(...times));
   }
 
   // ---- Helpers ----

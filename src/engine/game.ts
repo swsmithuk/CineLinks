@@ -4,8 +4,8 @@
  * stores this state and calls these functions when players act.
  */
 import type { Actor } from "./actors";
-import { RULES, type Difficulty, type Mode, type Par } from "./config";
-import { generateCourse, holeCount, type Hole, type Rng } from "./course";
+import { AWAY_GRACE_MS, RULES, type Difficulty, type Mode, type Par } from "./config";
+import { dailyHole, generateCourse, holeCount, type Hole, type Rng } from "./course";
 import { normalizeName } from "./actors";
 import { checkRoute, cleanEntry, finalStrokes, resultFor, describe, type HoleResult, type Step } from "./route";
 
@@ -47,6 +47,10 @@ export interface GameState {
   submissions: Record<string, HoleResult>;
   /** Results of closed holes, by hole index then player id. */
   results: Record<number, Record<string, HoleResult>>;
+  /** When each disconnected player's last connection closed. */
+  awayAt?: Record<string, number>;
+  /** Set for a Daily Challenge room: the challenge number. */
+  daily?: number;
 }
 
 export type Outcome = { ok: true } | { ok: false; error: string };
@@ -72,8 +76,16 @@ export function sanitizeSettings(raw: unknown, base: Settings = defaultSettings(
   };
 }
 
-export function createState(code: string, settings: Settings, solo: boolean, now: number): GameState {
+export function createState(
+  code: string,
+  settings: Settings,
+  solo: boolean,
+  now: number,
+  daily?: number,
+): GameState {
   return {
+    daily: daily || undefined,
+    awayAt: {},
     code,
     solo,
     createdAt: now,
@@ -119,6 +131,8 @@ export function addPlayer(
   const player: Player = { id, name: uniqueName(s, name), token, joinedAt: now };
   s.players.push(player);
   if (!s.hostId) s.hostId = id;
+  // Counted as away until their device connects.
+  (s.awayAt ??= {})[id] = now;
   return { ok: true, player };
 }
 
@@ -146,7 +160,9 @@ export function startGame(
   if (!host.ok) return host;
   if (s.phase !== "lobby") return fail("The game has already started");
   if (!activePlayers(s).length) return fail("No players in the room");
-  if (s.settings.mode === "quick") {
+  if (s.daily) {
+    s.course = [dailyHole(actors, s.daily)];
+  } else if (s.settings.mode === "quick") {
     const hole = quickHole(s, actors, rng, challenge, 1);
     if ("error" in hole) return fail(hole.error);
     s.course = [hole];
@@ -203,6 +219,7 @@ export function nextChallenge(
   const host = requireHost(s, actorId);
   if (!host.ok) return host;
   if (s.settings.mode !== "quick") return fail("Only Quick Play has open-ended challenges");
+  if (s.daily) return fail("There is one Daily Challenge a day. Come back tomorrow!");
   if (s.phase !== "reveal") return fail("Finish the current challenge first");
   const hole = quickHole(s, actors, rng, challenge, s.course.length + 1);
   if ("error" in hole) return fail(hole.error);
@@ -298,6 +315,42 @@ export function closeHole(s: GameState, _now: number) {
   s.drafts = {};
   s.deadline = null;
   s.phase = "reveal";
+}
+
+/** A player's device connected or disconnected. */
+export function markConnection(s: GameState, playerId: string, connected: boolean, now: number) {
+  s.awayAt ??= {};
+  if (connected) delete s.awayAt[playerId];
+  else if (s.awayAt[playerId] === undefined) s.awayAt[playerId] = now;
+}
+
+/**
+ * Disconnected players must not hold a hole up for ever. Once everyone
+ * still connected has finished, and the players still to finish have all
+ * been gone for AWAY_GRACE_MS, the hole closes (they get their best saved
+ * route, or the penalty). Returns true if the hole was closed.
+ */
+export function closeIfAbandoned(s: GameState, connected: Set<string>, now: number): boolean {
+  const due = abandonCheckAt(s, connected);
+  if (due === null || now < due) return false;
+  closeHole(s, now);
+  return true;
+}
+
+/** When closeIfAbandoned would next close the hole, or null if it would not. */
+export function abandonCheckAt(s: GameState, connected: Set<string>): number | null {
+  if (s.phase !== "playing" || s.solo) return null;
+  const players = activePlayers(s);
+  if (!players.some((p) => connected.has(p.id))) return null; // nobody left to play on
+  const waiting = players.filter((p) => !s.submissions[p.id]);
+  if (!waiting.length || waiting.some((p) => connected.has(p.id))) return null;
+  let latest = 0;
+  for (const p of waiting) {
+    const away = s.awayAt?.[p.id];
+    if (away === undefined) return null;
+    latest = Math.max(latest, away + AWAY_GRACE_MS);
+  }
+  return latest;
 }
 
 /** Called when the timer alarm fires. Returns true if the hole was closed. */
@@ -476,6 +529,7 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
     room: {
       code: s.code,
       solo: s.solo,
+      daily: s.daily ?? null,
       phase: s.phase,
       round: s.round,
       settings: s.settings,
@@ -493,6 +547,15 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
       connected: connected.has(p.id),
       isHost: p.id === s.hostId,
       submitted: s.phase === "playing" ? Boolean(s.submissions[p.id]) : false,
+      // Thinking / submitted / gave up. Routes and scores stay hidden until the reveal.
+      status:
+        s.phase !== "playing"
+          ? null
+          : !s.submissions[p.id]
+            ? "thinking"
+            : s.submissions[p.id].status === "gave-up"
+              ? "gave-up"
+              : "submitted",
     })),
     holes: revealedHoles.map((h) => ({ number: h.number, par: h.par, start: h.start, target: h.target })),
     current: showCurrent

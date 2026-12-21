@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { normalizeName, parseActorsCsv } from "../src/engine/actors";
-import { COURSE_PARS, RULES, scoreName } from "../src/engine/config";
-import { generateCourse, seededRng } from "../src/engine/course";
+import { AWAY_GRACE_MS, COURSE_PARS, DAILY_PARS, RULES, scoreName } from "../src/engine/config";
+import { dailyHole, dailyNumber, generateCourse, nextDailyAt, seededRng } from "../src/engine/course";
 import * as G from "../src/engine/game";
 import { checkRoute } from "../src/engine/route";
 
@@ -112,8 +112,13 @@ describe("routes and scoring", () => {
     expect(checkRoute(long, "a").ok).toBe(false);
   });
   it("names scores like golf, with par 6 as standard", () => {
-    expect(scoreName(1, 6, true)).toBe("Hole-in-one");
-    expect(scoreName(3, 6, true)).toBe("3 under par");
+    expect(scoreName(1, 6, true)).toBe("Hole in one");
+    expect(scoreName(1, 4, true)).toBe("Hole in one"); // beats "albatross"
+    expect(scoreName(2, 6, true)).toBe("Condor");
+    expect(scoreName(2, 5, true)).toBe("Albatross");
+    expect(scoreName(10, 6, true)).toBe("Quadruple bogey");
+    expect(scoreName(11, 6, true)).toBe("5 over par");
+    expect(scoreName(3, 6, true)).toBe("Albatross");
     expect(scoreName(4, 6, true)).toBe("Eagle");
     expect(scoreName(5, 6, true)).toBe("Birdie");
     expect(scoreName(6, 6, true)).toBe("Par");
@@ -242,6 +247,45 @@ describe("game engine", () => {
     expect(s.hostId).toBe(ids[1]);
   });
 
+  it("shows each player's status without revealing routes", () => {
+    const { s, ids } = setup(3);
+    const all = new Set(ids);
+    G.submitRoute(s, ids[0], finish(s, 3), 2000);
+    G.giveUp(s, ids[1], 2000);
+    const v = G.viewFor(s, ids[2], all, 2000);
+    expect(v.players.map((p) => p.status)).toEqual(["submitted", "gave-up", "thinking"]);
+    expect(JSON.stringify(v)).not.toContain("Movie 0");
+  });
+
+  it("does not let disconnected players hold a hole up for ever", () => {
+    const { s, ids } = setup(3);
+    for (const id of ids) G.markConnection(s, id, true, 1000);
+    G.submitRoute(s, ids[0], finish(s, 3), 2000);
+    G.submitRoute(s, ids[1], finish(s, 4), 2000);
+    // P2 drops out at 3000. While they might come back, the hole stays open.
+    G.markConnection(s, ids[2], false, 3000);
+    const here = new Set([ids[0], ids[1]]);
+    expect(G.abandonCheckAt(s, here)).toBe(3000 + AWAY_GRACE_MS);
+    expect(G.closeIfAbandoned(s, here, 3000 + AWAY_GRACE_MS - 1)).toBe(false);
+    expect(s.phase).toBe("playing");
+    expect(G.closeIfAbandoned(s, here, 3000 + AWAY_GRACE_MS)).toBe(true);
+    expect(s.phase).toBe("reveal");
+    expect(s.results[0][ids[2]].status).toBe("incomplete");
+  });
+
+  it("keeps waiting while a connected player is still playing, or nobody is connected", () => {
+    const { s, ids } = setup(2);
+    G.markConnection(s, ids[0], true, 500);
+    G.markConnection(s, ids[1], true, 500);
+    G.markConnection(s, ids[1], false, 1000);
+    expect(G.abandonCheckAt(s, new Set([ids[0]]))).toBeNull(); // P0 hasn't finished
+    G.submitRoute(s, ids[0], finish(s, 3), 2000);
+    expect(G.abandonCheckAt(s, new Set())).toBeNull(); // everyone gone: wait
+    expect(G.abandonCheckAt(s, new Set([ids[0]]))).toBe(1000 + AWAY_GRACE_MS);
+    G.markConnection(s, ids[1], true, 5000); // P1 is back
+    expect(G.abandonCheckAt(s, new Set(ids))).toBeNull();
+  });
+
   it("refuses to let new players join after the start", () => {
     const { s } = setup(2);
     expect(G.addPlayer(s, "Late", "late", "t", 0).ok).toBe(false);
@@ -300,5 +344,36 @@ describe("quick play challenges", () => {
     // Tied on 7; ties list alphabetically and share the rank.
     expect(lb.map((r) => [r.id, r.strokes, r.rank])).toEqual([["g", 7, 1], ["h", 7, 1]]);
     expect(G.viewFor(s, "h", new Set(), 0).room.totalHoles).toBe(2);
+  });
+});
+
+describe("daily challenge", () => {
+  it("numbers days from 1 December 2026 (UTC) and knows when the next one starts", () => {
+    expect(dailyNumber(Date.UTC(2026, 11, 1, 0, 0))).toBe(1);
+    expect(dailyNumber(Date.UTC(2026, 11, 1, 23, 59))).toBe(1);
+    expect(dailyNumber(Date.UTC(2026, 11, 24, 12))).toBe(24);
+    expect(nextDailyAt(Date.UTC(2026, 11, 24, 12))).toBe(Date.UTC(2026, 11, 25));
+  });
+
+  it("gives everyone the same challenge for a day, and a different one the next day", () => {
+    expect(dailyHole(actors, 24)).toEqual(dailyHole(actors, 24));
+    const pairs = new Set<string>();
+    for (let n = 1; n <= 60; n++) {
+      const h = dailyHole(actors, n);
+      expect(h.start).not.toBe(h.target);
+      expect(DAILY_PARS).toContain(h.par);
+      pairs.add(h.start + ">" + h.target);
+    }
+    expect(pairs.size).toBe(60);
+  });
+
+  it("plays the daily hole in a solo room and refuses a second challenge", () => {
+    const s = G.createState("DAILY", { mode: "quick", difficulty: "medium", timer: 0 }, true, 0, 24);
+    G.addPlayer(s, "You", "me", "t", 0);
+    expect(G.startGame(s, "me", actors, seededRng(1), 10, { kind: "custom", start: "A", target: "B" }).ok).toBe(true);
+    expect(G.currentHole(s)).toEqual(dailyHole(actors, 24));
+    expect(G.viewFor(s, "me", new Set(["me"]), 10).room.daily).toBe(24);
+    G.giveUp(s, "me", 20);
+    expect(G.nextChallenge(s, "me", actors, seededRng(1), 30, { kind: "random" }).ok).toBe(false);
   });
 });

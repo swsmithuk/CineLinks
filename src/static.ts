@@ -40,16 +40,10 @@ export function serveStatic(req: Request, url: URL): Response {
   const headers = new Headers(PAGE_HEADERS);
   headers.set("content-type", file.type);
   headers.set("etag", file.etag);
-  // The page itself is always revalidated so a deploy shows up straight
-  // away; scripts and styles may be cached briefly.
-  headers.set(
-    "cache-control",
-    path === "/index.html"
-      ? "no-cache"
-      : file.base64
-        ? "public, max-age=86400"
-        : "public, max-age=300, must-revalidate",
-  );
+  // The page, scripts and styles are always revalidated (cheap, thanks to
+  // the ETag) so a deploy never mixes old and new script modules. Images
+  // and fonts may be cached for a day.
+  headers.set("cache-control", file.base64 ? "public, max-age=86400" : "no-cache");
   if (req.headers.get("if-none-match") === file.etag) return new Response(null, { status: 304, headers });
   return new Response(req.method === "HEAD" ? null : bodyOf(path), { headers });
 }

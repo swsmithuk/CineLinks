@@ -2,7 +2,9 @@
 // running server (wrangler dev locally, or the deployed site).
 //   BASE=http://127.0.0.1:8787 node test/e2e.mjs
 //   BASE=https://cinelinks.example.workers.dev node test/e2e.mjs
-// Set SHOTS=dir to save phone-sized screenshots of each screen.
+// SHOTS=dir saves phone-sized screenshots of each screen.
+// QUICK=1 skips the slow checks (timer, 18 holes, the one-minute away-player close, host claim).
+// ONLY=daily,layouts runs just those suites.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
@@ -12,7 +14,7 @@ const { chromium, devices } = require("playwright");
 
 const BASE = process.env.BASE || "http://127.0.0.1:8787";
 const SHOTS = process.env.SHOTS;
-const QUICK = process.env.QUICK === "1"; // skip the slow timer and host-claim checks
+const QUICK = process.env.QUICK === "1";
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
 const browser = await chromium.launch();
@@ -20,65 +22,233 @@ const phone = { ...devices["iPhone 13"], deviceScaleFactor: 1 };
 const errors = [];
 const open = [];
 
-async function player(label) {
-  const ctx = await browser.newContext(phone); // separate storage = separate device
+/** A separate device (own storage). Onboarding is marked as seen unless fresh=true. */
+async function player(label, { fresh = false, viewport, desktop = false } = {}) {
+  const opts = desktop ? { viewport: viewport ?? { width: 1280, height: 800 } } : { ...phone, ...(viewport ? { viewport } : {}) };
+  const ctx = await browser.newContext(opts);
+  if (!fresh) await ctx.addInitScript(() => localStorage.setItem("cinelinks:onboarded", "true"));
+  // Capture shares instead of opening the system share sheet.
+  await ctx.addInitScript(() => {
+    navigator.share = async (d) => { window.__shared = d.text; };
+  });
   const page = await ctx.newPage();
   open.push({ page, label });
   page.on("pageerror", (e) => errors.push(`${label}: ${e.message}`));
-  page.on("console", (m) => m.type() === "error" && !/WebSocket/.test(m.text()) && errors.push(`${label}: ${m.text()}`));
+  page.on("console", (m) => m.type() === "error" && !/WebSocket|Failed to load resource/.test(m.text()) && errors.push(`${label}: ${m.text()}`));
   return { ctx, page, label };
 }
-const shot = async (p, name) => SHOTS && p.page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+const shot = async (p, name, full = true) => SHOTS && p.page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: full });
 const text = (p, sel) => p.page.locator(sel).first().innerText();
-const target = (p) => text(p, ".actor-card.target .name");
-const start = (p) => text(p, ".actor-card:not(.target) .name");
+const target = (p) => text(p, ".matchup .actor-card.target .name");
+const start = (p) => text(p, ".matchup .actor-card:not(.target) .name");
 const step = (msg) => console.log("  ✓", msg);
+const count = (p, sel) => p.page.locator(sel).count();
+const topbarHas = (p, re) => p.page.waitForFunction((src) => new RegExp(src).test(document.querySelector(".topbar")?.innerText || ""), re.source);
 
-const box = (field, i) => `input[data-field=${field}][data-i="${i}"]`;
-
-/** Delete or add links until there are exactly n, using the on-screen buttons. */
-async function setLinks(p, n) {
-  let count = await p.page.locator(".conn").count();
-  while (count > n) {
-    await p.page.locator(".conn [data-act=removeLink]").last().click();
-    count--;
-  }
-  while (count < n) {
-    await p.page.click("[data-act=addLink]");
-    count++;
-  }
-  assert.equal(await p.page.locator(".conn").count(), n);
+// ---------- Route builder helpers ----------
+async function addLink(p, movie, actor) {
+  await p.page.fill("#d-movie", movie);
+  await p.page.fill("#d-actor", actor);
+  await p.page.click("#add-link");
 }
-/** Fill in a complete route of n links (the last link leads to the target). */
-async function completeRoute(p, n) {
-  await p.page.waitForSelector(".conn");
-  await setLinks(p, n);
-  for (let i = 0; i < n; i++) {
-    await p.page.fill(box("movie", i), `${p.label} Film ${i + 1}`);
-    if (i < n - 1) await p.page.fill(box("actor", i), `${p.label} Costar ${i + 1}`);
-  }
-  await p.page.waitForSelector("#submit-route:not([disabled])");
+async function finishWith(p, movie) {
+  await p.page.fill("#d-movie", movie);
+  await p.page.click("[data-act=finishDraft]");
+  await p.page.waitForSelector("#complete-banner");
+}
+/** Build a complete route of n strokes: n-1 links to co-stars, then the target. */
+async function buildRoute(p, n) {
+  await p.page.waitForSelector("#d-movie");
+  for (let i = 1; i < n; i++) await addLink(p, `${p.label} Film ${i}`, `${p.label} Costar ${i}`);
+  await finishWith(p, `${p.label} Film ${n}`);
 }
 async function submitRoute(p, n) {
-  await completeRoute(p, n);
+  await buildRoute(p, n);
+  assert.match(await text(p, "#submit-route"), new RegExp(`Submit · ${n} stroke`));
   await p.page.click("#submit-route");
-  await p.page.waitForSelector(".big-score");
+  await p.page.waitForSelector(".big-score, .result-hero");
 }
 
+// ---------- 1. Onboarding, Quick Play and the builder ----------
+async function onboardingAndQuickPlay() {
+  console.log("Onboarding, then instant Quick Play and the route builder");
+  const p = await player("Q", { fresh: true });
+  await p.page.goto(BASE + "/");
+  await p.page.waitForSelector("#carousel");
+  await shot(p, "01-onboarding-1", false);
+  assert.equal(await count(p, ".slide"), 6);
+  const active = (i) => p.page.waitForFunction((i) => document.querySelectorAll(".slide")[i].classList.contains("active"), i);
+  await p.page.click("#ob-next");
+  await active(1);
+  // Swipe: scroll the carousel by a slide, as a finger would.
+  await p.page.evaluate(() => { const c = document.querySelector("#carousel"); c.scrollTo({ left: c.clientWidth * 2, behavior: "instant" }); });
+  await active(2);
+  await p.page.click("#ob-back");
+  await active(1);
+  await p.page.click('.dot-btn[data-go="5"]');
+  await active(5);
+  await p.page.waitForSelector("#ob-play");
+  await shot(p, "02-onboarding-6", false);
+  await p.page.click("#ob-play");
+  await p.page.waitForSelector(".modes");
+  await p.page.reload();
+  await p.page.waitForSelector(".modes");
+  assert.equal(await count(p, "#carousel"), 0);
+  step("six-slide onboarding: Next, swipe, Back, dots, Let's Play; not shown again");
+  await p.page.waitForSelector("#daily-tile");
+  await shot(p, "03-home", false);
+  assert.match(await text(p, ".tagline"), /Connect the stars\. Beat the par\./);
+  await p.page.goto(BASE + "/how");
+  await p.page.waitForSelector("#carousel");
+  await p.page.click("#ob-skip");
+  await p.page.waitForSelector(".modes");
+  step("How to play reopens the carousel any time");
+
+  // Quick Play needs no name and starts at once.
+  await p.page.click("[data-home=quick]");
+  await p.page.waitForSelector("#d-movie");
+  await topbarHas(p, /Challenge 1/);
+  assert.equal(await text(p, "#stroke-count"), "0");
+  assert.ok(await p.page.isDisabled("#submit-route"));
+  assert.equal(await p.page.getAttribute("#d-movie", "placeholder"), "Add movie");
+  assert.equal(await count(p, ".r-draft"), 1, "one empty connection to start");
+  step("Quick Play started instantly with one empty connection, no name asked");
+
+  // The actor box appears once a movie is typed.
+  assert.ok(await p.page.locator("#draft-next").isHidden());
+  await p.page.fill("#d-movie", "Film A");
+  await p.page.waitForSelector("#draft-next:visible");
+  assert.ok(!(await p.page.innerText("body")).includes("final connection"), "no verification-style wording");
+  await p.page.fill("#d-actor", "Costar A");
+  await p.page.click("#add-link");
+  await p.page.waitForFunction(() => document.querySelector("#stroke-count").textContent === "1");
+  assert.equal(await count(p, ".r-link"), 1);
+  assert.equal(await p.page.inputValue("#d-movie"), "", "next connection offered automatically");
+  assert.equal(await p.page.evaluate(() => document.activeElement?.id), "d-movie", "focus moved to the next box");
+  await addLink(p, "Film B", "Costar B");
+  await addLink(p, "Film C", "Costar C");
+  assert.equal(await text(p, "#stroke-count"), "3");
+  await shot(p, "04-building");
+
+  // Undo pops the last link back into the draft; ✕ removes a middle link.
+  await p.page.click("[data-act=undoLink]");
+  assert.equal(await count(p, ".r-link"), 2);
+  assert.equal(await p.page.inputValue("#d-movie"), "Film C");
+  await p.page.fill("#d-movie", "");
+  await p.page.click('.r-del[data-i="0"]');
+  assert.equal(await count(p, ".r-link"), 1);
+  assert.match(await text(p, ".r-link .r-chips"), /Film B/);
+  step("add, undo and remove links; counter follows");
+
+  // Edit link 1, then finish by typing the target as the actor.
+  await p.page.click('[data-act=editLink][data-i="0"]');
+  await p.page.fill("#e-movie", "Film B (edited)");
+  await p.page.click("[data-act=saveEdit]");
+  assert.match(await text(p, ".r-link .r-chips"), /Film B \(edited\)/);
+  const t = await target(p);
+  await p.page.fill("#d-movie", "Film Z");
+  await p.page.fill("#d-actor", t.toUpperCase());
+  assert.match(await text(p, "#add-link"), /Finish at/);
+  await p.page.click("#add-link");
+  await p.page.waitForSelector("#complete-banner");
+  assert.equal(await text(p, "#stroke-count"), "2");
+  await shot(p, "05-complete");
+  step("edited a link; typing the target as an actor finished the route (2 strokes)");
+
+  // Shorten: changing link 1's actor to the target cuts the rest.
+  await p.page.click('[data-act=editLink][data-i="0"]');
+  await p.page.fill("#e-actor", t);
+  await p.page.click("[data-act=saveEdit]");
+  await p.page.waitForFunction(() => document.querySelector("#stroke-count").textContent === "1");
+  assert.match(await text(p, "#submit-route"), /Submit · 1 stroke/);
+  step("shortened the route to a hole in one by editing a link");
+  await p.page.click("#submit-route");
+  await p.page.waitForSelector(".result-hero");
+  assert.match(await text(p, ".rh-name"), /Hole in one/);
+  await shot(p, "06-hole-in-one");
+  step("submitted: result shows 'Hole in one'");
+
+  await p.page.click("[data-act=randomChallenge]");
+  await topbarHas(p, /Challenge 2/);
+  await submitRoute(p, 4);
+  assert.match(await text(p, ".rh-line"), /4/);
+  step("challenge 2 played with a 4-stroke route");
+  await p.page.click("[data-act=endSession]"); // solo: no confirmation
+  await p.page.waitForSelector(".winner");
+  step("session finished");
+
+  // Stats and settings.
+  await p.page.goto(BASE + "/stats");
+  await p.page.waitForSelector(".stats");
+  assert.match(await text(p, ".stats"), /2\s*Challenges finished/);
+  assert.equal(await count(p, ".badges li.got:has-text('Hole in one')"), 1);
+  await shot(p, "07-stats");
+  await p.page.click("[data-ui=settings]");
+  await p.page.click("label:has(#s-calm)");
+  assert.ok(await p.page.evaluate(() => document.documentElement.classList.contains("calm")));
+  step("stats recorded both challenges and the hole-in-one badge; calm mode toggles");
+  await p.ctx.close();
+}
+
+// ---------- 2. Solo golf ----------
+async function soloGolf(holes) {
+  console.log(`Solo golf, ${holes} holes`);
+  const p = await player(`G${holes}`);
+  await p.page.goto(BASE + "/golf");
+  await p.page.click(`.hole-pick [data-value=${holes === 9 ? "nine" : "eighteen"}]`);
+  await p.page.click("#tee-off");
+  let prevTarget = null;
+  let total = 0;
+  let parTotal = 0;
+  for (let h = 1; h <= holes; h++) {
+    await topbarHas(p, new RegExp(`Hole ${h}\\b`));
+    await p.page.waitForSelector("#d-movie");
+    if (prevTarget) assert.equal(await start(p), prevTarget, "each hole starts at the last target");
+    prevTarget = await target(p);
+    parTotal += Number((await text(p, "#stroke-word")).replace(/\D/g, ""));
+    if (h === 2) {
+      // The scorecard opens mid-hole without losing the route.
+      await addLink(p, "Mid Film", "Mid Costar");
+      await p.page.click("[data-act=scorecard]");
+      await p.page.waitForSelector("#modal .golfcard");
+      await shot(p, `10-golf${holes}-card-midhole`, false);
+      await p.page.keyboard.press("Escape");
+      await p.page.waitForSelector("#modal", { state: "hidden" });
+      assert.equal(await count(p, ".r-link"), 1);
+      await p.page.click("[data-act=clearRoute]");
+      await p.page.click("#m-ok");
+      assert.equal(await count(p, ".r-link"), 0);
+    }
+    const n = h === 1 ? 1 : (h % 4) + 2;
+    total += n;
+    await submitRoute(p, n);
+    if (h === 1 || h === holes) await shot(p, `11-golf${holes}-hole${h}`);
+    const cta = await text(p, ".cta-bar button");
+    assert.match(cta, h === holes ? /See final results/ : new RegExp(`Next hole · ${h + 1} of ${holes}`));
+    await p.page.click("[data-act=advance]");
+  }
+  await p.page.waitForSelector(".winner");
+  assert.match(await p.page.innerText("body"), new RegExp(`\\b${total}\\b`));
+  assert.equal(parTotal, holes === 9 ? 50 : 100);
+  await p.page.waitForSelector(".golfcard");
+  if (holes === 18) assert.match(await text(p, ".golfcard"), /OUT[\s\S]*IN/);
+  await shot(p, `12-golf${holes}-final`);
+  step(`played all ${holes} holes (${total} strokes, par ${parTotal}); chained starts, mid-hole scorecard, final card`);
+  await p.ctx.close();
+}
+
+// ---------- 3. Multiplayer ----------
 async function multiplayer() {
   console.log("Multiplayer, 9 holes, untimed");
   const host = await player("Host");
   const bea = await player("Bea");
   const cal = await player("Cal");
 
-  // Host creates a room.
-  await host.page.goto(BASE + "/");
-  await shot(host, "01-home");
-  await host.page.click("text=Create a multiplayer game");
+  await host.page.goto(BASE + "/create");
   await host.page.fill("#name", "Host");
   await host.page.click("[data-seg=mode] [data-value=nine]");
   await host.page.click("[data-seg=timer] [data-value='0']");
-  await host.page.click("button[type=submit]");
+  await host.page.click("#setup button[type=submit]");
   await host.page.waitForSelector(".room-code");
   const code = (await text(host, ".room-code")).trim();
   assert.match(code, /^[A-Z0-9]{5}$/);
@@ -87,242 +257,291 @@ async function multiplayer() {
 
   // Bea joins with the invite link, Cal types the code.
   await bea.page.goto(`${BASE}/join/${code}`);
+  await bea.page.waitForSelector("#join");
   await bea.page.fill("#name", "Bea");
-  await bea.page.click("button[type=submit]");
+  await bea.page.click("#join button[type=submit]");
   await bea.page.waitForSelector(".room-code");
   await cal.page.goto(BASE + "/join");
   await cal.page.fill("#code", code.toLowerCase());
+  await cal.page.click("#code-form button[type=submit]");
+  await cal.page.waitForSelector("#join");
   await cal.page.fill("#name", "Cal");
-  await cal.page.click("button[type=submit]");
+  await cal.page.click("#join button[type=submit]");
   await cal.page.waitForSelector(".room-code");
   await host.page.waitForFunction(() => document.querySelectorAll(".players li").length === 3);
-  await shot(host, "02-lobby-host");
-  await shot(bea, "03-lobby-guest");
-  step("two guests joined; host sees 3 players");
+  await shot(host, "20-lobby-host");
+  await shot(bea, "21-lobby-guest");
+  assert.equal(await count(bea, "[data-act=start]"), 0);
+  assert.match(await text(bea, ".lobby"), /9 holes/);
+  step("joined by link and by code; live player list; settings shown to guests");
 
-  // Only the host can start; guests see a waiting message.
-  assert.equal(await bea.page.locator("[data-act=start]").count(), 0);
   await host.page.click("[data-act=start]");
-  for (const p of [host, bea, cal]) await p.page.waitForSelector(".matchup");
+  for (const p of [host, bea, cal]) await p.page.waitForSelector("#d-movie");
   const h1 = { start: await start(host), target: await target(host) };
   assert.equal(await target(bea), h1.target);
   assert.equal(await target(cal), h1.target);
-  step(`all players got the same hole 1: ${h1.start} → ${h1.target}`);
+  step(`same hole 1 for everyone: ${h1.start} → ${h1.target}`);
 
-  // Host submits 2 strokes. Bea starts a route then reloads the page.
+  // Host submits 2 strokes. Bea starts a route, then reloads (reconnect).
   await submitRoute(host, 2);
-  const par1 = await bea.page.locator(".conn").count();
-  assert.ok(par1 >= 4 && par1 <= 7, `boxes laid out for par (${par1})`);
-  assert.equal(await bea.page.getAttribute(box("movie", 0), "placeholder"), "Add movie");
-  assert.equal(await bea.page.getAttribute(box("actor", 0), "placeholder"), "Add actor");
-  assert.ok(await bea.page.isDisabled("#submit-route"));
-  assert.equal(await text(bea, "#stroke-count"), "0");
-  await bea.page.fill(box("movie", 0), "Bea Film 1");
-  assert.equal(await text(bea, "#stroke-count"), "0");
-  await bea.page.fill(box("actor", 0), "Bea Costar 1");
-  assert.equal(await text(bea, "#stroke-count"), "1");
-  assert.equal(await bea.page.locator(".pip.on").count(), 1);
+  await addLink(bea, "Bea Film 1", "Bea Costar 1");
   await bea.page.reload();
-  await bea.page.waitForSelector(".conn");
-  assert.equal(await bea.page.inputValue(box("actor", 0)), "Bea Costar 1");
+  await bea.page.waitForSelector("#d-movie");
+  assert.equal(await count(bea, ".r-link"), 1);
   assert.equal(await text(bea, "#stroke-count"), "1");
-  step("boxes for par laid out with ghost text; stroke counter counts filled links; half-built route survived a reload");
+  step("reconnected after a reload with the half-built route intact");
 
-  // Before the reveal Bea can see Host submitted, but not Host's route.
-  await bea.page.waitForFunction(() => document.body.innerText.includes("1 of 3 submitted"));
-  assert.ok(!(await bea.page.content()).includes("Host Film 2"));
-  await shot(bea, "04-playing");
-  step("other players' routes stay hidden until the hole closes");
+  await bea.page.waitForSelector(".status.ok");
+  assert.match(await text(bea, ".statuses"), /1\s*of 3 submitted/);
+  assert.match(await text(bea, ".statuses"), /Thinking/);
+  assert.ok(!(await bea.page.content()).includes("Host Film"), "routes hidden until the reveal");
+  await shot(bea, "22-playing-statuses");
+  step("statuses show Submitted / Thinking; nobody's route is revealed early");
 
-  // Bea reaches the target early, on link 3, and uses "finish here". Cal gives up.
-  const t = await target(bea);
-  await bea.page.fill(box("movie", 1), "Bea Film 2");
-  await bea.page.fill(box("actor", 1), "Bea Costar 2");
-  await bea.page.fill(box("movie", 2), "Bea Film 3");
-  await bea.page.fill(box("actor", 2), t.toLowerCase());
-  await bea.page.waitForSelector('.finish-here.hit[data-i="2"]:visible');
-  assert.equal(await bea.page.locator(".finish-here.hit").count(), 1);
-  assert.equal(await bea.page.locator("[data-act=finishHere]:visible").count(), 3); // one per filled movie
-  await shot(bea, "05-reached-early");
-  await bea.page.click('[data-act=finishHere][data-i="2"]');
-  assert.equal(await bea.page.locator(".conn").count(), 3);
-  await bea.page.waitForSelector("#submit-route:not([disabled])");
-  assert.match(await text(bea, "#submit-route"), /Submit 3 strokes/);
-  await shot(bea, "05b-route-complete");
+  await addLink(bea, "Bea Film 2", "Bea Costar 2");
+  await finishWith(bea, "Bea Film 3");
   await bea.page.click("#submit-route");
-  await shot(bea, "06-waiting");
+  await bea.page.waitForSelector(".big-score");
   await cal.page.click("[data-act=giveUp]");
   await cal.page.click("#m-giveup");
-  for (const p of [host, bea, cal]) await p.page.waitForSelector("text=Hole 1 results");
+  for (const p of [host, bea, cal]) await p.page.waitForSelector(".result-hero");
   assert.ok((await bea.page.content()).includes("Host Film 2"));
+  assert.match(await text(host, ".winner-row"), /Host[\s\S]*Best route/);
   for (const p of [host, bea]) await p.page.waitForSelector(".golfcard");
-  assert.match(await text(host, ".gc-par"), /Par/);
-  assert.equal(await host.page.locator(".golfcard .gm.birdie, .golfcard .gm.eagle, .golfcard .gm.ace").count() >= 1, true);
-  step("Bea reached the target early and finished there (3 strokes); hole closed; routes revealed with the golf scorecard");
+  await shot(host, "23-reveal");
+  step("hole closed; routes revealed; best route highlighted; scorecard shown");
 
-  // Bea disputes Host's route; the host rejects it.
-  await bea.page.click(".result:has-text('Host') [data-act=dispute]");
+  // Bea challenges the host's route; the host rejects it.
+  await bea.page.click(".result[data-pid]:has-text('Host') [data-act=dispute]");
   await host.page.waitForSelector(".disputed");
-  await shot(host, "07-reveal-dispute");
-  await host.page.click(".result:has-text('Host') [data-act=reject]");
+  await host.page.click(".result:has(.disputed) [data-act=reject]");
   await bea.page.waitForSelector("text=Host rejected this route");
-  const lb = await text(bea, "table");
-  assert.match(lb, /Bea\s+3/);
-  assert.match(lb, /Host\s+11/);
-  step("dispute raised by Bea and resolved by the host (route rejected → 11)");
+  step("challenge raised and resolved by the host");
 
-  // Hole 2 starts from hole 1's target.
+  // A late joiner sees the 'in progress' screen, with no join form.
+  const late = await player("Late");
+  await late.page.goto(`${BASE}/join/${code}`);
+  await late.page.waitForSelector("text=Game in progress");
+  assert.equal(await count(late, "#join"), 0);
+  await shot(late, "24-join-in-progress", false);
+  await late.ctx.close();
+  step("late joiner gets 'Game in progress' with only working actions");
+
   await host.page.click("[data-act=advance]");
-  for (const p of [host, bea, cal]) await p.page.waitForSelector("text=Hole 2/9");
+  for (const p of [host, bea, cal]) await topbarHas(p, /Hole 2\b/);
   assert.equal(await start(host), h1.target);
-  step("hole 2 starts with hole 1's target");
+  step("host advanced; hole 2 starts at hole 1's target");
 
-  // Cal's phone drops off. Host ends the hole; Cal gets the penalty.
+  // Cal's phone drops. The others submit; the hole must not wait for Cal forever.
   await cal.ctx.close();
   await submitRoute(host, 4);
   await submitRoute(bea, 5);
-  await host.page.waitForSelector(".players li:has-text('Cal') .dot.off");
-  await host.page.click("[data-act=endHole]");
-  await host.page.click("#m-ok");
-  await host.page.waitForSelector("text=Hole 2 results");
+  await host.page.waitForSelector(".status.off");
+  if (QUICK) {
+    await host.page.click("[data-act=endHole]");
+    await host.page.click("#m-ok");
+  }
+  await host.page.waitForSelector(".result-hero", { timeout: 90_000 });
   assert.match(await text(host, ".result:has-text('Cal')"), /11/);
-  step("host ended a stuck hole; disconnected Cal took the penalty");
+  step(QUICK ? "host ended the stuck hole; Cal took the penalty" : "disconnected Cal couldn't block the game: hole closed by itself");
 
-  // Host removes Cal, then the pair play out the course.
   await host.page.click("[data-act=advance]");
-  await host.page.waitForSelector("text=Hole 3/9");
+  await topbarHas(host, /Hole 3\b/);
   await host.page.click(".players li:has-text('Cal') [data-act=remove]");
   await host.page.click("#m-ok");
-  await host.page.waitForFunction(() => !document.querySelector(".players")?.innerText.includes("Cal"));
+  await host.page.waitForFunction(() => !document.querySelector(".statuses")?.innerText.includes("Cal"));
   step("host removed Cal");
   for (let h = 3; h <= 9; h++) {
-    for (const p of [host, bea]) await p.page.waitForSelector(".conn");
-    for (const p of [host, bea]) await p.page.waitForSelector(`text=Hole ${h}/9`);
-    if (h === 5) {
-      const s = await start(bea);
-      assert.ok(s.length > 0);
-    }
+    for (const p of [host, bea]) await topbarHas(p, new RegExp(`Hole ${h}\\b`));
     await submitRoute(host, 3);
     await submitRoute(bea, 6);
-    await host.page.waitForSelector(`text=Hole ${h} results`);
-    if (h === 9) await shot(host, "08-scorecard-before-final");
+    await host.page.waitForSelector(".result-hero");
     await host.page.click("[data-act=advance]");
   }
   for (const p of [host, bea]) await p.page.waitForSelector(".winner");
-  const final = await text(host, ".winner");
-  // Host: 11 + 4 + 7*3 = 36. Bea: 3 + 5 + 7*6 = 50.
-  assert.match(final, /Host wins!/);
-  assert.match(final, /36/);
-  assert.match(await text(bea, ".winner"), /50/);
-  await shot(bea, "09-final");
-  step("course finished: Host 36 (−14), Bea 50 (E); scorecard shown");
+  // Host: 11 (rejected) + 4 + 7×3 = 36. Bea: 3 + 5 + 7×6 = 50.
+  assert.match(await text(host, ".winner"), /Host/);
+  assert.match(await host.page.innerText("body"), /\b36\b/);
+  assert.match(await bea.page.innerText("body"), /\b50\b/);
+  await shot(bea, "25-final");
+  step("course finished: Host 36, Bea 50");
+
+  const after = await player("After");
+  await after.page.goto(`${BASE}/join/${code}`);
+  await after.page.waitForSelector("text=This game has finished");
+  await after.ctx.close();
+  step("join link after the game: 'This game has finished'");
 
   await host.page.click("[data-act=playAgain]");
   await bea.page.waitForSelector(".room-code");
-  step("play another round returns everyone to the lobby");
+  step("play again returns everyone to the lobby");
   await host.ctx.close();
   await bea.ctx.close();
 }
 
-async function quickChallenges() {
-  console.log("Quick Play with friends: custom challenge, then random, then end");
+// ---------- 4. Quick Play with friends ----------
+async function quickWithFriends() {
+  console.log("Quick Play with friends: custom challenge, random, end");
   const host = await player("Qhost");
   const amy = await player("Amy");
   await host.page.goto(BASE + "/create");
   await host.page.fill("#name", "Qhost");
   await host.page.click("[data-seg=mode] [data-value=quick]");
   await host.page.click("[data-seg=timer] [data-value='0']");
-  await host.page.click("button[type=submit]");
+  await host.page.click("#setup button[type=submit]");
   await host.page.waitForSelector(".room-code");
   const code = (await text(host, ".room-code")).trim();
   await amy.page.goto(`${BASE}/join/${code}`);
   await amy.page.fill("#name", "Amy");
-  await amy.page.click("button[type=submit]");
+  await amy.page.click("#join button[type=submit]");
   await amy.page.waitForSelector(".room-code");
-  await host.page.waitForSelector("text=Amy");
-  assert.equal(await amy.page.locator("#challenge-card").count(), 0);
+  await host.page.waitForSelector(".players :text('Amy')");
+  assert.equal(await count(amy, "#challenge-card"), 0);
 
-  // Host rolls a random start actor and types their own target.
   await host.page.waitForSelector("#challenge-card");
   await host.page.click("[data-act=dice][data-for=start]");
   await host.page.waitForFunction(() => document.querySelector("#c-start").value.length > 2);
   const rolled = await host.page.inputValue("#c-start");
-  assert.ok(rolled.length > 2, "dice filled the start actor");
   await host.page.fill("#c-target", "Bea Arthur Testperson");
   await host.page.click("[data-seg=cpar] [data-value='5']");
-  await shot(host, "20-quick-challenge");
   await host.page.click("[data-act=customChallenge]");
-  for (const p of [host, amy]) await p.page.waitForSelector(".matchup");
+  for (const p of [host, amy]) await p.page.waitForSelector("#d-movie");
   assert.equal(await start(amy), rolled);
   assert.equal(await target(amy), "Bea Arthur Testperson");
-  assert.equal(await amy.page.locator(".conn").count(), 5);
-  assert.match(await text(amy, ".topbar"), /Challenge 1/);
-  step(`custom challenge set with dice + typed name: ${rolled} → Bea Arthur Testperson (par 5)`);
+  assert.match(await text(amy, "#stroke-word"), /par 5/);
+  step(`custom challenge: ${rolled} → Bea Arthur Testperson (par 5)`);
 
   await submitRoute(host, 2);
-  // Amy fills three links, then realises the target was in her second movie.
-  await amy.page.fill(box("movie", 0), "Amy Film 1");
-  assert.equal(await amy.page.locator("[data-act=finishHere]:visible").count(), 1);
-  await amy.page.fill(box("actor", 0), "Amy Costar 1");
-  await amy.page.fill(box("movie", 1), "Amy Film 2");
-  await amy.page.fill(box("actor", 1), "Amy Costar 2");
-  await amy.page.fill(box("movie", 2), "Amy Film 3");
-  await amy.page.click('[data-act=finishHere][data-i="1"]');
-  await amy.page.click("#m-ok"); // confirms removing the later link
-  assert.equal(await amy.page.locator(".conn").count(), 2);
-  await amy.page.waitForSelector("#submit-route:not([disabled])");
-  assert.match(await text(amy, "#submit-route"), /Submit 2 strokes/);
-  await amy.page.click("#submit-route");
-  step("Amy ended her route with 'target is in this movie too' (2 strokes)");
-  for (const p of [host, amy]) await p.page.waitForSelector("text=Challenge 1 results");
-  assert.equal(await host.page.locator(".golfcard").count(), 0);
-  assert.equal(await amy.page.locator("[data-act=randomChallenge]").count(), 0);
-  await shot(host, "21-quick-reveal");
+  await submitRoute(amy, 1);
+  for (const p of [host, amy]) await p.page.waitForSelector(".result-hero");
+  assert.match(await text(amy, ".rh-name"), /Hole in one/);
+  assert.equal(await count(host, ".golfcard"), 0);
   await host.page.click("[data-act=randomChallenge]");
-  for (const p of [host, amy]) await p.page.waitForSelector("text=Challenge 2");
-  await amy.page.waitForSelector(".matchup");
-  step("results shown; host rolled a random next challenge");
-
+  for (const p of [host, amy]) await topbarHas(p, /Challenge 2/);
   await submitRoute(host, 3);
   await amy.page.click("[data-act=giveUp]");
   await amy.page.click("#m-giveup");
-  for (const p of [host, amy]) await p.page.waitForSelector("text=Challenge 2 results");
+  for (const p of [host, amy]) await p.page.waitForSelector(".result-hero");
   await host.page.click("[data-act=endSession]");
   await host.page.click("#m-ok");
   for (const p of [host, amy]) await p.page.waitForSelector(".winner");
-  assert.match(await text(amy, ".winner"), /Qhost/);
   assert.match(await amy.page.innerText("body"), /Bea Arthur Testperson/);
-  await shot(amy, "22-quick-final");
-  step("session ended; final standings and challenge list shown (Qhost 5 v Amy 13)");
+  step("two challenges played; session ended with standings");
   await host.ctx.close();
   await amy.ctx.close();
 }
 
+// ---------- 5. Join screens ----------
+async function joinStates() {
+  console.log("Join screens");
+  const p = await player("J");
+  await p.page.goto(`${BASE}/join/ZZZZZ`);
+  await p.page.waitForSelector("text=Room not found");
+  assert.equal(await count(p, "#join"), 0);
+  await shot(p, "30-join-404", false);
+  const s = await player("S");
+  await s.page.goto(BASE + "/");
+  await s.page.click("[data-home=quick]");
+  await s.page.waitForSelector("#d-movie");
+  const soloCode = s.page.url().split("/").pop();
+  await p.page.goto(`${BASE}/join/${soloCode}`);
+  await p.page.waitForSelector("text=That's a solo game");
+  // The solo player's own link takes them straight back in.
+  await s.page.goto(`${BASE}/join/${soloCode}`);
+  await s.page.waitForSelector("#d-movie");
+  await s.page.goto(BASE + "/");
+  await s.page.waitForSelector("text=Back to your game");
+  step("not found, solo room, and rejoin from the same device handled");
+  await s.ctx.close();
+  await p.ctx.close();
+}
+
+// ---------- 6. Daily Challenge ----------
+async function daily() {
+  console.log("Daily Challenge");
+  const p = await player("D");
+  const api = await (await fetch(BASE + "/api/daily")).json();
+  await p.page.goto(BASE + "/daily");
+  await p.page.waitForSelector("#play-daily");
+  assert.equal(await start(p), api.start);
+  assert.equal(await target(p), api.target);
+  await p.page.click("#play-daily");
+  await p.page.waitForSelector("#d-movie");
+  await topbarHas(p, new RegExp(`Daily #${api.number}`));
+  await submitRoute(p, 3);
+  await p.page.waitForSelector("[data-act=shareDaily]");
+  await p.page.click("[data-act=shareDaily]");
+  await p.page.waitForFunction(() => window.__shared);
+  const shared = await p.page.evaluate(() => window.__shared);
+  for (const line of [`CineLinks — Daily Challenge #${api.number}`, "🟩🟩🟩" + "⬜".repeat(api.par - 3), `3 strokes | Par ${api.par}`])
+    assert.ok(shared.includes(line), `share text has "${line}":\n${shared}`);
+  assert.ok(shared.includes("/daily"));
+  assert.ok(!shared.includes("D Film"), "share never reveals the route");
+  await p.page.waitForFunction(() => /\d+:\d\d:\d\d/.test(document.querySelector("#daily-count")?.textContent || ""));
+  await shot(p, "40-daily-result");
+  await p.page.goto(BASE + "/daily");
+  await p.page.waitForSelector("#share-daily");
+  assert.equal(await count(p, "#play-daily"), 0, "one attempt per day");
+  assert.match(await p.page.innerText("body"), /1\s*day streak/i);
+  await shot(p, "41-daily-done", false);
+  await p.page.goto(BASE + "/");
+  await p.page.waitForSelector("#daily-tile.done");
+  step(`daily #${api.number}: same pair as the API, share text in the brief's format, countdown, one attempt, streak`);
+  await p.ctx.close();
+}
+
+// ---------- 7. Small screen with the keyboard, and desktop ----------
+async function layouts() {
+  console.log("Layouts");
+  // 375×420 approximates an iPhone SE with the keyboard open.
+  const s = await player("Small", { viewport: { width: 375, height: 420 } });
+  await s.page.goto(BASE + "/");
+  await s.page.click("[data-home=quick]");
+  await s.page.waitForSelector("#d-movie");
+  await addLink(s, "Small Film", "Small Costar");
+  await s.page.fill("#d-movie", "Typing");
+  await s.page.focus("#d-actor");
+  await s.page.waitForTimeout(400);
+  const vis = await s.page.evaluate(() => {
+    const inView = (el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; };
+    return { hb: inView(document.querySelector("#holebar")), submit: inView(document.querySelector("#submit-route")), input: inView(document.querySelector("#d-actor")) };
+  });
+  await shot(s, "50-small-keyboard", false);
+  assert.ok(vis.hb, "hole bar (target, strokes, par) stays visible");
+  assert.ok(vis.submit, "submit stays reachable");
+  assert.ok(vis.input, "the box being typed in is visible");
+  assert.ok(!(await s.page.evaluate(() => document.documentElement.scrollWidth > innerWidth)), "no sideways scrolling");
+  step("small screen with keyboard: target, strokes, par, the input and Submit all visible");
+  await s.ctx.close();
+
+  const d = await player("Desk", { desktop: true });
+  await d.page.goto(BASE + "/");
+  await d.page.waitForSelector(".modes");
+  await shot(d, "51-desktop-home", false);
+  await d.page.click("[data-home=quick]");
+  await d.page.waitForSelector("#d-movie");
+  assert.equal(await d.page.evaluate(() => document.activeElement?.id), "d-movie");
+  await shot(d, "52-desktop-play", false);
+  step("desktop layout; cursor starts in the first box");
+  await d.ctx.close();
+}
+
+// ---------- 8. Slow checks ----------
 async function soloTimed() {
-  console.log("Solo Quick Play with a 30-second timer");
-  const p = await player("Solo");
-  await p.page.goto(BASE + "/play");
-  await p.page.fill("#name", "Solo");
-  await p.page.click("[data-seg=mode] [data-value=quick]");
+  console.log("Solo with a 30-second timer");
+  const p = await player("Timed");
+  await p.page.goto(BASE + "/golf");
   await p.page.click("[data-seg=timer] [data-value='30']");
-  await p.page.click("button[type=submit]");
-  await p.page.waitForSelector(".matchup");
+  await p.page.click("#tee-off");
   await p.page.waitForSelector("[data-timer]");
-  step("solo game skipped the lobby and started with a timer");
-  await completeRoute(p, 4);
+  await buildRoute(p, 4);
   await p.page.waitForSelector(".saved-line");
-  await p.page.fill(box("movie", 0), ""); // break the route while hunting for a shorter one
+  await p.page.click("[data-act=undoLink]"); // reopens the last link: the route is incomplete again
   await p.page.waitForSelector("#submit-route[disabled]");
-  step("completed route saved on the server; started looking for a shorter one");
-  await p.page.waitForSelector("text=Challenge 1 results", { timeout: 45_000 });
-  assert.match(await text(p, ".result"), /Submitted automatically/);
-  assert.match(await text(p, ".big-score"), /4/);
-  step("timer expired; best saved route (4) was submitted automatically");
-  assert.equal(await p.page.locator(".golfcard").count(), 0);
-  await p.page.click("[data-act=endSession]");
-  await p.page.click("#m-ok");
-  await p.page.waitForSelector(".winner");
-  step("solo session ended from the challenge panel; final results shown");
+  step("route autosaved, then reopened while hunting for a shorter one");
+  await p.page.waitForSelector(".result-hero", { timeout: 45_000 });
+  assert.match(await text(p, ".rh-line"), /4/);
+  step("timer expired; the saved route (4) was submitted automatically");
   await p.ctx.close();
 }
 
@@ -332,12 +551,12 @@ async function hostHandover() {
   const guest = await player("Guest");
   await host.page.goto(BASE + "/create");
   await host.page.fill("#name", "Hosty");
-  await host.page.click("button[type=submit]");
+  await host.page.click("#setup button[type=submit]");
   await host.page.waitForSelector(".room-code");
   const code = (await text(host, ".room-code")).trim();
   await guest.page.goto(`${BASE}/join/${code}`);
   await guest.page.fill("#name", "Guest");
-  await guest.page.click("button[type=submit]");
+  await guest.page.click("#join button[type=submit]");
   await guest.page.waitForSelector(".room-code");
   await host.ctx.close();
   await guest.page.waitForSelector("[data-act=claimHost]");
@@ -348,12 +567,16 @@ async function hostHandover() {
   await guest.ctx.close();
 }
 
+const only = process.env.ONLY?.split(",");
+const suites = {
+  onboardingAndQuickPlay, golf9: () => soloGolf(9), multiplayer, quickWithFriends, joinStates, daily, layouts,
+  golf18: () => soloGolf(18), soloTimed, hostHandover,
+};
+const slow = new Set(["golf18", "soloTimed", "hostHandover"]);
 try {
-  await multiplayer();
-  await quickChallenges();
-  if (!QUICK) {
-    await soloTimed();
-    await hostHandover();
+  for (const [name, fn] of Object.entries(suites)) {
+    if (only ? !only.includes(name) : QUICK && slow.has(name)) continue;
+    await fn();
   }
   assert.deepEqual(errors, [], "browser errors:\n" + errors.join("\n"));
   console.log("All end-to-end checks passed");

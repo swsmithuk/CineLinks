@@ -1,0 +1,349 @@
+// Shared building blocks: storage, preferences, sound, dialogs, the API,
+// formatting and small UI pieces used on every screen.
+
+export const $ = (sel, el = document) => el.querySelector(sel);
+export const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
+export const app = $("#app");
+export const esc = (s) =>
+  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// ---------- Storage (this device only; there are no accounts) ----------
+export const store = {
+  get(key, fallback = null) {
+    try {
+      const v = localStorage.getItem("cinelinks:" + key);
+      return v === null ? fallback : JSON.parse(v);
+    } catch {
+      return fallback;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem("cinelinks:" + key, JSON.stringify(value));
+    } catch {}
+  },
+  del(key) {
+    try {
+      localStorage.removeItem("cinelinks:" + key);
+    } catch {}
+  },
+  sessions() {
+    const out = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("cinelinks:session:")) out.push(JSON.parse(localStorage.getItem(k)));
+      }
+    } catch {}
+    return out.filter((s) => s && s.code).sort((a, b) => (b.at || 0) - (a.at || 0));
+  },
+};
+
+// ---------- Preferences: sound and motion ----------
+const systemCalm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+export const prefs = {
+  get sound() {
+    return store.get("pref:sound", true);
+  },
+  set sound(v) {
+    store.set("pref:sound", Boolean(v));
+  },
+  get calm() {
+    return store.get("pref:calm", systemCalm);
+  },
+  set calm(v) {
+    store.set("pref:calm", Boolean(v));
+    applyCalm();
+  },
+};
+export function applyCalm() {
+  document.documentElement.classList.toggle("calm", prefs.calm);
+}
+applyCalm();
+
+// ---------- Sound: tiny synthesized effects, no audio files ----------
+let audio = null;
+function ctx() {
+  if (!audio) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    audio = new AC();
+  }
+  if (audio.state === "suspended") audio.resume().catch(() => {});
+  return audio;
+}
+// Browsers only allow sound after the player has touched the page.
+document.addEventListener("pointerdown", () => prefs.sound && ctx(), { once: true, capture: true });
+
+function tone(freq, start, dur, type = "sine", gain = 0.08) {
+  const a = ctx();
+  if (!a) return;
+  const t = a.currentTime + start;
+  const o = a.createOscillator();
+  const g = a.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+const SOUNDS = {
+  tick: () => tone(880, 0, 0.08, "triangle", 0.05),
+  complete: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.25, "triangle", 0.06)),
+  great: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.08, 0.35, "triangle", 0.07)),
+  good: () => [659, 988].forEach((f, i) => tone(f, i * 0.1, 0.3, "triangle", 0.06)),
+  meh: () => tone(392, 0, 0.25, "sine", 0.05),
+  bad: () => [330, 262].forEach((f, i) => tone(f, i * 0.14, 0.3, "sine", 0.05)),
+};
+export function sfx(name) {
+  if (!prefs.sound) return;
+  try {
+    SOUNDS[name]?.();
+  } catch {}
+}
+
+// ---------- Golf scoring ----------
+const SCORE_NAMES = {
+  "-4": "Condor",
+  "-3": "Albatross",
+  "-2": "Eagle",
+  "-1": "Birdie",
+  0: "Par",
+  1: "Bogey",
+  2: "Double bogey",
+  3: "Triple bogey",
+  4: "Quadruple bogey",
+};
+/** Golf name for a completed score. Same rules as the server. */
+export function scoreName(strokes, par) {
+  if (strokes === 1) return "Hole in one";
+  const d = strokes - par;
+  return SCORE_NAMES[d] ?? (d < 0 ? `${-d} under par` : `${d} over par`);
+}
+/** "great", "good", "par", "over" or "bad": drives colours, marks and sounds. */
+export function scoreTier(strokes, par, completed = true) {
+  if (!completed) return "bad";
+  const d = strokes - par;
+  if (strokes === 1 || d <= -2) return "great";
+  if (d === -1) return "good";
+  if (d === 0) return "par";
+  return d === 1 ? "over" : "bad";
+}
+export const toPar = (n) => (n === 0 ? "E" : n > 0 ? `+${n}` : `−${-n}`);
+export const parClass = (n) => (n < 0 ? "under" : n > 0 ? "over" : "even");
+
+/** Daily Challenge #1 was 1 December 2026 (UTC), as on the server. */
+export const DAILY_EPOCH = Date.UTC(2026, 11, 1);
+export const DAY_MS = 86_400_000;
+
+export const MODE_LABEL = { quick: "Quick Play", nine: "9 holes", eighteen: "18 holes" };
+export const DIFF_LABEL = { easy: "Easy", medium: "Medium", hard: "Hard" };
+export const DIFF_HINT = {
+  easy: "Well-known, mostly recent stars.",
+  medium: "Mostly big names, some older films and a few surprises.",
+  hard: "Still mostly big names, plus classic-era stars and deeper cuts.",
+};
+export const fixDiff = (d) => (d === "standard" ? "medium" : DIFF_LABEL[d] ? d : "medium");
+export const timerLabel = (s) => (s === 0 ? "Off" : s < 60 ? `${s}s` : `${s / 60} min`);
+export const fmtClock = (ms) => {
+  const t = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+};
+export function fmtCountdown(ms) {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const s = t % 60;
+  return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+// ---------- Toasts, banner and dialogs ----------
+let toastTimer;
+export function toast(message, kind = "") {
+  const el = $("#toast");
+  el.textContent = message;
+  el.className = "toast " + kind;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.hidden = true), 3200);
+}
+
+export function banner(text) {
+  const el = $("#banner");
+  el.textContent = text || "";
+  el.hidden = !text;
+}
+
+export function modal(html, cls = "") {
+  const el = $("#modal");
+  if (!html) {
+    el.hidden = true;
+    el.innerHTML = "";
+    return;
+  }
+  el.innerHTML = `<div class="modal-body ${cls}" role="dialog" aria-modal="true">${html}</div>`;
+  el.hidden = false;
+  el.querySelector("[autofocus], button, input")?.focus({ preventScroll: true });
+}
+$("#modal").addEventListener("click", (e) => {
+  if (e.target.id === "modal" || e.target.closest("[data-close]")) modal(null);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("#modal").hidden) modal(null);
+});
+
+export function confirmModal(title, text, okLabel, onOk, danger = false) {
+  modal(`<h2>${esc(title)}</h2><p class="muted">${esc(text)}</p>
+    <div class="row"><button class="grow" data-close>Cancel</button><button class="grow ${danger ? "danger" : "primary"}" id="m-ok">${esc(okLabel)}</button></div>`);
+  $("#m-ok").addEventListener("click", () => {
+    modal(null);
+    onOk();
+  });
+}
+
+export function settingsModal() {
+  modal(`<div class="row between"><h2>Settings</h2><button class="icon-btn" data-close aria-label="Close">✕</button></div>
+    <label class="switch"><span><b>Sound effects</b><small>Chimes for links and great scores</small></span>
+      <input type="checkbox" id="s-sound" ${prefs.sound ? "checked" : ""}><i aria-hidden="true"></i></label>
+    <label class="switch"><span><b>Reduce animations</b><small>Calmer screens, no celebrations</small></span>
+      <input type="checkbox" id="s-calm" ${prefs.calm ? "checked" : ""}><i aria-hidden="true"></i></label>
+    <div class="field"><button class="block" data-close>Done</button></div>`);
+  $("#s-sound").addEventListener("change", (e) => {
+    prefs.sound = e.target.checked;
+    if (e.target.checked) sfx("complete");
+  });
+  $("#s-calm").addEventListener("change", (e) => (prefs.calm = e.target.checked));
+}
+
+// ---------- API ----------
+export async function api(path, body) {
+  const res = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: body ? { "content-type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || "Something went wrong"), { status: res.status });
+  return data;
+}
+
+export let meta = {
+  rules: { maxConnections: 10, incompletePenalty: 11, timerOptions: [0, 30, 60, 120, 180, 300], maxPlayers: 12 },
+  actors: [],
+};
+export async function loadMeta() {
+  try {
+    meta = await api("/api/meta");
+    const list = document.createElement("datalist");
+    list.id = "actor-list";
+    list.innerHTML = meta.actors.map((n) => `<option value="${esc(n)}">`).join("");
+    document.body.appendChild(list);
+  } catch {}
+}
+
+// ---------- Navigation (the router itself lives in app.js) ----------
+let onRoute = () => {};
+export const setRouter = (fn) => (onRoute = fn);
+export function navigate(path, replace = false) {
+  history[replace ? "replaceState" : "pushState"]({}, "", path);
+  onRoute();
+}
+
+export const norm = (s) =>
+  String(s ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+// ---------- Small UI pieces ----------
+const GEAR = `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>`;
+export const gearButton = () => `<button class="icon-btn" data-ui="settings" aria-label="Settings">${GEAR}</button>`;
+
+export const topbar = (right = "", compact = false) =>
+  `<header class="topbar${compact ? " compact" : ""}"><a href="/" data-link class="brand" aria-label="CineLinks home"><img src="/img/mark.webp" alt="" width="36" height="36"><span class="wordmark"><span class="cine">Cine</span><span class="links">Links</span></span></a><div class="row tb-right">${right}${gearButton()}</div></header>`;
+
+export function segmented(name, options, value, labels) {
+  return `<div class="segmented" role="group" data-seg="${name}">${options
+    .map((o) => `<button type="button" data-value="${esc(o)}" aria-pressed="${String(o) === String(value)}">${esc(labels(o))}</button>`)
+    .join("")}</div>`;
+}
+
+export function bindSegmented(root, onChange) {
+  root.querySelectorAll("[data-seg]").forEach((group) => {
+    group.addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-value]");
+      if (!b) return;
+      group.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      onChange(group.dataset.seg, b.dataset.value);
+    });
+  });
+}
+
+// ---------- Actor pictures ----------
+/**
+ * Hook for a future movie database: return a licensed headshot URL for an
+ * actor, or null. Until then every actor gets a monogram placeholder, so
+ * the game never depends on images.
+ */
+export function actorImage(_name) {
+  return null;
+}
+function hash(s) {
+  let h = 2166136261;
+  for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return h >>> 0;
+}
+export function initials(name) {
+  const parts = String(name).replace(/[^\p{L}\p{N} '-]/gu, "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+}
+/** A round actor picture: a headshot if one exists, otherwise a monogram. */
+export function avatar(name, cls = "") {
+  const img = actorImage(name);
+  if (img) return `<span class="avatar ${cls}"><img src="${esc(img)}" alt=""></span>`;
+  return `<span class="avatar mono av-${hash(name) % 8} ${cls}" aria-hidden="true">${esc(initials(name))}</span>`;
+}
+
+/** Start and target cards, used in play, results and the tutorial. */
+export function matchup(start, target, par) {
+  return `<div class="matchup">
+    <div class="actor-card">${avatar(start, "lg")}<span class="label">Start</span><span class="name">${esc(start)}</span></div>
+    <div class="vs"><span class="reel" aria-hidden="true"></span>${par ? `<span class="par-chip">Par ${par}</span>` : ""}</div>
+    <div class="actor-card target">${avatar(target, "lg")}<span class="label">⛳ Target</span><span class="name">${esc(target)}</span></div>
+  </div>`;
+}
+
+/** A route as a compact chain of chips: actor, movie, actor... */
+export function chain(start, route, opts = {}) {
+  const steps = route || [];
+  const parts = [`<span class="ch actor">${esc(start)}</span>`];
+  steps.forEach((s, i) => {
+    const last = i === steps.length - 1;
+    parts.push(`<span class="ch movie">${esc(s.movie)}</span>`);
+    parts.push(`<span class="ch actor${last && opts.complete !== false ? " goal" : ""}">${last && opts.complete !== false ? "⛳ " : ""}${esc(s.actor)}</span>`);
+  });
+  return `<div class="chain">${parts.join('<span class="ch-arrow" aria-hidden="true">›</span>')}</div>`;
+}
+
+/** Burst of confetti in the brand colours (skipped in calm mode). */
+export function celebrate(anchor) {
+  if (prefs.calm || !anchor) return;
+  const box = document.createElement("div");
+  box.className = "confetti";
+  box.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement("i");
+    p.className = `c${i % 4} d${i % 7}`;
+    box.appendChild(p);
+  }
+  anchor.appendChild(box);
+  setTimeout(() => box.remove(), 1800);
+}

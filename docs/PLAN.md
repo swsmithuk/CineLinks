@@ -27,11 +27,15 @@ The simplest reliable multiplayer setup on Cloudflare is one Worker plus one Dur
 | Quick Play sessions | One challenge at a time, set by the host: random, or custom start and target names. Custom names don't have to be in the actor list (it is a challenge between friends); names that are in it are matched to their proper spelling. Actors already used in the session are not rolled again. |
 | Disputes | Any player can dispute another's completed route after the reveal. The host can uphold it, reject it (penalty) or set the strokes by hand, before moving on. |
 | Host disconnects | The game keeps going. After 30 seconds any player can take over as host. The host can also hand over the role, or remove a player. |
-| Disconnected player in an untimed game | The host can end the hole (missing players get their best saved route or the penalty) and remove them. |
-| Difficulty setting | Easy, Medium or Hard. Each has a fixed percentage mix of familiarity tiers and eras (`DIFFICULTY_MIX`) used for every actor the game picks: targets, the opening actor, random challenges and the dice. Par nudges the tier odds within that mix. In Quick Play, a random challenge's par follows it: easy = 4–5, standard = 6, hard = 7. A custom challenge uses the par the host picks. Course pars always follow the brief's fixed make-up. |
+| Disconnected player | Once everyone still connected has finished, a player who has been disconnected for a minute is skipped automatically (best saved route or penalty), driven by the room's alarm. The host can also end the hole at once and remove them. Solo games never auto-close. |
+| Difficulty setting | Easy, Medium or Hard. Each has a fixed percentage mix of familiarity tiers and eras (`DIFFICULTY_MIX`) used for every actor the game picks: targets, the opening actor, random challenges and the dice. Par nudges the tier odds within that mix. In Quick Play, a random challenge's par follows it: easy = 4–5, medium = 5–6, hard = 6–7. A custom challenge uses the par the host picks. Course pars always follow the brief's fixed make-up. |
 | Par vs. real difficulty | Par is an estimate based on tier and era, as the brief says. No shortest-path calculation is done in Phase 1. |
 | Solo play | Uses the same server engine as a one-player room, so there's one code path to maintain and test. The lobby is skipped. |
-| Names of scores beyond the brief | 1 stroke = hole-in-one; −2 = eagle; −1 birdie; 0 par; +1 bogey; +2 double; +3 triple; anything else is "N under/over par". |
+| Names of scores | 1 stroke = Hole in one; −4 Condor; −3 Albatross; −2 Eagle; −1 Birdie; 0 Par; +1 Bogey; +2 Double bogey; +3 Triple; +4 Quadruple; anything else is "N under/over par". |
+| Daily Challenge | Number = days since 1 Dec 2026 (UTC). The pair and par are seeded from that number on the server, so everyone gets the same challenge without storing anything. It's played as a solo room. The first finished attempt on a device is the one recorded; a fresh device could play again, which is acceptable without accounts. |
+| Quick Play from home | Solo, no name, medium, untimed. "Play with Friends" covers everything else. |
+| Validation wording | The builder never asks "is this correct?" or implies checking. It says "⛳ Finish here at {target}", and results say routes are checked by the players. |
+| Onboarding | Shown automatically on the first visit only (stored on the device); "How to play" opens it any time. |
 | Room lifetime | Deleted after 6 hours without any activity. |
 
 ## Dataset
@@ -40,11 +44,14 @@ There are about 1,500 actors, each with a familiarity tier (A–D) and an era. T
 
 ## Testing done
 
-- **Unit tests:** course make-up and par totals, the hole chain, no repeated actors, tier weighting, shuffled order, route checking, golf terms, host-only actions, hidden information, best saved route, submission locking, timer auto-submit, disputes, removal, host claim, the full 9-hole flow and play again.
-- **Browser test:** independent sessions on phone-sized screens covering:
-  - Joining: a 3-player room joined by invite link and by typed code.
-  - During a hole: identical holes for everyone, a reload mid-route, hidden routes until the reveal, and a give-up.
-  - After a hole: a dispute and rejection, a disconnected player, the host ending a hole and removing a player.
-  - Finishing: a full 9-hole course with checked totals, and play another round.
-  - Solo: a timed round where the saved route is submitted automatically when time runs out.
-  - Host handover after the host disconnects.
+- **Unit tests (27):** course make-up and par totals, the hole chain, no repeated actors, tier weighting, difficulty mixes, route checking, every score name, host-only actions, hidden information, player statuses, best saved route, submission locking, timer auto-submit, disputes, removal, host claim, the away-player auto-close (and when it must not happen), daily numbering and determinism, and the full 9-hole flow.
+- **Browser test (`test/e2e.mjs`):** independent devices on phone-sized screens, plus a small screen and a desktop.
+  - **Onboarding:** Next, swipe, Back, dots, Let's Play, not shown again, reopened from How to play.
+  - **Quick Play:** instant start with no name; add, undo, remove, edit and shorten links; finishing by button and by typing the target; a hole in one and a 4-stroke route; stats and badges; calm mode.
+  - **Golf:** solo 9 and 18 holes with chained starts, the scorecard opened mid-hole without losing the route, and the totals checked.
+  - **Multiplayer:** joining by link and by code; statuses; hidden routes; reconnecting mid-route; give up; best route highlighted; a challenge and rejection; a late joiner; a disconnected player skipped automatically; removal; final totals; the finished-game join screen; play again.
+  - **Quick Play with friends:** custom and random challenges, then ending the session.
+  - **Join screens:** not found, solo room, rejoin on the same device.
+  - **Daily:** same pair as the API, share text format, countdown, one attempt, streak.
+  - **Layout:** 375×420 with the keyboard focused (target, strokes, par, the input and Submit all visible, no sideways scrolling), and desktop.
+  - **Slow checks:** a timed solo round where the saved route is auto-submitted, and host handover.

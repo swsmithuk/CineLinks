@@ -81,24 +81,40 @@ export const PAR_TIER_NUDGE: Record<Par, Record<Tier, number>> = {
 /** Tiers the very first starting actor of a course is drawn from. */
 export const OPENING_TIERS: Tier[] = ["A"];
 
-/** Golf name for a score relative to par. */
+/** Golf names for scores relative to par. */
+const SCORE_NAMES: Record<number, string> = {
+  [-4]: "Condor",
+  [-3]: "Albatross",
+  [-2]: "Eagle",
+  [-1]: "Birdie",
+  0: "Par",
+  1: "Bogey",
+  2: "Double bogey",
+  3: "Triple bogey",
+  4: "Quadruple bogey",
+};
+
+/** Golf name for a score relative to par. A one-stroke route is always a hole in one. */
 export function scoreName(strokes: number, par: number, completed: boolean): string {
   if (!completed) return "Incomplete";
-  if (strokes === 1) return "Hole-in-one";
+  if (strokes === 1) return "Hole in one";
   const diff = strokes - par;
-  switch (diff) {
-    case -2:
-      return "Eagle";
-    case -1:
-      return "Birdie";
-    case 0:
-      return "Par";
-    case 1:
-      return "Bogey";
-    case 2:
-      return "Double bogey";
-    case 3:
-      return "Triple bogey";
-  }
-  return diff < 0 ? `${-diff} under par` : `${diff} over par`;
+  return SCORE_NAMES[diff] ?? (diff < 0 ? `${-diff} under par` : `${diff} over par`);
 }
+
+/**
+ * Daily Challenge: one challenge per UTC day, the same for everyone.
+ * Challenge #1 was 1 December 2026.
+ */
+export const DAILY_EPOCH = Date.UTC(2026, 11, 1);
+export const DAY_MS = 24 * 60 * 60 * 1000;
+/** Pars a daily challenge can have; mostly par 6, the standard hole. */
+export const DAILY_PARS: Par[] = [5, 6, 6, 6, 7];
+export const DAILY_DIFFICULTY: Difficulty = "medium";
+
+/**
+ * How long a player who has dropped out of a multiplayer hole is waited
+ * for. Once everyone still connected has finished and the rest have been
+ * gone this long, the hole closes on its own.
+ */
+export const AWAY_GRACE_MS = 60_000;
