@@ -4,6 +4,8 @@ export interface Actor {
   name: string;
   tier: Tier;
   era: Era;
+  /** Category ids (see categories.ts), including the era. */
+  tags?: string[];
 }
 
 const TIERS = new Set(["A", "B", "C", "D"]);

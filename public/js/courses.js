@@ -14,6 +14,7 @@ import {
   DIFF_HINT,
   DIFF_LABEL,
   esc,
+  fixCategory,
   fixDiff,
   icon,
   meta,
@@ -22,6 +23,7 @@ import {
   norm,
   routeList,
   segmented,
+  setupFields,
   store,
   timerLabel,
   toast,
@@ -642,7 +644,7 @@ export async function builderScreen() {
   if (!d.list || d.list.length !== d.holes) d.list = blankDraft(d.holes).list;
   d.id ??= newDraftId();
   const auto = q.get("auto") === "1";
-  const gen = { difficulty: d.generated || fixDiff(store.get("prefs", {}).difficulty) };
+  const gen = { difficulty: d.generated || fixDiff(store.get("prefs", {}).difficulty), category: fixCategory(d.category ?? store.get("prefs", {}).category) };
   const save = () => {
     saveDraft(d);
     const st = $("#cb-saved");
@@ -664,8 +666,7 @@ export async function builderScreen() {
       <details class="card cb-auto" id="cb-auto" ${auto || d.generated ? "open" : ""}>
         <summary><h3>${icon("shuffle")} Generate automatically</h3></summary>
         <p class="muted small">Fills every hole with actors and a balanced set of pars. Change anything you like before publishing.</p>
-        <div class="field"><label>Difficulty</label>${segmented("gdiff", ["easy", "medium", "hard"], gen.difficulty, (o) => DIFF_LABEL[o])}
-          <p class="small muted hint-line" id="diff-hint">${DIFF_HINT[gen.difficulty]}</p></div>
+        ${setupFields(gen, { timer: false })}
         <button type="button" class="block field ${d.generated ? "" : "primary"}" id="cb-generate">${icon("shuffle")}${d.generated ? "Generate again" : `Generate ${d.holes} holes`}</button>
       </details>
       <div class="card">
@@ -752,7 +753,7 @@ export async function builderScreen() {
     bindSegmented(app, (k, v) => {
       if (k === "timer") return ((d.timer = Number(v)), save());
       if (k === "visibility") return ((d.visibility = v), visHint(v), save());
-      if (k === "gdiff") return ((gen.difficulty = v), ($("#diff-hint").textContent = DIFF_HINT[v]));
+      if (k === "difficulty") return ((gen.difficulty = v), ($("#diff-hint").textContent = DIFF_HINT[v]));
       if (k === "holes") {
         const n = Number(v);
         d.holes = n;
@@ -770,6 +771,7 @@ export async function builderScreen() {
         : generate(),
     );
     bindIconPicker(app, (n) => ((d.icon = n), save()));
+    $("#setup-category")?.addEventListener("change", (e) => (gen.category = e.target.value));
     $("#cb-pars").addEventListener("click", () => {
       balancedPars(d.holes).forEach((par, i) => (d.list[i].par = par));
       save();
@@ -792,10 +794,11 @@ export async function builderScreen() {
     const b = $("#cb-generate");
     if (b) b.disabled = true;
     try {
-      const r = await api(`/api/courses/generate?holes=${d.holes}&difficulty=${gen.difficulty}`);
+      const r = await api(`/api/courses/generate?holes=${d.holes}&difficulty=${gen.difficulty}&category=${encodeURIComponent(gen.category)}`);
       d.start = r.holes[0].start;
       d.list = r.holes.map((h) => ({ target: h.target, par: h.par }));
       d.generated = r.difficulty;
+      d.category = r.category;
       save();
       draw();
       toast(`${d.holes} holes generated · par ${d.list.reduce((t, h) => t + h.par, 0)}. Edit any hole, or publish.`);
@@ -806,7 +809,7 @@ export async function builderScreen() {
   };
 
   const randomActor = async (not) => {
-    const r = await api(`/api/random-actor?difficulty=medium&not=${encodeURIComponent(not || "")}`);
+    const r = await api(`/api/random-actor?difficulty=medium&category=${gen.category}&not=${encodeURIComponent(not || "")}`);
     return r.name;
   };
 

@@ -6,6 +6,8 @@ import {
   app,
   avatar,
   bindSegmented,
+  categories,
+  categoryLabel,
   celebrate,
   confirmModal,
   DAILY_EPOCH,
@@ -299,6 +301,7 @@ function settingsChips(s) {
   return `<div class="chips">
     <span class="chip">${icon(s.mode === "quick" ? "zap" : "flag")}${MODE_LABEL[s.mode]}</span>
     <span class="chip">${icon("sliders-horizontal")}${DIFF_LABEL[fixDiff(s.difficulty)]}</span>
+    ${s.category && s.category !== "all" ? `<span class="chip">${icon("users")}${esc(categoryLabel(s.category))}</span>` : ""}
     <span class="chip">${icon("timer")}${s.timer ? timerLabel(s.timer) : "No timer"}</span></div>`;
 }
 
@@ -325,6 +328,9 @@ function lobbyScreen(v) {
     ? `<details class="card settings-card" ${s.mode === "quick" ? "" : "open"}><summary><h3>Game settings</h3>${settingsChips(s)}</summary>
         <div class="field"><label>Game</label>${segmented("mode", ["quick", "nine", "eighteen"], s.mode, (o) => MODE_LABEL[o])}</div>
         <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "medium", "hard"], fixDiff(s.difficulty), (o) => DIFF_LABEL[o])}</div>
+        <div class="field"><label for="setup-category">Actors</label><select id="setup-category" class="select">${categories()
+          .map((c) => `<option value="${esc(c.id)}" ${c.id === (s.category ?? "all") ? "selected" : ""}>${esc(c.label)}</option>`)
+          .join("")}</select></div>
         <div class="field"><label>Timer per ${s.mode === "quick" ? "challenge" : "hole"}</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>
       </details>`
     : `<div class="card"><h3>Game settings</h3>${settingsChips(s)}</div>`;
@@ -354,7 +360,10 @@ function lobbyScreen(v) {
         : `<p class="center muted waiting-dots">Waiting for ${esc(nameOf(v.room.hostId))} to ${s.mode === "quick" ? "set the first challenge" : "start"}</p>`
     }
   </section>`;
-  if (isHost) bindSegmented(app, onSegment(s));
+  if (isHost) {
+    bindSegmented(app, onSegment(s));
+    $("#setup-category")?.addEventListener("change", (e) => onSegment(s)("category", e.target.value));
+  }
 }
 
 // ---------- Quick Play challenges ----------
@@ -402,7 +411,7 @@ async function rollActor(field) {
   const difficulty = fixDiff(room.view?.room.settings.difficulty);
   let name;
   try {
-    ({ name } = await api(`/api/random-actor?difficulty=${difficulty}&not=${encodeURIComponent(other)}`));
+    ({ name } = await api(`/api/random-actor?difficulty=${difficulty}&category=${room.view?.room.settings.category ?? "all"}&not=${encodeURIComponent(other)}`));
   } catch {
     const pool = meta.actors.filter((n) => norm(n) !== norm(other));
     name = pool[Math.floor(Math.random() * pool.length)];

@@ -149,6 +149,43 @@ export const DIFF_HINT = {
   hard: "Still mostly big names, plus classic-era stars and deeper cuts.",
 };
 export const fixDiff = (d) => (d === "standard" ? "medium" : DIFF_LABEL[d] ? d : "medium");
+/** Actor categories the server offers (each with enough actors to play). */
+export const categories = () => meta.categories ?? [{ id: "all", label: "All actors" }];
+export const fixCategory = (c) => (categories().some((x) => x.id === c) ? c : "all");
+export const categoryLabel = (c) => categories().find((x) => x.id === c)?.label ?? "All actors";
+
+/**
+ * The shared game setup: difficulty, actor category and timer. Used by Quick
+ * Play, Golf Mode, live rounds and automatic course creation. `s` is updated
+ * in place as the player chooses; categories only affect the random starting
+ * and target actors.
+ */
+export function setupFields(s, { timer = true, per = "hole" } = {}) {
+  return `<div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "medium", "hard"], s.difficulty, (o) => DIFF_LABEL[o])}
+      <p class="small muted hint-line" id="diff-hint">${DIFF_HINT[s.difficulty]}</p></div>
+    <div class="field"><label for="setup-category">Actors</label>
+      <select id="setup-category" class="select">${categories()
+        .map((c) => `<option value="${esc(c.id)}" ${c.id === s.category ? "selected" : ""}>${esc(c.label)}</option>`)
+        .join("")}</select>
+      <p class="small muted hint-line">Chooses the starting and target actors. Anyone can be used in between.</p></div>
+    ${timer ? `<div class="field"><label>Timer per ${per}</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>` : ""}`;
+}
+export function bindSetupFields(root, s, onChange = () => {}) {
+  bindSegmented(root, (k, v) => {
+    if (k === "difficulty") {
+      s.difficulty = v;
+      const h = root.querySelector("#diff-hint");
+      if (h) h.textContent = DIFF_HINT[v];
+    } else if (k === "timer") s.timer = Number(v);
+    else return onChange(k, v);
+    onChange(k, v);
+  });
+  root.querySelector("#setup-category")?.addEventListener("change", (e) => {
+    s.category = e.target.value;
+    onChange("category", s.category);
+  });
+}
+
 export const timerLabel = (s) => (s === 0 ? "Off" : s < 60 ? `${s}s` : `${s / 60} min`);
 export const fmtClock = (ms) => {
   const t = Math.max(0, Math.ceil(ms / 1000));

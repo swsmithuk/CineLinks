@@ -111,8 +111,17 @@ async function onboardingAndQuickPlay() {
   await p.page.waitForSelector(".modes");
   step("How to play reopens the carousel any time");
 
-  // Quick Play needs no name and starts at once.
+  // Quick Play: a short setup (Medium, All actors, untimed for new players), no name needed.
   await p.page.click("[data-home=quick]");
+  await p.page.waitForSelector("#start-quick");
+  await p.page.waitForSelector("[data-seg=difficulty] [data-value=medium][aria-pressed=true]");
+  await p.page.waitForSelector("[data-seg=timer] [data-value='0'][aria-pressed=true]");
+  assert.equal(await p.page.inputValue("#setup-category"), "all");
+  const cats = await p.page.$$eval("#setup-category option", (o) => o.map((x) => x.value));
+  assert.ok(cats.includes("classic") && cats.includes("modern"), "categories with enough actors are offered");
+  await p.page.selectOption("#setup-category", "modern");
+  await shot(p, "02a-quick-setup", false);
+  await p.page.click("#start-quick");
   await p.page.waitForSelector("#d-movie");
   await topbarHas(p, /Challenge 1/);
   assert.equal(await text(p, "#stroke-count"), "0");
@@ -227,6 +236,10 @@ async function onboardingAndQuickPlay() {
   await p.page.click("label:has(#s-calm)");
   assert.ok(await p.page.evaluate(() => document.documentElement.classList.contains("calm")));
   step("stats recorded both challenges and the hole-in-one badge; calm mode toggles");
+  await p.page.goto(BASE + "/quick");
+  await p.page.waitForSelector("#start-quick");
+  assert.equal(await p.page.inputValue("#setup-category"), "modern");
+  step("Quick Play setup remembers the previous choices");
   await p.ctx.close();
 }
 
@@ -492,6 +505,7 @@ async function joinStates() {
   const s = await player("S");
   await s.page.goto(BASE + "/");
   await s.page.click("[data-home=quick]");
+  await s.page.click("#start-quick");
   await s.page.waitForSelector("#d-movie");
   const soloCode = s.page.url().split("/").pop();
   await p.page.goto(`${BASE}/join/${soloCode}`);
@@ -532,6 +546,7 @@ async function continueGames() {
   assert.equal(await text(p, "#continue .count"), "1");
   // A Quick Play game too, then Home (Quick Play is untimed: same guard, no timer note).
   await p.page.click("[data-home=quick]");
+  await p.page.click("#start-quick");
   await p.page.waitForSelector("#d-movie");
   const quickCode = p.page.url().split("/").pop();
   await p.page.click(".topbar [data-home]");
@@ -852,6 +867,7 @@ async function layouts() {
   const s = await player("Small", { viewport: { width: 375, height: 420 } });
   await s.page.goto(BASE + "/");
   await s.page.click("[data-home=quick]");
+  await s.page.click("#start-quick");
   await s.page.waitForSelector("#d-movie");
   await addLink(s, "Small Film", "Small Costar");
   await s.page.fill("#d-movie", "Typing");
@@ -874,6 +890,7 @@ async function layouts() {
   await d.page.waitForSelector(".modes");
   await shot(d, "51-desktop-home", false);
   await d.page.click("[data-home=quick]");
+  await d.page.click("#start-quick");
   await d.page.waitForSelector("#d-movie");
   assert.equal(await d.page.evaluate(() => document.activeElement?.id), "d-movie");
   await shot(d, "52-desktop-play", false);
@@ -930,6 +947,7 @@ async function soloCustomChallenge(p, from, to, first) {
   if (first) {
     await p.page.goto(BASE + "/");
     await p.page.click("[data-home=quick]");
+    await p.page.click("#start-quick");
     await p.page.waitForSelector("#d-movie");
     await p.page.click("[data-act=giveUp]");
     await p.page.click("#m-giveup");

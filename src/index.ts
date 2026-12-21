@@ -2,7 +2,8 @@
  * Worker entry point. Serves the API under /api/*; everything else is the
  * web app from public/ (see src/static.ts).
  */
-import { ACTORS, ACTOR_NAMES } from "./data";
+import { ACTORS, ACTOR_NAMES, CATEGORY_OPTIONS } from "./data";
+import { inCategory } from "./engine/categories";
 import { normalizeName } from "./engine/actors";
 import { COURSE_PARS, RULES, type Difficulty } from "./engine/config";
 import { COURSE_ICONS, cleanVisibility, courseFromRound, customCourse, generatedCourse } from "./engine/courses";
@@ -109,8 +110,9 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const d = url.searchParams.get("difficulty");
     const difficulty: Difficulty = d === "easy" || d === "hard" ? d : "medium";
     const mode = url.searchParams.get("holes") === "18" ? "eighteen" : "nine";
-    const holes = generateCourse(ACTORS, mode, difficulty, secureRng());
-    return json({ difficulty, holes }, 200, { "cache-control": "no-store" });
+    const category = url.searchParams.get("category") ?? "all";
+    const holes = generateCourse(inCategory(ACTORS, category), mode, difficulty, secureRng());
+    return json({ difficulty, category, holes }, 200, { "cache-control": "no-store" });
   }
 
   // GET /api/courses/public?q=&holes=9|18&sort=popular|recent&offset=: the public course directory.
@@ -131,7 +133,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   // GET /api/meta: rules and actor names for the browser.
   if (parts[1] === "meta" && req.method === "GET") {
     return json(
-      { rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS },
+      { rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS },
       200,
       { "cache-control": "public, max-age=3600" },
     );
@@ -144,7 +146,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const difficulty: Difficulty = d === "easy" || d === "hard" ? d : "medium";
     const not = normalizeName(url.searchParams.get("not") ?? "");
     const exclude = new Set(ACTORS.filter((a) => normalizeName(a.name) === not).map((a) => a.name));
-    const actor = pickActor(ACTORS, difficulty, secureRng(), { exclude });
+    const actor = pickActor(inCategory(ACTORS, url.searchParams.get("category")), difficulty, secureRng(), { exclude });
     return json({ name: actor.name }, 200, { "cache-control": "no-store" });
   }
 

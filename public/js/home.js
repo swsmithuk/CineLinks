@@ -11,6 +11,8 @@ import {
   DIFF_HINT,
   DIFF_LABEL,
   esc,
+  bindSetupFields,
+  fixCategory,
   fixDiff,
   fmtCountdown,
   icon,
@@ -21,6 +23,7 @@ import {
   routeList,
   scoreName,
   segmented,
+  setupFields,
   store,
   timerLabel,
   toast,
@@ -110,7 +113,7 @@ export function homeScreen() {
     <a class="nav-bar my-courses" href="/courses/mine" data-link id="my-courses">${icon("map")}<span>My Courses<small>Create, manage and share courses</small></span>${icon("chevron-right", "chev")}</a>
     ${newcomer ? "" : how}
   </section>`;
-  $("[data-home=quick]").addEventListener("click", (e) => quickStart(e.currentTarget));
+  $("[data-home=quick]").addEventListener("click", () => navigate("/quick"));
   loadDailyTile();
 }
 
@@ -146,17 +149,31 @@ export const todayNumber = () => Math.floor((Date.now() - DAILY_EPOCH) / 8640000
 const playerName = () => store.get("name", "") || "You";
 
 /** Quick Play: no name, no setup. One tap and the first challenge appears. */
-export async function quickStart(btn) {
+/** Quick Play setup: difficulty, actors and an optional timer, remembered for next time. */
+export function quickSetupScreen() {
+  const prefs = store.get("prefs", {});
+  const s = { difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: prefs.qtimer ?? 0 };
+  app.innerHTML = `<section class="screen">
+    ${topbar({ center: '<span class="tb-title">Quick Play</span>' })}
+    <p class="muted lead">One challenge: connect two actors through films in as few links as you can.</p>
+    <div class="card">${setupFields(s, { per: "challenge" })}</div>
+    <div class="cta-bar"><button class="primary block big" id="start-quick">${icon("zap")}Start Challenge</button></div>
+  </section>`;
+  bindSetupFields(app, s);
+  $("#start-quick").addEventListener("click", (e) => {
+    store.set("prefs", { ...store.get("prefs", {}), difficulty: s.difficulty, category: s.category, qtimer: s.timer });
+    quickStart(e.currentTarget, s);
+  });
+}
+
+export async function quickStart(btn, s) {
   if (btn) btn.disabled = true;
   const prefs = store.get("prefs", {});
+  const settings = s ?? { difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: prefs.qtimer ?? 0 };
   try {
-    const r = await api("/api/rooms", {
-      name: playerName(),
-      solo: true,
-      settings: { mode: "quick", difficulty: fixDiff(prefs.difficulty), timer: 0 },
-    });
+    const r = await api("/api/rooms", { name: playerName(), solo: true, settings: { ...settings, mode: "quick" } });
     saveSession(r.code, r);
-    navigate(`/room/${r.code}`, location.pathname === "/quick");
+    navigate(`/room/${r.code}`);
   } catch (err) {
     toast(err.message, "error");
     if (btn) btn.disabled = false;
@@ -264,6 +281,7 @@ export function golfSetupScreen() {
   const s = {
     mode: prefs.mode === "eighteen" ? "eighteen" : "nine",
     difficulty: fixDiff(prefs.difficulty),
+    category: fixCategory(prefs.category),
     timer: prefs.timer ?? 0,
   };
   app.innerHTML = `<section class="screen">
@@ -282,17 +300,10 @@ export function golfSetupScreen() {
       <button type="button" data-value="nine" aria-pressed="${s.mode === "nine"}"><b>9</b><span>holes</span><small>Par 50</small></button>
       <button type="button" data-value="eighteen" aria-pressed="${s.mode === "eighteen"}"><b>18</b><span>holes</span><small>Par 100</small></button>
     </div>
-    <div class="card">
-      <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "medium", "hard"], s.difficulty, (o) => DIFF_LABEL[o])}
-        <p class="small muted hint-line" id="diff-hint">${DIFF_HINT[s.difficulty]}</p></div>
-      <div class="field"><label>Timer per hole</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>
-    </div>
+    <div class="card">${setupFields(s)}</div>
     <div class="cta-bar"><button class="primary block big" id="tee-off">${icon("flag")}Tee off</button></div>
   </section>`;
-  bindSegmented(app, (k, v) => {
-    s[k] = k === "timer" ? Number(v) : v;
-    if (k === "difficulty") $("#diff-hint").textContent = DIFF_HINT[v];
-  });
+  bindSetupFields(app, s, (k, v) => k === "mode" && (s.mode = v));
   $("#go-code").addEventListener("click", () => {
     const f = $("#golf-code");
     f.hidden = !f.hidden;
@@ -329,7 +340,7 @@ export function courseCodeFrom(raw) {
 
 export function friendsSetupScreen() {
   const prefs = store.get("prefs", {});
-  const s = { mode: prefs.fmode ?? "nine", difficulty: fixDiff(prefs.difficulty), timer: prefs.ftimer ?? 120 };
+  const s = { mode: prefs.fmode ?? "nine", difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: prefs.ftimer ?? 120 };
   const preset = courseCodeFrom(new URLSearchParams(location.search).get("course") ?? "");
   let source = preset ? "course" : "random";
   app.innerHTML = `<section class="screen">
@@ -341,8 +352,7 @@ export function friendsSetupScreen() {
       <div class="field"><label>Holes</label>${segmented("source", ["random", "course"], source, (o) => (o === "random" ? "New holes" : "A saved course"))}</div>
       <div id="src-random" ${source === "random" ? "" : "hidden"}>
         <div class="field"><label>Game</label>${segmented("mode", ["quick", "nine", "eighteen"], s.mode, (o) => MODE_LABEL[o])}</div>
-        <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "medium", "hard"], s.difficulty, (o) => DIFF_LABEL[o])}</div>
-        <div class="field"><label>Timer per ${s.mode === "quick" ? "challenge" : "hole"}</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>
+        ${setupFields(s)}
         <p class="small muted">You can change these in the lobby.</p>
       </div>
       <div id="src-course" ${source === "course" ? "" : "hidden"}>
@@ -353,14 +363,13 @@ export function friendsSetupScreen() {
       <div class="field"><button class="primary block big" type="submit">Create room</button></div>
     </form>
   </section>`;
-  bindSegmented(app, (k, v) => {
+  bindSetupFields(app, s, (k, v) => {
+    if (k === "mode") s.mode = v;
     if (k === "source") {
       source = v;
       $("#src-random").hidden = v !== "random";
       $("#src-course").hidden = v !== "course";
-      return;
     }
-    s[k] = k === "timer" ? Number(v) : v;
   });
   $("#setup").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -370,7 +379,7 @@ export function friendsSetupScreen() {
     btn.disabled = true;
     try {
       store.set("name", name);
-      store.set("prefs", { ...prefs, fmode: s.mode, ftimer: s.timer, difficulty: s.difficulty });
+      store.set("prefs", { ...prefs, fmode: s.mode, ftimer: s.timer, difficulty: s.difficulty, category: s.category });
       let course;
       if (source === "course") {
         course = courseCodeFrom($("#fc-code").value);

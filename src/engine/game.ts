@@ -3,6 +3,7 @@
  * code, so every rule can be unit-tested. The GameRoom Durable Object
  * stores this state and calls these functions when players act.
  */
+import { cleanCategory, inCategory, type Category } from "./categories";
 import type { Actor } from "./actors";
 import { AWAY_GRACE_MS, RULES, type Difficulty, type Mode, type Par } from "./config";
 import { dailyHole, generateCourse, holeCount, type Hole, type Rng } from "./course";
@@ -17,6 +18,8 @@ export interface Settings {
   difficulty: Difficulty;
   /** Seconds per hole; 0 means untimed. */
   timer: number;
+  /** Actor category for random starting and target actors ("all" when missing: rooms from before categories). */
+  category?: Category;
 }
 
 export interface Player {
@@ -84,6 +87,7 @@ export function sanitizeSettings(raw: unknown, base: Settings = defaultSettings(
     mode: modes.includes(r.mode as Mode) ? (r.mode as Mode) : base.mode,
     difficulty: diffs.includes(r.difficulty as Difficulty) ? (r.difficulty as Difficulty) : base.difficulty,
     timer: (RULES.timerOptions as readonly number[]).includes(Number(r.timer)) ? Number(r.timer) : base.timer,
+    category: r.category === undefined ? (base.category ?? "all") : cleanCategory(r.category),
   };
 }
 
@@ -183,7 +187,7 @@ export function startGame(
     if ("error" in hole) return fail(hole.error);
     s.course = [hole];
   } else {
-    s.course = generateCourse(actors, s.settings.mode, s.settings.difficulty, rng);
+    s.course = generateCourse(inCategory(actors, s.settings.category), s.settings.mode, s.settings.difficulty, rng);
   }
   s.results = {};
   s.holeIndex = 0;
@@ -218,8 +222,11 @@ function quickHole(s: GameState, actors: Actor[], rng: Rng, raw: unknown, number
     const par = QUICK_PARS.includes(Number(spec.par) as Par) ? (Number(spec.par) as Par) : 6;
     return { number, par, start, target };
   }
-  const used = s.course.flatMap((h) => [h.start, h.target]);
-  const [hole] = generateCourse(actors, "quick", s.settings.difficulty, rng, { exclude: used });
+  const pool = inCategory(actors, s.settings.category);
+  // Fresh pairings for as long as the pool allows; a very long session starts again.
+  let used = s.course.flatMap((h) => [h.start, h.target]);
+  if (pool.length - new Set(used).size < 10) used = s.course.slice(-1).flatMap((h) => [h.start, h.target]);
+  const [hole] = generateCourse(pool, "quick", s.settings.difficulty, rng, { exclude: used });
   return { ...hole, number };
 }
 

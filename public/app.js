@@ -11,7 +11,7 @@ import {
   homeScreen,
   joinCodeScreen,
   joinRoomScreen,
-  quickStart,
+  quickSetupScreen,
   statsScreen,
 } from "./js/home.js";
 import { builderScreen, coursePage, coursesScreen, exploreScreen, friendsScreen, myCoursesScreen } from "./js/courses.js";
@@ -30,7 +30,7 @@ function route() {
     return homeScreen();
   }
   if (p === "/how") return onboardingScreen(false);
-  if (p === "/quick") return quickStart();
+  if (p === "/quick") return quickSetupScreen();
   if (p === "/golf" || p === "/play") return golfSetupScreen();
   if (p === "/create") return friendsSetupScreen();
   if (p === "/friends") return friendsScreen();

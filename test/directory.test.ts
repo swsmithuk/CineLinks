@@ -75,3 +75,29 @@ describe("public course directory", () => {
     expect(d.list({}).courses).toEqual([]);
   });
 });
+
+describe("actor categories", () => {
+  it("draw starting and target actors only from the chosen category", async () => {
+    const { withTags, inCategory, categoryOptions, MIN_CATEGORY_ACTORS } = await import("../src/engine/categories");
+    const { generateCourse } = await import("../src/engine/course");
+    const G = await import("../src/engine/game");
+    const tagged = withTags(actors, {});
+    const classic = inCategory(tagged, "classic");
+    expect(classic.length).toBeGreaterThanOrEqual(MIN_CATEGORY_ACTORS);
+    expect(classic.every((a) => a.era === "classic")).toBe(true);
+    const names = new Set(classic.map((a) => a.name));
+    const course = generateCourse(classic, "eighteen", "hard", seededRng(4));
+    for (const h of course) expect(names.has(h.start) && names.has(h.target)).toBe(true);
+    // Too-small or unknown categories fall back to everyone; only playable ones are offered.
+    expect(inCategory(tagged, "superhero")).toBe(tagged);
+    expect(inCategory(tagged, "nonsense")).toBe(tagged);
+    expect(categoryOptions(tagged).map((c) => c.id)).toEqual(expect.arrayContaining(["all", "classic", "modern", "eighties-nineties"]));
+    expect(categoryOptions(tagged).some((c) => c.id === "superhero")).toBe(false);
+    // A room's category drives its random holes.
+    const s = G.createState("ABCDE", G.sanitizeSettings({ mode: "nine", category: "classic" }), true, 0);
+    G.addPlayer(s, "Ann", "p1", "t", 0);
+    expect(G.startGame(s, "p1", tagged, seededRng(9), 0).ok).toBe(true);
+    for (const h of s.course) expect(names.has(h.start) && names.has(h.target)).toBe(true);
+    expect(G.sanitizeSettings({ mode: "nine" }).category).toBe("all");
+  });
+});
