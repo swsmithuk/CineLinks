@@ -61,6 +61,7 @@ async function get(url, redirect = "follow") {
   }
   throw new Error(`Gave up on ${url}`);
 }
+const PERFORMER = /act(?:or|ress)|perform|comedian|entertain|film|television|stunt|voice/i;
 async function itemFor(title) {
   const res = await get(`${WIKI}Special:ItemByTitle/enwiki/${encodeURIComponent(title.replace(/ /g, "_"))}`, "manual");
   const q = res.headers.get("location")?.match(/\/wiki\/(Q\d+)$/)?.[1];
@@ -72,11 +73,17 @@ async function itemFor(title) {
 let n = 0;
 for (const name of names) {
   if (name in out) continue;
+  // The plain name can be someone else (Graham Greene the novelist): prefer an
+  // item that describes a performer, else the first match.
   let found = null;
   for (const t of [name, `${name} (actor)`, `${name} (actress)`]) {
-    found = await itemFor(t);
+    const item = await itemFor(t);
     await sleep(400);
-    if (found) break;
+    if (item && PERFORMER.test(item.description ?? "")) {
+      found = item;
+      break;
+    }
+    found ??= item;
   }
   out[name] = found;
   if (++n % 20 === 0) {

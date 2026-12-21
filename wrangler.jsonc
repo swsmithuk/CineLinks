@@ -8,6 +8,8 @@
   // The web app in public/ is bundled into the Worker by this build step,
   // which Wrangler runs before every `dev` and `deploy`.
   "build": { "command": "node scripts/embed-static.mjs", "watch_dir": "public" },
+  // Actor photos (about 1,500 small WebP files): served as free static assets, outside the Worker bundle.
+  "assets": { "directory": "./assets" },
   // Lets src/data.ts import data/actors.csv as text.
   "rules": [{ "type": "Text", "globs": ["**/*.csv"], "fallthrough": true }],
   "durable_objects": {

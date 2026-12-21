@@ -1,0 +1,82 @@
+{
+  "Burt Kwouk": {
+    "file": "File:Burt Kwouk in The Shoes of the Fisherman.jpg",
+    "note": "Wikidata's first image is his blue plaque"
+  },
+  "Graham Chapman": {
+    "file": "File:Monty Python and the Holy Grail Graham Chapman (1975 publicity photo) (cropped).jpg",
+    "note": "Wikidata's first image is a tribute display"
+  },
+  "Kathleen Quinlan": {
+    "file": "File:Kathleen Quinlan 1975.JPG",
+    "note": "Wikidata's first image is a group shot"
+  },
+  "Victor McLaglen": {
+    "file": "File:HangmansHouseVictorMcLaglen.png",
+    "note": "the category match was a two-person still; the face crop chose his co-star"
+  },
+  "Jonathan Ke Quan": {
+    "file": "File:Ke Huy Quan (43865682592).jpg",
+    "note": "credited as Ke Huy Quan on Commons; the category match cropped to a dark background"
+  },
+  "Anne Ramsey": {
+    "skip": "Commons' photos of her show a crowd or photographers, not her face"
+  },
+  "Arthur Kennedy": {
+    "skip": "Commons has only a two-person shot and film stills with others; initials are clearer"
+  },
+  "DeWanda Wise": {
+    "file": "File:2025 01 27 Sundance Film Festival-23 Full.jpg",
+    "note": "her Wikidata image is an unreviewed YouTube grab"
+  },
+  "Tony Leung": {
+    "file": "File:Tony Leung as the President of the International Competition Jury at Opening Ceremony of the Tokyo International Film Festival 2024 (54578353950).jpg",
+    "qid": "Q319001",
+    "note": "Tony Leung Chiu-wai (superhero category: Shang-Chi); the name alone doesn't match on Wikidata"
+  },
+  "Lee Evans": {
+    "file": "File:Lee Evans 2004-11-13.jpg",
+    "qid": "Q725412",
+    "note": "the comedian and actor; the name alone doesn't match on Wikidata"
+  },
+  "Jung Yu-mi": {
+    "file": "File:Jung Yu-mi in December 2024.png",
+    "qid": "Q486077",
+    "note": "the actress born 1983 (Train to Busan); the name alone doesn't match on Wikidata"
+  },
+  "Giancarlo Esposito": {
+    "file": "File:GiancarloEsposito-byPhilipRomano.jpg",
+    "crop": "top",
+    "note": "the face detector picked a sign in the background"
+  },
+  "Barry Bostwick": {
+    "file": "File:Barry Bostwick Photo Op GalaxyCon Des Moines 2025 (cropped).jpg",
+    "crop": "top",
+    "note": "the face detector picked the wrong spot"
+  },
+  "Dave Chappelle": {
+    "file": "File:Dave Chappelle (42791297960) (cropped).jpg",
+    "crop": "top",
+    "note": "the face detector picked the wrong spot"
+  },
+  "Hilary Duff": {
+    "file": "File:Hilary Duff (35661671285) (cropped) (3).jpg",
+    "crop": "top",
+    "note": "the face detector picked the wrong spot"
+  },
+  "Mel Gibson": {
+    "file": "File:Mel Gibson Cannes 2016 2.jpg",
+    "crop": "top",
+    "note": "the face detector picked the wrong spot"
+  },
+  "Regina King": {
+    "file": "File:Regina King by Gage Skidmore.jpg",
+    "crop": "top",
+    "note": "the face detector picked the wrong spot"
+  },
+  "Talia Shire": {
+    "file": "File:Talia Shire 1976 edit.JPG",
+    "crop": "top",
+    "note": "the category match was a two-person close-up"
+  }
+}

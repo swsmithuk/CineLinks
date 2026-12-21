@@ -15,7 +15,7 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
 - **Onboarding:** a six-slide swipeable carousel. Each demo is built from the real game components (progress bar, numbered route rows, Add actor / Hit target, scorecard) and animates the actual flow. It is shown once to first-time players and is always available from "How to play".
 - **Quick Play:** a short setup screen (difficulty, actor category, optional timer; new players start on Medium, All actors, untimed) that remembers the last choices. After each result: next challenge, or finish.
 - **Actor categories:** All actors, American, British, Australian, Classic cinema, Modern Hollywood, 1980s and 1990s, Oscar winners, Action stars, Comedy legends and Superhero cinema. A category only chooses the random starting and target actors (anyone can be used in between), is offered in Quick Play, Golf Mode, Play with Friends, room lobbies and automatic course generation, and is listed only when it has at least 40 actors (Australian currently has fewer, so it is hidden). An actor can be in several. Eras come from `data/actors.csv`; nationality (citizenship) and Oscar wins from a one-time Wikidata import (`scripts/wikidata-actors.mjs` → `data/actor-wikidata.json`); action, comedy and superhero from curated lists in `data/curated-categories.json`. `scripts/build-categories.mjs` combines them into `data/actor-categories.json`, which ships with the Worker. Nothing is looked up at runtime.
-- **Actor photos (pilot):** 50 well-known actors have a photo on the start and target cards only, with a credit line and a [credits page](/credits); everyone else, and any photo that fails to load, shows initials. Photos are optional and never needed to play. `scripts/actor-photos.mjs` imported them once from Wikimedia Commons: each is the actor's own Wikidata image (tied to the person through their English Wikipedia article, and the file must name them), under CC BY, CC BY-SA, CC0 or public domain only, with photographer, licence, source and Wikidata ID saved in `public/img/actors/credits.json`. Images are 160×160 WebP (about 5 KB each), served with the app.
+- **Actor photos:** start and target cards show a licensed photo of the actor, with a credit line and a [credits page](/credits); any actor without one, and any photo that fails to load, shows initials. Photos are optional and never needed to play. They are 160×160 WebP files (about 5 KB each) in `assets/img/actors/`, served as free Workers static assets (outside the Worker bundle), with photographer, licence, source and Wikidata ID in `assets/img/actors/credits.json`. See [Actor photos](#actor-photos).
 - **Golf Mode:** solo 9 holes (par 50) or 18 holes (par 100) with difficulty and an optional timer. Each hole starts at the last hole's target.
 - **Play with Friends** offers three experiences:
   - **Quick Duel:** one challenge, the same pairing for everyone, played one of three ways:
@@ -100,6 +100,24 @@ Players' routes build a growing database of who was in what, without AI and with
 
 Par is an estimate from the actors' familiarity tiers and the fixed course make-up. It is not a computed shortest path. Links are checked by the players, not by the app, which is why results say "Routes are checked by the players" and offer "Challenge a link".
 
+### Actor photos
+
+`scripts/photo-coverage.mjs` finds, checks and stores a photo for every actor without an approved one. It is run by hand, is resumable, skips actors that already have a photo, uses only free Wikimedia pages (no API keys) and adds nothing at runtime.
+
+```
+NODE_USE_ENV_PROXY=1 node scripts/photo-coverage.mjs           # source missing photos
+node scripts/photo-coverage.mjs --report                       # coverage report only
+NODE_USE_ENV_PROXY=1 node scripts/photo-coverage.mjs --retry   # also retry earlier failures
+```
+
+- **Coverage:** 1,468 of 1,545 actors (95.0%). The other 77 have no freely licensed photo on Commons that passes these checks, and show initials. `data/photo-report.json` lists each gap with what was tried.
+- **Candidates, in order:** a manual choice in `data/photo-overrides.json` (used alone when set), every image on the actor's Wikidata item, photos in the actor's own Commons category, then a Commons search for their full name.
+- **A photo is used only if:** its licence is CC BY, CC BY-SA, CC0 or public domain (never non-free, non-commercial, no-derivatives, GFDL-only or tagged for deletion); it isn't credited to a stock agency; a CC file names its author; it is tied to the actor (their Wikidata image; a file in their Commons category that names them in full and isn't a group photo, poster, signature, grave, star, statue and so on; or a search result whose Commons "depicts" is their Wikidata item); no other actor uses it; and it is at least 160 px on its short side.
+- **Storage:** Commons' standard 330 px thumbnail (960 px for panoramas), cropped square around the face to 160×160 WebP by `scripts/face-crop.py`. It uses local OpenCV face detection only (no AI service): `pip install opencv-python-headless==4.10.0.84`. Any photo the actor isn't named in, or whose title mentions a plaque, star or tribute, must show exactly one clear face.
+- **Report:** total actors, photos, coverage, sources and the remaining gaps with reasons, in `data/photo-report.json`. Failures are remembered in `data/photo-attempts.json` so reruns skip them.
+- **Exceptions:** resolve a gap or a wrong photo in `data/photo-overrides.json`, then run the script again with `--retry --only "Name"`. Use `{"file": "File:…"}` for a chosen Commons file (still checked for licence, author and size), adding `"qid"` for an actor missing from Wikidata and `"crop": "top"` or `"center"` when face detection picks the wrong spot. Use `{"skip": "reason"}` to keep initials. Remove a wrong photo's entry from `credits.json` first.
+- **Review:** every photo was checked by eye on contact sheets. Re-check new ones the same way.
+
 ## How it works
 
 ```
@@ -138,8 +156,9 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
 | `src/engine/game.ts` | The game state machine: lobby → playing → reveal → finished; Quick Duel turns. |
 | `src/engine/match.ts` | Match play scoring: points, up/down, dormie, decided and halved matches. |
 | `src/engine/categories.ts` | Actor categories and the 40-actor minimum. |
-| `data/actor-categories.json`, `scripts/` | Category data and the one-time Wikidata, category and photo import scripts. |
-| `public/img/actors/` | Pilot actor photos and `credits.json`. |
+| `data/actor-categories.json`, `scripts/` | Category data; the Wikidata, category and photo coverage scripts. |
+| `data/photo-*.json` | Photo overrides, remembered attempts and the coverage report. |
+| `assets/img/actors/` | Actor photos and `credits.json`, served as static assets. |
 | `src/room.ts` | GameRoom Durable Object: storage, WebSockets, timer, cleanup. Course attempt rooms report each hole to their course. |
 | `src/engine/courses.ts` | Course Challenge rules: generated and custom courses, checks, leaderboard. |
 | `src/coursebook.ts` | CourseBook Durable Object: one per course, holding the fixed definition and every attempt, separate from game rooms. |
@@ -204,7 +223,7 @@ The API token needs these account permissions: Workers Scripts Edit (which cover
   1. Add the mode to `Mode` and `COURSE_PARS` in `config.ts`, and to `sanitizeSettings` in `game.ts`.
   2. Add a button label in `MODE_LABEL` in `public/js/core.js`.
   3. Modes with different flow (like match play in `match.ts`) belong as scoring functions or phases in the engine, where they can be unit-tested.
-- **Refresh categories or photos:** `NODE_USE_ENV_PROXY=1 node scripts/wikidata-actors.mjs` (resumes; new actors only), then `node scripts/build-categories.mjs`. `node scripts/actor-photos.mjs 80` would extend the photo set to 80 (it resumes, needs ImageMagick, and skips any file whose licence or identity check fails).
+- **Refresh categories or photos:** `NODE_USE_ENV_PROXY=1 node scripts/wikidata-actors.mjs` (resumes; new actors only), then `node scripts/build-categories.mjs`. New actors get photos with `scripts/photo-coverage.mjs` (see [Actor photos](#actor-photos)).
 - **Change the look:** colours and fonts are CSS variables at the top of `public/styles.css`.
   - The palette comes from the logo: black, mint `#70CC98`, metallic gold `#E3BD6B` (a gradient from `#F5DC9C` to `#B88A3C`) and white.
   - The font is Outfit (SIL Open Font License), self-hosted in `public/fonts/`.
@@ -224,7 +243,7 @@ The API token needs these account permissions: Workers Scripts Edit (which cover
 ## Roadmap
 
 - **Movie database (later):** a licensed movie and cast database (for example TMDB, which needs an API key kept server-side and attribution, or a commercial licence). The app is built so it stays optional:
-  - **Headshots:** the photo pilot covers 50 actors from Wikimedia Commons. More can be added with the same script, and `actorPhoto(name)` in `public/js/core.js` is the single place to change if photos ever come from elsewhere.
+  - **Headshots:** photos come from Wikimedia Commons (see [Actor photos](#actor-photos)); `actorPhoto(name)` in `public/js/core.js` is the single place to change if they ever come from elsewhere.
   - **Verified links:** a movie database can set credits to *verified* or *rejected* through the same review path the maintenance API uses; records and shortest routes then update by themselves. Imported cast lists can be added as credits.
   - **Evidence-based pars:** the outcomes table already holds completion rates, give-up rates and average strokes per pairing (timed and untimed). Pars stay as they are (mostly 6, others 4 to 7) until there is enough data, and never change for rounds, courses or daily challenges already played.
   - **Film autocomplete:** the actor autocomplete uses a `<datalist>`, and the same pattern would work for movies.
