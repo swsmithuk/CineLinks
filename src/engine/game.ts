@@ -63,9 +63,31 @@ export interface GameState {
   courseRef?: { code: string; name: string; attemptId: string; live?: boolean };
   /** Connection database: holes sent, records received. */
   atlas?: AtlasState;
-  /** Set once a finished solo round has been published as a course. */
+  /** Set once a finished solo golf round has been published as a course. */
   sharedAs?: string;
+  /** Quick Duel: one pairing for everyone. See DuelStyle. */
+  duel?: { style: DuelStyle; players: number };
+  /** Turn-based duels: when each player started the open hole (their own clock). */
+  begun?: Record<string, number>;
 }
+
+/**
+ * Quick Duel styles. "live": everyone plays the same hole at the same time.
+ * "async": a shared challenge; each player plays when they like, on their
+ * own clock, joining by link until the duel is full. "pass": Pass & Play,
+ * the players take turns on one device. In every style routes and scores
+ * stay hidden until all the duel's players have finished.
+ */
+export type DuelStyle = "live" | "async" | "pass";
+export const DUEL_STYLES: DuelStyle[] = ["live", "async", "pass"];
+export const turnBased = (s: GameState) => s.duel?.style === "async" || s.duel?.style === "pass";
+/** When a turn-based player's clock runs out, or null (untimed, or not started). */
+export function personalDeadline(s: GameState, pid: string): number | null {
+  const t = s.begun?.[pid];
+  return t !== undefined && s.settings.timer > 0 ? t + s.settings.timer * 1000 : null;
+}
+/** Players a turn-based duel waits for (its size); 0 for every other game. */
+const duelSize = (s: GameState) => (turnBased(s) ? s.duel!.players : 0);
 
 export type Outcome = { ok: true } | { ok: false; error: string };
 const ok: Outcome = { ok: true };
@@ -141,9 +163,11 @@ export function addPlayer(
   now: number,
   keyHash?: string,
 ): { ok: true; player: Player } | { ok: false; error: string } {
-  if (s.phase !== "lobby") return { ok: false, error: "This game has already started" };
+  // A shared challenge takes players while its hole is open, until it is full.
+  const lateJoin = turnBased(s) && s.phase === "playing";
+  if (s.phase !== "lobby" && !lateJoin) return { ok: false, error: "This game has already started" };
   if (!name) return { ok: false, error: "Please enter your name" };
-  if (activePlayers(s).length >= (s.solo ? 1 : RULES.maxPlayers)) return { ok: false, error: "This room is full" };
+  if (activePlayers(s).length >= (s.solo ? 1 : duelSize(s) || RULES.maxPlayers)) return { ok: false, error: "This room is full" };
   const player: Player = { id, name: uniqueName(s, name), token, joinedAt: now };
   if (keyHash) player.keyHash = keyHash;
   s.players.push(player);
@@ -266,12 +290,24 @@ function beginHole(s: GameState, now: number) {
   s.drafts = {};
   s.submissions = {};
   s.holeStartedAt = now;
-  s.deadline = s.settings.timer > 0 ? now + s.settings.timer * 1000 : null;
+  // Turn-based duels: each player's clock starts when they begin (beginTurn).
+  s.deadline = s.settings.timer > 0 && !turnBased(s) ? now + s.settings.timer * 1000 : null;
+  if (turnBased(s)) s.begun = {};
+}
+
+/** Turn-based duel: the player starts the hole; only now do they see the pairing and their clock runs. */
+export function beginTurn(s: GameState, playerId: string, now: number): Outcome {
+  if (!turnBased(s)) return fail("Everyone starts together in this game");
+  if (s.phase !== "playing") return fail("No hole is in play");
+  if (!findPlayer(s, playerId)) return fail("You are not in this game");
+  (s.begun ??= {})[playerId] ??= now;
+  return ok;
 }
 
 function requirePlaying(s: GameState, playerId: string): Outcome {
   if (s.phase !== "playing") return fail("No hole is in play");
   if (!findPlayer(s, playerId)) return fail("You are not in this game");
+  if (turnBased(s) && s.begun?.[playerId] === undefined) return fail("Start your turn first");
   if (s.submissions[playerId]) return fail("Your route for this hole is already locked in");
   return ok;
 }
@@ -320,6 +356,7 @@ export function giveUp(s: GameState, playerId: string, now: number): Outcome {
 
 export function maybeCloseHole(s: GameState, now: number) {
   if (s.phase !== "playing") return;
+  if (activePlayers(s).length < duelSize(s)) return; // a shared challenge waits until it is full
   const waiting = activePlayers(s).filter((p) => !s.submissions[p.id]);
   if (waiting.length === 0) closeHole(s, now);
 }
@@ -363,7 +400,7 @@ export function closeIfAbandoned(s: GameState, connected: Set<string>, now: numb
 /** When closeIfAbandoned would next close the hole, or null if it would not. */
 export function abandonCheckAt(s: GameState, connected: Set<string>): number | null {
   // Untimed rounds wait for every player: the host can end the hole or remove someone.
-  if (s.phase !== "playing" || s.solo || !s.settings.timer) return null;
+  if (s.phase !== "playing" || s.solo || !s.settings.timer || turnBased(s)) return null;
   const players = activePlayers(s);
   if (!players.some((p) => connected.has(p.id))) return null; // nobody left to play on
   const waiting = players.filter((p) => !s.submissions[p.id]);
@@ -377,8 +414,32 @@ export function abandonCheckAt(s: GameState, connected: Set<string>): number | n
   return latest;
 }
 
+/** The next time a hole clock runs out, or null. */
+export function nextDeadline(s: GameState): number | null {
+  if (s.phase !== "playing") return null;
+  if (!turnBased(s)) return s.deadline;
+  const due = activePlayers(s)
+    .filter((p) => !s.submissions[p.id])
+    .map((p) => personalDeadline(s, p.id))
+    .filter((t): t is number => t !== null);
+  return due.length ? Math.min(...due) : null;
+}
+
 /** Called when the timer alarm fires. Returns true if the hole was closed. */
 export function onDeadline(s: GameState, now: number): boolean {
+  if (s.phase === "playing" && turnBased(s)) {
+    // Each player whose own clock ran out keeps their best saved route, or takes the penalty.
+    let changed = false;
+    for (const p of activePlayers(s)) {
+      const due = personalDeadline(s, p.id);
+      if (due !== null && now >= due && !s.submissions[p.id]) {
+        s.submissions[p.id] = resultFor(s.drafts[p.id] ?? null, { auto: true });
+        changed = true;
+      }
+    }
+    if (changed) maybeCloseHole(s, now);
+    return changed;
+  }
   if (s.phase === "playing" && s.deadline !== null && now >= s.deadline) {
     closeHole(s, now);
     return true;
@@ -542,7 +603,9 @@ export function leaderboard(s: GameState): Standing[] {
 export function viewFor(s: GameState, viewerId: string, connected: Set<string>, now: number) {
   const hole = currentHole(s);
   const showCurrent = s.phase !== "lobby" && hole;
-  const revealedHoles = s.phase === "lobby" ? [] : s.course.slice(0, s.holeIndex + 1);
+  // Turn-based duel: the pairing stays hidden until the player starts their turn.
+  const waitingTurn = s.phase === "playing" && turnBased(s) && s.begun?.[viewerId] === undefined;
+  const revealedHoles = s.phase === "lobby" ? [] : s.course.slice(0, s.holeIndex + (waitingTurn ? 0 : 1));
   const results: Record<number, Record<string, HoleResult & { label: string }>> = {};
   for (const [idx, byPlayer] of Object.entries(s.results)) {
     const par = s.course[Number(idx)]?.par ?? 6;
@@ -561,6 +624,7 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
       solo: s.solo,
       daily: s.daily ?? null,
       course: s.courseRef ? { code: s.courseRef.code, name: s.courseRef.name, live: Boolean(s.courseRef.live) } : null,
+      duel: s.duel ?? null,
       phase: s.phase,
       round: s.round,
       settings: s.settings,
@@ -583,7 +647,9 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
         s.phase !== "playing"
           ? null
           : !s.submissions[p.id]
-            ? "thinking"
+            ? turnBased(s) && s.begun?.[p.id] === undefined
+              ? "to-play"
+              : "thinking"
             : s.submissions[p.id].status === "gave-up"
               ? "gave-up"
               : "submitted",
@@ -593,10 +659,11 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
       ? {
           number: hole!.number,
           par: hole!.par,
-          start: hole!.start,
-          target: hole!.target,
-          startedAt: s.holeStartedAt,
-          deadline: s.deadline,
+          start: waitingTurn ? "" : hole!.start,
+          target: waitingTurn ? "" : hole!.target,
+          startedAt: turnBased(s) ? (s.begun?.[viewerId] ?? null) : s.holeStartedAt,
+          deadline: turnBased(s) ? personalDeadline(s, viewerId) : s.deadline,
+          turn: turnBased(s) ? { begun: !waitingTurn } : null,
         }
       : null,
     mine:

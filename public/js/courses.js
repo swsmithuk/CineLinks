@@ -61,9 +61,13 @@ export function friendsScreen() {
   app.innerHTML = `<section class="screen friends">
     ${topbar({ center: '<span class="tb-title">Play with Friends</span>' })}
     <p class="muted lead">Same actors for everyone. Different routes. Lowest score wins.</p>
+    <a class="choice-card" href="/duel" data-link id="quick-duel">
+      <span class="cc-icon">${icon("swords")}</span>
+      <span class="cc-text"><b>Quick Duel</b><span>One challenge, head to head. Pass one phone around, play at the same time, or send a link.</span></span>
+      ${icon("chevron-right", "chev")}</a>
     <a class="choice-card" href="/create" data-link id="live-round">
       <span class="cc-icon">${icon("radio")}</span>
-      <span class="cc-text"><b>Live Round</b><span>Play together right now: the same hole at the same time. Quick Play, 9 or 18 holes, timed or untimed.</span></span>
+      <span class="cc-text"><b>Live Golf</b><span>A 9 or 18-hole round together, hole by hole, with stroke play or two-player match play.</span></span>
       ${icon("chevron-right", "chev")}</a>
     <a class="choice-card" href="/courses" data-link id="course-challenge">
       <span class="cc-icon">${icon("map")}</span>

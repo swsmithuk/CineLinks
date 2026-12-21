@@ -69,6 +69,11 @@ async function buildRoute(p, n) {
   assert.equal(await count(p, "#pips i.over"), Math.max(0, n - par));
   assert.equal(await count(p, "#pips .over-tag"), n > par ? 1 : 0);
 }
+/** Submit without waiting for a score (Pass & Play hides it). */
+async function submitRouteNoWait(p, n) {
+  await buildRoute(p, n);
+  await p.page.click("#submit-route");
+}
 async function submitRoute(p, n) {
   await buildRoute(p, n);
   assert.match(await text(p, "#submit-route"), new RegExp(`Submit · ${n} stroke`));
@@ -444,14 +449,14 @@ async function multiplayer() {
 
 // ---------- 4. Quick Play with friends ----------
 async function quickWithFriends() {
-  console.log("Quick Play with friends: custom challenge, random, end");
+  console.log("Quick Duel at the same time: custom challenge, random, end");
   const host = await player("Qhost");
   const amy = await player("Amy");
-  await host.page.goto(BASE + "/create");
-  await host.page.fill("#name", "Qhost");
-  await host.page.click("[data-seg=mode] [data-value=quick]");
+  await host.page.goto(BASE + "/duel");
+  await host.page.click("[data-seg=style] [data-value=live]");
+  await host.page.fill("#d-name", "Qhost");
   await host.page.click("[data-seg=timer] [data-value='0']");
-  await host.page.click("#setup button[type=submit]");
+  await host.page.click("#duel-setup button[type=submit]");
   await host.page.waitForSelector(".room-code");
   const code = (await text(host, ".room-code")).trim();
   await amy.page.goto(`${BASE}/join/${code}`);
@@ -480,7 +485,7 @@ async function quickWithFriends() {
   assert.match(await text(amy, ".rh-name"), /Hole in one/);
   assert.equal(await count(host, ".scorecard"), 0);
   await host.page.click("[data-act=randomChallenge]");
-  for (const p of [host, amy]) await topbarHas(p, /Challenge 2/);
+  for (const p of [host, amy]) await topbarHas(p, /Quick Duel · 2/);
   await submitRoute(host, 3);
   await amy.page.click("[data-act=giveUp]");
   await amy.page.click("#m-giveup");
@@ -492,6 +497,93 @@ async function quickWithFriends() {
   step("two challenges played; session ended with standings");
   await host.ctx.close();
   await amy.ctx.close();
+}
+
+// ---------- Quick Duel: Pass & Play and a shared link ----------
+async function quickDuel() {
+  console.log("Quick Duel: Pass & Play, shared link, hidden results, own clocks");
+  const p = await player("Pass");
+  await p.page.goto(BASE + "/friends");
+  for (const id of ["#quick-duel", "#live-round", "#course-challenge"]) assert.equal(await count(p, id), 1);
+  await p.page.click("#quick-duel");
+  await p.page.waitForSelector("#duel-setup");
+  assert.equal(await p.page.getAttribute("[data-seg=style] [data-value=pass]", "aria-pressed"), "true"); // default
+  await p.page.fill("[data-seat='0']", "Ann");
+  await p.page.fill("[data-seat='1']", "Bob");
+  await p.page.click("#add-seat");
+  await p.page.fill("[data-seat='2']", "Cy");
+  await p.page.click("[data-drop='2']");
+  assert.equal(await count(p, "[data-seat]"), 2);
+  await p.page.click("[data-seg=timer] [data-value='60']");
+  await shot(p, "60-duel-setup");
+  await p.page.click("#duel-setup button[type=submit]");
+  await p.page.waitForSelector(".turn-card :text(\"Ann's turn\")");
+  assert.equal(await count(p, "#matchup"), 0); // pairing hidden until Ann starts
+  assert.match(await text(p, ".turn-card"), /1 min/);
+  await shot(p, "61-duel-turn");
+  await p.page.click("[data-act=beginTurn]");
+  await p.page.waitForSelector("#d-movie");
+  const pair = [await start(p), await target(p)];
+  assert.equal(await count(p, "[data-timer]"), 1);
+  await submitRouteNoWait(p, 2);
+  await p.page.waitForSelector("[data-act=passNext]");
+  assert.match(await text(p, "[data-act=passNext]"), /Pass to Bob/);
+  assert.equal(await count(p, ".big-score"), 0); // Ann's score stays hidden from Bob
+  assert.equal(await count(p, "#matchup"), 0);
+  await shot(p, "62-duel-pass");
+  await p.page.click("[data-act=passNext]");
+  await p.page.waitForSelector(".turn-card :text(\"Bob's turn\")");
+  await p.page.reload(); // reconnecting keeps Bob's turn
+  await p.page.waitForSelector(".turn-card :text(\"Bob's turn\")");
+  await p.page.click("[data-act=beginTurn]");
+  await p.page.waitForSelector("#d-movie");
+  assert.deepEqual([await start(p), await target(p)], pair);
+  await submitRoute(p, 1);
+  await p.page.waitForSelector(".result-hero");
+  const body = await p.page.innerText("body");
+  assert.match(body, /Ann/);
+  assert.match(body, /Bob/);
+  await p.page.waitForSelector("[data-act=randomChallenge]"); // Ann (host) holds the phone between duels
+  await topbarHas(p, /Quick Duel/);
+  step("Pass & Play: hidden pairing per turn, hidden results, same pairing, revealed together");
+  await p.page.click("[data-act=randomChallenge]");
+  await p.page.waitForSelector(".turn-card :text(\"Ann's turn\")");
+  step("rematch: a new pairing, Ann starts again");
+
+  const host = await player("Duelhost");
+  const friend = await player("Duelfriend");
+  await host.page.goto(BASE + "/duel");
+  await host.page.click("[data-seg=style] [data-value=async]");
+  await host.page.fill("#d-name", "Hana");
+  await host.page.click("[data-seg=timer] [data-value='0']");
+  await host.page.click("#duel-setup button[type=submit]");
+  await host.page.waitForSelector(".turn-card :text('Your turn')");
+  const code = host.page.url().split("/room/")[1];
+  assert.equal(await count(host, "[data-act=copyLink]"), 1);
+  await host.page.click("[data-act=beginTurn]");
+  await submitRoute(host, 3);
+  await host.page.waitForSelector(".statuses :text('1 of 2 played')");
+  await host.page.waitForSelector(":text('1 more player')");
+  await friend.page.goto(`${BASE}/join/${code}`);
+  await friend.page.waitForSelector("#join :text('Accept challenge')");
+  await friend.page.fill("#name", "Finn");
+  await friend.page.click("#join button[type=submit]");
+  await friend.page.waitForSelector(".turn-card :text('Your turn')");
+  assert.equal(await count(friend, "#matchup"), 0);
+  assert.equal(await count(friend, ".result-hero, .big-score"), 0);
+  await friend.page.waitForSelector(".statuses :text('Submitted')");
+  await friend.page.click("[data-act=beginTurn]");
+  await friend.page.waitForSelector("#d-movie");
+  await friend.page.reload(); // reconnecting mid-turn
+  await friend.page.waitForSelector("#d-movie");
+  await submitRoute(friend, 2);
+  for (const x of [host, friend]) await x.page.waitForSelector(".result-hero");
+  assert.match(await friend.page.innerText("body"), /Hana/);
+  const third = await player("Late");
+  await third.page.goto(`${BASE}/join/${code}`);
+  await third.page.waitForSelector("text=Game in progress");
+  step("shared link: plays in turn, late joiner by link, results only once both played");
+  for (const x of [p, host, friend, third]) await x.ctx.close();
 }
 
 // ---------- 5. Join screens ----------
@@ -1175,7 +1267,7 @@ async function publicCourses() {
 
 const only = process.env.ONLY?.split(",");
 const suites = {
-  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, joinStates, continueGames, courseChallenge, publicCourses, daily, layouts,
+  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, joinStates, continueGames, courseChallenge, publicCourses, daily, layouts,
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

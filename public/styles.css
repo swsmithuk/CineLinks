@@ -295,6 +295,17 @@ input:focus { border-color: var(--gold-line); outline: none; }
 .avatar.sm { width: 30px; height: 30px; font-size: .7rem; }
 .avatar.md { width: 50px; height: 50px; font-size: 1rem; }
 .avatar.lg { width: 58px; height: 58px; font-size: 1.15rem; margin-bottom: 6px; }
+.avatar.photo { background: var(--surface-3); }
+.avatar.photo.lg { width: 64px; height: 64px; }
+.actor-card .avatar.photo.start { border: 2px solid rgba(121,198,160,.7); }
+.actor-card .avatar.photo.target { border: 2px solid var(--gold-line); }
+.photo-credit { margin: -4px 0 10px; font-size: .66rem; color: var(--text-3); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.photo-credit a { color: var(--text-2); }
+.credits-list { list-style: none; margin: 0; padding: 0; }
+.credits-list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); font-size: .82rem; }
+.credits-list li:first-child { border-top: 0; }
+.credits-list .avatar { width: 40px; height: 40px; }
+.credits-list small { display: block; color: var(--text-3); overflow-wrap: anywhere; }
 .avatar.mono { background: var(--surface-3); color: var(--text-2); }
 .avatar.mono.start { background: rgba(121,198,160,.2); color: var(--mint-hi); border-color: rgba(121,198,160,.45); }
 .avatar.mono.target { background: rgba(207,174,112,.18); color: var(--gold-hi); border-color: var(--gold-line); }
@@ -970,3 +981,14 @@ input.caps::placeholder { text-transform: none; letter-spacing: 0; }
 #my-filter .segmented { width: 100%; min-width: 0; }
 #my-filter .segmented button { flex: 1; padding: 0 6px; }
 select.select { width: 100%; min-height: 48px; appearance: none; padding-right: 40px; background: var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2379c6a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center; }
+
+/* Quick Duel turns */
+.turn-card { padding: 22px 16px 18px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.turn-card h2 { margin: 0; font-size: 1.5rem; }
+.turn-card p { margin: 0; }
+.turn-card .chips { justify-content: center; }
+.turn-card .btn, .turn-card button.big { margin-top: 8px; }
+.turn-icon { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: rgba(121,198,160,.14); color: var(--mint-hi); border: 1px solid rgba(121,198,160,.35); }
+.turn-icon .i { width: 26px; height: 26px; }
+.turn-card.locked .turn-icon { background: rgba(207,174,112,.14); color: var(--gold-hi); border-color: var(--gold-line); }
+.name-row { gap: 6px; margin-bottom: 6px; }

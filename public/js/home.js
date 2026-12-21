@@ -10,7 +10,9 @@ import {
   DAILY_EPOCH,
   DIFF_HINT,
   DIFF_LABEL,
+  allPhotoCredits,
   esc,
+  photosReady,
   bindSetupFields,
   fixCategory,
   fixDiff,
@@ -340,18 +342,18 @@ export function courseCodeFrom(raw) {
 
 export function friendsSetupScreen() {
   const prefs = store.get("prefs", {});
-  const s = { mode: prefs.fmode ?? "nine", difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: prefs.ftimer ?? 120 };
+  const s = { mode: prefs.fmode === "eighteen" ? "eighteen" : "nine", difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: prefs.ftimer ?? 120 };
   const preset = courseCodeFrom(new URLSearchParams(location.search).get("course") ?? "");
   let source = preset ? "course" : "random";
   app.innerHTML = `<section class="screen">
-    ${topbar({ center: '<span class="tb-title">Live Round</span>' })}
-    <p class="muted lead">Everyone plays the same hole at the same time. Routes and scores are revealed together.</p>
+    ${topbar({ center: '<span class="tb-title">Live Golf</span>' })}
+    <p class="muted lead">A 9 or 18-hole round together: everyone plays the same hole at the same time. Routes and scores are revealed together.</p>
     <form class="card" id="setup">
       <div class="field"><label for="name">Your name</label>
         <input id="name" maxlength="20" autocomplete="nickname" required value="${esc(store.get("name", ""))}" placeholder="So friends know it's you"></div>
       <div class="field"><label>Holes</label>${segmented("source", ["random", "course"], source, (o) => (o === "random" ? "New holes" : "A saved course"))}</div>
       <div id="src-random" ${source === "random" ? "" : "hidden"}>
-        <div class="field"><label>Game</label>${segmented("mode", ["quick", "nine", "eighteen"], s.mode, (o) => MODE_LABEL[o])}</div>
+        <div class="field"><label>Holes</label>${segmented("mode", ["nine", "eighteen"], s.mode, (o) => MODE_LABEL[o])}</div>
         ${setupFields(s)}
         <p class="small muted">You can change these in the lobby.</p>
       </div>
@@ -390,6 +392,93 @@ export function friendsSetupScreen() {
       }
       const r = await api("/api/rooms", { name, settings: s, solo: false, course });
       saveSession(r.code, r);
+      navigate(`/room/${r.code}`);
+    } catch (err) {
+      toast(err.message, "error");
+      btn.disabled = false;
+    }
+  });
+}
+
+// ---------- Quick Duel ----------
+const DUEL_LABEL = { pass: "Pass & Play", live: "Same time", async: "Shared link" };
+const DUEL_HINT = {
+  pass: "Take turns on this device. Each player's route stays hidden until everyone has played.",
+  live: "Everyone plays at once on their own phone. Share a room code; routes are revealed together.",
+  async: "Send a link. Friends play whenever they like, on the same clock, and see results once all have played.",
+};
+const MAX_PASS = 6;
+/** Quick Duel: one pairing, the same for everyone, played together, in turn on one phone, or by link. */
+export function duelSetupScreen() {
+  const prefs = store.get("prefs", {});
+  const s = { mode: "quick", difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: prefs.dtimer ?? 120 };
+  let style = DUEL_LABEL[prefs.dstyle] ? prefs.dstyle : "pass";
+  let size = Math.min(6, Math.max(2, Number(prefs.dsize) || 2));
+  const names = (prefs.dnames ?? []).slice(0, MAX_PASS);
+  while (names.length < 2) names.push(names.length ? "" : store.get("name", ""));
+  const nameRows = () =>
+    names
+      .map(
+        (n, i) => `<div class="row name-row"><input class="grow" data-seat="${i}" maxlength="20" autocomplete="off" placeholder="Player ${i + 1}" value="${esc(n)}" aria-label="Player ${i + 1} name">
+        ${names.length > 2 ? `<button type="button" class="icon-btn quiet" data-drop="${i}" aria-label="Remove player ${i + 1}">${icon("x")}</button>` : ""}</div>`,
+      )
+      .join("") + (names.length < MAX_PASS ? `<button type="button" class="small-btn ghost" id="add-seat">${icon("plus")}Add player</button>` : "");
+  app.innerHTML = `<section class="screen">
+    ${topbar({ center: '<span class="tb-title">Quick Duel</span>' })}
+    <p class="muted lead">One challenge, the same two actors for everyone. Fewest strokes wins.</p>
+    <form class="card" id="duel-setup">
+      <div class="field"><label>How you'll play</label>${segmented("style", ["pass", "live", "async"], style, (o) => DUEL_LABEL[o])}
+        <p class="small muted hint-line" id="style-hint">${DUEL_HINT[style]}</p></div>
+      <div class="field" id="seats" ${style === "pass" ? "" : "hidden"}><label>Players</label><div id="seat-list">${nameRows()}</div></div>
+      <div class="field" id="own-name" ${style === "pass" ? "hidden" : ""}><label for="d-name">Your name</label>
+        <input id="d-name" maxlength="20" autocomplete="nickname" value="${esc(store.get("name", ""))}" placeholder="So friends know it's you"></div>
+      <div class="field" id="d-size" ${style === "async" ? "" : "hidden"}><label>Players in the duel</label>${segmented("size", [2, 3, 4, 5, 6], size, String)}
+        <p class="small muted hint-line">Results are revealed once this many have played.</p></div>
+      ${setupFields(s, { per: "player" })}
+      <div class="field"><button class="primary block big" type="submit">${icon("swords")}Start duel</button></div>
+    </form>
+  </section>`;
+  const redrawSeats = () => ($("#seat-list").innerHTML = nameRows());
+  bindSetupFields(app, s, (k, v) => {
+    if (k === "style") {
+      style = v;
+      $("#style-hint").textContent = DUEL_HINT[v];
+      $("#seats").hidden = v !== "pass";
+      $("#own-name").hidden = v === "pass";
+      $("#d-size").hidden = v !== "async";
+    }
+    if (k === "size") size = Number(v);
+  });
+  $("#duel-setup").addEventListener("input", (e) => {
+    if (e.target.dataset.seat !== undefined) names[Number(e.target.dataset.seat)] = e.target.value;
+  });
+  $("#duel-setup").addEventListener("click", (e) => {
+    if (e.target.closest("#add-seat")) {
+      names.push("");
+      redrawSeats();
+      $(`[data-seat="${names.length - 1}"]`)?.focus();
+    }
+    const drop = e.target.closest("[data-drop]");
+    if (drop) {
+      names.splice(Number(drop.dataset.drop), 1);
+      redrawSeats();
+    }
+  });
+  $("#duel-setup").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("#duel-setup button[type=submit]");
+    const seats = names.map((n) => n.trim()).filter(Boolean);
+    const name = $("#d-name").value.trim();
+    if (style === "pass" && seats.length < 2) return toast("Add at least two players", "error");
+    if (style === "pass" && new Set(seats.map((n) => n.toLowerCase())).size < seats.length) return toast("Give each player a different name", "error");
+    if (style !== "pass" && !name) return toast("Add your name so friends know who you are", "error");
+    btn.disabled = true;
+    try {
+      store.set("prefs", { ...prefs, dstyle: style, dsize: size, dnames: seats, dtimer: s.timer, difficulty: s.difficulty, category: s.category });
+      if (name) store.set("name", name);
+      const r = await api("/api/rooms", { name: style === "pass" ? seats[0] : name, settings: s, solo: false, duel: { style, players: size, names: seats } });
+      saveSession(r.code, r);
+      if (r.seats) store.set("pass:" + r.code, r.seats.map((x) => ({ playerId: x.playerId, token: x.token, name: x.name })));
       navigate(`/room/${r.code}`);
     } catch (err) {
       toast(err.message, "error");
@@ -438,7 +527,11 @@ export async function joinRoomScreen(code) {
     return messageScreen("Can't reach CineLinks", "Check your connection and try again.", tryAgain(code) + home, "wifi-off");
   }
   if (info.solo) return messageScreen("That's a solo game", "This room is someone's solo round, so it can't be joined.", otherCode + home, "user");
-  if (info.phase === "playing" || info.phase === "reveal") {
+  // A shared duel challenge takes players while it is open, until it is full.
+  const openDuel = info.duel?.style === "async" && info.phase === "playing" && !info.full;
+  if (info.duel && info.full && info.phase === "playing")
+    return messageScreen("This duel is full", `All ${info.duel.players} places in ${info.host ?? "your friend"}'s duel have been taken.`, home, "swords");
+  if (!openDuel && (info.phase === "playing" || info.phase === "reveal")) {
     return messageScreen(
       "Game in progress",
       `${info.host ?? "The host"}'s game is on ${info.settings.mode === "quick" ? `challenge ${info.hole}` : `hole ${info.hole} of ${info.holes}`}. New players can join when they start the next round.`,
@@ -456,13 +549,14 @@ export async function joinRoomScreen(code) {
     <div class="card invite center">
       <p class="eyebrow">You're invited to</p>
       <div class="room-code static">${esc(code)}</div>
-      <p class="muted">${esc(info.host ?? "A friend")}'s game · ${MODE_LABEL[info.settings.mode]} · ${DIFF_LABEL[fixDiff(info.settings.difficulty)]}</p>
-      <div class="who-row">${info.names.slice(0, 8).map((n) => avatar(n, "sm")).join("")}<span class="muted small">${info.players} waiting</span></div>
+      <p class="muted">${esc(info.host ?? "A friend")}'s ${info.duel ? "Quick Duel" : `game · ${MODE_LABEL[info.settings.mode]}`} · ${DIFF_LABEL[fixDiff(info.settings.difficulty)]}${info.settings.timer ? ` · ${timerLabel(info.settings.timer)}` : ""}</p>
+      <div class="who-row">${info.names.slice(0, 8).map((n) => avatar(n, "sm")).join("")}<span class="muted small">${openDuel ? `${info.players} of ${info.duel.players} joined` : `${info.players} waiting`}</span></div>
+      ${openDuel ? `<p class="small muted">Same two actors for everyone, on the same clock. You'll see the results once all ${info.duel.players} have played.</p>` : ""}
     </div>
     <form class="card" id="join">
       <label for="name">Your name</label>
       <input id="name" maxlength="20" autocomplete="nickname" required value="${esc(store.get("name", ""))}" placeholder="So friends know it's you">
-      <div class="field"><button class="primary block big" type="submit">Join game</button></div>
+      <div class="field"><button class="primary block big" type="submit">${openDuel ? "Accept challenge" : "Join game"}</button></div>
     </form>
   </section>`;
   if (!$("#name").value) $("#name").focus();
@@ -579,8 +673,27 @@ export function statsScreen() {
     <div class="card"><h3>Achievements</h3><ul class="badges">${achievements()
       .map((a) => `<li class="${a.got ? "got" : ""}">${icon(a.icon)}<b>${esc(a.name)}</b><small>${esc(a.how)}</small></li>`)
       .join("")}</ul></div>
+    <p class="small muted center"><a href="/credits" data-link>Actor photo credits</a></p>
   </section>`;
   loadRecords(tile);
+}
+
+/** Who took each actor photo and under which licence, linking to its Commons page. */
+export async function creditsScreen() {
+  await photosReady;
+  const rows = Object.entries(allPhotoCredits()).sort(([a], [b]) => a.localeCompare(b));
+  app.innerHTML = `<section class="screen">
+    ${topbar({ center: '<span class="tb-title">Photo credits</span>' })}
+    <p class="muted small">Actor photos come from Wikimedia Commons under free licences. Each is the photo linked to that actor's Wikidata record. Photos are optional: actors without one show their initials.</p>
+    <div class="card"><ul class="credits-list" id="credits-list">${
+      rows
+        .map(
+          ([name, c]) => `<li>${avatar(name, "", true)}<span><b>${esc(name)}</b>
+          <small>${esc(c.photographer)} · <a href="${esc(c.licenceUrl)}" target="_blank" rel="noopener">${esc(c.licence)}</a> · <a href="${esc(c.source)}" target="_blank" rel="noopener">Source</a></small></span></li>`,
+        )
+        .join("") || '<li class="muted">No photos yet.</li>'
+    }</ul></div>
+  </section>`;
 }
 
 async function loadRecords(tile) {

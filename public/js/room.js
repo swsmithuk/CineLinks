@@ -37,7 +37,7 @@ import {
   topbar,
   toPar,
 } from "./core.js";
-import { leaveRoom, messageScreen, nameOf, now, room, send, setRoomHooks } from "./conn.js";
+import { enterRoom, leaveRoom, messageScreen, nameOf, now, room, saveSession, send, setRoomHooks } from "./conn.js";
 import { builderActions, holeBar, isSavedRoute, loadBuild, refreshBuilder, renderBuilder, submitBar, watchMatchup } from "./builder.js";
 import { roomScorecard } from "./scorecard.js";
 import { rememberCourse, visHint, visibilityField } from "./courses.js";
@@ -54,7 +54,8 @@ const played = new Set(); // results already celebrated
 
 function screenKey(v) {
   const r = v.room;
-  if (r.phase === "playing") return `play:${r.round}:${v.current.number}:${v.mine.submitted ? 1 : 0}`;
+  if (r.phase === "playing")
+    return `play:${r.round}:${v.current.number}:${v.mine.submitted ? 1 : 0}:${v.current.turn?.begun === false ? 0 : 1}:${v.you.id}`;
   if (r.phase === "reveal") return `reveal:${r.round}:${v.current.number}`;
   return `${r.phase}:${r.round}`;
 }
@@ -71,6 +72,9 @@ export function renderRoom(force = false) {
   }
   if (v.room.phase === "playing") Object.assign(challengeDraft, { start: "", target: "" });
   if (v.room.phase !== "lobby") room.autoStarted = false;
+  // Pass & Play: between turns the first player holds the phone, with the host's controls.
+  const seats = passSeats();
+  if (seats && v.room.phase !== "playing" && v.you.id !== seats[0].playerId) return switchSeat(seats[0]);
 
   noteGame(v);
   const key = screenKey(v);
@@ -84,7 +88,8 @@ export function renderRoom(force = false) {
   room.screenKey = key;
 
   if (v.room.phase === "lobby") lobbyScreen(v);
-  else if (v.room.phase === "playing") v.mine.submitted ? waitingScreen(v) : playScreen(v);
+  else if (v.room.phase === "playing")
+    v.current.turn?.begun === false ? turnScreen(v) : v.mine.submitted ? (seats ? passScreen(v) : waitingScreen(v)) : playScreen(v);
   else if (v.room.phase === "reveal") isDaily(v) ? dailyResultScreen(v) : revealScreen(v, same);
   else finalScreen(v);
 
@@ -164,7 +169,7 @@ setHomeGuard(() => {
 });
 
 function hostNotice(v) {
-  if (v.room.solo || v.you.isHost || v.room.hostConnected) return "";
+  if (v.room.solo || v.you.isHost || v.room.hostConnected || passSeats()) return "";
   return `<div class="notice row between"><span>${esc(nameOf(v.room.hostId))} (host) has disconnected.</span>
     <button class="small-btn" data-act="claimHost">Take over</button></div>`;
 }
@@ -172,7 +177,8 @@ function hostNotice(v) {
 function roomTopbar(v) {
   let center = "";
   if (v.current && v.room.phase !== "lobby") {
-    if (isDaily(v)) center = `<span class="tb-title">Daily #${v.room.daily}</span>`;
+    if (v.room.duel) center = `<span class="tb-title">Quick Duel${v.current.number > 1 ? `<small> · ${v.current.number}</small>` : ""}</span>`;
+    else if (isDaily(v)) center = `<span class="tb-title">Daily #${v.room.daily}</span>`;
     else if (isGolf(v)) center = `<span class="tb-title">Hole ${v.current.number}<small> of ${v.room.totalHoles}</small></span>`;
     else center = `<span class="tb-title">Challenge ${v.current.number}</span>`;
   }
@@ -218,6 +224,8 @@ app.addEventListener("click", (e) => {
     giveUp: () => giveUpModal(),
     shortest: () => requestPath(Number(b.dataset.hole)),
     shareCourse: () => shareCourseModal(),
+    beginTurn: () => send({ type: "begin" }),
+    passNext: () => switchSeat(passSeats()?.find((x) => x.playerId === b.dataset.id)),
   };
   const fn = actions[b.dataset.act];
   if (fn) fn(b);
@@ -449,6 +457,7 @@ function playScreen(v) {
 }
 
 const STATUS = {
+  "to-play": ["Yet to play", "think"],
   thinking: ["Thinking", "think"],
   submitted: ["Submitted", "ok"],
   "gave-up": ["Gave up", "out"],
@@ -457,21 +466,29 @@ const STATUS = {
 function playerStatusList(v) {
   if (v.room.solo) return "";
   const done = v.players.filter((p) => p.submitted).length;
+  // A shared duel counts the players it waits for, including those yet to join.
+  const turns = v.current?.turn ? v.room.duel.players : 0;
+  const total = Math.max(v.players.length, turns);
+  const missing = total - v.players.length;
   return `<div class="card statuses">
-    <div class="row between"><h3>Players</h3><span class="muted small"><b>${done}</b> of ${v.players.length} submitted</span></div>
-    <progress max="${v.players.length}" value="${done}" aria-label="${done} of ${v.players.length} submitted"></progress>
+    <div class="row between"><h3>Players</h3><span class="muted small"><b>${done}</b> of ${total} ${turns ? "played" : "submitted"}</span></div>
+    <progress max="${total}" value="${done}" aria-label="${done} of ${total} ${turns ? "played" : "submitted"}"></progress>
     <ul class="players">${v.players
       .map((p) => {
         let [label, cls] = STATUS[p.status] ?? STATUS.thinking;
         if (!p.connected && p.status === "thinking") [label, cls] = ["Disconnected", "off"];
         return `<li>${avatar(p.name, "sm")}<span class="grow">${esc(p.name)}${p.id === v.you.id ? ' <span class="muted">(you)</span>' : ""}</span>
           <span class="status ${cls}">${label}</span>
-          ${v.you.isHost && p.id !== v.you.id ? `<button class="icon-btn danger small" data-act="remove" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">${icon("x")}</button>` : ""}</li>`;
+          ${v.you.isHost && p.id !== v.you.id && !passSeats() ? `<button class="icon-btn danger small" data-act="remove" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">${icon("x")}</button>` : ""}</li>`;
       })
       .join("")}</ul>
+    ${missing > 0 ? `<p class="muted small waiting-dots">Waiting for ${missing} more player${missing === 1 ? "" : "s"} to open the link</p>` : ""}
     ${
-      v.you.isHost
-        ? `<button class="small-btn ghost block" data-act="endHole">End ${unit(v)} now</button>
+      v.you.isHost && !passSeats()
+        ? turns
+          ? `<button class="small-btn ghost block" data-act="endHole">Reveal results now</button>
+           <p class="small muted center">Anyone who hasn't played yet gets the ${v.room.rules.incompletePenalty}-stroke penalty.</p>`
+          : `<button class="small-btn ghost block" data-act="endHole">End ${unit(v)} now</button>
            <p class="small muted center">${v.current.deadline ? "Disconnected players are skipped automatically after a minute." : "Untimed: the hole waits for everyone. End it here if someone has gone."}</p>`
         : ""
     }
@@ -509,8 +526,73 @@ function waitingScreen(v) {
       <p class="label">${r.status === "completed" ? esc(scoreName(r.strokes, v.current.par)) : r.status === "gave-up" ? "Gave up" : "No route"}</p>
     </div>
     ${r.route ? `<div class="card">${routeList(v.current.start, r.route)}</div>` : ""}
+    ${shareLinkCard(v)}
     <div id="status-live"></div>
     <p class="center muted waiting-dots">Waiting for everyone to finish</p>
+  </section>`;
+  updatePlayLive();
+}
+
+// ---------- Quick Duel turns ----------
+/** Pass & Play: the players seated on this device, in turn order (null for other games). */
+function passSeats() {
+  const seats = room.code ? store.get("pass:" + room.code) : null;
+  return Array.isArray(seats) && seats.length > 1 ? seats : null;
+}
+/** Hand the phone to another Pass & Play player: reconnect as them. */
+function switchSeat(seat) {
+  if (!seat) return;
+  const code = room.code;
+  saveSession(code, seat);
+  leaveRoom();
+  enterRoom(code);
+}
+const shareLinkCard = (v) =>
+  v.room.duel?.style === "async"
+    ? `<div class="card invite center">
+      <p class="eyebrow">Send this challenge</p>
+      <p class="small muted">Up to ${v.room.duel.players} players. Each gets the same actors and the same clock.</p>
+      <div class="row">
+        <button class="grow" data-act="copyLink">${icon("link")}Copy link</button>
+        ${navigator.share ? `<button class="grow" data-act="share">${icon("share-2")}Share</button>` : ""}
+      </div></div>`
+    : "";
+/** Turn-based duel: the pairing stays hidden until the player starts, so everyone gets the same clock. */
+function turnScreen(v) {
+  const pass = Boolean(passSeats());
+  const me = nameOf(v.you.id);
+  const t = v.room.settings.timer;
+  app.innerHTML = `<section class="screen duel-turn">
+    ${roomTopbar(v)}
+    <div class="card center turn-card">
+      <span class="turn-icon">${icon(pass ? "smartphone" : "swords")}</span>
+      <p class="eyebrow">${pass ? "Pass & Play" : "Quick Duel"}</p>
+      <h2>${pass ? `${esc(me)}'s turn` : "Your turn"}</h2>
+      <p class="muted">${pass ? `Hand the phone to ${esc(me)}. Everyone else, look away.` : "Everyone gets the same two actors. Results appear once all have played."}</p>
+      ${settingsChips(v.room.settings)}
+      <p class="small">${t ? `${icon("timer")} You'll have <b>${timerLabel(t)}</b> once you start.` : "Untimed: take as long as you need."}</p>
+      <button class="primary block big" data-act="beginTurn">${icon("play")}${pass ? `Start ${esc(me)}'s turn` : "Start"}</button>
+    </div>
+    ${shareLinkCard(v)}
+    <div id="status-live"></div>
+  </section>`;
+  updatePlayLive();
+}
+/** Pass & Play: a turn is locked in. Show nothing about it; pass the phone on. */
+function passScreen(v) {
+  const seats = passSeats();
+  const done = new Set(v.players.filter((p) => p.submitted).map((p) => p.id));
+  const next = seats.find((x) => !done.has(x.playerId) && x.playerId !== v.you.id);
+  app.innerHTML = `<section class="screen duel-turn">
+    ${roomTopbar(v)}
+    <div class="card center turn-card locked">
+      <span class="turn-icon">${icon("lock")}</span>
+      <p class="eyebrow">Locked in</p>
+      <h2>Thanks, ${esc(nameOf(v.you.id))}</h2>
+      <p class="muted">Your route is hidden until everyone has played.</p>
+      ${next ? `<button class="primary block big" data-act="passNext" data-id="${esc(next.playerId)}">${icon("smartphone")}Pass to ${esc(next.name)}</button>` : `<p class="waiting-dots muted">Revealing results</p>`}
+    </div>
+    <div id="status-live"></div>
   </section>`;
   updatePlayLive();
 }

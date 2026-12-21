@@ -4,7 +4,9 @@
 import { loadMeta, modal, navigate, runHomeGuard, setRouter, settingsModal, store } from "./js/core.js";
 import { enterRoom, leaveRoom } from "./js/conn.js";
 import {
+  creditsScreen,
   dailyScreen,
+  duelSetupScreen,
   friendsSetupScreen,
   gamesScreen,
   golfSetupScreen,
@@ -33,6 +35,7 @@ function route() {
   if (p === "/quick") return quickSetupScreen();
   if (p === "/golf" || p === "/play") return golfSetupScreen();
   if (p === "/create") return friendsSetupScreen();
+  if (p === "/duel") return duelSetupScreen();
   if (p === "/friends") return friendsScreen();
   if (p === "/courses") return coursesScreen();
   if (p === "/courses/mine") return myCoursesScreen();
@@ -42,6 +45,7 @@ function route() {
   if ((m = p.match(/^\/c\/([A-Za-z0-9]{6})\/?$/))) return coursePage(m[1].toUpperCase());
   if (p === "/daily") return dailyScreen();
   if (p === "/stats") return statsScreen();
+  if (p === "/credits") return creditsScreen();
   if (p === "/games") return gamesScreen();
   if (p === "/join") return joinCodeScreen();
   if ((m = p.match(/^\/join\/([A-Za-z0-9]{5})\/?$/))) return joinRoomScreen(m[1].toUpperCase());

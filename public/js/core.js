@@ -358,22 +358,41 @@ export function bindSegmented(root, onChange) {
 
 // ---------- Actor pictures ----------
 /**
- * Hook for a future movie database: return a licensed headshot URL for an
- * actor, or null. Until then every actor gets a monogram placeholder, so
- * the game never depends on images.
+ * Licensed actor photos (a pilot set from Wikimedia Commons, with credits in
+ * /img/actors/credits.json). Loaded in the background; until then, and for
+ * every actor without a photo, cards show initials, so play never waits on
+ * or depends on an image.
  */
-export function actorImage(_name) {
-  return null;
+let photos = {};
+export const photosReady = fetch("/img/actors/credits.json")
+  .then((r) => (r.ok ? r.json() : {}))
+  .then((c) => (photos = c && typeof c === "object" ? c : {}))
+  .catch(() => (photos = {}));
+export function actorPhoto(name) {
+  return photos[name] ?? null;
 }
+export const allPhotoCredits = () => photos;
+// A photo that fails to load turns back into initials.
+document.addEventListener(
+  "error",
+  (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.parentElement?.classList.contains("avatar")) return;
+    const box = img.parentElement;
+    box.classList.add("mono");
+    box.textContent = initials(box.dataset.name ?? "");
+  },
+  true,
+);
 export function initials(name) {
   const parts = String(name).replace(/[^\p{L}\p{N} '-]/gu, "").trim().split(/\s+/).filter(Boolean);
   if (!parts.length) return "?";
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
 }
-/** A round actor picture: a headshot if one exists, otherwise a monogram. */
-export function avatar(name, cls = "") {
-  const img = actorImage(name);
-  if (img) return `<span class="avatar ${cls}"><img src="${esc(img)}" alt=""></span>`;
+/** A round actor picture: initials (a monogram); `photo` uses a licensed headshot when there is one. */
+export function avatar(name, cls = "", photo = false) {
+  const p = photo ? actorPhoto(name) : null;
+  if (p) return `<span class="avatar photo ${cls}" data-name="${esc(name)}"><img src="/img/actors/${esc(p.file)}" alt="" width="58" height="58" decoding="async"></span>`;
   // One branded treatment: start actors green, targets champagne gold, everyone else neutral.
   return `<span class="avatar mono ${cls}" aria-hidden="true">${esc(initials(name))}</span>`;
 }
@@ -381,10 +400,17 @@ export function avatar(name, cls = "") {
 /** Start and target cards, used in play, results and the tutorial. */
 export function matchup(start, target, par) {
   return `<div class="matchup" id="matchup">
-    <div class="actor-card">${avatar(start, "lg start")}<span class="label">Start</span><span class="name">${esc(start)}</span></div>
+    <div class="actor-card">${avatar(start, "lg start", true)}<span class="label">Start</span><span class="name">${esc(start)}</span></div>
     <div class="vs"><span class="vs-line" aria-hidden="true"></span>${par ? `<span class="par-chip">Par ${par}</span>` : ""}</div>
-    <div class="actor-card target">${avatar(target, "lg target")}<span class="label">${icon("flag")}Target</span><span class="name">${esc(target)}</span></div>
-  </div>`;
+    <div class="actor-card target">${avatar(target, "lg target", true)}<span class="label">${icon("flag")}Target</span><span class="name">${esc(target)}</span></div>
+  </div>${photoCredit(start, target)}`;
+}
+/** One small line crediting the photos on a matchup, linking to the full credits. */
+function photoCredit(start, target) {
+  const shown = [start, target].map(actorPhoto).filter(Boolean);
+  if (!shown.length) return "";
+  const who = [...new Set(shown.map((p) => p.photographer))].join(", ");
+  return `<p class="photo-credit">Photos: ${esc(who)} · <a href="/credits" data-link>Wikimedia Commons credits</a></p>`;
 }
 
 /** One link of a route: the movie, then the actor it leads to. */

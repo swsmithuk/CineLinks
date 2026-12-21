@@ -16,6 +16,8 @@ import type { Env } from "./env";
 
 /** A room with no activity for this long is deleted. */
 const IDLE_TTL_MS = 6 * 60 * 60 * 1000;
+/** A shared duel challenge stays open a week for everyone to play. */
+const DUEL_IDLE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 /** Course Challenge attempts can be resumed for much longer. */
 const COURSE_IDLE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** Per-connection message budget: a burst of 20, refilled at 2 per second. */
@@ -40,6 +42,7 @@ type ClientMessage =
   | { type: "save"; route: unknown }
   | { type: "submit"; route?: unknown }
   | { type: "giveUp" }
+  | { type: "begin" }
   | { type: "endHole" }
   | { type: "advance" }
   | { type: "dispute"; playerId: string }
@@ -90,7 +93,8 @@ export class GameRoom extends DurableObject<Env> {
           players: players.length,
           names: this.game.solo ? [] : players.map((p) => p.name),
           host: players.find((p) => p.id === this.game!.hostId)?.name ?? null,
-          full: players.length >= RULES.maxPlayers,
+          duel: this.game.duel ?? null,
+          full: players.length >= (G.turnBased(this.game) ? this.game.duel!.players : RULES.maxPlayers),
           hole: this.game.phase === "lobby" ? 0 : this.game.holeIndex + 1,
           holes: this.game.course.length,
           settings: this.game.settings,
@@ -107,7 +111,15 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   private async init(
-    body: { code: string; settings: unknown; solo: boolean; daily?: number; fixed?: G.GameState["fixed"]; courseRef?: G.GameState["courseRef"] },
+    body: {
+      code: string;
+      settings: unknown;
+      solo: boolean;
+      daily?: number;
+      fixed?: G.GameState["fixed"];
+      courseRef?: G.GameState["courseRef"];
+      duel?: G.GameState["duel"];
+    },
     now: number,
   ) {
     if (this.game) return json({ error: "Room code already in use" }, 409);
@@ -117,6 +129,11 @@ export class GameRoom extends DurableObject<Env> {
     if (body.fixed && body.courseRef) {
       this.game.fixed = body.fixed;
       this.game.courseRef = body.courseRef;
+    }
+    // Quick Duel: a single challenge (the Worker checks the style and size).
+    if (body.duel) {
+      this.game.duel = body.duel;
+      this.game.settings.mode = "quick";
     }
     await this.persist(now);
     return json({ ok: true });
@@ -130,6 +147,8 @@ export class GameRoom extends DurableObject<Env> {
     const hash = typeof body.playerHash === "string" && /^[0-9a-f]{64}$/.test(body.playerHash) ? body.playerHash : undefined;
     const res = G.addPlayer(this.game, name, id, token, now, hash);
     if (!res.ok) return json({ error: res.error }, 400);
+    // A turn-based duel draws its pairing as soon as its creator is in; everyone plays it in turn.
+    if (G.turnBased(this.game) && this.game.phase === "lobby") G.startGame(this.game, this.game.hostId, ACTORS, secureRng(), now);
     await this.persist(now);
     this.broadcast(now);
     return json({ playerId: id, token, name: res.player.name });
@@ -239,6 +258,8 @@ export class GameRoom extends DurableObject<Env> {
         return G.submitRoute(s, pid, msg.route, now);
       case "giveUp":
         return G.giveUp(s, pid, now);
+      case "begin":
+        return G.beginTurn(s, pid, now);
       case "endHole":
         return G.endHole(s, pid, now);
       case "advance":
@@ -417,7 +438,8 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   private get idleTtl() {
-    return this.game?.courseRef ? COURSE_IDLE_TTL_MS : IDLE_TTL_MS;
+    if (this.game?.courseRef) return COURSE_IDLE_TTL_MS;
+    return this.game && G.turnBased(this.game) ? DUEL_IDLE_TTL_MS : IDLE_TTL_MS;
   }
 
   /**
@@ -428,7 +450,8 @@ export class GameRoom extends DurableObject<Env> {
     const times = [touched + this.idleTtl];
     if (this.game?.atlas?.queue.length || this.game?.atlas?.disputes.length) times.push(Date.now() + 60_000);
     if (this.game?.phase === "playing") {
-      if (this.game.deadline) times.push(this.game.deadline);
+      const due = G.nextDeadline(this.game);
+      if (due) times.push(due);
       const away = G.abandonCheckAt(this.game, connected);
       if (away !== null) times.push(away);
     }

@@ -8,7 +8,7 @@ import { normalizeName } from "./engine/actors";
 import { COURSE_PARS, RULES, type Difficulty } from "./engine/config";
 import { COURSE_ICONS, cleanVisibility, courseFromRound, customCourse, generatedCourse } from "./engine/courses";
 import { dailyHole, dailyNumber, generateCourse, nextDailyAt, pickActor, secureRng } from "./engine/course";
-import { sanitizeSettings } from "./engine/game";
+import { DUEL_STYLES, sanitizeSettings, type DuelStyle } from "./engine/game";
 import { cleanName } from "./engine/route";
 import type { Env } from "./env";
 import { serveStatic } from "./static";
@@ -170,11 +170,29 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const daily = body.daily === true ? dailyNumber(Date.now()) : undefined;
     const solo = Boolean(body.solo) || Boolean(daily);
     // Solo players don't need to give a name.
-    const name = cleanName(body.name) || (solo ? "You" : "");
+    // Pass & Play has no separate host name: the first player named starts the room.
+    const firstPassName = Array.isArray((body.duel as { names?: unknown[] } | undefined)?.names)
+      ? cleanName((body.duel as { names: unknown[] }).names[0])
+      : "";
+    const name = cleanName(body.name) || (solo ? "You" : "") || firstPassName;
     if (!name) return json({ error: "Please enter your name" }, 400);
     let settings = daily
       ? sanitizeSettings({ mode: "quick", difficulty: "medium", timer: 0 })
       : sanitizeSettings(body.settings);
+    // Quick Duel: one pairing. Pass & Play names every player up front (one device).
+    const duelRaw = (body.duel && typeof body.duel === "object" ? body.duel : null) as { style?: unknown; players?: unknown; names?: unknown } | null;
+    let duel: { style: DuelStyle; players: number } | undefined;
+    let passNames: string[] = [];
+    if (duelRaw && !solo && !daily) {
+      const style = DUEL_STYLES.includes(duelRaw.style as DuelStyle) ? (duelRaw.style as DuelStyle) : "live";
+      if (style === "pass") {
+        passNames = (Array.isArray(duelRaw.names) ? duelRaw.names : []).map(cleanName).filter(Boolean).slice(0, RULES.maxPlayers);
+        if (passNames.length < 2) return json({ error: "Enter at least two players' names" }, 400);
+      }
+      const players = style === "pass" ? passNames.length : Math.min(RULES.maxPlayers, Math.max(2, Math.round(Number(duelRaw.players)) || 2));
+      duel = { style, players };
+      settings = { ...settings, mode: "quick" };
+    }
     // A live round on a saved course: its holes, pars, order and timer, exactly as published.
     let fixed: unknown;
     let courseRef: unknown;
@@ -193,10 +211,20 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
       const init = await stub.fetch("https://room/init", {
         method: "POST",
-        body: JSON.stringify({ code, settings, solo, daily, fixed, courseRef }),
+        body: JSON.stringify({ code, settings, solo, daily, fixed, courseRef, duel }),
       });
       if (init.status === 409) continue;
       if (!init.ok) return json({ error: "Could not create the room" }, 500);
+      if (passNames.length) {
+        // Pass & Play: every player joins now, on this device; it plays each turn in order.
+        const seats: Record<string, unknown>[] = [];
+        for (const n of passNames) {
+          const j = await stub.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name: n, playerHash: await playerHash(req) }) });
+          if (!j.ok) return withHeaders(j);
+          seats.push((await j.json()) as Record<string, unknown>);
+        }
+        return json({ code, ...seats[0], seats });
+      }
       const join = await stub.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name, playerHash: await playerHash(req) }) });
       const data = (await join.json()) as Record<string, unknown>;
       return json({ code, ...data }, join.status);

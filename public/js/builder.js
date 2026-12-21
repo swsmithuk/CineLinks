@@ -20,9 +20,11 @@ const maxLinks = () => view().room.rules.maxConnections;
 
 /** Load this hole's route from the device (or the server's saved copy). */
 export function loadBuild(v) {
-  const key = `route:${room.code}:${v.room.round}:${v.current.number}`;
+  // Per player: on a Pass & Play phone each player's route stays their own.
+  const legacy = `route:${room.code}:${v.room.round}:${v.current.number}`;
+  const key = `${legacy}:${v.you.id}`;
   if (build.key === key) return;
-  const saved = store.get(key);
+  const saved = store.get(key) ?? (store.get("pass:" + room.code) ? null : store.get(legacy));
   build =
     saved && Array.isArray(saved.links)
       ? { key, links: saved.links, draft: { ...blankDraft(), ...(saved.draft || {}) }, done: Boolean(saved.done), editing: -1 }
