@@ -268,7 +268,16 @@ export function golfSetupScreen() {
   };
   app.innerHTML = `<section class="screen">
     ${topbar({ center: '<span class="tb-title">Golf Mode</span>' })}
-    <p class="muted lead">A solo round against par. Each hole starts where the last one finished.</p>
+    <nav class="golf-options" aria-label="Golf Mode options">
+      <a class="go-opt" href="/golf" data-link aria-current="page" id="go-new">${icon("shuffle")}<b>New Round</b><small>Random 9 or 18</small></a>
+      <a class="go-opt" href="/courses/explore" data-link id="go-explore">${icon("globe")}<b>Explore Courses</b><small>Public courses</small></a>
+      <button type="button" class="go-opt" id="go-code">${icon("ticket")}<b>Enter Course Code</b><small>From a friend</small></button>
+    </nav>
+    <form class="card row" id="golf-code" hidden>
+      <input id="gc-code" class="grow caps" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Course code or link" aria-label="Course code or link">
+      <button class="primary" type="submit">Open</button>
+    </form>
+    <p class="muted lead">A solo round against par on a freshly generated course. Each hole starts where the last one finished.</p>
     <div class="hole-pick" data-seg="mode" role="group">
       <button type="button" data-value="nine" aria-pressed="${s.mode === "nine"}"><b>9</b><span>holes</span><small>Par 50</small></button>
       <button type="button" data-value="eighteen" aria-pressed="${s.mode === "eighteen"}"><b>18</b><span>holes</span><small>Par 100</small></button>
@@ -283,6 +292,18 @@ export function golfSetupScreen() {
   bindSegmented(app, (k, v) => {
     s[k] = k === "timer" ? Number(v) : v;
     if (k === "difficulty") $("#diff-hint").textContent = DIFF_HINT[v];
+  });
+  $("#go-code").addEventListener("click", () => {
+    const f = $("#golf-code");
+    f.hidden = !f.hidden;
+    $("#go-code").setAttribute("aria-expanded", String(!f.hidden));
+    if (!f.hidden) $("#gc-code").focus();
+  });
+  $("#golf-code").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const code = courseCodeFrom($("#gc-code").value);
+    if (!code) return toast("Course codes are 6 letters and numbers", "error");
+    navigate(`/c/${code}`);
   });
   $("#tee-off").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
@@ -300,23 +321,47 @@ export function golfSetupScreen() {
 }
 
 // ---------- Play with Friends ----------
+/** A 6-character course code from a code or a pasted course link. */
+export function courseCodeFrom(raw) {
+  const v = String(raw).trim().toUpperCase();
+  return (v.match(/\/C\/([A-Z0-9]{6})/) || v.match(/^([A-Z0-9]{6})$/))?.[1] ?? null;
+}
+
 export function friendsSetupScreen() {
   const prefs = store.get("prefs", {});
   const s = { mode: prefs.fmode ?? "nine", difficulty: fixDiff(prefs.difficulty), timer: prefs.ftimer ?? 120 };
+  const preset = courseCodeFrom(new URLSearchParams(location.search).get("course") ?? "");
+  let source = preset ? "course" : "random";
   app.innerHTML = `<section class="screen">
     ${topbar({ center: '<span class="tb-title">Live Round</span>' })}
     <p class="muted lead">Everyone plays the same hole at the same time. Routes and scores are revealed together.</p>
     <form class="card" id="setup">
       <div class="field"><label for="name">Your name</label>
         <input id="name" maxlength="20" autocomplete="nickname" required value="${esc(store.get("name", ""))}" placeholder="So friends know it's you"></div>
-      <div class="field"><label>Game</label>${segmented("mode", ["quick", "nine", "eighteen"], s.mode, (o) => MODE_LABEL[o])}</div>
-      <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "medium", "hard"], s.difficulty, (o) => DIFF_LABEL[o])}</div>
-      <div class="field"><label>Timer per ${s.mode === "quick" ? "challenge" : "hole"}</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>
-      <p class="small muted">You can change these in the lobby.</p>
+      <div class="field"><label>Holes</label>${segmented("source", ["random", "course"], source, (o) => (o === "random" ? "New holes" : "A saved course"))}</div>
+      <div id="src-random" ${source === "random" ? "" : "hidden"}>
+        <div class="field"><label>Game</label>${segmented("mode", ["quick", "nine", "eighteen"], s.mode, (o) => MODE_LABEL[o])}</div>
+        <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "medium", "hard"], s.difficulty, (o) => DIFF_LABEL[o])}</div>
+        <div class="field"><label>Timer per ${s.mode === "quick" ? "challenge" : "hole"}</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>
+        <p class="small muted">You can change these in the lobby.</p>
+      </div>
+      <div id="src-course" ${source === "course" ? "" : "hidden"}>
+        <div class="field"><label for="fc-code">Course code</label>
+          <input id="fc-code" class="caps" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" value="${esc(preset ?? "")}"></div>
+        <p class="small muted">Everyone plays the course exactly as published: same actors, pars, hole order and timer. Live rounds don't change its leaderboard. <a href="/courses/explore" data-link>Explore courses</a></p>
+      </div>
       <div class="field"><button class="primary block big" type="submit">Create room</button></div>
     </form>
   </section>`;
-  bindSegmented(app, (k, v) => (s[k] = k === "timer" ? Number(v) : v));
+  bindSegmented(app, (k, v) => {
+    if (k === "source") {
+      source = v;
+      $("#src-random").hidden = v !== "random";
+      $("#src-course").hidden = v !== "course";
+      return;
+    }
+    s[k] = k === "timer" ? Number(v) : v;
+  });
   $("#setup").addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = $("#name").value.trim();
@@ -326,7 +371,15 @@ export function friendsSetupScreen() {
     try {
       store.set("name", name);
       store.set("prefs", { ...prefs, fmode: s.mode, ftimer: s.timer, difficulty: s.difficulty });
-      const r = await api("/api/rooms", { name, settings: s, solo: false });
+      let course;
+      if (source === "course") {
+        course = courseCodeFrom($("#fc-code").value);
+        if (!course) {
+          btn.disabled = false;
+          return toast("Course codes are 6 letters and numbers", "error");
+        }
+      }
+      const r = await api("/api/rooms", { name, settings: s, solo: false, course });
       saveSession(r.code, r);
       navigate(`/room/${r.code}`);
     } catch (err) {

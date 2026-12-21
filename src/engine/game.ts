@@ -56,7 +56,8 @@ export interface GameState {
   daily?: number;
   /** Course Challenge: the published course this room plays, hole for hole. */
   fixed?: Hole[];
-  courseRef?: { code: string; name: string; attemptId: string };
+  /** The saved course being played. `live`: a multiplayer round on it, not a leaderboard attempt. */
+  courseRef?: { code: string; name: string; attemptId: string; live?: boolean };
   /** Connection database: holes sent, records received. */
   atlas?: AtlasState;
   /** Set once a finished solo round has been published as a course. */
@@ -156,6 +157,7 @@ export function updateSettings(s: GameState, actorId: string, raw: unknown): Out
   const host = requireHost(s, actorId);
   if (!host.ok) return host;
   if (s.phase !== "lobby") return fail("Settings can only be changed in the lobby");
+  if (s.fixed?.length) return fail("This round uses the course's own settings");
   s.settings = sanitizeSettings(raw, s.settings);
   return ok;
 }
@@ -485,7 +487,7 @@ export function playAgain(s: GameState, actorId: string): Outcome {
   const host = requireHost(s, actorId);
   if (!host.ok) return host;
   if (s.phase !== "finished") return fail("Finish this round first");
-  if (s.courseRef) return fail("Start a new attempt from the course page");
+  if (s.courseRef && !s.courseRef.live) return fail("Start a new attempt from the course page");
   s.players = activePlayers(s);
   s.phase = "lobby";
   s.course = [];
@@ -551,7 +553,7 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
       code: s.code,
       solo: s.solo,
       daily: s.daily ?? null,
-      course: s.courseRef ? { code: s.courseRef.code, name: s.courseRef.name } : null,
+      course: s.courseRef ? { code: s.courseRef.code, name: s.courseRef.name, live: Boolean(s.courseRef.live) } : null,
       phase: s.phase,
       round: s.round,
       settings: s.settings,

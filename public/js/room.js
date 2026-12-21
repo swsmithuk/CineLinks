@@ -38,7 +38,7 @@ import {
 import { leaveRoom, messageScreen, nameOf, now, room, send, setRoomHooks } from "./conn.js";
 import { builderActions, holeBar, isSavedRoute, loadBuild, refreshBuilder, renderBuilder, submitBar, watchMatchup } from "./builder.js";
 import { roomScorecard } from "./scorecard.js";
-import { rememberCourse } from "./courses.js";
+import { rememberCourse, visHint, visibilityField } from "./courses.js";
 import { currentStreak, getDaily, recordDaily, recordFinish, recordHole, shareText } from "./stats.js";
 
 const isGolf = (v) => v.room.settings.mode !== "quick";
@@ -316,7 +316,12 @@ function lobbyScreen(v) {
       ${isHost && p.id !== v.you.id ? `<button class="icon-btn small" data-act="makeHost" data-id="${esc(p.id)}" aria-label="Make ${esc(p.name)} host">${icon("crown")}</button><button class="icon-btn small quiet" data-act="remove" data-id="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">${icon("x")}</button>` : ""}</li>`;
     })
     .join("");
-  const settingsBlock = isHost
+  const onCourse = v.room.course;
+  const settingsBlock = onCourse
+    ? `<div class="card" id="lobby-course"><h3>${icon("map")} ${esc(onCourse.name)}</h3>
+        <div class="chips"><span class="chip">${icon("flag")}${MODE_LABEL[s.mode]}</span><span class="chip">${icon("timer")}${s.timer ? timerLabel(s.timer) : "No timer"}</span></div>
+        <p class="muted small">Saved course ${esc(onCourse.code)}: its actors, pars, hole order and timer, exactly as published.</p></div>`
+    : isHost
     ? `<details class="card settings-card" ${s.mode === "quick" ? "" : "open"}><summary><h3>Game settings</h3>${settingsChips(s)}</summary>
         <div class="field"><label>Game</label>${segmented("mode", ["quick", "nine", "eighteen"], s.mode, (o) => MODE_LABEL[o])}</div>
         <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "medium", "hard"], fixDiff(s.difficulty), (o) => DIFF_LABEL[o])}</div>
@@ -742,12 +747,13 @@ function finalScreen(v) {
     ${shortestPicker(v)}
     ${shareCourseCard(v)}
     ${
-      v.room.course
+      v.room.course && !v.room.course.live
         ? `<a class="btn primary block big" href="/c/${esc(v.room.course.code)}" data-link id="course-board">${icon("list-ordered")}Course leaderboard</a>`
         : v.you.isHost
         ? `<button class="primary block big" data-act="playAgain">${solo ? "Play again" : isGolf(v) ? "Play another round" : "New session"}</button>`
         : `<p class="center muted waiting-dots">Waiting for ${esc(nameOf(v.room.hostId))} to start another round</p>`
     }
+    ${v.room.course?.live ? `<a class="btn block ghost field" href="/c/${esc(v.room.course.code)}" data-link id="course-page">${icon("map")}About this course</a>` : ""}
     <div class="field"><a class="btn block ghost" href="/" data-link>Back to home</a></div>
   </section>`;
   if (mine && (mine.rank === 1 || mine.toPar < 0)) {
@@ -790,9 +796,14 @@ function shareCourseModal() {
       <div class="field"><label for="sc-name">Course name</label><input id="sc-name" maxlength="40" placeholder="e.g. Friday Night Nine" required></div>
       <div class="field"><label for="sc-desc">Description <span class="muted">(optional)</span></label><input id="sc-desc" maxlength="200" placeholder="A note for your friends"></div>
       <div class="field"><label for="sc-creator">Your name</label><input id="sc-creator" maxlength="20" autocomplete="nickname" required value="${esc(name)}" placeholder="Shown on the leaderboard"></div>
+      ${visibilityField("private")}
       <div class="row field"><button type="button" class="grow" data-close>Cancel</button><button class="grow primary" id="sc-go">Publish course</button></div>
     </form>`);
   $("#sc-name").focus();
+  let visibility = "private";
+  bindSegmented($("#modal"), (k, val) => {
+    if (k === "visibility") ((visibility = val), visHint(val));
+  });
   $("#sc-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = $("#sc-go");
@@ -809,6 +820,7 @@ function shareCourseModal() {
         name: $("#sc-name").value.trim(),
         description: $("#sc-desc").value.trim(),
         creator,
+        visibility,
       });
       rememberCourse(r.code, r.name, "created");
       modal(null);

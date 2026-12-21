@@ -1039,9 +1039,103 @@ async function homeAndShare() {
   await p.ctx.close();
 }
 
+// ---------- Public courses: visibility, sharing, Explore, live rounds on a course ----------
+async function publicCourses() {
+  console.log("Public courses: visibility, sharing, Explore Courses, live rounds on a course");
+  const ann = await player("Ann");
+  const bob = await player("Bob");
+  const tag = Math.random().toString(36).slice(2, 7);
+  const name = `Explore ${tag}`;
+
+  // Golf Mode offers the three ways to play.
+  await bob.page.goto(BASE + "/golf");
+  for (const id of ["#go-new", "#go-explore", "#go-code"]) await bob.page.waitForSelector(id);
+  await bob.page.click("#go-code");
+  await bob.page.waitForSelector("#gc-code");
+  await shot(bob, "80-golf-options", false);
+  step("Golf Mode: New Round, Explore Courses, Enter Course Code");
+
+  // Ann generates a course: Private by default, then publishes one as Public.
+  await ann.page.goto(BASE + "/courses/new");
+  await ann.page.waitForSelector("[data-seg=visibility] [data-value=private][aria-pressed=true]");
+  await ann.page.fill("#g-creator", "Ann");
+  await ann.page.fill("#g-name", name);
+  await ann.page.click("[data-seg=visibility] [data-value=public]");
+  await ann.page.click("#gen-go");
+  await ann.page.waitForSelector(".course-hero");
+  const code = ann.page.url().split("/").pop();
+  assert.match(await text(ann, ".hero-vis"), /Public/);
+  const holes = (await ann.page.evaluate((c) => fetch(`/api/courses/${c}`, { headers: { "x-player-key": localStorage.getItem("cinelinks:playerKey").replace(/"/g, "") } }).then((r) => r.json()), code)).holes;
+  assert.equal(holes?.length, 9, "the creator can read the holes");
+  await ann.page.click("#copy-code");
+  await ann.page.waitForSelector(".toast");
+  await ann.page.click("#share-course");
+  const shared = await ann.page.evaluate(() => window.__shared);
+  assert.ok(shared.includes(name) && shared.includes(code), "the invitation names the course and its code");
+  step(`course ${code} published as Public; code copy and share include name and code`);
+
+  // Bob finds it in Explore by name, with the 9-hole filter and Recent sort, and plays it.
+  await bob.page.evaluate(() => localStorage.setItem("cinelinks:name", JSON.stringify("Bob")));
+  await bob.page.goto(BASE + "/courses/explore");
+  await bob.page.fill("#ex-q", tag);
+  await bob.page.click("[data-seg=holes] [data-value='9']");
+  await bob.page.click("[data-seg=sort] [data-value=recent]");
+  await bob.page.waitForSelector(`.ex-row[data-code="${code}"]`);
+  const row = await text(bob, `.ex-row[data-code="${code}"]`);
+  assert.match(row, new RegExp(`${name}[\\s\\S]*by Ann[\\s\\S]*9 holes[\\s\\S]*Par \\d+`));
+  await shot(bob, "81-explore", false);
+  await bob.page.click("[data-seg=holes] [data-value='18']");
+  await bob.page.waitForSelector(".ex-empty");
+  await bob.page.click("[data-seg=holes] [data-value='9']");
+  await bob.page.click(`[data-play="${code}"]`);
+  await topbarHas(bob, /Hole 1\b/);
+  assert.equal(await start(bob), holes[0].start, "same actors as the published course");
+  step("found by search, filter and sort; Play starts the course with its original holes");
+
+  // Ann makes it Private from My Courses: gone from Explore, the code still works.
+  await ann.page.goto(BASE + "/courses/mine");
+  await ann.page.waitForSelector(`[data-vis="${code}"]`);
+  assert.match(await text(ann, `.course-row[data-code="${code}"]`), new RegExp(`${code}[\\s\\S]*Public`));
+  await shot(ann, "82-my-courses-share", false);
+  await ann.page.click(`[data-vis="${code}"]`);
+  await ann.page.click("#modal [data-seg=visibility] [data-value=private]");
+  await ann.page.click("#vis-go");
+  await ann.page.waitForFunction((c) => /Private/.test(document.querySelector(`.course-row[data-code="${c}"]`)?.innerText || ""), code);
+  const listed = await ann.page.evaluate((q) => fetch(`/api/courses/public?q=${q}`).then((r) => r.json()), tag);
+  assert.deepEqual(listed.courses, [], "private courses are not listed");
+  const info = await ann.page.evaluate((c) => fetch(`/api/courses/${c}`).then((r) => r.json()), code);
+  assert.equal(info.visibility, "private");
+  assert.equal(info.code, code);
+  assert.equal(info.board.inProgress.length + info.board.ranked.length, 1, "Bob's attempt is kept");
+  step("made Private: removed from Explore; code, attempts and leaderboard unchanged");
+
+  // A live multiplayer round on the saved course: its holes and timer, fixed.
+  await ann.page.goto(`${BASE}/c/${code}`);
+  await ann.page.click("#live-course");
+  await ann.page.waitForSelector("#fc-code");
+  assert.equal(await ann.page.inputValue("#fc-code"), code);
+  await ann.page.fill("#name", "Ann");
+  await ann.page.click("#setup button[type=submit]");
+  await ann.page.waitForSelector("#lobby-course");
+  assert.match(await text(ann, "#lobby-course"), new RegExp(name));
+  const room = (await text(ann, ".room-code")).trim();
+  const cal = await player("Cal");
+  await cal.page.goto(`${BASE}/join/${room}`);
+  await cal.page.fill("#name", "Cal");
+  await cal.page.click("#join button[type=submit]");
+  await cal.page.waitForSelector("#lobby-course");
+  await ann.page.waitForFunction(() => document.querySelectorAll(".players li").length === 2);
+  await ann.page.click("[data-act=start]");
+  for (const p of [ann, cal]) await p.page.waitForSelector("#d-movie");
+  assert.equal(await start(cal), holes[0].start);
+  assert.equal(await target(cal), holes[0].target);
+  step("live room on the course: same first hole as the published course");
+  for (const p of [ann, bob, cal]) await p.ctx.close();
+}
+
 const only = process.env.ONLY?.split(",");
 const suites = {
-  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, joinStates, continueGames, courseChallenge, daily, layouts,
+  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, joinStates, continueGames, courseChallenge, publicCourses, daily, layouts,
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

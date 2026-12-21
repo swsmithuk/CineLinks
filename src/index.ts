@@ -5,7 +5,7 @@
 import { ACTORS, ACTOR_NAMES } from "./data";
 import { normalizeName } from "./engine/actors";
 import { COURSE_PARS, RULES, type Difficulty } from "./engine/config";
-import { courseFromRound, customCourse, generatedCourse } from "./engine/courses";
+import { cleanVisibility, courseFromRound, customCourse, generatedCourse } from "./engine/courses";
 import { dailyHole, dailyNumber, nextDailyAt, pickActor, secureRng } from "./engine/course";
 import { sanitizeSettings } from "./engine/game";
 import { cleanName } from "./engine/route";
@@ -16,6 +16,7 @@ export { GameRoom } from "./room";
 export { Limiter } from "./limiter";
 export { CourseBook } from "./coursebook";
 export { ConnectionAtlas } from "./atlas";
+export { CourseDirectory } from "./directory";
 
 // No 0/O or 1/I, so codes are easy to read aloud and type.
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -103,6 +104,21 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     return json({ courses: out });
   }
 
+  // GET /api/courses/public?q=&holes=9|18&sort=popular|recent&offset=: the public course directory.
+  if (parts[1] === "courses" && parts[2] === "public" && parts.length === 3 && req.method === "GET") {
+    const q = new URLSearchParams();
+    for (const k of ["q", "holes", "sort", "offset"]) {
+      const v = url.searchParams.get(k);
+      if (v) q.set(k, v.slice(0, 40));
+    }
+    try {
+      const dir = env.DIRECTORY.get(env.DIRECTORY.idFromName("directory"));
+      return withHeaders(await dir.fetch(`https://directory/list?${q}`));
+    } catch {
+      return json({ error: "The course directory is unavailable right now" }, 503);
+    }
+  }
+
   // GET /api/meta: rules and actor names for the browser.
   if (parts[1] === "meta" && req.method === "GET") {
     return json(
@@ -145,15 +161,28 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     // Solo players don't need to give a name.
     const name = cleanName(body.name) || (solo ? "You" : "");
     if (!name) return json({ error: "Please enter your name" }, 400);
-    const settings = daily
+    let settings = daily
       ? sanitizeSettings({ mode: "quick", difficulty: "medium", timer: 0 })
       : sanitizeSettings(body.settings);
+    // A live round on a saved course: its holes, pars, order and timer, exactly as published.
+    let fixed: unknown;
+    let courseRef: unknown;
+    const courseCode = typeof body.course === "string" ? body.course.toUpperCase() : "";
+    if (courseCode && !solo) {
+      if (!COURSE_RE.test(courseCode)) return json({ error: "Course codes are 6 letters and numbers" }, 400);
+      const res = await env.COURSES.get(env.COURSES.idFromName(courseCode)).fetch("https://course/def");
+      if (!res.ok) return withHeaders(res);
+      const c = (await res.json()) as { code: string; name: string; settings: { holes: number; timer: number }; holes: unknown[] };
+      settings = sanitizeSettings({ mode: c.settings.holes === 18 ? "eighteen" : "nine", difficulty: "medium", timer: c.settings.timer });
+      fixed = c.holes;
+      courseRef = { code: c.code, name: c.name, attemptId: "", live: true };
+    }
     for (let attempt = 0; attempt < 6; attempt++) {
       const code = newCode();
       const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
       const init = await stub.fetch("https://room/init", {
         method: "POST",
-        body: JSON.stringify({ code, settings, solo, daily }),
+        body: JSON.stringify({ code, settings, solo, daily, fixed, courseRef }),
       });
       if (init.status === 409) continue;
       if (!init.ok) return json({ error: "Could not create the room" }, 500);
@@ -180,6 +209,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
           ? customCourse(body, ACTORS, code, Date.now())
           : generatedCourse(body, ACTORS, secureRng(), code, Date.now());
       if (!def.ok) return json({ error: def.error }, 400);
+      def.value.visibility = cleanVisibility(body.visibility);
       const stub = env.COURSES.get(env.COURSES.idFromName(code));
       const init = await stub.fetch("https://course/init", {
         method: "POST",
@@ -251,6 +281,18 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       );
     }
 
+    // POST .../visibility: the creator makes the course public (listed) or private (code and link only).
+    if (parts[3] === "visibility" && req.method === "POST") {
+      if (!viewer) return json({ error: "Missing player key" }, 400);
+      const body = await readJson(req);
+      return withHeaders(
+        await stub.fetch("https://course/visibility", {
+          method: "POST",
+          body: JSON.stringify({ playerHash: viewer, visibility: cleanVisibility(body.visibility) }),
+        }),
+      );
+    }
+
     // POST .../archive: the creator stops (or resumes) sharing the course.
     if (parts[3] === "archive" && req.method === "POST") {
       if (!viewer) return json({ error: "Missing player key" }, 400);
@@ -317,6 +359,7 @@ async function shareRound(env: Env, body: Record<string, unknown>, creatorHash: 
     const code = newCode(6);
     const def = courseFromRound(body, round, cleanName(body.creator) || round.name, code, Date.now());
     if (!def.ok) return json({ error: def.error }, 400);
+    def.value.visibility = cleanVisibility(body.visibility);
     const stub = env.COURSES.get(env.COURSES.idFromName(code));
     const init = await stub.fetch("https://course/init", { method: "POST", body: JSON.stringify({ course: def.value, creatorHash }) });
     if (init.status === 409) continue;

@@ -37,6 +37,10 @@ export class CourseBook extends DurableObject<Env> {
         return this.summary(url.searchParams.get("viewer"));
       case "/import":
         return this.importRound(body);
+      case "/visibility":
+        return this.visibility(body);
+      case "/def":
+        return this.def();
     }
     return json({ error: "Not found" }, 404);
   }
@@ -52,7 +56,9 @@ export class CourseBook extends DurableObject<Env> {
 
   private async init(body: Record<string, unknown>) {
     if (await this.course()) return json({ error: "Course code already in use" }, 409);
-    await this.ctx.storage.put({ course: body.course, creator: String(body.creatorHash) });
+    const course = C.setVisibility(body.course as C.CourseDef, (body.course as C.CourseDef).visibility, Date.now());
+    await this.ctx.storage.put({ course, creator: String(body.creatorHash) });
+    if (course.visibility === "public") await this.syncDirectory(course);
     return json({ ok: true });
   }
 
@@ -138,8 +144,13 @@ export class CourseBook extends DurableObject<Env> {
     attempt.statuses = attempt.statuses.map((old, i) => (statuses[i] as HoleStatus) ?? old);
     attempt.routes = attempt.routes.map((old, i) => (routes[i] as Step[] | null) ?? old);
     attempt.updatedAt = Date.now();
-    if (body.finished && !attempt.finishedAt && attempt.scores.every((n) => n !== null)) attempt.finishedAt = attempt.updatedAt;
+    const justFinished = Boolean(body.finished && !attempt.finishedAt && attempt.scores.every((n) => n !== null));
+    if (justFinished) attempt.finishedAt = attempt.updatedAt;
     await this.ctx.storage.put("a:" + id, attempt);
+    if (justFinished && attempt.competitive) {
+      const course = await this.course();
+      if (course) await this.syncDirectory(course);
+    }
     return json({ ok: true });
   }
 
@@ -179,6 +190,7 @@ export class CourseBook extends DurableObject<Env> {
     const renamed = C.renameCourse(course, body);
     if (!renamed.ok) return json({ error: renamed.error }, 400);
     await this.ctx.storage.put("course", renamed.value);
+    await this.syncDirectory(renamed.value);
     return json({ ok: true, name: renamed.value.name, description: renamed.value.description });
   }
 
@@ -226,6 +238,41 @@ export class CourseBook extends DurableObject<Env> {
     if (String(body.playerHash) !== creatorHash) return json({ error: "Only the course creator can do that" }, 403);
     course.archived = Boolean(body.archived);
     await this.ctx.storage.put("course", course);
+    await this.syncDirectory(course);
     return json({ ok: true, archived: course.archived });
+  }
+
+  /** The creator makes the course public or private. Code, holes, attempts and leaderboard are untouched. */
+  private async visibility(body: Record<string, unknown>) {
+    const course = await this.course();
+    if (!course) return json({ error: "Course not found" }, 404);
+    const creatorHash = await this.ctx.storage.get<string>("creator");
+    if (String(body.playerHash) !== creatorHash) return json({ error: "Only the course creator can do that" }, 403);
+    const next = C.setVisibility(course, body.visibility, Date.now());
+    await this.ctx.storage.put("course", next);
+    await this.syncDirectory(next);
+    return json({ ok: true, visibility: C.cleanVisibility(next.visibility) });
+  }
+
+  /** The course's holes and settings, for a live multiplayer round on it (asked only by the Worker). */
+  private async def() {
+    const course = await this.course();
+    if (!course) return json({ error: "Course not found" }, 404);
+    if (course.archived) return json({ error: "The creator has stopped sharing this course" }, 410);
+    return json({ code: course.code, name: course.name, settings: course.settings, holes: course.holes });
+  }
+
+  /** Keep the public directory in step: listed while public and not archived, removed otherwise. */
+  private async syncDirectory(course: C.CourseDef) {
+    try {
+      const entry = C.directoryEntry(course, await this.attempts());
+      const dir = this.env.DIRECTORY.get(this.env.DIRECTORY.idFromName("directory"));
+      await dir.fetch(entry ? "https://directory/upsert" : "https://directory/remove", {
+        method: "POST",
+        body: JSON.stringify(entry ?? { code: course.code }),
+      });
+    } catch (err) {
+      console.error("directory sync failed", err); // the next change retries
+    }
   }
 }

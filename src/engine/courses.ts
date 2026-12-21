@@ -9,6 +9,7 @@ import { normalizeName } from "./actors";
 import { COURSE_PARS, RULES, type Difficulty, type Par } from "./config";
 import { generateCourse, shuffle, type Hole, type Rng } from "./course";
 import { cleanEntry, cleanName, type HoleStatus, type Step } from "./route";
+import type { DirEntry } from "./directory";
 
 export const COURSE_NAME_MAX = 40;
 export const COURSE_DESC_MAX = 200;
@@ -34,7 +35,14 @@ export interface CourseDef {
   /** The course this one was copied from, when an existing course was edited. */
   basedOn?: string;
   archived?: boolean;
+  /** Public courses are listed in the course directory. Missing = private (every course made before this existed). */
+  visibility?: Visibility;
+  /** When the course was first made public. */
+  publishedAt?: number;
 }
+
+export type Visibility = "public" | "private";
+export const cleanVisibility = (v: unknown): Visibility => (v === "public" ? "public" : "private");
 
 export interface Attempt {
   id: string;
@@ -212,6 +220,7 @@ export function publicInfo(c: CourseDef, attempts: Attempt[]) {
     holeCount: c.holes.length,
     par: coursePar(c),
     archived: Boolean(c.archived),
+    visibility: cleanVisibility(c.visibility),
     basedOn: c.basedOn ?? null,
     players: new Set(attempts.filter((a) => a.competitive).map((a) => a.playerHash)).size,
     completed: attempts.filter((a) => a.competitive && a.finishedAt).length,
@@ -282,3 +291,29 @@ export function courseBoard(c: CourseDef, attempts: Attempt[], creatorHash: stri
 /** Has this device finished at least one attempt? Then it may see others' routes. */
 export const hasFinished = (attempts: Attempt[], hash: string | null) =>
   hash !== null && attempts.some((a) => a.playerHash === hash && a.finishedAt);
+
+/**
+ * The course's public directory row, or null when it must not be listed:
+ * private (the default) or archived courses never appear.
+ */
+export function directoryEntry(c: CourseDef, attempts: Attempt[]): DirEntry | null {
+  if (cleanVisibility(c.visibility) !== "public" || c.archived) return null;
+  const info = publicInfo(c, attempts);
+  return {
+    code: c.code,
+    name: c.name,
+    creator: c.creator,
+    description: c.description,
+    holes: info.holeCount,
+    par: info.par,
+    timer: c.settings.timer,
+    completed: info.completed,
+    publishedAt: c.publishedAt ?? c.createdAt,
+  };
+}
+
+/** Change who can find a course. Nothing else about it changes: holes, code, attempts and leaderboard stay. */
+export function setVisibility(c: CourseDef, v: unknown, now: number): CourseDef {
+  const visibility = cleanVisibility(v);
+  return { ...c, visibility, publishedAt: visibility === "public" ? (c.publishedAt ?? now) : c.publishedAt };
+}

@@ -86,7 +86,7 @@ export class GameRoom extends DurableObject<Env> {
           phase: this.game.phase,
           solo: this.game.solo,
           daily: this.game.daily ?? null,
-          course: this.game.courseRef ? { code: this.game.courseRef.code, name: this.game.courseRef.name } : null,
+          course: this.game.courseRef ? { code: this.game.courseRef.code, name: this.game.courseRef.name, live: Boolean(this.game.courseRef.live) } : null,
           players: players.length,
           names: this.game.solo ? [] : players.map((p) => p.name),
           host: players.find((p) => p.id === this.game!.hostId)?.name ?? null,
@@ -400,7 +400,7 @@ export class GameRoom extends DurableObject<Env> {
   private lastReport = "";
   private async reportToCourse() {
     const ref = this.game?.courseRef;
-    if (!ref) return;
+    if (!ref || ref.live || !ref.attemptId) return; // live rounds on a course don't post to its leaderboard
     const report = G.courseReport(this.game!);
     const key = JSON.stringify([report.scores, report.finished]);
     if (key === this.lastReport) return;

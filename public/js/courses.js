@@ -76,6 +76,40 @@ export function friendsScreen() {
 const crumbs = (...links) =>
   `<nav class="crumbs" aria-label="Courses">${links.map(([href, label]) => `<a href="${href}" data-link>${icon("chevron-left")}${esc(label)}</a>`).join("")}</nav>`;
 
+// ---------- Visibility and sharing (shared by every course screen) ----------
+export const VIS_LABEL = { private: "Private", public: "Public" };
+const VIS_HINT = {
+  private: "Unlisted: only people with the code or link can play.",
+  public: "Listed in Explore Courses, where anyone can find and play it.",
+};
+/** The Private / Public picker used wherever a course is published. Private by default. */
+export const visibilityField = (value = "private") =>
+  `<div class="field"><label>Who can find it</label>${segmented("visibility", ["private", "public"], value, (o) => VIS_LABEL[o])}
+    <p class="small muted hint-line" id="vis-hint">${VIS_HINT[value]}</p></div>`;
+export const visHint = (v) => {
+  const el = $("#vis-hint");
+  if (el) el.textContent = VIS_HINT[v];
+};
+export const visTag = (v) =>
+  `<span class="tag vis ${v === "public" ? "public" : ""}">${icon(v === "public" ? "globe" : "lock")}${VIS_LABEL[v] ?? "Private"}</span>`;
+
+async function copyText(text, done) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(done);
+  } catch {
+    toast(text);
+  }
+}
+export const copyCourseCode = (code) => copyText(code, `Code ${code} copied`);
+
+/** Ask the server to make a course public or private; returns the new value. */
+async function changeVisibility(code, visibility) {
+  const r = await api(`/api/courses/${code}/visibility`, { visibility });
+  toast(r.visibility === "public" ? "Public: listed in Explore Courses" : "Private: only people with the code or link can play");
+  return r.visibility;
+}
+
 export function coursesScreen() {
   app.innerHTML = `<section class="screen courses">
     ${topbar({ center: '<span class="tb-title">Course Challenge</span>' })}
@@ -91,6 +125,9 @@ export function coursesScreen() {
     <a class="choice-card" href="/courses/build" data-link id="build-course">
       <span class="cc-icon">${icon("square-pen")}</span>
       <span class="cc-text"><b>Create a custom course</b><span>Pick every actor and par yourself.</span></span>${icon("chevron-right", "chev")}</a>
+    <a class="choice-card" href="/courses/explore" data-link id="explore-courses">
+      <span class="cc-icon">${icon("globe")}</span>
+      <span class="cc-text"><b>Explore public courses</b><span>Find and play courses other players have made public.</span></span>${icon("chevron-right", "chev")}</a>
     <a class="nav-bar field" href="/courses/mine" data-link id="to-my-courses">${icon("map")}<span>My Courses<small>Drafts, your courses and ones friends sent you</small></span>${icon("chevron-right", "chev")}</a>
   </section>`;
   $("#course-code").addEventListener("submit", (e) => {
@@ -100,6 +137,98 @@ export function coursesScreen() {
     if (!code) return toast("Course codes are 6 letters and numbers", "error");
     navigate(`/c/${code}`);
   });
+}
+
+// ---------- Explore Courses: the public directory ----------
+const explore = { q: "", holes: "all", sort: "popular", list: [], more: false };
+let exploreTimer = 0;
+
+export function exploreScreen() {
+  app.innerHTML = `<section class="screen courses explore">
+    ${topbar({ center: '<span class="tb-title">Explore Courses</span>' })}
+    ${crumbs(["/golf", "Golf Mode"])}
+    <p class="muted lead">Public courses from CineLinks players. The actors stay hidden until you tee off.</p>
+    <input id="ex-q" type="search" maxlength="40" autocomplete="off" placeholder="Search by course name" aria-label="Search by course name" value="${esc(explore.q)}">
+    <div class="row between ex-filters">
+      <div class="chips-scroll" id="ex-holes">${segmented("holes", ["all", "9", "18"], explore.holes, (o) => (o === "all" ? "All" : `${o} holes`))}</div>
+      <div class="chips-scroll" id="ex-sort">${segmented("sort", ["popular", "recent"], explore.sort, (o) => (o === "popular" ? "Popular" : "Recent"))}</div>
+    </div>
+    <ul class="game-list" id="ex-list"><li class="loading small"><span class="spinner" aria-hidden="true"></span>Loading courses…</li></ul>
+    <button class="block ghost field" id="ex-more" hidden>Show more</button>
+  </section>`;
+  bindSegmented(app, (k, v) => {
+    explore[k] = v;
+    loadExplore();
+  });
+  $("#ex-q").addEventListener("input", (e) => {
+    explore.q = e.target.value;
+    clearTimeout(exploreTimer);
+    exploreTimer = setTimeout(loadExplore, 250);
+  });
+  $("#ex-more").addEventListener("click", () => loadExplore(true));
+  $("#ex-list").addEventListener("click", onExploreClick);
+  loadExplore();
+}
+
+async function loadExplore(more = false) {
+  const q = new URLSearchParams({ sort: explore.sort });
+  if (explore.q.trim()) q.set("q", explore.q.trim());
+  if (explore.holes !== "all") q.set("holes", explore.holes);
+  if (more) q.set("offset", String(explore.list.length));
+  const asked = q.toString();
+  let r;
+  try {
+    r = await api(`/api/courses/public?${asked}`);
+  } catch {
+    const el = $("#ex-list");
+    if (el) el.innerHTML = `<li class="empty muted small">Couldn't load courses. Check your connection and try again.</li>`;
+    return;
+  }
+  const el = $("#ex-list");
+  if (!el) return;
+  explore.list = more ? [...explore.list, ...r.courses] : r.courses;
+  explore.more = r.more;
+  $("#ex-more").hidden = !r.more;
+  if (!explore.list.length) {
+    const filtered = explore.q.trim() || explore.holes !== "all";
+    el.innerHTML = `<li class="empty ex-empty">${icon("globe")}<b>${filtered ? "No courses match" : "No public courses yet"}</b>
+      <span class="muted small">${filtered ? "Try another name or filter." : "Publish one of your courses as Public and it will appear here."}</span>
+      ${filtered ? "" : `<a class="btn small-btn primary" href="/courses/build?new=1" data-link>Create a course</a>`}</li>`;
+    return;
+  }
+  el.innerHTML = explore.list.map(exploreRow).join("");
+}
+
+function exploreRow(c) {
+  return `<li class="game-row ex-row" data-code="${esc(c.code)}">
+    <div class="gr-text"><b>${esc(c.name)}</b>
+      <span>by ${esc(c.creator)} · ${c.holes} holes · Par ${c.par}${c.timer ? ` · ${timerLabel(c.timer)}` : ""}</span>
+      ${c.description ? `<small class="ex-desc">${esc(c.description)}</small>` : ""}
+      <small>${c.completed ? `${c.completed} finished` : "No finished rounds yet"} · published ${ago(c.publishedAt)}</small></div>
+    <div class="gr-actions">
+      <button class="btn small-btn primary" data-play="${esc(c.code)}">Play</button>
+      <a class="icon-btn small" href="/c/${esc(c.code)}#leaderboard" data-link aria-label="Leaderboard for ${esc(c.name)}">${icon("trophy")}</a>
+    </div></li>`;
+}
+
+async function onExploreClick(e) {
+  const b = e.target.closest("[data-play]");
+  if (!b) return;
+  const code = b.dataset.play;
+  const name = store.get("name");
+  if (!name) return navigate(`/c/${code}`); // the course page asks for a name first
+  b.disabled = true;
+  try {
+    const r = await api(`/api/courses/${code}/attempts`, { name });
+    const c = explore.list.find((x) => x.code === code);
+    rememberCourse(code, c?.name ?? code, "invited");
+    saveSession(r.code, r);
+    if (!r.competitive) toast("Practice round: your first result stays on the leaderboard");
+    navigate(`/room/${r.code}`);
+  } catch (err) {
+    toast(err.message, "error");
+    b.disabled = false;
+  }
 }
 
 // ---------- My Courses ----------
@@ -188,12 +317,15 @@ function courseRow(c, info, st) {
   return `<li class="game-row course-row" data-code="${esc(c.code)}">
     <span class="gr-icon">${icon(created ? "square-pen" : "inbox")}</span>
     <div class="gr-text"><b>${esc(info?.name || c.name)}${info?.archived ? ' <span class="tag wait">Archived</span>' : ""}</b>
+      ${ok ? `<span class="mc-code"><button class="code-chip" data-copy="${esc(c.code)}" aria-label="Copy course code ${esc(c.code)}">${esc(c.code)}${icon("copy")}</button>${
+        created ? `<button class="vis-btn" data-vis="${esc(c.code)}" data-now="${esc(info.visibility)}" aria-label="${VIS_LABEL[info.visibility]}. Change visibility">${visTag(info.visibility)}</button>` : visTag(info.visibility)
+      }</span>` : ""}
       <span>${facts}${ok && !created ? ` · by ${esc(info.creator)}` : ""}</span>
       ${leader ? `<small class="mc-leader">${info?.leader ? icon("trophy") : ""}${leader}</small>` : ""}
       <small>${esc(st.text)}</small></div>
     <div class="gr-actions">
       ${resume ? `<a class="btn small-btn primary" href="/room/${esc(info.resume)}" data-link>Resume</a>` : `<a class="btn small-btn secondary" href="/c/${esc(c.code)}" data-link>Open</a>`}
-      ${created && ok ? `<button class="icon-btn small" data-share="${esc(c.code)}" aria-label="Share ${esc(info.name)}">${icon("share-2")}</button>` : ""}
+      ${ok && (created || !info.archived) ? `<button class="icon-btn small" data-share="${esc(c.code)}" aria-label="Share ${esc(info.name)}">${icon("share-2")}</button>` : ""}
       <button class="icon-btn small quiet" data-forget="${esc(c.code)}" aria-label="Remove ${esc(info?.name || c.name)} from my list">${icon("trash-2")}</button>
     </div></li>`;
 }
@@ -227,6 +359,14 @@ function onMyCoursesClick(e) {
   const forget = e.target.closest("[data-forget]");
   const drop = e.target.closest("[data-drop-draft]");
   const share = e.target.closest("[data-share]");
+  const copy = e.target.closest("[data-copy]");
+  const vis = e.target.closest("[data-vis]");
+  if (copy) copyCourseCode(copy.dataset.copy);
+  if (vis) visibilityModal(vis.dataset.vis, vis.dataset.now, (v) => {
+    const info = summaries.get(vis.dataset.vis);
+    if (info) info.visibility = v;
+    drawMyCourses();
+  });
   if (forget)
     confirmModal(
       "Remove from your list?",
@@ -249,27 +389,46 @@ function onMyCoursesClick(e) {
   }
 }
 
-/** Native share where available, otherwise copy the link. */
+/** Change visibility after publishing: code, holes, attempts and leaderboard stay exactly as they are. */
+function visibilityModal(code, now, done) {
+  let pick = now === "public" ? "public" : "private";
+  modal(`<h2>Who can find this course?</h2>
+    <p class="small muted">The code, link, holes and leaderboard stay exactly the same.</p>
+    ${visibilityField(pick)}
+    <div class="row field"><button type="button" class="grow" data-close>Cancel</button><button class="grow primary" id="vis-go">Save</button></div>`);
+  bindSegmented($("#modal"), (k, v) => {
+    if (k === "visibility") ((pick = v), visHint(v));
+  });
+  $("#vis-go").addEventListener("click", async () => {
+    $("#vis-go").disabled = true;
+    try {
+      const v = await changeVisibility(code, pick);
+      modal(null);
+      done(v);
+    } catch (err) {
+      toast(err.message, "error");
+      $("#vis-go").disabled = false;
+    }
+  });
+}
+
+/** The invitation: course name, code and direct link. Native share where available, otherwise copy the link. */
 export async function shareCourse(code, name, holes, par) {
   const url = `${location.origin}/c/${code}`;
+  const text = `Play my CineLinks course "${name}"${holes ? ` (${holes} holes, par ${par})` : ""}. Course code: ${code}`;
   if (navigator.share) {
     try {
-      await navigator.share({ title: `CineLinks course: ${name}`, text: `Can you beat my score on "${name}"?${holes ? ` ${holes} holes, par ${par}.` : ""}`, url });
+      await navigator.share({ title: `CineLinks course: ${name}`, text, url });
     } catch {}
     return;
   }
-  try {
-    await navigator.clipboard.writeText(url);
-    toast("Link copied");
-  } catch {
-    toast(url);
-  }
+  copyText(url, "Invitation link copied");
 }
 
 // ---------- Generate a course ----------
 export function generateScreen() {
   const prefs = store.get("prefs", {});
-  const s = { holes: 9, difficulty: fixDiff(prefs.difficulty), timer: 0 };
+  const s = { holes: 9, difficulty: fixDiff(prefs.difficulty), timer: 0, visibility: "private" };
   app.innerHTML = `<section class="screen">
     ${topbar({ center: '<span class="tb-title">Generate a course</span>' })}
     ${crumbs(["/courses/mine", "My Courses"], ["/courses", "Course Challenge"])}
@@ -287,13 +446,15 @@ export function generateScreen() {
         <div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "medium", "hard"], s.difficulty, (o) => DIFF_LABEL[o])}
           <p class="small muted hint-line" id="diff-hint">${DIFF_HINT[s.difficulty]}</p></div>
         <div class="field"><label>Timer per hole</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>
+        ${visibilityField(s.visibility)}
       </div>
       <div class="cta-bar"><button class="primary block big" type="submit" id="gen-go">${icon("shuffle")}Generate course</button></div>
     </form>
   </section>`;
   bindSegmented(app, (k, v) => {
-    s[k] = k === "difficulty" ? v : Number(v);
+    s[k] = k === "difficulty" || k === "visibility" ? v : Number(v);
     if (k === "difficulty") $("#diff-hint").textContent = DIFF_HINT[v];
+    if (k === "visibility") visHint(v);
   });
   $("#gen").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -420,6 +581,7 @@ export async function builderScreen() {
         <div class="field"><label for="cb-creator">Your name</label><input id="cb-creator" maxlength="20" value="${esc(d.creator ?? store.get("name", ""))}" placeholder="Shown as the course creator" autocomplete="nickname"></div>
         <div class="field"><label>Holes</label>${segmented("holes", [9, 18], d.holes, (o) => `${o} holes`)}</div>
         <div class="field"><label>Timer per hole</label>${segmented("timer", meta.rules.timerOptions, d.timer, timerLabel)}</div>
+        ${visibilityField(d.visibility === "public" ? "public" : "private")}
       </div>
       <div class="route-head"><h3>Holes</h3><span class="row"><button type="button" class="small-btn ghost" id="cb-pars">${icon("dices")}Shuffle pars</button><button type="button" class="small-btn ghost" id="cb-fill">${icon("shuffle")}Randomise the rest</button></span></div>
       <p class="muted small">Each hole finishes on its target, and the next hole starts from there. Most holes are par 6; shuffle pars for the usual mix of 4 to 7.</p>
@@ -495,6 +657,7 @@ export async function builderScreen() {
     );
     bindSegmented(app, (k, v) => {
       if (k === "timer") return ((d.timer = Number(v)), save());
+      if (k === "visibility") return ((d.visibility = v), visHint(v), save());
       if (k === "holes") {
         const n = Number(v);
         d.holes = n;
@@ -598,7 +761,7 @@ export async function builderScreen() {
     const issues = problems();
     modal(
       `<div class="row between"><h2>${esc(d.name || "Untitled course")}</h2><button class="icon-btn" data-close aria-label="Close">${icon("x")}</button></div>
-      <p class="muted small">${d.holes} holes · Par ${total} · Timer ${timerLabel(d.timer).toLowerCase()}</p>
+      <p class="muted small">${d.holes} holes · Par ${total} · Timer ${timerLabel(d.timer).toLowerCase()} · ${VIS_LABEL[d.visibility === "public" ? "public" : "private"]}</p>
       ${d.description ? `<p>${esc(d.description)}</p>` : ""}
       <ol class="preview-list">${list}</ol>
       ${issues.length ? `<div class="notice small">${issues.map(esc).join("<br>")}</div>` : ""}
@@ -625,6 +788,7 @@ export async function builderScreen() {
         start: d.start,
         holeList: d.list,
         basedOn: d.basedOn || undefined,
+        visibility: d.visibility === "public" ? "public" : "private",
       });
       modal(null);
       deleteDraft(d.id);
@@ -680,6 +844,7 @@ export async function coursePage(code) {
       <p class="eyebrow">${icon("map")}Course challenge · ${esc(code)}</p>
       <h2>${esc(c.name)}</h2>
       <p class="muted">by <b>${esc(c.creator)}</b>${c.isCreator ? " (you)" : ""}${c.archived ? ' · <span class="tag wait">Archived</span>' : ""}</p>
+      <p class="hero-vis">${visTag(c.visibility)}</p>
       ${c.description ? `<p>${esc(c.description)}</p>` : ""}
       <div class="course-facts">
         <div><b>${c.holeCount}</b><span>holes</span></div>
@@ -690,12 +855,20 @@ export async function coursePage(code) {
       <p class="muted small center">${s.difficulty ? `${DIFF_LABEL[s.difficulty]} · generated` : "Custom course"} · created ${ago(c.createdAt)}${c.basedOn ? ` · new version of ${esc(c.basedOn)}` : ""}</p>
     </div>
     ${play}
+    ${c.archived ? "" : `<a class="btn block field" href="/create?course=${esc(code)}" data-link id="live-course">${icon("radio")}Play it live with friends</a>`}
     <div class="card share-card">
-      <div class="row between"><span class="muted small">Invite friends with the link or code</span><b class="course-code">${esc(code)}</b></div>
+      <div class="row between"><span class="muted small">Invite friends with the link or code</span>
+        <button class="code-chip big" id="copy-code" aria-label="Copy course code ${esc(code)}">${esc(code)}${icon("copy")}</button></div>
       <div class="row field">
-        ${navigator.share ? `<button class="grow" id="share-course">${icon("share-2")}Share</button>` : ""}
+        <button class="grow" id="share-course">${icon("share-2")}Share</button>
         <button class="grow" id="copy-course">${icon("link")}Copy link</button>
       </div>
+      ${
+        c.isCreator
+          ? `<div class="row between vis-row"><span>${visTag(c.visibility)}<span class="muted small"> ${c.visibility === "public" ? "Listed in Explore Courses" : "Only people with the code or link"}</span></span>
+              <button class="small-btn" id="change-vis">Change</button></div>`
+          : ""
+      }
       <p class="muted small">Friends see the name, creator, holes, par and settings. The actors stay hidden until they tee off.</p>
     </div>
     ${c.isCreator ? creatorPanel(c, code) : ""}
@@ -703,14 +876,9 @@ export async function coursePage(code) {
     ${c.finished ? compareSection(c) : `<p class="muted small center">${played ? "Finish the course" : "Play the course"} to compare scorecards and see everyone's routes.</p>`}
   </section>`;
 
-  $("#copy-course")?.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(link);
-      toast("Link copied");
-    } catch {
-      toast(link);
-    }
-  });
+  $("#copy-course")?.addEventListener("click", () => copyText(link, "Link copied"));
+  $("#copy-code")?.addEventListener("click", () => copyCourseCode(code));
+  $("#change-vis")?.addEventListener("click", () => visibilityModal(code, c.visibility, () => coursePage(code)));
   $("#share-course")?.addEventListener("click", () => shareCourse(code, c.name, c.holeCount, c.par));
   $("#rename-course")?.addEventListener("click", () => renameModal(c, code));
   $("#play-course")?.addEventListener("submit", async (e) => {
@@ -749,6 +917,7 @@ export async function coursePage(code) {
       },
     );
   });
+  if (location.hash === "#leaderboard") $("#leaderboard")?.scrollIntoView({ block: "start" });
   $("#route-hole")?.addEventListener("change", (e) => ($("#route-list").innerHTML = holeRoutes(c, Number(e.target.value))));
 }
 

@@ -882,3 +882,50 @@ textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .ach, .ach > .i, .ticket img { animation: none; }
 }
+
+/* ---------- Course visibility, codes and Explore ---------- */
+.tag.vis { border-color: var(--line-strong); color: var(--text-2); }
+.tag.vis.public { border-color: rgba(121,198,160,.45); color: var(--mint); }
+.mc-code { display: flex !important; align-items: center; gap: 6px; margin: 3px 0 2px; }
+.code-chip, .vis-btn {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 8px; border-radius: 8px; border: 0;
+  background: var(--surface-2); color: var(--gold); font: inherit; font-size: .8rem; font-weight: 600; letter-spacing: .12em;
+  font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.code-chip .i { width: 13px; height: 13px; color: var(--text-3); }
+.code-chip.big { min-height: 40px; padding: 0 12px; font-size: 1.2rem; letter-spacing: .16em; }
+.code-chip.big .i { width: 16px; height: 16px; }
+.vis-btn { background: transparent; padding: 0; min-height: 28px; letter-spacing: 0; }
+.hero-vis { margin: 2px 0 6px; }
+.vis-row { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); gap: 8px; }
+.vis-row > span { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.golf-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 14px; }
+.go-opt {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 96px; padding: 12px; border-radius: 16px; border: 0;
+  background: var(--surface); box-shadow: var(--shadow); color: var(--white); text-decoration: none; text-align: left; font: inherit; cursor: pointer;
+  transition: background .15s ease, transform .12s ease;
+}
+.go-opt:hover { background: var(--surface-2); }
+.go-opt:active { transform: scale(.97); }
+.go-opt .i { width: 22px; height: 22px; color: var(--mint); margin-bottom: auto; }
+.go-opt b { font-size: .92rem; font-weight: 600; line-height: 1.2; }
+.go-opt small { color: var(--text-3); font-size: .74rem; }
+.go-opt[aria-current="page"] { background: var(--emerald); box-shadow: inset 0 0 0 1px rgba(121,198,160,.35); }
+#golf-code { gap: 8px; }
+.explore #ex-q { margin-bottom: 10px; }
+.ex-filters { flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.ex-row .gr-text b { font-size: 1.02rem; }
+.ex-desc { color: var(--text-2) !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ex-empty { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 28px 12px; }
+.ex-empty > .i { width: 30px; height: 30px; color: var(--mint); }
+.ex-empty .btn { margin-top: 6px; }
+input.caps { text-transform: uppercase; letter-spacing: .08em; }
+input.caps::placeholder { text-transform: none; letter-spacing: 0; }
+/* Course rows: details on top, every action on one line beneath, so nothing is cut off on a phone. */
+.course-row { flex-wrap: wrap; row-gap: 8px; }
+.course-row .gr-text { flex-basis: calc(100% - 56px); }
+.course-row .gr-actions { width: 100%; justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--line); }
+.ex-filters { flex-wrap: nowrap; overflow-x: auto; }
+.ex-filters .chips-scroll { flex: none; margin: 0; padding: 0; }
+.ex-filters { gap: 6px !important; margin-inline: -4px; }
+.ex-filters .segmented button { padding: 0 7px; font-size: .86rem; }
