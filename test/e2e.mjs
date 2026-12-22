@@ -1537,6 +1537,125 @@ async function accounts() {
   for (const p of [ann, bob, ann2, gail]) await p.ctx.close();
 }
 
+// ---------- Clubhouse (needs the local Supabase stand-in) ----------
+async function setUsername(p, username, name) {
+  await p.page.goto(BASE + "/profile");
+  await p.page.click("[data-act-acc=edit]");
+  await p.page.fill("#acc-user", username);
+  await p.page.fill("#acc-name", name);
+  await p.page.click("#acc-form button.primary");
+  await p.page.waitForSelector(`.account-card:has-text('@${username}')`);
+}
+async function clubhouse() {
+  console.log("Clubhouse: friends, privacy, challenges, head to head, notifications");
+  const guest = await player("Guest");
+  await guest.page.goto(BASE + "/clubhouse");
+  await guest.page.waitForSelector(".club-pitch [data-auth]");
+  await shot(guest, "85-club-guest", false);
+  const ann = await player("Annie");
+  const bob = await player("Bobby");
+  await signUp(ann, "annie@example.com");
+  await setUsername(ann, "annie", "Annie");
+  await signUp(bob, "bobby@example.com");
+  await setUsername(bob, "bobby", "Bobby");
+  step("guest sees what an account adds; two players choose usernames");
+
+  await ann.page.goto(BASE + "/clubhouse");
+  await ann.page.fill("#find-q", "bob");
+  await ann.page.click("#find-results [data-cl=add]");
+  await ann.page.waitForSelector("#requests :text('Requested')");
+  await bob.page.goto(BASE + "/");
+  await bob.page.waitForSelector("#club-badge:not([hidden])");
+  assert.equal(await text(bob, "#club-badge"), "1");
+  await bob.page.click("#clubhouse-link");
+  await bob.page.waitForSelector(".notes :text('sent you a friend request')");
+  await shot(bob, "86-club-request");
+  await bob.page.click("#requests [data-cl=accept]");
+  await bob.page.waitForSelector("#friends :text('Annie')");
+  await ann.page.goto(BASE + "/clubhouse");
+  await ann.page.waitForSelector("#friends :text('Bobby')");
+  await ann.page.waitForSelector(".notes :text('accepted your friend request')");
+  await ann.page.fill("#find-q", "bob");
+  await ann.page.waitForSelector("#find-results .tag:text('Friend')");
+  step("search by username, request, unread badge, accept; both see the friendship");
+
+  // Privacy: Bobby hides his stats; Annie sees his profile without them; a guest sees Annie's public profile.
+  await bob.page.goto(BASE + "/profile");
+  await bob.page.click("[data-act-acc=edit]");
+  await bob.page.selectOption("#acc-stats", "private");
+  await bob.page.click("#acc-form button.primary");
+  await bob.page.waitForSelector(".account-card:has-text('only you')");
+  await ann.page.goto(BASE + "/u/bobby");
+  await ann.page.waitForSelector(":text('keeps their stats private')");
+  assert.equal(await count(ann, "[data-pl=challenge]"), 1);
+  await guest.page.goto(BASE + "/u/annie?invite=1");
+  await guest.page.waitForSelector(".nudge:has-text('invited you')");
+  await guest.page.waitForSelector("[data-auth]:has-text('Sign in to add Annie')");
+  assert.ok(!(await guest.page.innerText("body")).includes("@example.com"));
+  await shot(guest, "87-player-guest");
+  await bob.page.goto(BASE + "/u/annie");
+  await bob.page.waitForSelector(".stats");
+  await shot(bob, "88-player-friend");
+  step("profiles: stats hidden when private; invite link for guests; no e-mail shown");
+
+  // A direct challenge: Annie invites Bobby to a Quick Duel from the Clubhouse.
+  await ann.page.goto(BASE + "/clubhouse");
+  await ann.page.click("#friends [data-cl=challenge]");
+  await ann.page.click("#ch-live");
+  await ann.page.click("#quick-duel");
+  await ann.page.click("[data-seg=style] [data-value=async]");
+  await ann.page.fill("#d-name", "Annie");
+  await ann.page.click("[data-seg=timer] [data-value='0']");
+  await ann.page.click("#duel-setup button[type=submit]");
+  await ann.page.waitForSelector(".turn-card :text('Your turn')");
+  await ann.page.waitForSelector("#toast:has-text('has been invited')");
+  await ann.page.click("[data-act=beginTurn]");
+  await submitRoute(ann, 2);
+  await bob.page.goto(BASE + "/clubhouse");
+  await bob.page.waitForSelector(".notes :text('challenged you')");
+  await bob.page.click("[data-cl=play]");
+  await bob.page.waitForSelector("#join");
+  await bob.page.fill("#name", "Bobby");
+  await bob.page.click("#join button[type=submit]");
+  await bob.page.click("[data-act=beginTurn]");
+  await submitRoute(bob, 3);
+  await bob.page.waitForSelector(".result-hero");
+  await ann.page.waitForSelector(".result-hero");
+  await ann.page.waitForTimeout(1500);
+  step("challenge sent from the Clubhouse into a Quick Duel; the friend plays it from the notification");
+
+  await ann.page.goto(BASE + "/clubhouse");
+  await ann.page.waitForSelector(".notes :text('is complete')");
+  await ann.page.click("#friends [data-cl=h2h]");
+  await ann.page.waitForSelector(".h2h-score");
+  assert.match(await text(ann, ".h2h-score"), /1\s*Won\s*0\s*Tied\s*0\s*Lost/);
+  assert.match(await text(ann, "#modal"), /Won 2–3/);
+  await shot(ann, "89-head-to-head");
+  await ann.page.click("[data-close]");
+  await bob.page.goto(BASE + "/clubhouse");
+  await bob.page.click("#friends [data-cl=h2h]");
+  await bob.page.waitForSelector(".h2h-score");
+  assert.match(await text(bob, ".h2h-score"), /0\s*Won\s*0\s*Tied\s*1\s*Lost/);
+  step("head to head from the verified result, the same from both sides; challenge completed");
+
+  // Removing a friend; blocking.
+  await ann.page.goto(BASE + "/u/bobby");
+  await ann.page.click("[data-pl=more]");
+  await ann.page.click("#pm-block");
+  await ann.page.waitForURL(/\/clubhouse$/);
+  await bob.page.goto(BASE + "/u/annie");
+  await bob.page.waitForSelector(":text('Profile not available')");
+  await bob.page.goto(BASE + "/clubhouse");
+  await bob.page.fill("#find-q", "annie");
+  await bob.page.waitForSelector("#find-results :text('No players found')");
+  step("blocking removes the friendship and hides the player from search and profiles");
+
+  await guest.page.goto(BASE + "/daily");
+  await guest.page.waitForSelector(".matchup");
+  step("guest play unchanged");
+  for (const p of [guest, ann, bob]) await p.ctx.close();
+}
+
 // ---------- Public courses: visibility, sharing, Explore, live rounds on a course ----------
 async function publicCourses() {
   console.log("Public courses: visibility, sharing, Explore Courses, live rounds on a course");
@@ -1636,7 +1755,7 @@ async function publicCourses() {
 const only = process.env.ONLY?.split(",");
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts,
-  ...(process.env.ACCOUNTS === "1" ? { accounts } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

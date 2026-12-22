@@ -33,9 +33,10 @@ e-mail.
 ## Setup (once)
 
 1. **Run the migration.** In Supabase, open **SQL Editor → New query**. Paste
-   the whole of each file in `supabase/migrations/` in date order (the first, then
-   `20261222200000_public_profiles_function.sql`) and
-   click **Run**. It can safely be run again.
+   the whole of each file in `supabase/migrations/` in date order and click
+   **Run**, one file at a time. Each can safely be run again.
+   `20261223100000_clubhouse.sql` adds the Clubhouse; it also includes the
+   change in `20261222200000`, so that one can be skipped.
 2. **Confirm RLS.** Open **Table Editor**. Every table in `public` should show
    *RLS enabled*. Also look at **Advisors → Security Advisor**.
 3. **Auth URLs.** Open **Authentication → URL Configuration**:
@@ -80,18 +81,47 @@ To turn accounts off again, delete that secret. Guest play is unaffected.
   PGRST_BIN=/path/to/postgrest test/supabase-local.sh
   npx wrangler dev --port 8788 --var SUPABASE_URL:http://127.0.0.1:54321 \
     --var SUPABASE_PUBLISHABLE_KEY:sb_publishable_test --var SUPABASE_SECRET_KEY:sb_secret_test
-  BASE=http://127.0.0.1:8788 ACCOUNTS=1 ONLY=accounts node test/e2e.mjs
+  BASE=http://127.0.0.1:8788 ACCOUNTS=1 ONLY=accounts,clubhouse node test/e2e.mjs
   ```
+
+  Add `--var AUTH_PROVIDERS:google` to test the (pretend) Google button. Restart
+  `supabase-local.sh` before each run: it starts from an empty database.
+- `supabase/tests/social.sql` (run by `scripts/test-db.sh`): friends, blocks,
+  reports, privacy, challenges and head to head with three players and a visitor.
+
+## Clubhouse
+
+`/clubhouse` (signed in) holds updates, challenges, friend requests, My Friends,
+player search and an invite link. Guests see what an account adds. `/u/<username>`
+is a player's public profile.
+
+- **Everything goes through database functions** that act only as the signed-in
+  player (`auth.uid()`), so no one can send a request, accept, challenge or read
+  as someone else. Tables are readable only by the people in each row.
+- **Privacy** (My Profile → Edit): *Let players find me* (search) and *Who can
+  see my stats* (everyone / friends / only me). E-mail addresses are never in any
+  social result.
+- **Blocking** removes any friendship and cancels challenges. Neither player can
+  then find, view, request or challenge the other.
+- **Reports** go to the `reports` table, which no player can read. Review them in
+  Supabase **Table Editor → reports** (only the project's owners can).
+- **Challenges** reuse existing games: a live Quick Duel, golf or match-play room
+  (the friend is invited when the host's lobby opens), a course, or a Quick Play
+  pairing from a result. The result links to the game record when the friend finishes.
+- **Head to head** counts only verified game records: shared rooms (matched by
+  the room and round) and completed challenges. Each game counts once.
+- **Limits:** 30 friend requests an hour, 50 challenges and 10 reports a day.
+- **Deleting an account** deletes its friendships, blocks, challenges and
+  notifications with it (foreign keys cascade). Reports about others are kept for
+  moderation without the reporter's identity.
 
 ## Designed, not yet created
 
 These tables come with the features that need them:
 
-- `friendships` (requester, addressee, status)
-- `challenges` (from, to, game ref, status, expiry; routes hidden until both finish)
 - `leagues`, `league_members`, `seasons`
 - `handicaps` (derived from verified 9/18-hole rounds)
-- `tournaments`, `reports` (moderation), `entitlements` (premium)
+- `tournaments`, `entitlements` (premium)
 
 Leaderboard functions already exist for Daily and courses (`daily_leaderboard`,
 `course_leaderboard`). They use verified results and public profiles only,

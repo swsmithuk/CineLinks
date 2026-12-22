@@ -19,4 +19,4 @@ psql=(psql -h "$dir" -p "$port" -U postgres -v ON_ERROR_STOP=1 -q)
 for m in "$here"/supabase/migrations/*.sql; do "${psql[@]}" -d t -f "$m" > /dev/null; done
 # Applying the migrations twice must work too (they are re-runnable).
 for m in "$here"/supabase/migrations/*.sql; do "${psql[@]}" -d t -f "$m" > /dev/null; done
-PGOPTIONS="" "${psql[@]}" -tA -d t -f "$here/supabase/tests/security.sql" 2>&1 | sed -n "s/^psql:[^ ]* NOTICE:  /  /p; /ERROR\|FAILED\|passed/p"
+for t in security social; do PGOPTIONS="" "${psql[@]}" -tA -d t -f "$here/supabase/tests/$t.sql" 2>&1 | sed -n "s/^psql:[^ ]* NOTICE:  /  /p; /ERROR\|FAILED\|passed/p"; done

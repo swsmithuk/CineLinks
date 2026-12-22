@@ -4,7 +4,8 @@
 // Courses are stored on the server; this device only keeps a list of the
 // ones it has created or opened, and its private player key.
 import { courseUrl, markShared, shareSheet, track } from "./share.js";
-import { saveCourseToAccount } from "./account.js";
+import { saveCourseToAccount, signedIn } from "./account.js";
+import { sendToFriend } from "./clubhouse.js";
 import {
   $,
   $$,
@@ -1022,6 +1023,7 @@ export async function coursePage(code) {
     </div>
     ${play}
     ${c.archived ? "" : `<a class="btn block field" href="/create?course=${esc(code)}" data-link id="live-course">${icon("radio")}Play it live with friends</a>`}
+    ${c.archived || !signedIn() ? "" : `<button class="block field" id="challenge-course">${icon("swords")}Challenge a friend</button>`}
     <div class="card share-card">
       <div class="row between"><span class="muted small">Invite friends with the link or code</span>
         <button class="code-chip big" id="copy-code" aria-label="Copy course code ${esc(code)}">${esc(code)}${icon("copy")}</button></div>
@@ -1056,6 +1058,7 @@ export async function coursePage(code) {
     startCourseAttempt(code, name, $("#play-course-btn"));
   });
   $("#archive-course")?.addEventListener("click", () => archiveCourse(code, !c.archived, () => coursePage(code)));
+  $("#challenge-course")?.addEventListener("click", () => sendToFriend("course", { code, name: c.name }));
   if (location.hash === "#leaderboard") $("#leaderboard")?.scrollIntoView({ block: "start" });
   $("#route-hole")?.addEventListener("change", (e) => ($("#route-list").innerHTML = holeRoutes(c, Number(e.target.value))));
 }

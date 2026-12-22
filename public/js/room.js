@@ -55,7 +55,8 @@ import {
   versusLine,
 } from "./social.js";
 import { shareButtons, sharedSource, track } from "./share.js";
-import { claimResult, saveNudge } from "./account.js";
+import { claimResult, saveNudge, signedIn } from "./account.js";
+import { inviteFriendsToRoom, lobbyInvites } from "./clubhouse.js";
 
 const isGolf = (v) => v.room.settings.mode !== "quick";
 const isDaily = (v) => Boolean(v.room.daily);
@@ -100,6 +101,8 @@ export function renderRoom(force = false) {
   const focusId = same && active?.id ? active.id : null;
   const caret = focusId ? active.selectionStart : null;
   room.screenKey = key;
+  // A friend invited from the Clubhouse gets the invite once this game exists.
+  if (v.you.isHost && !v.room.solo && !v.room.daily) lobbyInvites(v.room.code, roomModeName(v));
 
   if (v.room.phase === "lobby") lobbyScreen(v);
   else if (v.room.phase === "playing")
@@ -211,6 +214,7 @@ app.addEventListener("click", (e) => {
   const id = b.dataset.id;
   const actions = {
     ...builderActions,
+    inviteFriends: () => inviteFriendsToRoom(room.view.room.code, roomModeName(room.view)),
     start: () => send({ type: "start" }),
     advance: () => send({ type: "advance" }),
     endHole: () =>
@@ -390,6 +394,7 @@ const initial = (name) => (String(name).trim()[0] || "?").toUpperCase();
 const matchLine = (v) =>
   v.match ? `<p class="match-line">${icon("swords")}<span>${esc(v.match.result ? v.match.result.text : v.match.status)}</span>${v.match.result ? "" : `<small>${v.match.remaining} to play</small>`}</p>` : "";
 
+const roomModeName = (v) => (v.room.duel ? "Quick Duel" : v.room.course ? v.room.course.name : v.room.settings.format === "match" ? "Match play" : v.room.settings.mode === "quick" ? "Quick Play" : "Golf round");
 function lobbyScreen(v) {
   const isHost = v.you.isHost;
   const s = v.room.settings;
@@ -432,6 +437,7 @@ function lobbyScreen(v) {
         <button class="grow" data-act="copyLink">${icon("link")}Copy invite link</button>
         ${navigator.share ? `<button class="grow" data-act="share">${icon("share-2")}Share</button>` : ""}
       </div>
+      ${signedIn() ? `<button class="block field" data-act="inviteFriends">${icon("user-plus")}Invite a CineLinks friend</button>` : ""}
     </div>
     <div class="card">
       <div class="row between"><h3>Players</h3><span class="muted small">${v.players.length} of ${meta.rules.maxPlayers ?? 12}</span></div>

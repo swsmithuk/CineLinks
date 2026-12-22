@@ -38,6 +38,7 @@ import { tidyOldRoutes } from "./builder.js";
 import { FORMAT_HINT, FORMAT_LABEL, shareDailyResult } from "./room.js";
 import { achievements, currentStreak, getDaily, getStats, rank, saveRecordsCache } from "./stats.js";
 import { markShared, track } from "./share.js";
+import { clubBadge } from "./clubhouse.js";
 import { accountsEnabled, bestRounds, currentUser, deleteAccountModal, loadAccount, saveProfile as saveAccountProfile, signedIn, signInModal, signOut } from "./account.js";
 import { achievementList, bindAchievementShares, checkUnlocks, shareDailyChallenge, shareWeek, startChallenge, weekSummary } from "./social.js";
 
@@ -116,11 +117,16 @@ export function homeScreen() {
       <a class="mode-tile" href="/join" data-link>
         <span class="mt-icon">${icon("ticket")}</span><b>Join a Game</b><small>Room or course code</small></a>
     </nav>
+    ${accountsEnabled() ? `<a class="nav-bar clubhouse-bar" href="/clubhouse" data-link id="clubhouse-link">${icon("users")}<span>Clubhouse<small>Friends, challenges and head-to-head</small></span><span class="count" id="club-badge" hidden></span>${icon("chevron-right", "chev")}</a>` : ""}
     <a class="nav-bar my-courses" href="/courses/mine" data-link id="my-courses">${icon("map")}<span>My Courses<small>Create, manage and share courses</small></span>${icon("chevron-right", "chev")}</a>
     ${newcomer ? "" : how}
   </section>`;
   $("[data-home=quick]").addEventListener("click", () => navigate("/quick"));
   loadDailyTile();
+  clubBadge().then((n) => {
+    const b = $("#club-badge");
+    if (b && n) (b.textContent = n), (b.hidden = false), b.setAttribute("aria-label", `${n} new`);
+  });
 }
 
 async function loadDailyTile() {
@@ -819,11 +825,15 @@ async function showAccount(tile) {
   const round = (g) => (g ? `${g.strokes} (${toPar(g.strokes - g.par)})` : "–");
   const modeName = { quick: "Quick Play", daily: "Daily", golf: "Golf round", duel: "Quick Duel", live_golf: "Live golf", match: "Match play", course: "Course" };
   const since = new Date(pf.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  if (pf.username) store.set("account:username", pf.username);
   el.innerHTML = `<div class="card account-card">
       <div class="row between"><div><b>${pf.username ? "@" + esc(pf.username) : '<span class="muted">No username yet</span>'}</b>
         <p class="small muted">${esc(currentUser()?.email ?? "")} · member since ${esc(since)}${pf.country ? ` · ${esc(countryName(pf.country))}` : ""}</p></div>
         <button class="small-btn" data-act-acc="edit">${icon("pencil")}Edit</button></div>
-      <p class="small muted">${pf.is_public ? `${icon("globe")} Public profile: your username, name, avatar${pf.show_country ? ", country" : ""} and XP can appear on leaderboards.` : `${icon("lock")} Private: you won't appear on leaderboards.`} Your e-mail is never shown.</p>
+      <p class="small muted">${pf.is_public ? `${icon("globe")} Leaderboards can show your username, name, avatar${pf.show_country ? ", country" : ""} and XP.` : `${icon("lock")} You won't appear on leaderboards.`}
+        ${pf.discoverable === false ? "Players can't find you by username." : "Players can find you by username."}
+        Stats visible to ${({ public: "everyone", friends: "friends only", private: "only you" })[pf.stats_visibility ?? "public"]}. Your e-mail is never shown.</p>
+      ${pf.username ? `<a class="small-btn" href="/u/${esc(pf.username)}" data-link>${icon("eye")}View my public profile</a>` : ""}
     </div>
     <div class="card"><h3 class="small-h">Your account</h3><div class="stats">
       ${tile(pr.holes_completed, "Challenges finished")}
@@ -876,6 +886,9 @@ function editAccountModal() {
       <div><label for="acc-country">Country <span class="muted">(optional)</span></label><select id="acc-country"><option value="">Not set</option>${COUNTRIES.map(([c, n]) => `<option value="${c}" ${pf.country === c ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
       <label class="check"><input type="checkbox" id="acc-public" ${pf.is_public !== false ? "checked" : ""}> Show me on leaderboards (username, name, avatar, XP)</label>
       <label class="check"><input type="checkbox" id="acc-showc" ${pf.show_country !== false ? "checked" : ""}> Show my country</label>
+      <label class="check"><input type="checkbox" id="acc-disc" ${pf.discoverable !== false ? "checked" : ""}> Let players find me by username</label>
+      <div><label for="acc-stats">Who can see my stats and recent games</label><select id="acc-stats" class="select">${[["public", "Everyone"], ["friends", "Friends only"], ["private", "Only me"]]
+        .map(([v, l]) => `<option value="${v}" ${(pf.stats_visibility ?? "public") === v ? "selected" : ""}>${l}</option>`).join("")}</select></div>
       <div class="row"><button type="button" class="grow" data-close>Cancel</button><button class="grow primary">Save</button></div>
     </form>
     <div class="row field"><button class="grow ghost" id="acc-out">${icon("log-out")}Sign out</button><button class="grow ghost danger-text" id="acc-del">${icon("trash-2")}Delete account</button></div>`);
@@ -888,6 +901,8 @@ function editAccountModal() {
       country: $("#acc-country").value || null,
       is_public: $("#acc-public").checked,
       show_country: $("#acc-showc").checked,
+      discoverable: $("#acc-disc").checked,
+      stats_visibility: $("#acc-stats").value,
     };
     try {
       await saveAccountProfile(fields);

@@ -20,6 +20,7 @@ import { builderScreen, coursePage, coursesScreen, exploreScreen, friendsScreen,
 import { onboardingScreen } from "./js/onboarding.js";
 import { challengeScreen } from "./js/social.js";
 import { authCallback } from "./js/account.js";
+import { clubhouseScreen, playerScreen } from "./js/clubhouse.js";
 import "./js/room.js";
 
 function route() {
@@ -49,6 +50,8 @@ function route() {
   if ((m = p.match(/^\/daily\/(\d{1,5})\/?$/))) return dailyScreen(Number(m[1]));
   if (p === "/q") return challengeScreen();
   if (p === "/auth/callback") return authCallback();
+  if (p === "/clubhouse") return clubhouseScreen();
+  if ((m = p.match(/^\/u\/([a-z0-9_]{3,20})\/?$/i))) return playerScreen(m[1].toLowerCase());
   if (p === "/stats" || p === "/profile") return statsScreen();
   if (p === "/credits") return creditsScreen();
   if (p === "/games") return gamesScreen();

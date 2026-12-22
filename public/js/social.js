@@ -4,6 +4,8 @@
 // and a score that came with a link is always shown as the sender's own
 // (unverified), never as a record.
 import { $, api, esc, icon, matchup, meta, navigate, norm, scoreName, store, toast, toPar, topbar } from "./core.js";
+import { signedIn } from "./account.js";
+import { sendToFriend } from "./clubhouse.js";
 import { messageScreen, saveSession } from "./conn.js";
 import { challengeUrl, courseUrl, dailyUrl, markShared, shareSheet, track } from "./share.js";
 import { achievements, currentStreak, getDaily, newAchievements, rank, shareText } from "./stats.js";
@@ -54,7 +56,12 @@ export function shareQuickResult(v) {
 }
 
 /** Send the same challenge (same actors, par, difficulty and timer) to a friend, before or after playing. */
-export function challengeFriend(v, spec = specOf(v)) {
+export function challengeFriend(v, spec = specOf(v), asLink = false) {
+  // Signed in: send it to a CineLinks friend, or share a link as before.
+  if (signedIn() && !asLink) {
+    const s = { s: spec.start, t: spec.target, p: spec.par, d: spec.difficulty, tm: spec.timer };
+    return sendToFriend("quick", s, () => challengeFriend(v, spec, true));
+  }
   const mine = v ? mineOf(v) : null;
   const score = mine?.completed ? { strokes: mine.strokes, name: myName() } : null;
   shareSheet({

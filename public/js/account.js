@@ -58,10 +58,11 @@ export async function accessToken() {
 setAuthToken(accessToken);
 
 /** The player's own rows, through Supabase's API (row-level security limits them to this player). */
-async function rest(path, { method = "GET", body, prefer } = {}) {
+async function rest(path, { method = "GET", body, prefer, anon = false } = {}) {
   const token = await accessToken();
-  if (!token) throw new Error("Please sign in again");
-  const headers = { apikey: cfg().key, authorization: `Bearer ${token}`, "content-type": "application/json" };
+  if (!token && !anon) throw new Error("Please sign in again");
+  const headers = { apikey: cfg().key, "content-type": "application/json" };
+  if (token) headers.authorization = `Bearer ${token}`;
   if (prefer) headers.prefer = prefer;
   const res = await fetch(`${cfg().url}/rest/v1/${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
   if (!res.ok) {
@@ -214,6 +215,7 @@ function localSummary() {
 export async function signOut() {
   const t = session()?.access_token;
   store.del("auth");
+  store.del("account:username");
   setAccountAchievements([]);
   if (t) auth("logout", { token: t }).catch(() => {});
   toast("Signed out. You can keep playing as a guest.");
@@ -257,6 +259,16 @@ export async function bestRounds() {
   const best = (n) => rest(`games?select=strokes,par,course_code,finished_at&user_id=eq.${uid}&hole_count=eq.${n}&completed=is.true&verification=eq.server&order=strokes.asc&limit=1`).then((r) => r?.[0] ?? null);
   return { nine: await best(9), eighteen: await best(18) };
 }
+/** The signed-in player's username (null until they choose one), remembered for sharing. */
+export async function myUsername() {
+  const r = await rest(`profiles?select=username&id=eq.${currentUser()?.id}`);
+  const u = r?.[0]?.username ?? null;
+  if (u) store.set("account:username", u);
+  else store.del("account:username");
+  return u;
+}
+/** Call a Clubhouse database function (signed in; visitors only where allowed). */
+export const rpcCall = (fn, args = {}, anon = false) => rest(`rpc/${fn}`, { method: "POST", body: args, anon });
 export const saveProfile = (fields) => rest(`profiles?id=eq.${currentUser()?.id}`, { method: "PATCH", body: fields, prefer: "return=minimal" });
 
 /** My Courses on every device: local list and account list merged both ways. */
