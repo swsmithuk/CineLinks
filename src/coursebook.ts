@@ -58,7 +58,8 @@ export class CourseBook extends DurableObject<Env> {
     if (await this.course()) return json({ error: "Course code already in use" }, 409);
     const course = C.setVisibility(body.course as C.CourseDef, (body.course as C.CourseDef).visibility, Date.now());
     await this.ctx.storage.put({ course, creator: String(body.creatorHash) });
-    if (course.visibility === "public") await this.syncDirectory(course);
+    // Official courses have their own section in Explore, apart from community courses.
+    if (course.visibility === "public" && !body.official) await this.syncDirectory(course);
     return json({ ok: true });
   }
 

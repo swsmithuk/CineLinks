@@ -3,6 +3,7 @@
 // the custom course builder, and each course's page with its leaderboard.
 // Courses are stored on the server; this device only keeps a list of the
 // ones it has created or opened, and its private player key.
+import { courseUrl, markShared, shareSheet, track } from "./share.js";
 import {
   $,
   $$,
@@ -167,7 +168,11 @@ export function exploreScreen() {
   app.innerHTML = `<section class="screen courses explore">
     ${topbar({ center: '<span class="tb-title">Explore Courses</span>' })}
     ${crumbs(["/golf", "Golf Mode"])}
-    <p class="muted lead">Public courses from CineLinks players. The actors stay hidden until you tee off.</p>
+    <h3 class="section-title">${icon("badge-check", "gold")} Official courses</h3>
+    <p class="muted small">Curated by CineLinks, one for each kind of film fan.</p>
+    <ul class="official-grid" id="ex-official">${(meta.official ?? []).map(officialCard).join("")}</ul>
+    <h3 class="section-title">${icon("users")} Community courses</h3>
+    <p class="muted small">Public courses made by CineLinks players. The actors stay hidden until you tee off.</p>
     <input id="ex-q" type="search" maxlength="40" autocomplete="off" placeholder="Search by course name" aria-label="Search by course name" value="${esc(explore.q)}">
     <div class="row between ex-filters">
       <div class="chips-scroll" id="ex-holes">${segmented("holes", ["all", "9", "18"], explore.holes, (o) => (o === "all" ? "All" : `${o} holes`))}</div>
@@ -187,7 +192,28 @@ export function exploreScreen() {
   });
   $("#ex-more").addEventListener("click", () => loadExplore(true));
   $("#ex-list").addEventListener("click", onExploreClick);
+  $("#ex-official").addEventListener("click", onExploreClick);
   loadExplore();
+  loadOfficialCounts();
+}
+
+function officialCard(c) {
+  return `<li class="official-card" data-code="${esc(c.code)}">
+    <a href="/c/${esc(c.code)}" data-link class="oc-link"><span class="course-ico">${icon(c.icon)}</span>
+    <b>${esc(c.name)}</b><small>${c.holes} holes · Par ${c.par}</small><small class="oc-count" data-count="${esc(c.code)}"></small></a>
+    <button class="btn small-btn primary" data-play="${esc(c.code)}">Play</button></li>`;
+}
+/** Real counts only: finished rounds from each course's own leaderboard (nothing when none). */
+async function loadOfficialCounts() {
+  const codes = (meta.official ?? []).map((c) => c.code);
+  if (!codes.length) return;
+  try {
+    const r = await api(`/api/courses/summary?codes=${codes.join(",")}`);
+    for (const [code, s] of Object.entries(r.courses)) {
+      const el = document.querySelector(`[data-count="${code}"]`);
+      if (el && s.completed) el.textContent = `${s.completed} finished`;
+    }
+  } catch {}
 }
 
 async function loadExplore(more = false) {
@@ -235,7 +261,7 @@ async function onExploreClick(e) {
   const b = e.target.closest("[data-play]");
   if (!b) return;
   const code = b.dataset.play;
-  const c = explore.list.find((x) => x.code === code);
+  const c = explore.list.find((x) => x.code === code) ?? officialCourse(code);
   if (store.get("name")) rememberCourse(code, c?.name ?? code, "invited");
   startCourseAttempt(code, store.get("name"), b);
 }
@@ -406,12 +432,19 @@ function drawMyCourses() {
 }
 
 /** Start (or practise) a course straight away; without a saved name, the course page asks for one. */
+/** An official course's listing (name, icon, holes, par), or null. */
+export const officialCourse = (code) => (meta.official ?? []).find((c) => c.code === code) ?? null;
+/** Where a course round came from, for the anonymous counters: an official course or a shared link. */
+const courseSource = (code) => (officialCourse(code) ? `official:${code}` : sessionStorage.getItem("via:c:" + code) ? "course" : null);
+
 export async function startCourseAttempt(code, name, btn) {
   if (!name) return navigate(`/c/${code}`);
   if (btn) btn.disabled = true;
   try {
     const r = await api(`/api/courses/${code}/attempts`, { name });
     saveSession(r.code, r);
+    const src = courseSource(code);
+    if (src) (markShared(code, src), track("start", src));
     if (!r.competitive) toast("Practice round: your first result stays on the leaderboard");
     navigate(`/room/${r.code}`);
   } catch (err) {
@@ -553,16 +586,15 @@ function visibilityModal(code, now, done) {
 }
 
 /** The invitation: course name, code and direct link. Native share where available, otherwise copy the link. */
-export async function shareCourse(code, name, holes, par) {
-  const url = `${location.origin}/c/${code}`;
-  const text = `Play my CineLinks course "${name}"${holes ? ` (${holes} holes, par ${par})` : ""}. Course code: ${code}`;
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: `CineLinks course: ${name}`, text, url });
-    } catch {}
-    return;
-  }
-  copyText(url, "Invitation link copied");
+export function shareCourse(code, name, holes, par) {
+  const official = officialCourse(code);
+  shareSheet({
+    title: "Share this course",
+    text: `${official ? "Play" : "Play my"} CineLinks course "${name}"${holes ? ` (${holes} holes, par ${par})` : ""}. Course code: ${code}`,
+    url: courseUrl(code),
+    card: { kind: "badge", eyebrow: official ? "OFFICIAL COURSE" : `COURSE ${code}`, icon: official?.icon ?? "flag", title: name, subtitle: holes ? `${holes} holes · par ${par}` : "", chips: [{ text: `Code ${code}` }], cta: "Same holes. One leaderboard." },
+    note: "Friends see the name, holes and par. The actors stay hidden until they tee off.",
+  });
 }
 
 // ---------- Custom course builder ----------
@@ -946,6 +978,8 @@ export async function coursePage(code) {
     return messageScreen("Can't reach CineLinks", "Check your connection and try again.", `<a class="btn block" href="/c/${esc(code)}" data-link>${icon("rotate-cw")}Try again</a>`, "wifi-off");
   }
   rememberCourse(code, c.name, c.isCreator ? "created" : "invited");
+  if (new URLSearchParams(location.search).get("via")) (sessionStorage.setItem("via:c:" + code, "1"), track("open", officialCourse(code) ? `official:${code}` : "course"));
+  const official = officialCourse(code);
   const open = c.mine.find((a) => !a.finishedAt && store.get("session:" + a.roomCode));
   const played = c.mine.length > 0;
   const s = c.settings;
@@ -971,10 +1005,10 @@ export async function coursePage(code) {
     ${justShared ? `<p class="notice small good">${icon("circle-check")}Your course is published, with your round as the first score. Send it to friends.</p>` : ""}
     <div class="card course-hero">
       <span class="course-ico big">${icon(c.icon || "flag")}</span>
-      <p class="eyebrow">Course challenge · ${esc(code)}</p>
+      <p class="eyebrow">${official ? `${icon("badge-check")}Official course` : "Course challenge"} · ${esc(code)}</p>
       <h2>${esc(c.name)}</h2>
-      <p class="muted">by <b>${esc(c.creator)}</b>${c.isCreator ? " (you)" : ""}${c.archived ? ' · <span class="tag wait">Archived</span>' : ""}</p>
-      <p class="hero-vis">${visTag(c.visibility)}</p>
+      <p class="muted">${official ? "Curated by <b>CineLinks</b>" : `by <b>${esc(c.creator)}</b>`}${c.isCreator ? " (you)" : ""}${c.archived ? ' · <span class="tag wait">Archived</span>' : ""}</p>
+      ${official ? "" : `<p class="hero-vis">${visTag(c.visibility)}</p>`}
       ${c.description ? `<p>${esc(c.description)}</p>` : ""}
       <div class="course-facts">
         <div><b>${c.holeCount}</b><span>holes</span></div>

@@ -7,6 +7,7 @@ import { AWAY_GRACE_MS, COURSE_PARS, DAILY_PARS, RULES, scoreName } from "../src
 import { dailyHole, dailyNumber, dailyPool, generateCourse, nextDailyAt, seededRng } from "../src/engine/course";
 import * as G from "../src/engine/game";
 import { checkRoute } from "../src/engine/route";
+import { withTags } from "../src/engine/categories";
 
 const { actors, errors } = parseActorsCsv(readFileSync(fileURLToPath(new URL("../data/actors.csv", import.meta.url).href), "utf8"));
 
@@ -497,5 +498,33 @@ describe("course challenge", () => {
     expect(rep.scores).toEqual([1, ...Array(8).fill(RULES.incompletePenalty)]);
     expect(rep.routes[0]).toEqual([{ movie: "M", actor: "S1" }]);
     expect(G.playAgain(s, "a").ok).toBe(false);
+  });
+});
+
+describe("official courses", () => {
+  const official = JSON.parse(readFileSync(fileURLToPath(new URL("../data/official-courses.json", import.meta.url).href), "utf8")).courses;
+  const tags = JSON.parse(readFileSync(fileURLToPath(new URL("../data/actor-categories.json", import.meta.url).href), "utf8"));
+  const names = new Set(actors.map((a) => a.name));
+  const tagged = new Map(withTags(actors, tags).map((a) => [a.name, a.tags ?? []]));
+  it("has the eight curated courses with fixed, unique codes and distinct icons", () => {
+    expect(official.map((c: { code: string }) => c.code)).toEqual(["HLLYWD", "BRTSHN", "AWARDS", "LAUGHS", "DECADE", "SUPERH", "STUNTS", "CLASSC"]);
+    expect(new Set(official.map((c: { icon: string }) => c.icon)).size).toBe(8);
+    for (const c of official) expect(c.code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/); // the course code alphabet
+  });
+  it("chains every hole from the last target, with real actors from the course's category", () => {
+    for (const c of official) {
+      expect(c.holes).toHaveLength(c.settings.holes);
+      c.holes.forEach((h: { start: string; target: string; par: number }, i: number) => {
+        if (i) expect(h.start).toBe(c.holes[i - 1].target);
+        expect(names.has(h.target)).toBe(true);
+        expect(tagged.get(h.target)).toContain(c.category);
+        expect([4, 5, 6, 7]).toContain(h.par);
+      });
+      expect(new Set([c.holes[0].start, ...c.holes.map((h: { target: string }) => h.target)]).size).toBe(c.holes.length + 1);
+    }
+  });
+  it("matches the codes the app knows", () => {
+    const app = readFileSync(fileURLToPath(new URL("../public/js/stats.js", import.meta.url).href), "utf8");
+    for (const c of official) expect(app).toContain(`"${c.code}"`);
   });
 });

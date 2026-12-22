@@ -255,3 +255,12 @@ The API token needs these account permissions: Workers Scripts Edit (which cover
 - **More modes:** themed courses, match play for courses, profiles and rankings (with D1).
 
 See `docs/PLAN.md` for the decisions made while building Phase 1.
+
+## Sharing, official courses and profile
+
+- **Share sheet** (`public/js/share.js`): native share, copy link, copy text and save image. Result cards are drawn on the device (canvas) from local files only, with photo credits on the card. Shares never include routes.
+- **Links**: `/q?s=&t=&p=&d=&tm=` replays a Quick Play challenge exactly (validated against the actor list; an included score is shown as the sender's own, unverified). `/daily/N` opens that day's Daily (past days are practice only; future days are refused, never redirected). Course links stay `/c/CODE`; invite links stay `/join/CODE`.
+- **Link previews**: the Worker writes `og:title`/`og:description` per link, using only real actor names and official course data.
+- **Official courses**: `data/official-courses.json`, generated once and frozen by `npx vite-node scripts/build-official-courses.ts`. Each is stored in its own CourseBook on first use, and listed in Explore apart from community courses.
+- **My Profile** (`/profile`, also `/stats`): nickname, avatar, XP rank, form, stats, records and trophies, all in localStorage as a versioned `profile` object, ready to move to an account later.
+- **Counters**: `POST /api/event` counts link opens, starts and finishes from shared links and official course plays per day, with no ids or personal data (CourseDirectory SQLite, 90 days). Read with `GET /api/admin/events` (ADMIN_TOKEN).

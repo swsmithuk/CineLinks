@@ -29,7 +29,7 @@ async function player(label, { fresh = false, viewport, desktop = false } = {}) 
   if (!fresh) await ctx.addInitScript(() => localStorage.setItem("cinelinks:onboarded", "true"));
   // Capture shares instead of opening the system share sheet.
   await ctx.addInitScript(() => {
-    navigator.share = async (d) => { window.__shared = d.text; };
+    navigator.share = async (d) => { window.__shared = [d.text, d.url].filter(Boolean).join("\n"); };
   });
   const page = await ctx.newPage();
   open.push({ page, label });
@@ -1016,6 +1016,8 @@ async function daily() {
   await submitRoute(p, 3);
   await p.page.waitForSelector("[data-act=shareDaily]");
   await p.page.click("[data-act=shareDaily]");
+  await p.page.waitForSelector("#share-preview img");
+  await p.page.click("#sh-native");
   await p.page.waitForFunction(() => window.__shared);
   const shared = await p.page.evaluate(() => window.__shared);
   for (const line of [`CineLinks — Daily Challenge #${api.number}`, "🟩🟩🟩" + "⬜".repeat(api.par - 3), `3 strokes | Par ${api.par}`])
@@ -1232,6 +1234,16 @@ async function homeAndShare() {
     await p.page.click("[data-act=advance]");
   }
   await p.page.waitForSelector(".share-course");
+  // Scorecard image: drawn on the device, previewed, never showing the route.
+  await p.page.click("[data-act=shareCard]");
+  await p.page.waitForSelector("#share-preview img");
+  await p.page.click("#sh-native");
+  await p.page.waitForFunction(() => window.__shared);
+  const card = await p.page.evaluate(() => window.__shared);
+  assert.match(card, /18 strokes/);
+  assert.ok(!card.includes("Share Film"), "scorecard share never reveals routes");
+  await shot(p, "15-share-scorecard", false);
+  await p.page.waitForSelector("#modal", { state: "hidden" }); // a completed share closes the sheet
   await p.page.click("[data-act=shareCourse]");
   await p.page.fill("#sc-name", "Share Test Nine");
   await p.page.fill("#sc-creator", "Shay");
@@ -1247,10 +1259,138 @@ async function homeAndShare() {
   assert.equal(info.holes, null);
   await p.page.goBack();
   await p.page.waitForSelector("#shared-course");
+  // Challenge a friend now sends the identical course.
+  await p.page.evaluate(() => (window.__shared = null));
+  await p.page.click("[data-act=challengeCourse]");
+  await p.page.click("#sh-native");
+  await p.page.waitForFunction(() => window.__shared);
+  assert.ok((await p.page.evaluate(() => window.__shared)).includes(`/c/${code}`), "challenge links to the same course");
   await p.page.goto(BASE + "/");
   await p.page.click("#my-courses");
   await p.page.waitForSelector(`.course-card[data-code="${code}"] .cc-stats:has-text('18')`);
   step(`golf round shared as course ${code}; round is the first leaderboard score; listed in My Courses`);
+  await p.ctx.close();
+}
+
+// ---------- Sharing: challenge links, daily links, profile, official courses, previews ----------
+async function sharing() {
+  console.log("Sharing and growth");
+  const m = await (await fetch(BASE + "/api/meta")).json();
+  const [a, b] = [m.actors[10], m.actors[200]];
+  const link = `/q?s=${encodeURIComponent(a)}&t=${encodeURIComponent(b)}&p=5&d=hard&sc=3&by=Zed&via=share`;
+
+  // Another device opens a challenge link, sees it first, then plays exactly that challenge.
+  const p = await player("Fresh");
+  await p.page.addInitScript(() => localStorage.setItem("cinelinks:ach:seen", "[]"));
+  await p.page.goto(BASE + link);
+  await p.page.waitForSelector("#ch-play");
+  assert.match(await p.page.innerText("h2"), /Zed challenges you/);
+  assert.equal(await start(p), a);
+  assert.equal(await target(p), b);
+  assert.match(await text(p, ".vs-score"), /3[\s\S]*not verified/);
+  await shot(p, "70-challenge-invite", false);
+  await p.page.click("#ch-play");
+  await p.page.waitForSelector("#d-movie");
+  assert.equal(await start(p), a);
+  assert.equal(await target(p), b);
+  assert.equal(await text(p, ".hb-par b"), "5");
+  await submitRoute(p, 2);
+  await p.page.waitForSelector(".vs-result");
+  assert.match(await text(p, ".vs-result"), /Zed[\s\S]*You win/);
+  await p.page.waitForSelector(".unlock");
+  assert.match(await text(p, ".unlock"), /First links/);
+  await shot(p, "71-challenge-result", false);
+  step("challenge link: invite screen, same actors and par, sender's score shown as unverified, unlock notice");
+
+  // Share back: same challenge, with my score; result card preview; no route in the text.
+  await p.page.click("[data-act=challengeFriend]");
+  await p.page.waitForSelector("#share-preview img");
+  await shot(p, "72-share-sheet", false);
+  await p.page.click("#sh-native");
+  await p.page.waitForFunction(() => window.__shared);
+  const back = await p.page.evaluate(() => window.__shared);
+  assert.ok(back.includes("/q?") && back.includes("p=5") && back.includes("d=hard") && back.includes("sc=2"), back);
+  assert.ok(!back.includes("Fresh Film"), "never the route");
+  await p.page.waitForSelector("#modal", { state: "hidden" });
+  await p.page.evaluate(() => (window.__shared = null));
+  await p.page.click("[data-act=shareResult]");
+  await p.page.waitForSelector("#share-preview img");
+  await p.page.click("#sh-link");
+  step("challenge back and share result: link keeps actors, par, difficulty; card preview drawn");
+
+  // Broken links say so and never start a different game.
+  for (const bad of [`/q?s=Nobody%20Real&t=${encodeURIComponent(b)}&p=5`, `/q?s=${encodeURIComponent(a)}&t=${encodeURIComponent(b)}&p=9`, `/q?s=${encodeURIComponent(a)}&t=${encodeURIComponent(a)}&p=5`]) {
+    await p.page.goto(BASE + bad);
+    await p.page.waitForSelector(".state-card");
+    assert.match(await text(p, ".state-card"), /doesn't work/);
+  }
+  step("invalid challenge links show an explanation");
+
+  // Daily links: past days open that day (practice only); future days say so; never another day.
+  const today = await (await fetch(BASE + "/api/daily")).json();
+  const first = await (await fetch(BASE + "/api/daily?n=1")).json();
+  assert.equal(first.number, 1);
+  assert.equal((await fetch(BASE + `/api/daily?n=${today.number + 1}`)).status, 404);
+  assert.equal((await fetch(BASE + "/api/daily?n=0")).status, 404);
+  if (today.number > 1) {
+    await p.page.goto(BASE + "/daily/1");
+    await p.page.waitForSelector("#practise");
+    assert.equal(await start(p), first.start);
+    assert.equal(await target(p), first.target);
+    assert.match(await p.page.innerText("body"), /won't count/);
+  }
+  await p.page.goto(BASE + `/daily/${today.number + 5}`);
+  await p.page.waitForSelector(".state-card");
+  assert.match(await text(p, ".state-card"), new RegExp(`no Daily #${today.number + 5}`));
+  assert.ok(p.page.url().endsWith(`/daily/${today.number + 5}`), "no silent redirect");
+  await p.page.goto(BASE + `/daily/${today.number}`);
+  await p.page.waitForSelector("#share-challenge");
+  await p.page.click("#share-challenge");
+  await p.page.click("#sh-native");
+  await p.page.waitForFunction(() => window.__shared);
+  assert.ok((await p.page.evaluate(() => window.__shared)).includes(`/daily/${today.number}`));
+  step("daily links: past day as practice, future day refused without redirect, share before playing");
+
+  // My Profile: rank, nickname, trophies; /stats still works.
+  await p.page.goto(BASE + "/profile");
+  await p.page.waitForSelector(".profile-head");
+  assert.match(await text(p, ".rank-line"), /Rookie/);
+  await p.page.click("#pf-name");
+  await p.page.fill("#pf-input", "Zara");
+  await p.page.click("#pf-form button.primary");
+  await p.page.waitForSelector(".profile-name:has-text('Zara')");
+  assert.equal(await count(p, "#trophies li"), 19);
+  await shot(p, "73-profile");
+  await p.page.goto(BASE + "/stats");
+  await p.page.waitForSelector(".profile-head");
+  step("My Profile: rank, nickname saved, trophies; /stats opens it");
+
+  // Explore: eight official courses, apart from community courses; each opens as Official.
+  await p.page.goto(BASE + "/courses/explore");
+  await p.page.waitForSelector("#ex-official .official-card");
+  assert.equal(await count(p, "#ex-official .official-card"), 8);
+  await p.page.waitForSelector("#ex-list li");
+  for (const code of ["HLLYWD", "CLASSC"]) assert.equal(await count(p, `#ex-list [data-code="${code}"]`), 0, "official courses aren't in the community list");
+  await shot(p, "74-explore-official", false);
+  await p.page.click('#ex-official [data-code="HLLYWD"] .oc-link');
+  await p.page.waitForSelector(".course-hero");
+  assert.match(await text(p, ".course-hero"), /Official course[\s\S]*The Hollywood Open[\s\S]*CineLinks/i);
+  const info = await (await fetch(BASE + "/api/courses/HLLYWD")).json();
+  assert.equal(info.holeCount, 18);
+  assert.equal(info.holes, null, "actors stay hidden");
+  step("Explore lists 8 official courses separately; official course page works and hides the actors");
+
+  // Link previews and counters.
+  const html = await (await fetch(BASE + link)).text();
+  assert.ok(html.includes(`Can you link ${a.replace(/&/g, "&amp;").replace(/'/g, "'")} to`), "challenge preview title");
+  assert.ok(html.includes(`content="${BASE}/img/og.png"`) || html.includes("/img/og.png\""), "absolute preview image");
+  const evil = await (await fetch(BASE + "/q?s=%3Cscript%3E&t=x&p=5")).text();
+  assert.ok(!evil.includes("<script>") && evil.includes("CineLinks · Movie trivia meets golf"), "unknown names never reach the preview");
+  assert.match(await (await fetch(BASE + "/c/HLLYWD")).text(), /The Hollywood Open · CineLinks/);
+  assert.match(await (await fetch(BASE + "/daily/1")).text(), /Daily Challenge #1/);
+  assert.equal((await fetch(BASE + "/api/event", { method: "POST", body: JSON.stringify({ type: "open", src: "challenge" }) })).status, 200);
+  assert.equal((await fetch(BASE + "/api/event", { method: "POST", body: JSON.stringify({ type: "open", src: "me@x.com" }) })).status, 400);
+  step("link previews for challenge, course and daily links; unknown names rejected; anonymous counters validated");
   await p.ctx.close();
 }
 
@@ -1286,6 +1426,8 @@ async function publicCourses() {
   await ann.page.click("#copy-code");
   await ann.page.waitForSelector(".toast");
   await ann.page.click("#share-course");
+  await ann.page.click("#sh-native");
+  await ann.page.waitForFunction(() => window.__shared);
   const shared = await ann.page.evaluate(() => window.__shared);
   assert.ok(shared.includes(name) && shared.includes(code), "the invitation names the course and its code");
   step(`course ${code} published as Public; code copy and share include name and code`);
@@ -1350,7 +1492,7 @@ async function publicCourses() {
 
 const only = process.env.ONLY?.split(",");
 const suites = {
-  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, layouts,
+  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts,
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

@@ -18,6 +18,7 @@ import {
 } from "./js/home.js";
 import { builderScreen, coursePage, coursesScreen, exploreScreen, friendsScreen, myCoursesScreen } from "./js/courses.js";
 import { onboardingScreen } from "./js/onboarding.js";
+import { challengeScreen } from "./js/social.js";
 import "./js/room.js";
 
 function route() {
@@ -44,7 +45,9 @@ function route() {
   if (p === "/courses/build") return builderScreen();
   if ((m = p.match(/^\/c\/([A-Za-z0-9]{6})\/?$/))) return coursePage(m[1].toUpperCase());
   if (p === "/daily") return dailyScreen();
-  if (p === "/stats") return statsScreen();
+  if ((m = p.match(/^\/daily\/(\d{1,5})\/?$/))) return dailyScreen(Number(m[1]));
+  if (p === "/q") return challengeScreen();
+  if (p === "/stats" || p === "/profile") return statsScreen();
   if (p === "/credits") return creditsScreen();
   if (p === "/games") return gamesScreen();
   if (p === "/join") return joinCodeScreen();

@@ -11,7 +11,8 @@ import { dailyHole, dailyNumber, generateCourse, nextDailyAt, pickActor, secureR
 import { DUEL_STYLES, sanitizeSettings, type DuelStyle } from "./engine/game";
 import { cleanName } from "./engine/route";
 import type { Env } from "./env";
-import { serveStatic } from "./static";
+import { serveStatic, type Preview } from "./static";
+import { courseStub, OFFICIAL, OFFICIAL_LIST } from "./official";
 
 export { GameRoom } from "./room";
 export { Limiter } from "./limiter";
@@ -88,6 +89,19 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     }
   }
 
+  // POST /api/event: an anonymous counter (shared link opened, game started or finished
+  // from a shared link, official course played). Nothing about the player is stored.
+  if (parts[1] === "event" && req.method === "POST") {
+    const body = await readJson(req, 256);
+    const type = String(body.type);
+    const src = String(body.src);
+    const okSrc = src === "challenge" || src === "daily" || src === "course" || (src.startsWith("official:") && OFFICIAL.has(src.slice(9)));
+    if (!["open", "start", "finish"].includes(type) || !okSrc) return json({ error: "Unknown event" }, 400);
+    if (!(await allowed(env, req, "event", 120, 3600_000))) return json({ ok: true });
+    await env.DIRECTORY.get(env.DIRECTORY.idFromName("directory")).fetch("https://dir/event", { method: "POST", body: JSON.stringify({ type, src }) });
+    return json({ ok: true });
+  }
+
   // /api/admin/*: database maintenance, only when an ADMIN_TOKEN secret is set.
   if (parts[1] === "admin") return admin(req, env, parts[2] ?? "");
 
@@ -98,7 +112,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const out: Record<string, unknown> = {};
     await Promise.all(
       codes.map(async (c) => {
-        const res = await env.COURSES.get(env.COURSES.idFromName(c)).fetch(`https://course/summary${viewer ? `?viewer=${viewer}` : ""}`);
+        const res = await (await courseStub(env, c)).fetch(`https://course/summary${viewer ? `?viewer=${viewer}` : ""}`);
         out[c] = res.ok ? await res.json() : { missing: true };
       }),
     );
@@ -133,7 +147,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   // GET /api/meta: rules and actor names for the browser.
   if (parts[1] === "meta" && req.method === "GET") {
     return json(
-      { rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS },
+      { rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS, official: OFFICIAL_LIST },
       200,
       { "cache-control": "public, max-age=3600" },
     );
@@ -153,10 +167,15 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   // GET /api/daily: today's Daily Challenge (the same for everyone).
   if (parts[1] === "daily" && req.method === "GET") {
     const now = Date.now();
-    const number = dailyNumber(now);
+    const today = dailyNumber(now);
+    // ?n= asks for a past Daily (a shared link): never a future one, and never a different day instead.
+    const asked = url.searchParams.get("n");
+    const number = asked === null ? today : Number(asked);
+    if (!Number.isInteger(number) || number < 1 || number > today)
+      return json({ error: number > today ? `Daily #${number} hasn't happened yet. Today is #${today}.` : "Daily Challenges are numbered from #1." }, 404);
     const hole = dailyHole(ACTORS, number);
     return json(
-      { number, par: hole.par, start: hole.start, target: hole.target, nextAt: nextDailyAt(now) },
+      { number, today, par: hole.par, start: hole.start, target: hole.target, nextAt: nextDailyAt(now) },
       200,
       { "cache-control": "public, max-age=60" },
     );
@@ -199,7 +218,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const courseCode = typeof body.course === "string" ? body.course.toUpperCase() : "";
     if (courseCode && !solo) {
       if (!COURSE_RE.test(courseCode)) return json({ error: "Course codes are 6 letters and numbers" }, 400);
-      const res = await env.COURSES.get(env.COURSES.idFromName(courseCode)).fetch("https://course/def");
+      const res = await (await courseStub(env, courseCode)).fetch("https://course/def");
       if (!res.ok) return withHeaders(res);
       const c = (await res.json()) as { code: string; name: string; settings: { holes: number; timer: number }; holes: unknown[] };
       const format = (body.settings as { format?: unknown } | undefined)?.format;
@@ -244,13 +263,14 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     if (body.kind === "round") return shareRound(env, body, creatorHash);
     for (let attempt = 0; attempt < 6; attempt++) {
       const code = newCode(6);
+      if (OFFICIAL.has(code)) continue;
       const def =
         body.kind === "custom"
           ? customCourse(body, ACTORS, code, Date.now())
           : generatedCourse(body, ACTORS, secureRng(), code, Date.now());
       if (!def.ok) return json({ error: def.error }, 400);
       def.value.visibility = cleanVisibility(body.visibility);
-      const stub = env.COURSES.get(env.COURSES.idFromName(code));
+      const stub = (await courseStub(env, code));
       const init = await stub.fetch("https://course/init", {
         method: "POST",
         body: JSON.stringify({ course: def.value, creatorHash }),
@@ -266,7 +286,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   if (parts[1] === "courses" && parts[2]) {
     const code = parts[2].toUpperCase();
     if (!COURSE_RE.test(code)) return json({ error: "Course codes are 6 letters and numbers" }, 400);
-    const stub = env.COURSES.get(env.COURSES.idFromName(code));
+    const stub = (await courseStub(env, code));
     const keyHeader = req.headers.get("x-player-key") ?? "";
     const viewer = KEY_RE.test(keyHeader) ? await sha256(keyHeader) : "";
 
@@ -400,7 +420,7 @@ async function shareRound(env: Env, body: Record<string, unknown>, creatorHash: 
     const def = courseFromRound(body, round, cleanName(body.creator) || round.name, code, Date.now());
     if (!def.ok) return json({ error: def.error }, 400);
     def.value.visibility = cleanVisibility(body.visibility);
-    const stub = env.COURSES.get(env.COURSES.idFromName(code));
+    const stub = (await courseStub(env, code));
     const init = await stub.fetch("https://course/init", { method: "POST", body: JSON.stringify({ course: def.value, creatorHash }) });
     if (init.status === 409) continue;
     if (!init.ok) return json({ error: "Could not save the course" }, 500);
@@ -426,9 +446,39 @@ async function admin(req: Request, env: Env, action: string): Promise<Response> 
     return json({ error: "Not found" }, 404);
   const stub = atlasStub(env);
   if (action === "insights" && req.method === "GET") return withHeaders(await stub.fetch("https://atlas/insights"));
+  if (action === "events" && req.method === "GET")
+    return withHeaders(await env.DIRECTORY.get(env.DIRECTORY.idFromName("directory")).fetch("https://dir/events"));
   if ((action === "review" || action === "alias") && req.method === "POST")
     return withHeaders(await stub.fetch(`https://atlas/${action}`, { method: "POST", body: JSON.stringify(await readJson(req)) }));
   return json({ error: "Not found" }, 404);
+}
+
+/** Link previews for shared links. Actor names are only used when they are real CineLinks actors. */
+const BY_NAME = new Map(ACTOR_NAMES.map((n) => [normalizeName(n), n]));
+function previewFor(url: URL): Preview | null {
+  const p = url.pathname;
+  if (p === "/q") {
+    const s = BY_NAME.get(normalizeName(url.searchParams.get("s") ?? ""));
+    const t = BY_NAME.get(normalizeName(url.searchParams.get("t") ?? ""));
+    const par = Number(url.searchParams.get("p"));
+    if (!s || !t || ![4, 5, 6, 7].includes(par)) return null;
+    return { title: `Can you link ${s} to ${t}?`, description: `A CineLinks challenge. Par ${par}: link the two actors through their films in as few strokes as you can.` };
+  }
+  let m = p.match(/^\/daily(?:\/(\d{1,5}))?\/?$/);
+  if (m) {
+    const today = dailyNumber(Date.now());
+    const n = m[1] ? Number(m[1]) : today;
+    if (n < 1 || n > today) return null;
+    return { title: `CineLinks Daily Challenge #${n}`, description: n === today ? "Everyone gets the same two actors today. Can you link them under par?" : "A past Daily Challenge, playable for practice." };
+  }
+  if ((m = p.match(/^\/c\/([A-Za-z0-9]{6})\/?$/))) {
+    const c = OFFICIAL.get(m[1].toUpperCase());
+    return c
+      ? { title: `${c.name} · CineLinks`, description: `An official CineLinks course: ${c.holes.length} holes, par ${c.holes.reduce((n, h) => n + h.par, 0)}. ${c.description}` }
+      : { title: "A CineLinks course challenge", description: "Same holes, same pars, one leaderboard. Can you beat your friends?" };
+  }
+  if (/^\/join\/[A-Za-z0-9]{5}\/?$/.test(p)) return { title: "Join my CineLinks game", description: "Movie trivia meets golf. Tap to join the room and play together." };
+  return null;
 }
 
 function timingSafe(a: string, b: string): boolean {
@@ -455,6 +505,6 @@ export default {
         return json({ error: "Something went wrong" }, 500);
       }
     }
-    return serveStatic(req, url);
+    return serveStatic(req, url, previewFor(url));
   },
 } satisfies ExportedHandler<Env>;

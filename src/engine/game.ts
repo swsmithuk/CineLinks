@@ -703,9 +703,9 @@ export function matchView(s: GameState): MatchState | null {
 }
 
 /** Course Challenge: what a room reports to its course after each hole. */
-export function courseReport(s: GameState) {
+export function courseReport(s: GameState, playerId?: string) {
   const n = s.course.length;
-  const pid = activePlayers(s)[0]?.id ?? "";
+  const pid = playerId ?? activePlayers(s)[0]?.id ?? "";
   const scores: (number | null)[] = [];
   const statuses: (HoleResult["status"] | null)[] = [];
   const routes: (Step[] | null)[] = [];

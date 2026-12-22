@@ -19,6 +19,11 @@ const blank = () => ({
   best: {}, // best completed golf round by mode: { strokes, toPar, par }
   games: 0, // multiplayer games finished
   wins: 0,
+  connections: 0, // links in finished routes
+  underPar: 0, // golf rounds finished under par
+  bogeyFree: 0, // golf rounds finished with no hole over par
+  official: [], // official course codes finished
+  recent: [], // the last holes: strokes minus par, or null for a hole not finished
 });
 
 export const getStats = () => ({ ...blank(), ...store.get("stats", {}) });
@@ -56,7 +61,9 @@ export function recordHole(v) {
     else if (d === 0) s.pars++;
     else if (d === 1) s.bogeys++;
     else s.worse++;
+    s.connections += Array.isArray(r.route) ? r.route.length : 0;
   }
+  s.recent = [...s.recent, completed ? strokes - par : null].slice(-20);
   saveStats(s);
 }
 
@@ -70,6 +77,10 @@ export function recordFinish(v) {
     s.rounds++;
     const prev = s.best[mode];
     if (!prev || mine.toPar < prev.toPar) s.best[mode] = { strokes: mine.strokes, toPar: mine.toPar, par: mine.par };
+    if (mine.toPar < 0) s.underPar++;
+    if (v.holes.every((h, i) => mine.holes[i] !== null && mine.holes[i] <= h.par)) s.bogeyFree++;
+    const code = v.room.course?.code;
+    if (code && OFFICIAL_CODES.includes(code) && !s.official.includes(code)) s.official.push(code);
   }
   if (!v.room.solo && mine) {
     s.games++;
@@ -120,10 +131,49 @@ export function shareText(number, r, url) {
   return lines.join("\n");
 }
 
+// ---------- Rank (XP from play on this device) ----------
+export const RANKS = [
+  ["Rookie", 0],
+  ["Amateur", 150],
+  ["Club Player", 500],
+  ["Club Champion", 1200],
+  ["Professional", 2500],
+  ["Tour Professional", 5000],
+  ["Legend", 10000],
+];
+/** XP: every finished challenge, better scores, rounds, wins and Daily days. */
+export function xp(s = getStats(), d = getDaily()) {
+  return (
+    s.completed * 10 +
+    s.birdies * 10 +
+    (s.eagles + s.albatrosses + s.condors) * 25 +
+    s.aces * 50 +
+    s.rounds * 40 +
+    s.wins * 30 +
+    Object.keys(d.results).length * 15 +
+    s.official.length * 60
+  );
+}
+export function rank(points = xp()) {
+  let i = RANKS.length - 1;
+  while (i > 0 && points < RANKS[i][1]) i--;
+  const next = RANKS[i + 1];
+  return { name: RANKS[i][0], level: i + 1, points, next: next ? { name: next[0], at: next[1] } : null, from: RANKS[i][1] };
+}
+
+/** Official courses, shared with the server's bundled list (codes never change). */
+export const OFFICIAL_CODES = ["HLLYWD", "BRTSHN", "AWARDS", "LAUGHS", "DECADE", "SUPERH", "STUNTS", "CLASSC"];
+
 // ---------- Achievements (derived from the numbers above) ----------
+// Server-side figures (records, connections found) come from /api/me/records,
+// cached here so achievements can be checked without waiting for the network.
+export const recordsCache = () => store.get("records:cache", null);
+export const saveRecordsCache = (r) => store.set("records:cache", r);
+
 export function achievements() {
   const s = getStats();
   const d = getDaily();
+  const rec = recordsCache() ?? {};
   const list = [
     ["clapperboard", "First links", "Finish a hole", s.completed >= 1],
     ["bird", "Birdie", "One under par", s.birdies + s.eagles + s.albatrosses + s.condors + s.aces >= 1],
@@ -134,6 +184,29 @@ export function achievements() {
     ["trophy", "Champion", "Win a multiplayer game", s.wins >= 1],
     ["flame", "On a roll", "3-day Daily streak", d.maxStreak >= 3],
     ["calendar-days", "Regular", "7-day Daily streak", d.maxStreak >= 7],
+    ["calendar-check", "Fortnight", "14-day Daily streak", d.maxStreak >= 14],
+    ["crown", "Monthly regular", "30-day Daily streak", d.maxStreak >= 30],
+    ["gem", "Centurion", "100-day Daily streak", d.maxStreak >= 100],
+    ["link", "Hundred links", "Use 100 connections in finished routes", s.connections >= 100],
+    ["medal", "Serial winner", "Win 10 multiplayer games", s.wins >= 10],
+    ["trending-down", "Under par", "Finish a golf round under par", s.underPar >= 1],
+    ["badge-check", "Bogey-free", "Finish a golf round with no hole over par", s.bogeyFree >= 1],
+    // Records and new connections are provisional until connections are verified.
+    ["trophy", "Record setter", "Set a community record (provisional until verified)", (rec.recordsSet ?? 0) >= 1],
+    ["sparkles", "Trailblazer", "Discover a connection nobody had found (provisional until verified)", (rec.newConnections ?? 0) >= 1],
+    ["map", "Grand tour", "Finish every official course", OFFICIAL_CODES.every((c) => s.official.includes(c))],
   ];
-  return list.map(([icon, name, how, got]) => ({ icon, name, how, got }));
+  return list.map(([icon, name, how, got]) => ({ icon, name, how, got, provisional: how.includes("provisional") }));
+}
+
+/**
+ * Achievements earned since the last check, once each. The first check on a
+ * device only remembers what is already earned, so nobody gets a flood.
+ */
+export function newAchievements() {
+  const got = achievements().filter((a) => a.got);
+  const seen = store.get("ach:seen", null);
+  store.set("ach:seen", got.map((a) => a.name));
+  if (!seen) return [];
+  return got.filter((a) => !seen.includes(a.name));
 }

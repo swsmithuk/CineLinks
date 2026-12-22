@@ -155,7 +155,7 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /**
-   * A finished solo golf round, exactly as played, so it can be published
+   * A finished golf round, exactly as played, so it can be published
    * as a course. Only the player who played it can ask.
    */
   private exportRound(body: { playerId?: string; token?: string }) {
@@ -163,8 +163,9 @@ export class GameRoom extends DurableObject<Env> {
     if (!g) return json({ error: "Room not found" }, 404);
     const p = G.findPlayer(g, String(body.playerId));
     if (!p || !safeEqual(p.token, String(body.token ?? ""))) return json({ error: "Not your round" }, 403);
-    if (!g.solo || g.daily || g.courseRef || g.settings.mode === "quick")
-      return json({ error: "Only solo golf rounds can be shared as courses" }, 400);
+    // Any finished golf round (solo or with friends); the player's own scores open its leaderboard.
+    if (g.daily || g.courseRef || g.settings.mode === "quick")
+      return json({ error: "Only golf rounds can be shared as courses" }, 400);
     if (g.phase !== "finished") return json({ error: "Finish the round first" }, 400);
     return json({
       sharedAs: g.sharedAs ?? null,
@@ -172,7 +173,7 @@ export class GameRoom extends DurableObject<Env> {
       keyHash: p.keyHash ?? null,
       settings: g.settings,
       holes: g.course,
-      report: G.courseReport(g),
+      report: G.courseReport(g, p.id),
     });
   }
 

@@ -21,6 +21,7 @@ import {
   matchup,
   meta,
   MODE_LABEL,
+  modal,
   navigate,
   routeList,
   scoreName,
@@ -35,7 +36,9 @@ import {
 import { messageScreen, saveSession } from "./conn.js";
 import { tidyOldRoutes } from "./builder.js";
 import { FORMAT_HINT, FORMAT_LABEL, shareDailyResult } from "./room.js";
-import { achievements, currentStreak, getDaily, getStats } from "./stats.js";
+import { achievements, currentStreak, getDaily, getStats, rank, saveRecordsCache } from "./stats.js";
+import { markShared, track } from "./share.js";
+import { achievementList, bindAchievementShares, checkUnlocks, shareDailyChallenge, shareWeek, startChallenge, weekSummary } from "./social.js";
 
 // ---------- Games in progress (kept on this device) ----------
 const HOUR = 3600_000;
@@ -84,7 +87,7 @@ export function homeScreen() {
     ${topbar({
       home: false,
       mark: false,
-      right: `<a class="icon-btn" href="/stats" data-link aria-label="Your stats">${icon("chart-column")}</a>`,
+      right: `<a class="icon-btn" href="/profile" data-link aria-label="My Profile">${icon("circle-user")}</a>`,
     })}
     <div class="hero">
       <h1 class="sr-only">CineLinks</h1>
@@ -593,14 +596,20 @@ export async function joinRoomScreen(code) {
 }
 
 // ---------- Daily Challenge ----------
-export async function dailyScreen() {
-  app.innerHTML = `<div class="loading"><span class="spinner" aria-hidden="true"></span>Loading today's challenge…</div>`;
+export async function dailyScreen(asked = null) {
+  app.innerHTML = `<div class="loading"><span class="spinner" aria-hidden="true"></span>Loading the Daily Challenge…</div>`;
+  const via = new URLSearchParams(location.search).get("via");
+  if (via) track("open", "daily");
   let d;
   try {
-    d = await api("/api/daily");
-  } catch {
-    return messageScreen("Can't reach CineLinks", "Check your connection and try again.", `<a class="btn block" href="/daily" data-link>${icon("rotate-cw")}Try again</a>${home}`, "wifi-off");
+    d = await api(asked ? `/api/daily?n=${asked}` : "/api/daily");
+  } catch (err) {
+    // A shared link to a Daily that doesn't exist (yet) says so; it never jumps to another day.
+    if (err.status === 404)
+      return messageScreen(`There's no Daily #${asked}`, err.message, `<a class="btn primary block" href="/daily" data-link>${icon("calendar-days")}Play today's Daily</a>${home}`, "calendar-days");
+    return messageScreen("Can't reach CineLinks", "Check your connection and try again.", `<a class="btn block" href="${location.pathname}" data-link>${icon("rotate-cw")}Try again</a>${home}`, "wifi-off");
   }
+  if (d.number < d.today) return pastDailyScreen(d);
   dailyInfo = d;
   const mine = getDaily().results[d.number];
   // An unfinished attempt on this device carries on where it left off.
@@ -611,6 +620,7 @@ export async function dailyScreen() {
     ${topbar({ center: `<span class="tb-title">Daily #${d.number}</span>` })}
     <h2 class="center">${mine ? "Today's result" : "Today's challenge"}</h2>
     ${matchup(d.start, d.target, d.par)}
+    ${mine ? "" : `<button class="small-btn ghost block" id="share-challenge">${icon("send")}Send today's challenge to a friend</button>`}
     ${
       mine
         ? `<div class="card center"><p class="big-score">${mine.strokes}</p>
@@ -625,6 +635,7 @@ export async function dailyScreen() {
       <div><b>${getDaily().maxStreak}</b><span>best streak</span></div>
       <div><b id="next-daily">–</b><span>next challenge</span></div>
     </div>
+    ${weekCard(d.number)}
     ${mine ? "" : `<div class="cta-bar"><button class="primary block big" id="play-daily">${icon("play")}Play today's challenge</button></div>`}
   </section>`;
   const tick = () => {
@@ -635,13 +646,16 @@ export async function dailyScreen() {
   clearInterval(homeTick);
   tick();
   homeTick = setInterval(tick, 1000);
-  $("#share-daily")?.addEventListener("click", () => shareDailyResult(d.number));
+  $("#share-daily")?.addEventListener("click", () => shareDailyResult(d.number, d));
+  $("#share-challenge")?.addEventListener("click", () => shareDailyChallenge(d));
+  $("#share-week")?.addEventListener("click", () => shareWeek(d.number));
   $("#play-daily")?.addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     btn.disabled = true;
     try {
       const r = await api("/api/rooms", { name: playerName(), daily: true });
       saveSession(r.code, r);
+      if (via) (markShared(r.code, "daily"), track("start", "daily"));
       store.set("daily:room", { number: d.number, code: r.code });
       navigate(`/room/${r.code}`);
     } catch (err) {
@@ -651,15 +665,66 @@ export async function dailyScreen() {
   });
 }
 
-// ---------- Personal stats ----------
+/** This week's Daily results, with a share button once at least two are played. */
+function weekCard(today) {
+  const w = weekSummary(today);
+  if (w.played < 2) return "";
+  const cell = (d) =>
+    !d ? "<li></li>" : `<li class="${!d.result ? "none" : !d.result.completed ? "dnf" : d.result.strokes < d.result.par ? "under" : d.result.strokes === d.result.par ? "even" : "over"}"><small>#${d.n}</small><b>${d.result ? (d.result.completed ? d.result.strokes : "✕") : "–"}</b></li>`;
+  return `<div class="card week-card"><div class="row between"><h3>This week</h3><span class="small muted">${w.played} of 7 played${w.done ? ` · ${toPar(w.toPar)}` : ""}</span></div>
+    <ul class="week">${w.days.map(cell).join("")}</ul>
+    <button class="small-btn ghost block" id="share-week">${icon("share-2")}Share your week</button></div>`;
+}
+
+/** A past Daily, opened from a shared link: that day's actors, playable as practice only. */
+function pastDailyScreen(d) {
+  const mine = getDaily().results[d.number];
+  app.innerHTML = `<section class="screen daily">
+    ${topbar({ center: `<span class="tb-title">Daily #${d.number}</span>` })}
+    <h2 class="center">Daily Challenge #${d.number}</h2>
+    ${matchup(d.start, d.target, d.par)}
+    ${mine ? `<div class="card center"><p class="eyebrow">Your result</p><p class="big-score">${mine.strokes}</p><p>${mine.completed ? `${esc(scoreName(mine.strokes, mine.par))} · ${toPar(mine.strokes - mine.par)}` : "Didn't finish"}</p></div>` : ""}
+    <p class="small muted center">This Daily has finished. Play it for practice: it won't count towards your streak or Daily results.</p>
+    <div class="cta-bar">
+      <button class="primary block big" id="practise">${icon("play")}Practise Daily #${d.number}</button>
+      <a class="btn block field" href="/daily" data-link>${icon("calendar-days")}Today's Daily (#${d.today})</a>
+    </div>
+  </section>`;
+  $("#practise").addEventListener("click", (e) => startChallenge(e.currentTarget, { start: d.start, target: d.target, par: d.par, difficulty: "medium", timer: 0 }));
+}
+
+// ---------- My Profile (this device only; shaped so it can move to an account later) ----------
+const AVATARS = ["clapperboard", "popcorn", "star", "film", "crown", "flame", "rocket", "ghost", "drama", "trophy", "gem", "music"];
+/** The profile object: versioned, so a later account sign-in can import it as is. */
+export function getProfile() {
+  const p = store.get("profile", {});
+  return { v: 1, nickname: p.nickname ?? store.get("name", ""), avatar: AVATARS.includes(p.avatar) ? p.avatar : "clapperboard", createdAt: p.createdAt ?? Date.now() };
+}
+const saveProfile = (p) => (store.set("profile", p), p.nickname && store.set("name", p.nickname));
+
 export function statsScreen() {
   const s = getStats();
   const d = getDaily();
+  const p = getProfile();
+  const r = rank();
   const avg = s.completed ? (s.strokes / s.completed).toFixed(1) : "–";
   const best = (m) => (s.best[m] ? `${s.best[m].strokes} (${toPar(s.best[m].toPar)})` : "–");
   const tile = (n, label) => `<div class="stat"><b>${esc(n)}</b>${esc(label)}</div>`;
-  app.innerHTML = `<section class="screen">
-    ${topbar({ center: '<span class="tb-title">Your stats</span>' })}
+  const pct = r.next ? Math.round(((r.points - r.from) / (r.next.at - r.from)) * 100) : 100;
+  const form = s.recent.slice(-10);
+  const formCell = (x) => `<li class="${x === null ? "dnf" : x < 0 ? "under" : x === 0 ? "even" : "over"}" title="${x === null ? "Not finished" : toPar(x)}">${x === null ? "✕" : toPar(x)}</li>`;
+  const won = achievements().filter((a) => a.got).length;
+  app.innerHTML = `<section class="screen profile">
+    ${topbar({ center: '<span class="tb-title">My Profile</span>' })}
+    <div class="card profile-head">
+      <button class="profile-avatar" id="pf-avatar" aria-label="Change avatar">${icon(p.avatar)}</button>
+      <div class="grow">
+        <button class="profile-name" id="pf-name">${p.nickname ? esc(p.nickname) : '<span class="muted">Add a nickname</span>'}${icon("pencil")}</button>
+        <p class="rank-line"><b>${esc(r.name)}</b> · ${r.points.toLocaleString()} XP</p>
+        <div class="xp-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><span id="xp-fill"></span></div>
+        <p class="small muted">${r.next ? `${(r.next.at - r.points).toLocaleString()} XP to ${esc(r.next.name)}` : "Top rank reached"}</p>
+      </div>
+    </div>
     <p class="muted small">Kept on this device only. No account needed.</p>
     <div class="card"><div class="stats">
       ${tile(s.completed, "Challenges finished")}
@@ -671,6 +736,7 @@ export function statsScreen() {
       ${tile(s.wins, "Multiplayer wins")}
       ${tile(s.games, "Multiplayer games")}
     </div></div>
+    ${form.length ? `<div class="card"><h3>Recent form</h3><ul class="form-strip">${form.map(formCell).join("")}</ul><p class="small muted">Your last ${form.length} challenges, against par. Newest on the right.</p></div>` : ""}
     <div class="card"><h3>Scoring</h3><div class="stats">
       ${tile(s.aces, "Holes in one")}
       ${tile(s.condors + s.albatrosses, "Albatrosses")}
@@ -678,18 +744,40 @@ export function statsScreen() {
       ${tile(s.birdies, "Birdies")}
       ${tile(s.pars, "Pars")}
       ${tile(s.bogeys + s.worse, "Bogeys or worse")}
+      ${tile(s.underPar, "Rounds under par")}
+      ${tile(s.bogeyFree, "Bogey-free rounds")}
+      ${tile(s.connections, "Connections used")}
     </div></div>
     <div class="card" id="records-card"><h3>Records and contributions</h3>
       <p class="small muted">From the CineLinks connection database, which grows with every route players submit. Records are provisional until connections are verified.</p>
       <div class="stats" id="records-stats"><p class="muted small">Loading…</p></div></div>
-    <div class="card"><h3>Achievements</h3><ul class="badges">${achievements()
-      .map((a) => `<li class="${a.got ? "got" : ""}">${icon(a.icon)}<b>${esc(a.name)}</b><small>${esc(a.how)}</small></li>`)
-      .join("")}</ul></div>
+    <div class="card" id="trophies"><div class="row between"><h3>Trophies</h3><span class="small muted">${won} earned</span></div>${achievementList()}</div>
     <p class="small muted center"><a href="/credits" data-link>Actor photo credits</a></p>
   </section>`;
+  $("#xp-fill").style.width = pct + "%"; // CSSOM, allowed by the CSP (inline style attributes are not)
+  bindAchievementShares($("#trophies"));
+  $("#pf-name").addEventListener("click", () => {
+    modal(`<h2>Nickname</h2><form id="pf-form"><div class="field"><input id="pf-input" maxlength="20" autocomplete="nickname" value="${esc(p.nickname)}" placeholder="Shown on results you share" autofocus></div>
+      <div class="row"><button type="button" class="grow" data-close>Cancel</button><button class="grow primary">Save</button></div></form>`);
+    $("#pf-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      saveProfile({ ...p, nickname: $("#pf-input").value.trim().slice(0, 20) });
+      modal(null);
+      statsScreen();
+    });
+  });
+  $("#pf-avatar").addEventListener("click", () => {
+    modal(`<h2>Choose an avatar</h2><div class="avatar-grid">${AVATARS.map((a) => `<button class="${a === p.avatar ? "on" : ""}" data-av="${a}" aria-label="${a}">${icon(a)}</button>`).join("")}</div><button class="block ghost field" data-close>Close</button>`);
+    $(".avatar-grid").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-av]");
+      if (!b) return;
+      saveProfile({ ...p, avatar: b.dataset.av });
+      modal(null);
+      statsScreen();
+    });
+  });
   loadRecords(tile);
 }
-
 /** Who took each actor photo and under which licence, linking to its Commons page. */
 export async function creditsScreen() {
   await photosReady;
@@ -712,6 +800,8 @@ async function loadRecords(tile) {
   const el = $("#records-stats");
   try {
     const r = await api("/api/me/records");
+    saveRecordsCache(r);
+    checkUnlocks();
     if (!el.isConnected) return;
     el.innerHTML = [
       tile(r.personalBests, "Personal bests set"),

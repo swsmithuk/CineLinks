@@ -41,7 +41,20 @@ import { enterRoom, leaveRoom, messageScreen, nameOf, now, room, saveSession, se
 import { builderActions, holeBar, isSavedRoute, loadBuild, refreshBuilder, renderBuilder, submitBar, watchMatchup } from "./builder.js";
 import { roomScorecard } from "./scorecard.js";
 import { rememberCourse, visHint, visibilityField } from "./courses.js";
-import { currentStreak, getDaily, recordDaily, recordFinish, recordHole, shareText } from "./stats.js";
+import { currentStreak, recordDaily, recordFinish, recordHole } from "./stats.js";
+import {
+  challengeCourse,
+  challengeFriend,
+  checkUnlocks,
+  shareDailyResult as shareDailySheet,
+  shareQuickResult,
+  shareScorecard,
+  shareStreak,
+  STREAK_MILESTONES,
+  takeFirstChallenge,
+  versusLine,
+} from "./social.js";
+import { shareButtons, sharedSource, track } from "./share.js";
 
 const isGolf = (v) => v.room.settings.mode !== "quick";
 const isDaily = (v) => Boolean(v.room.daily);
@@ -66,7 +79,7 @@ export function renderRoom(force = false) {
   // Solo games skip the lobby and start straight away.
   if (v.room.solo && v.room.phase === "lobby" && v.you.isHost && !room.autoStarted) {
     room.autoStarted = true;
-    send({ type: "start", challenge: { kind: "random" } });
+    send({ type: "start", challenge: takeFirstChallenge(v.room.code) ?? { kind: "random" } });
     app.innerHTML = `<div class="loading"><span class="spinner" aria-hidden="true"></span>Setting up your ${isDaily(v) ? "Daily Challenge" : unit(v)}…</div>`;
     return;
   }
@@ -224,6 +237,11 @@ app.addEventListener("click", (e) => {
     giveUp: () => giveUpModal(),
     shortest: () => requestPath(Number(b.dataset.hole)),
     shareCourse: () => shareCourseModal(),
+    shareResult: () => shareQuickResult(room.view),
+    challengeFriend: () => challengeFriend(room.view),
+    shareCard: () => shareScorecard(room.view),
+    challengeCourse: () => challengeCourse(room.view, shareCourseModal),
+    shareStreak: () => shareStreak(currentStreak(room.view.room.daily), room.view.room.daily),
     beginTurn: () => send({ type: "begin" }),
     passNext: () => switchSeat(passSeats()?.find((x) => x.playerId === b.dataset.id)),
   };
@@ -821,6 +839,11 @@ function revealScreen(v, redraw) {
   const golf = isGolf(v);
   const isLast = golf && n >= v.room.totalHoles;
   recordHole(v);
+  checkUnlocks();
+  if (n === 1 && mine) {
+    const src = sharedSource(v.room.code);
+    if (src) track("finish", src);
+  }
 
   const hostCta = golf
     ? `<div class="cta-bar"><button class="primary block big" data-act="advance">${isLast ? `${icon("trophy")}See final results` : `Next hole · ${n + 1} of ${v.room.totalHoles}${icon("arrow-right")}`}</button></div>`
@@ -829,6 +852,8 @@ function revealScreen(v, redraw) {
     ${roomTopbar(v)}
     ${hostNotice(v)}
     ${resultHero(v, mine)}
+    ${golf ? "" : versusLine(v)}
+    ${golf || !mine ? "" : shareButtons()}
     ${matchCard(v, { line: v.match ? matchHoleLine(v.match, n) : "" })}
     ${benchmarks(v, n)}
     ${mine?.route && v.room.solo ? `<div class="card"><h3>Your route</h3>${routeList(v.current.start, mine.route)}</div>` : ""}
@@ -884,6 +909,11 @@ function finalScreen(v) {
   const solo = v.room.solo;
   const match = v.match?.result;
   recordFinish(v);
+  checkUnlocks();
+  if (v.room.course?.code) {
+    const src = sharedSource(v.room.course.code);
+    if (src) track("finish", src);
+  }
   const podium = solo || match
     ? ""
     : `<div class="podium">${lb
@@ -899,6 +929,7 @@ function finalScreen(v) {
       ${mine ? `<div class="big-score">${mine.strokes}</div><p class="${parClass(mine.toPar)}">${toPar(mine.toPar)} against a par of ${mine.par}</p>` : ""}
     </div>
     ${podium}
+    ${mine && isGolf(v) ? shareButtons("shareCard", "challengeCourse", "Share scorecard") : ""}
     ${matchCard(v)}
     ${isGolf(v) ? roomScorecard(v) : `<div class="card"><h3>Challenges</h3>${challengeList(v)}</div>`}
     ${solo || isGolf(v) ? "" : `<div class="card"><h3>Final leaderboard</h3>${standingsTable(v)}</div>`}
@@ -1026,6 +1057,8 @@ function dailyResultScreen(v) {
   const completed = r && r.status === "completed";
   const strokes = r ? r.override ?? r.strokes : par;
   const record = recordDaily(n, { strokes, par, completed, route: r?.route ?? null });
+  checkUnlocks();
+  const streakNow = currentStreak(n);
   const mineToday = record.results[n];
   const tier = scoreTier(mineToday.strokes, par, mineToday.completed);
   const first = !played.has("daily:" + n);
@@ -1036,11 +1069,12 @@ function dailyResultScreen(v) {
       <div class="rh-name">${esc(mineToday.completed ? scoreName(mineToday.strokes, par) : "Didn't finish")}</div>
       <div class="rh-line"><span class="rh-strokes"><b>${mineToday.strokes}</b> stroke${mineToday.strokes === 1 ? "" : "s"}</span>
         <span class="rh-topar ${parClass(mineToday.strokes - par)}">${toPar(mineToday.strokes - par)}</span></div>
-      <div class="share-grid" aria-hidden="true">${shareText(n, mineToday, "").split("\n")[1]}</div>
+      <div class="share-grid" aria-hidden="true">${dailySquares(mineToday)}</div>
     </div>
     <div class="card center">
-      <div class="streak">${icon("flame")}<b>${currentStreak(n)}</b><span>day streak</span></div>
+      <div class="streak">${icon("flame")}<b>${streakNow}</b><span>day streak</span></div>
       <button class="primary block big" data-act="shareDaily">${icon("share-2")}Share result</button>
+      ${STREAK_MILESTONES.includes(streakNow) ? `<button class="block field" data-act="shareStreak">${icon("flame")}Share your ${streakNow}-day streak</button>` : ""}
       <p class="small muted">Your share shows your score, not your route.</p>
       <p class="next-daily">Next challenge in <b id="daily-count">–</b></p>
     </div>
@@ -1063,20 +1097,11 @@ function dailyResultScreen(v) {
   }
 }
 
-const shareDaily = () => shareDailyResult(room.view.room.daily);
+const shareDaily = () => shareDailyResult(room.view.room.daily, room.view.current);
 
 /** Share a daily result (score only, never the route). */
-export async function shareDailyResult(n) {
-  const r = getDaily().results[n];
-  if (!r) return;
-  const text = shareText(n, r, `${location.origin}/daily`);
-  if (navigator.share) {
-    try {
-      await navigator.share({ text });
-    } catch {}
-    return;
-  }
-  copyText(text, "Result copied: paste it to your friends");
-}
+export const shareDailyResult = (n, d = null) => shareDailySheet(n, d);
+const dailySquares = (r) =>
+  r.completed ? "🟩".repeat(Math.min(r.strokes, r.par)) + (r.strokes > r.par ? "🟥".repeat(r.strokes - r.par) : "⬜".repeat(r.par - r.strokes)) : "🟥".repeat(r.par);
 
 export { leaveRoom };

@@ -1,0 +1,759 @@
+{
+ "note": "Official CineLinks courses. Frozen: generated once by scripts/build-official-courses.ts.",
+ "courses": [
+  {
+   "code": "HLLYWD",
+   "kind": "generated",
+   "name": "The Hollywood Open",
+   "description": "Eighteen holes through modern Hollywood's biggest names.",
+   "creator": "CineLinks",
+   "createdAt": 1797897600000,
+   "settings": {
+    "holes": 18,
+    "timer": 0,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 4,
+     "start": "Natalie Portman",
+     "target": "Ewan McGregor"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Ewan McGregor",
+     "target": "Lindsay Lohan"
+    },
+    {
+     "number": 3,
+     "par": 6,
+     "start": "Lindsay Lohan",
+     "target": "Tom Hardy"
+    },
+    {
+     "number": 4,
+     "par": 4,
+     "start": "Tom Hardy",
+     "target": "Robert Pattinson"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "Robert Pattinson",
+     "target": "Jeremy Renner"
+    },
+    {
+     "number": 6,
+     "par": 7,
+     "start": "Jeremy Renner",
+     "target": "Gemma Arterton"
+    },
+    {
+     "number": 7,
+     "par": 4,
+     "start": "Gemma Arterton",
+     "target": "Chris Pratt"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Chris Pratt",
+     "target": "Tessa Thompson"
+    },
+    {
+     "number": 9,
+     "par": 7,
+     "start": "Tessa Thompson",
+     "target": "Andy Serkis"
+    },
+    {
+     "number": 10,
+     "par": 4,
+     "start": "Andy Serkis",
+     "target": "Rachel McAdams"
+    },
+    {
+     "number": 11,
+     "par": 6,
+     "start": "Rachel McAdams",
+     "target": "Ken Jeong"
+    },
+    {
+     "number": 12,
+     "par": 5,
+     "start": "Ken Jeong",
+     "target": "Viola Davis"
+    },
+    {
+     "number": 13,
+     "par": 6,
+     "start": "Viola Davis",
+     "target": "Chadwick Boseman"
+    },
+    {
+     "number": 14,
+     "par": 6,
+     "start": "Chadwick Boseman",
+     "target": "Chris Evans"
+    },
+    {
+     "number": 15,
+     "par": 6,
+     "start": "Chris Evans",
+     "target": "Chris Hemsworth"
+    },
+    {
+     "number": 16,
+     "par": 6,
+     "start": "Chris Hemsworth",
+     "target": "Idris Elba"
+    },
+    {
+     "number": 17,
+     "par": 6,
+     "start": "Idris Elba",
+     "target": "Hugh Jackman"
+    },
+    {
+     "number": 18,
+     "par": 6,
+     "start": "Hugh Jackman",
+     "target": "Andrew Garfield"
+    }
+   ],
+   "icon": "star",
+   "visibility": "public",
+   "publishedAt": 1797897600000,
+   "category": "modern",
+   "official": true
+  },
+  {
+   "code": "BRTSHN",
+   "kind": "generated",
+   "name": "The British Invitational",
+   "description": "Nine holes of British stars, from Ealing to Hollywood.",
+   "creator": "CineLinks",
+   "createdAt": 1797897600000,
+   "settings": {
+    "holes": 9,
+    "timer": 0,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Jude Law",
+     "target": "Alec Guinness"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Alec Guinness",
+     "target": "Cary Elwes"
+    },
+    {
+     "number": 3,
+     "par": 4,
+     "start": "Cary Elwes",
+     "target": "Tom Holland"
+    },
+    {
+     "number": 4,
+     "par": 4,
+     "start": "Tom Holland",
+     "target": "Patrick Stewart"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "Patrick Stewart",
+     "target": "Nathalie Emmanuel"
+    },
+    {
+     "number": 6,
+     "par": 5,
+     "start": "Nathalie Emmanuel",
+     "target": "Daniel Craig"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Daniel Craig",
+     "target": "Gemma Chan"
+    },
+    {
+     "number": 8,
+     "par": 7,
+     "start": "Gemma Chan",
+     "target": "Daniel Day-Lewis"
+    },
+    {
+     "number": 9,
+     "par": 6,
+     "start": "Daniel Day-Lewis",
+     "target": "Hugh Grant"
+    }
+   ],
+   "icon": "crown",
+   "visibility": "public",
+   "publishedAt": 1797897600000,
+   "category": "british",
+   "official": true
+  },
+  {
+   "code": "AWARDS",
+   "kind": "generated",
+   "name": "The Oscar Winners Challenge",
+   "description": "Every actor on this course has won an Academy Award.",
+   "creator": "CineLinks",
+   "createdAt": 1797897600000,
+   "settings": {
+    "holes": 18,
+    "timer": 0,
+    "difficulty": "hard"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Brad Pitt",
+     "target": "Marisa Tomei"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Marisa Tomei",
+     "target": "Richard Dreyfuss"
+    },
+    {
+     "number": 3,
+     "par": 5,
+     "start": "Richard Dreyfuss",
+     "target": "John Wayne"
+    },
+    {
+     "number": 4,
+     "par": 4,
+     "start": "John Wayne",
+     "target": "Matthew McConaughey"
+    },
+    {
+     "number": 5,
+     "par": 4,
+     "start": "Matthew McConaughey",
+     "target": "Jessie Buckley"
+    },
+    {
+     "number": 6,
+     "par": 4,
+     "start": "Jessie Buckley",
+     "target": "Cillian Murphy"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Cillian Murphy",
+     "target": "Rex Harrison"
+    },
+    {
+     "number": 8,
+     "par": 6,
+     "start": "Rex Harrison",
+     "target": "Jonathan Ke Quan"
+    },
+    {
+     "number": 9,
+     "par": 5,
+     "start": "Jonathan Ke Quan",
+     "target": "Geena Davis"
+    },
+    {
+     "number": 10,
+     "par": 6,
+     "start": "Geena Davis",
+     "target": "Laurence Olivier"
+    },
+    {
+     "number": 11,
+     "par": 4,
+     "start": "Laurence Olivier",
+     "target": "Jared Leto"
+    },
+    {
+     "number": 12,
+     "par": 6,
+     "start": "Jared Leto",
+     "target": "Estelle Parsons"
+    },
+    {
+     "number": 13,
+     "par": 6,
+     "start": "Estelle Parsons",
+     "target": "F. Murray Abraham"
+    },
+    {
+     "number": 14,
+     "par": 6,
+     "start": "F. Murray Abraham",
+     "target": "Jeremy Irons"
+    },
+    {
+     "number": 15,
+     "par": 6,
+     "start": "Jeremy Irons",
+     "target": "J.K. Simmons"
+    },
+    {
+     "number": 16,
+     "par": 6,
+     "start": "J.K. Simmons",
+     "target": "Grace Kelly"
+    },
+    {
+     "number": 17,
+     "par": 7,
+     "start": "Grace Kelly",
+     "target": "Mira Sorvino"
+    },
+    {
+     "number": 18,
+     "par": 7,
+     "start": "Mira Sorvino",
+     "target": "Julie Christie"
+    }
+   ],
+   "icon": "trophy",
+   "visibility": "public",
+   "publishedAt": 1797897600000,
+   "category": "oscar",
+   "official": true
+  },
+  {
+   "code": "LAUGHS",
+   "kind": "generated",
+   "name": "The Comedy Cup",
+   "description": "Nine holes of comedy legends. Laughs guaranteed, birdies not.",
+   "creator": "CineLinks",
+   "createdAt": 1797897600000,
+   "settings": {
+    "holes": 9,
+    "timer": 0,
+    "difficulty": "easy"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Ben Stiller",
+     "target": "Rebel Wilson"
+    },
+    {
+     "number": 2,
+     "par": 4,
+     "start": "Rebel Wilson",
+     "target": "Adam Sandler"
+    },
+    {
+     "number": 3,
+     "par": 6,
+     "start": "Adam Sandler",
+     "target": "Luke Wilson"
+    },
+    {
+     "number": 4,
+     "par": 7,
+     "start": "Luke Wilson",
+     "target": "Amy Poehler"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "Amy Poehler",
+     "target": "Paul Rudd"
+    },
+    {
+     "number": 6,
+     "par": 4,
+     "start": "Paul Rudd",
+     "target": "Owen Wilson"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Owen Wilson",
+     "target": "Chevy Chase"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Chevy Chase",
+     "target": "Steve Carell"
+    },
+    {
+     "number": 9,
+     "par": 6,
+     "start": "Steve Carell",
+     "target": "Jim Carrey"
+    }
+   ],
+   "icon": "drama",
+   "visibility": "public",
+   "publishedAt": 1797897600000,
+   "category": "comedy",
+   "official": true
+  },
+  {
+   "code": "DECADE",
+   "kind": "generated",
+   "name": "The 90s Classic",
+   "description": "Stars who defined the films of the 1980s and 1990s.",
+   "creator": "CineLinks",
+   "createdAt": 1797897600000,
+   "settings": {
+    "holes": 9,
+    "timer": 0,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Denzel Washington",
+     "target": "Molly Ringwald"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Molly Ringwald",
+     "target": "Robin Williams"
+    },
+    {
+     "number": 3,
+     "par": 4,
+     "start": "Robin Williams",
+     "target": "Lorraine Bracco"
+    },
+    {
+     "number": 4,
+     "par": 7,
+     "start": "Lorraine Bracco",
+     "target": "Stephen Fry"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "Stephen Fry",
+     "target": "Lili Taylor"
+    },
+    {
+     "number": 6,
+     "par": 5,
+     "start": "Lili Taylor",
+     "target": "Brad Pitt"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Brad Pitt",
+     "target": "Nicole Kidman"
+    },
+    {
+     "number": 8,
+     "par": 6,
+     "start": "Nicole Kidman",
+     "target": "Leonardo DiCaprio"
+    },
+    {
+     "number": 9,
+     "par": 4,
+     "start": "Leonardo DiCaprio",
+     "target": "Martin Sheen"
+    }
+   ],
+   "icon": "music",
+   "visibility": "public",
+   "publishedAt": 1797897600000,
+   "category": "eighties-nineties",
+   "official": true
+  },
+  {
+   "code": "SUPERH",
+   "kind": "generated",
+   "name": "The Superhero Open",
+   "description": "Capes, masks and shared universes: superhero cinema's cast list.",
+   "creator": "CineLinks",
+   "createdAt": 1797897600000,
+   "settings": {
+    "holes": 9,
+    "timer": 0,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 5,
+     "start": "Benedict Cumberbatch",
+     "target": "Heath Ledger"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Heath Ledger",
+     "target": "David Thewlis"
+    },
+    {
+     "number": 3,
+     "par": 4,
+     "start": "David Thewlis",
+     "target": "Rachel McAdams"
+    },
+    {
+     "number": 4,
+     "par": 6,
+     "start": "Rachel McAdams",
+     "target": "Bradley Cooper"
+    },
+    {
+     "number": 5,
+     "par": 4,
+     "start": "Bradley Cooper",
+     "target": "Michael Rooker"
+    },
+    {
+     "number": 6,
+     "par": 7,
+     "start": "Michael Rooker",
+     "target": "Jim Carrey"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Jim Carrey",
+     "target": "Rose Byrne"
+    },
+    {
+     "number": 8,
+     "par": 6,
+     "start": "Rose Byrne",
+     "target": "Gene Hackman"
+    },
+    {
+     "number": 9,
+     "par": 6,
+     "start": "Gene Hackman",
+     "target": "Robert Downey Jr."
+    }
+   ],
+   "icon": "zap",
+   "visibility": "public",
+   "publishedAt": 1797897600000,
+   "category": "superhero",
+   "official": true
+  },
+  {
+   "code": "STUNTS",
+   "kind": "generated",
+   "name": "The Action Heroes Championship",
+   "description": "Eighteen holes of explosions, car chases and one-liners.",
+   "creator": "CineLinks",
+   "createdAt": 1797897600000,
+   "settings": {
+    "holes": 18,
+    "timer": 0,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Florence Pugh",
+     "target": "Luke Evans"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Luke Evans",
+     "target": "Dwayne Johnson"
+    },
+    {
+     "number": 3,
+     "par": 5,
+     "start": "Dwayne Johnson",
+     "target": "Ryan Gosling"
+    },
+    {
+     "number": 4,
+     "par": 6,
+     "start": "Ryan Gosling",
+     "target": "Jeremy Renner"
+    },
+    {
+     "number": 5,
+     "par": 4,
+     "start": "Jeremy Renner",
+     "target": "Michelle Yeoh"
+    },
+    {
+     "number": 6,
+     "par": 6,
+     "start": "Michelle Yeoh",
+     "target": "Kurt Russell"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Kurt Russell",
+     "target": "Carrie-Anne Moss"
+    },
+    {
+     "number": 8,
+     "par": 7,
+     "start": "Carrie-Anne Moss",
+     "target": "Danny Trejo"
+    },
+    {
+     "number": 9,
+     "par": 7,
+     "start": "Danny Trejo",
+     "target": "Ryan Reynolds"
+    },
+    {
+     "number": 10,
+     "par": 6,
+     "start": "Ryan Reynolds",
+     "target": "Henry Cavill"
+    },
+    {
+     "number": 11,
+     "par": 6,
+     "start": "Henry Cavill",
+     "target": "Gal Gadot"
+    },
+    {
+     "number": 12,
+     "par": 4,
+     "start": "Gal Gadot",
+     "target": "Viggo Mortensen"
+    },
+    {
+     "number": 13,
+     "par": 4,
+     "start": "Viggo Mortensen",
+     "target": "Emily Blunt"
+    },
+    {
+     "number": 14,
+     "par": 4,
+     "start": "Emily Blunt",
+     "target": "Jai Courtney"
+    },
+    {
+     "number": 15,
+     "par": 6,
+     "start": "Jai Courtney",
+     "target": "Michelle Rodriguez"
+    },
+    {
+     "number": 16,
+     "par": 6,
+     "start": "Michelle Rodriguez",
+     "target": "Hugh Jackman"
+    },
+    {
+     "number": 17,
+     "par": 5,
+     "start": "Hugh Jackman",
+     "target": "Mark Wahlberg"
+    },
+    {
+     "number": 18,
+     "par": 6,
+     "start": "Mark Wahlberg",
+     "target": "Mel Gibson"
+    }
+   ],
+   "icon": "swords",
+   "visibility": "public",
+   "publishedAt": 1797897600000,
+   "category": "action",
+   "official": true
+  },
+  {
+   "code": "CLASSC",
+   "kind": "generated",
+   "name": "The Classic Cinema Challenge",
+   "description": "Golden-age legends. A real test of film history.",
+   "creator": "CineLinks",
+   "createdAt": 1797897600000,
+   "settings": {
+    "holes": 9,
+    "timer": 0,
+    "difficulty": "hard"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 4,
+     "start": "Audrey Hepburn",
+     "target": "Ava Gardner"
+    },
+    {
+     "number": 2,
+     "par": 4,
+     "start": "Ava Gardner",
+     "target": "George Peppard"
+    },
+    {
+     "number": 3,
+     "par": 6,
+     "start": "George Peppard",
+     "target": "Michael Caine"
+    },
+    {
+     "number": 4,
+     "par": 6,
+     "start": "Michael Caine",
+     "target": "Terry Gilliam"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "Terry Gilliam",
+     "target": "Barbara Stanwyck"
+    },
+    {
+     "number": 6,
+     "par": 6,
+     "start": "Barbara Stanwyck",
+     "target": "Peter Sellers"
+    },
+    {
+     "number": 7,
+     "par": 5,
+     "start": "Peter Sellers",
+     "target": "Lee Van Cleef"
+    },
+    {
+     "number": 8,
+     "par": 7,
+     "start": "Lee Van Cleef",
+     "target": "Zero Mostel"
+    },
+    {
+     "number": 9,
+     "par": 6,
+     "start": "Zero Mostel",
+     "target": "Claude Rains"
+    }
+   ],
+   "icon": "clapperboard",
+   "visibility": "public",
+   "publishedAt": 1797897600000,
+   "category": "classic",
+   "official": true
+  }
+ ]
+}

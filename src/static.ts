@@ -27,7 +27,25 @@ function bodyOf(path: string): string | Uint8Array {
   return bytes;
 }
 
-export function serveStatic(req: Request, url: URL): Response {
+/** Link preview text for a shared page; worked out by the Worker from checked data only. */
+export interface Preview {
+  title: string;
+  description: string;
+}
+const escAttr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/** index.html with this link's preview: title, description and an absolute image URL for social apps. */
+function withPreview(html: string, url: URL, p: Preview | null): string {
+  const img = `${url.origin}/img/og.png`;
+  let out = html.replace('content="/img/og.png"', `content="${img}"`);
+  out = out.replace("</head>", `  <meta property="og:url" content="${escAttr(url.origin + url.pathname)}">\n  <meta name="twitter:card" content="summary_large_image">\n</head>`);
+  if (!p) return out;
+  return out
+    .replace(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${escAttr(p.title)}">`)
+    .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${escAttr(p.description)}">`);
+}
+
+export function serveStatic(req: Request, url: URL, preview: Preview | null = null): Response {
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
   let path = url.pathname === "/" ? "/index.html" : url.pathname;
   let file = FILES[path];
@@ -44,6 +62,19 @@ export function serveStatic(req: Request, url: URL): Response {
   // the ETag) so a deploy never mixes old and new script modules. Images
   // and fonts may be cached for a day.
   headers.set("cache-control", file.base64 ? "public, max-age=86400" : "no-cache");
+  if (path === "/index.html") {
+    // The page carries this link's preview, so its ETag depends on the preview too.
+    const tag = preview ? `${file.etag.slice(0, -1)}-${hashOf(preview.title + preview.description)}"` : file.etag;
+    headers.set("etag", tag);
+    if (req.headers.get("if-none-match") === tag) return new Response(null, { status: 304, headers });
+    return new Response(req.method === "HEAD" ? null : withPreview(String(bodyOf(path)), url, preview), { headers });
+  }
   if (req.headers.get("if-none-match") === file.etag) return new Response(null, { status: 304, headers });
   return new Response(req.method === "HEAD" ? null : bodyOf(path), { headers });
+}
+
+function hashOf(s: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
 }
