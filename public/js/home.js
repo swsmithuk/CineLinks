@@ -818,7 +818,7 @@ function weeklyTile() {
   return `<a class="weekly-tile" href="/c/${esc(w.code)}" data-link id="weekly-tile">
       <span class="wt-icon">${icon("trophy")}</span>
       <span class="wt-text"><b>Weekly Challenge <span class="wt-week">Week ${w.week}</span></b>
-        <small>${esc(w.name)} · ${w.holes} holes · ${left === 1 ? "last day" : `${left} days left`}</small></span>
+        <small>${esc(w.name.replace(/^Weekly Challenge:\s*/i, ""))} · ${w.holes} holes · ${left === 1 ? "last day" : `${left} days left`}</small></span>
       <span class="wt-go">Play</span></a>`;
 }
 const guestCard = () => `<div class="card account-cta">${icon("shield-check")}<div class="grow"><b>Playing as a guest</b>
