@@ -61,6 +61,10 @@ e-mail.
    `SUPABASE_SECRET_KEY`, paste the key, and deploy. Never put this key in
    code, GitHub or chat.
 
+Use the runtime **Variables and Secrets** section near the top of Settings, not
+the one inside **Builds** (build-time only). `GET /api/meta` shows
+`accounts.missing` (names only) if a setting isn't reaching the Worker.
+
 To turn accounts off again, delete that secret. Guest play is unaffected.
 
 ## Tests
