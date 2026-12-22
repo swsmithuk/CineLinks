@@ -1,10 +1,11 @@
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseActorsCsv } from "../src/engine/actors";
 import { seededRng } from "../src/engine/course";
 import * as G from "../src/engine/game";
 
-const { actors } = parseActorsCsv(readFileSync(new URL("../data/actors.csv", import.meta.url), "utf8"));
+const { actors } = parseActorsCsv(readFileSync(fileURLToPath(new URL("../data/actors.csv", import.meta.url).href), "utf8"));
 const route = (s: G.GameState) => [{ movie: "Some Film", actor: s.course[0].target }];
 
 function duel(style: G.DuelStyle, players: number, timer = 0) {

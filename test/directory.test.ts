@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
@@ -7,7 +8,7 @@ import { seededRng } from "../src/engine/course";
 import { directoryEntry, generatedCourse, publicInfo, setVisibility } from "../src/engine/courses";
 import { Directory, type DirEntry } from "../src/engine/directory";
 
-const { actors } = parseActorsCsv(readFileSync(new URL("../data/actors.csv", import.meta.url), "utf8"));
+const { actors } = parseActorsCsv(readFileSync(fileURLToPath(new URL("../data/actors.csv", import.meta.url).href), "utf8"));
 
 function sqlite(): Sql {
   const db = new DatabaseSync(":memory:");

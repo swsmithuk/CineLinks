@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { normalizeName, parseActorsCsv } from "../src/engine/actors";
@@ -6,7 +7,7 @@ import { dailyHole, dailyNumber, generateCourse, nextDailyAt, seededRng } from "
 import * as G from "../src/engine/game";
 import { checkRoute } from "../src/engine/route";
 
-const { actors, errors } = parseActorsCsv(readFileSync(new URL("../data/actors.csv", import.meta.url), "utf8"));
+const { actors, errors } = parseActorsCsv(readFileSync(fileURLToPath(new URL("../data/actors.csv", import.meta.url).href), "utf8"));
 
 describe("actor dataset", () => {
   it("parses cleanly with every tier represented", () => {

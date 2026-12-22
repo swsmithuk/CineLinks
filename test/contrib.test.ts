@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseActorsCsv } from "../src/engine/actors";
@@ -5,7 +6,7 @@ import { seededRng } from "../src/engine/course";
 import { applyRecords, queueClosedHoles, recordsView } from "../src/engine/contrib";
 import * as G from "../src/engine/game";
 
-const { actors } = parseActorsCsv(readFileSync(new URL("../data/actors.csv", import.meta.url), "utf8"));
+const { actors } = parseActorsCsv(readFileSync(fileURLToPath(new URL("../data/actors.csv", import.meta.url).href), "utf8"));
 
 function room(players: number, timer = 0) {
   const s = G.createState("ABCDE", G.sanitizeSettings({ mode: "nine", timer }), players === 1, 1000);

@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { matchState } from "../src/engine/match";
 import * as G from "../src/engine/game";
@@ -47,7 +48,7 @@ describe("match play scoring", () => {
   });
 
   it("is offered only to two-player golf rounds", () => {
-    const { actors } = parseActorsCsv(readFileSync(new URL("../data/actors.csv", import.meta.url), "utf8"));
+    const { actors } = parseActorsCsv(readFileSync(fileURLToPath(new URL("../data/actors.csv", import.meta.url).href), "utf8"));
     const s = G.createState("ABCDE", G.sanitizeSettings({ mode: "nine", format: "match" }), false, 0);
     G.addPlayer(s, "Ann", "a", "t", 0);
     expect(G.startGame(s, "a", actors, seededRng(1), 0).ok).toBe(false);
