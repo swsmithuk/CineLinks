@@ -132,7 +132,7 @@ Phone / browser ──HTTPS──▶ Worker (src/index.ts) ──▶ web app (pu
 
 - **Worker:** serves the single-page app and a small JSON API (`/api/...`). It creates rooms and passes WebSocket connections to the right room.
   - The files in `public/` are bundled into the Worker at build time (`scripts/embed-static.mjs`) rather than uploaded as Workers Static Assets.
-  - This was needed so the app could be deployed from a cloud session whose network proxy rewrites the asset-upload credentials. For a 120 KB app it makes no practical difference.
+  - Actor photos are the exception: at 7.6 MB they are served as Workers Static Assets from `assets/` (free, outside the Worker bundle), so `wrangler.jsonc` has both `"build"` and `"assets"`.
   - To move to Static Assets later, replace `"build"` in `wrangler.jsonc` with an `"assets"` block (`directory: "./public"`, `not_found_handling: "single-page-application"`, `run_worker_first: ["/api/*"]`), and call `env.ASSETS.fetch(req)` in place of `serveStatic`.
 - **GameRoom Durable Object:** one instance per room. It holds the authoritative game state in Durable Object storage, keeps every player's WebSocket, runs the hole timer with an alarm, and sends each player a view filtered for them. It uses the WebSocket Hibernation API, so a quiet room uses no memory or compute while connections stay open.
 - **Game engine (`src/engine/`):** the rules as plain TypeScript functions with no Cloudflare code, so every rule is unit-tested.
@@ -202,6 +202,10 @@ npm run test:e2e     # with `npm run dev` running; uses Playwright
 `BASE=https://your-site npm run test:e2e` runs the same browser test against the deployed site. `QUICK=1` skips the slow checks (18 holes, the 30-second timer, the one-minute away-player skip and the host handover). `ONLY=daily,layouts` runs chosen suites. `SHOTS=dir` saves screenshots.
 
 ## Deploying
+
+Cloudflare Workers Builds deploys automatically on every push to `claude/cinelinks-mvp` (connected in the dashboard: Worker, Settings, Builds; deploy command `npx wrangler deploy`). This is the normal route: Static Assets uploads need a short-lived upload token, which a credential-injecting proxy (as in cloud coding sessions) overwrites.
+
+To deploy by hand from a machine without such a proxy:
 
 ```bash
 npx wrangler login     # or set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
