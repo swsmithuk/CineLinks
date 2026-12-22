@@ -19,13 +19,16 @@ import {
 import { builderScreen, coursePage, coursesScreen, exploreScreen, friendsScreen, myCoursesScreen } from "./js/courses.js";
 import { onboardingScreen } from "./js/onboarding.js";
 import { challengeScreen } from "./js/social.js";
-import { authCallback } from "./js/account.js";
+import { authCallback, onAuthChange } from "./js/account.js";
 import { clubhouseScreen, playerScreen } from "./js/clubhouse.js";
 import { countReturn, leaderboardsScreen, leagueInviteScreen, leagueScreen, officialScreen } from "./js/competition.js";
 import "./js/room.js";
 
 function route() {
   modal(null);
+  // Supabase sends confirmation and password links to the Site URL when the
+  // callback address isn't on its allow list: finish signing in wherever they land.
+  if (/(^|[#&])(access_token|error_description)=/.test(location.hash)) return authCallback();
   const p = location.pathname;
   const roomMatch = p.match(/^\/room\/([A-Za-z0-9]{5})\/?$/);
   if (!roomMatch) leaveRoom();
@@ -83,3 +86,5 @@ document.addEventListener("click", (e) => {
 });
 
 loadMeta().finally(() => (route(), countReturn()));
+// Signing in or out in another tab (or a session ending) redraws the current screen.
+onAuthChange(() => !location.pathname.startsWith("/room/") && route());

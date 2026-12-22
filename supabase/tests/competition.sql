@@ -35,15 +35,28 @@ select public.record_game(:G, '{"attempt_key":"c-g1","mode":"course","course_cod
 select pg_temp.ok((select count(*) from public.games where attempt_key = 'c-g1') = 1 and (select strokes from public.games where attempt_key = 'c-g1') = 75,
   'a repeated submission is ignored');
 
+-- Official Championship courses rank each player's best verified round, one row each.
+select public.record_game(:F, '{"attempt_key":"o-f1","mode":"course","course_code":"HLLYW9","official":true,"hole_count":9,"strokes":44,"par":45,"completed":true,"competitive":true,"finished_at":"2026-12-21T10:00:00Z"}');
+select public.record_game(:F, '{"attempt_key":"o-f2","mode":"course","course_code":"HLLYW9","official":true,"hole_count":9,"strokes":38,"par":45,"completed":true,"competitive":false,"finished_at":"2026-12-21T11:00:00Z"}');
+select public.record_game(:F, '{"attempt_key":"o-f3","mode":"course","course_code":"HLLYW9","official":true,"hole_count":9,"strokes":30,"par":45,"completed":false,"competitive":false,"finished_at":"2026-12-21T11:30:00Z"}');
+select public.record_game(:G, '{"attempt_key":"o-g1","mode":"course","course_code":"HLLYW9","official":true,"hole_count":9,"strokes":40,"par":45,"completed":true,"competitive":true,"finished_at":"2026-12-21T12:00:00Z"}');
+select public.record_game(:G, '{"attempt_key":"o-g2","mode":"course","course_code":"HLLYWD","official":true,"hole_count":18,"strokes":80,"par":90,"completed":true,"competitive":true,"finished_at":"2026-12-21T12:00:00Z"}');
+select public.record_game(:G, '{"attempt_key":"o-g1","mode":"course","course_code":"HLLYW9","official":true,"hole_count":9,"strokes":20,"par":45,"completed":true,"competitive":true,"finished_at":"2026-12-21T13:00:00Z"}');
+
 set role anon;
 select pg_temp.as_user('');
 select pg_temp.ok((select jsonb_agg(r ->> 'username' order by (r ->> 'rank')::int) from jsonb_array_elements(public.leaderboard('course', 'TSTCRS') -> 'rows') r) = '["gus","fay"]',
   'course board: first competitive rounds, public players only');
 select pg_temp.ok((public.leaderboard('course', 'TSTCRS') -> 'rows' -> 1 ->> 'score')::int = 80, 'practice rounds never rank');
 select pg_temp.ok(public.leaderboard('course', 'TSTCRS') -> 'me' = 'null' and (public.leaderboard('course', 'TSTCRS') ->> 'total')::int = 2, 'visitors see the board, no position');
+select pg_temp.ok((select jsonb_agg((r ->> 'username') || ':' || (r ->> 'score') order by (r ->> 'rank')::int) from jsonb_array_elements(public.leaderboard('course', 'HLLYW9') -> 'rows') r) = '["fay:38","gus:40"]',
+  'official board: best verified round per player (unfinished and replayed attempt keys ignored); 18 holes separate');
+select pg_temp.ok((select count(*) from jsonb_array_elements(public.leaderboard('course', 'HLLYWD') -> 'rows') r where r ->> 'username' = 'gus' and (r ->> 'score')::int = 80) = 1, 'the 18-hole board is its own board');
+select pg_temp.ok(not public.cl_best_counts('WEEKAB') and not public.cl_best_counts('TSTCRS') and public.cl_best_counts('hllyw9'), 'best-round rule: official championships only');
 select pg_temp.ok(public.course_stats(array['TSTCRS']) -> 'TSTCRS' -> 'record' ->> 'username' = 'gus'
   and (public.course_stats(array['TSTCRS']) -> 'TSTCRS' ->> 'rounds')::int = 4, 'course record and completed rounds');
 select pg_temp.refused($$select public.leaderboard('course', 'TSTCRS', 'friends')$$, 'friends boards need an account');
+
 select pg_temp.refused($$select public.leaderboard('nope', 'x')$$, 'unknown boards are refused');
 select pg_temp.refused($$select * from public.weekly_winners$$, 'visitors cannot read raw results');
 reset role;

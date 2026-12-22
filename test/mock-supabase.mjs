@@ -112,6 +112,7 @@ createServer(async (req, res) => {
     const c = verify((req.headers.authorization ?? "").replace(/^Bearer /, ""));
     if (!c?.sub || ![...users.values()].some((u) => u.id === c.sub)) return send(res, 401, { msg: "invalid JWT" });
     const u = [...users.values()].find((x) => x.id === c.sub);
+    if (req.method === "PUT" && body.password) u.password = body.password;
     return send(res, 200, { id: c.sub, email: c.email, user_metadata: u.meta });
   }
   if (p === "logout") return send(res, 204);
@@ -123,7 +124,19 @@ createServer(async (req, res) => {
     const s = session(url.searchParams.get("email"));
     return send(res, 200, { url: `${u.redirect}#access_token=${s.access_token}&refresh_token=${s.refresh_token}&expires_in=3600&token_type=bearer&type=signup` });
   }
-  if (p === "recover") return send(res, 200, {});
+  if (p === "recover") {
+    const u = users.get(body.email);
+    if (u) u.recovery = url.searchParams.get("redirect_to");
+    return send(res, 200, {});
+  }
+  // Test helper: the link in the password-reset e-mail (?root=1: as if the callback weren't allowed, so it goes to the Site URL).
+  if (p === "__recovery_link") {
+    const u = users.get(url.searchParams.get("email"));
+    if (!u?.recovery) return send(res, 404, {});
+    const s = session(url.searchParams.get("email"));
+    const to = url.searchParams.get("root") ? new URL("/", u.recovery).href : u.recovery;
+    return send(res, 200, { url: `${to}#access_token=${s.access_token}&refresh_token=${s.refresh_token}&expires_in=3600&token_type=bearer&type=recovery` });
+  }
   if (p.startsWith("admin/users/") && req.method === "DELETE") {
     if (key !== SERVICE) return send(res, 403, { msg: "not allowed" });
     const id = p.split("/").pop();

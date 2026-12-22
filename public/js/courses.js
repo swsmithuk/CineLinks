@@ -4,8 +4,8 @@
 // Courses are stored on the server; this device only keeps a list of the
 // ones it has created or opened, and its private player key.
 import { courseUrl, markShared, shareSheet, track } from "./share.js";
-import { accountsEnabled, saveCourseToAccount, signedIn } from "./account.js";
-import { familyOf } from "./competition.js";
+import { accountsEnabled, removeCourseFromAccount, saveCourseToAccount, signedIn, syncCourses } from "./account.js";
+import { familyOf, setLen } from "./competition.js";
 import { sendToFriend } from "./clubhouse.js";
 import {
   $,
@@ -47,18 +47,33 @@ const ago = (t) => {
 const ordinal = (n) => n + (["th", "st", "nd", "rd"][(n % 100 >> 3) ^ 1 && n % 10] || "th");
 
 // ---------- This device's course list ----------
+// The player's library: courses they created, played, favourited or were sent.
+// Entry: { code, name, role: created|invited|played, at, fav?, last?, plays?, from? }.
 const myCourses = () => store.get("courses", {});
-export function rememberCourse(code, name, role) {
+const ROLE_RANK = { played: 0, invited: 1, created: 2 };
+export function rememberCourse(code, name, role, extra = {}) {
   const all = myCourses();
   const prev = all[code];
-  all[code] = { code, name, role: prev?.role === "created" ? "created" : role, at: Date.now() };
+  const keep = prev && ROLE_RANK[prev.role] >= ROLE_RANK[role] ? prev.role : role;
+  all[code] = { ...prev, code, name: name || prev?.name || code, role: keep, at: prev?.at ?? Date.now(), ...extra };
   store.set("courses", all);
-  if (!prev) saveCourseToAccount(code, name, all[code].role);
+  saveCourseToAccount(all[code]);
+  return all[code];
+}
+/** A round started on a course: it joins the library as played. */
+export function markPlayed(code, name) {
+  const prev = myCourses()[code];
+  rememberCourse(code, name, "played", { last: Date.now(), plays: (prev?.plays ?? 0) + 1 });
+}
+function toggleFavourite(code) {
+  const c = myCourses()[code];
+  if (c) rememberCourse(code, c.name, c.role, { fav: !c.fav, favChanged: true });
 }
 function forgetCourse(code) {
   const all = myCourses();
   delete all[code];
   store.set("courses", all);
+  removeCourseFromAccount(code);
 }
 
 // ---------- Play with Friends: two ways to play ----------
@@ -160,7 +175,7 @@ export function coursesScreen() {
     const raw = $("#cc-code").value.trim().toUpperCase();
     const code = (raw.match(/\/C\/([A-Z0-9]{6})/) || raw.match(/^([A-Z0-9]{6})$/))?.[1];
     if (!code) return toast("Course codes are 6 letters and numbers", "error");
-    navigate(`/c/${code}`);
+    navigate(`/c/${code}?via=code`);
   });
 }
 
@@ -243,14 +258,16 @@ async function onExploreClick(e) {
   if (!b) return;
   const code = b.dataset.play;
   const c = explore.list.find((x) => x.code === code) ?? officialCourse(code);
-  if (store.get("name")) rememberCourse(code, c?.name ?? code, "invited");
   startCourseAttempt(code, store.get("name"), b);
 }
 
 // ---------- My Courses ----------
-const FILTERS = { all: "All", created: "Created", received: "From friends", drafts: "Drafts" };
+const FILTERS = { all: "All", created: "Created", played: "Played", favourites: "Favourites", received: "From friends", official: "Official", drafts: "Drafts" };
+const SORTS = { recent: "Recently played", name: "Name", most: "Most played" };
 const summaries = new Map();
 const filterNow = () => (FILTERS[store.get("courseFilter")] ? store.get("courseFilter") : "all");
+const sortNow = () => (SORTS[store.get("courseSort")] ? store.get("courseSort") : "recent");
+let query = "";
 
 export function myCoursesScreen() {
   app.innerHTML = `<section class="screen courses my-courses">
@@ -259,19 +276,25 @@ export function myCoursesScreen() {
       <button class="primary grow" id="mc-create">${icon("square-pen")}Create a Course</button>
       <button class="grow" id="mc-find">${icon("search")}Find a Course</button>
     </div>
+    <div class="row mc-tools"><input id="mc-q" class="grow" type="search" placeholder="Search by name, code or creator" aria-label="Search My Courses" value="${esc(query)}">
+      <select id="mc-sort" class="select" aria-label="Sort">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}" ${k === sortNow() ? "selected" : ""}>${v}</option>`).join("")}</select></div>
     <div class="chips-scroll" id="my-filter">${segmented("show", Object.keys(FILTERS), filterNow(), (o) => FILTERS[o])}</div>
     <ul class="course-cards" id="my-courses"></ul>
-    <p class="muted small center">Your list is kept on this device. Removing a course here never deletes it, or anyone's results.</p>
+    <p class="muted small center">${signedIn() ? "Your library is saved to your account and kept in step on all your devices." : "Your library is kept on this device. Create a free account to have it on every device."}
+      Removing a course here never deletes it, or anyone's results.</p>
   </section>`;
   bindSegmented($("#my-filter"), (_, v) => {
     store.set("courseFilter", v);
     drawMyCourses();
   });
+  $("#mc-q").addEventListener("input", (e) => ((query = e.target.value), drawMyCourses()));
+  $("#mc-sort").addEventListener("change", (e) => (store.set("courseSort", e.target.value), drawMyCourses()));
   $("#mc-create").addEventListener("click", createChooser);
   $("#mc-find").addEventListener("click", findChooser);
   $("#my-courses").addEventListener("click", onMyCoursesClick);
   drawMyCourses();
-  loadSummaries();
+  // Signed in: bring in changes made on other devices first.
+  (signedIn() ? syncCourses().catch(() => {}) : Promise.resolve()).then(() => ($("#my-courses") ? (drawMyCourses(), loadSummaries()) : null));
 }
 
 /** Create a Course: automatic (then optionally edited) or fully custom. Both end in the same editor. */
@@ -320,11 +343,21 @@ async function loadSummaries() {
   drawMyCourses();
 }
 
+const isOfficial = (code) => Boolean(officialCourse(code) || (meta.weekly ?? []).some((w) => w.code === code));
 function courseStatus(c, info) {
-  const created = c.role === "created" || info?.isCreator;
-  const cats = [created ? "created" : "received"];
+  const created = c.role === "created" || Boolean(info?.isCreator);
+  const official = isOfficial(c.code);
+  const plays = Math.max(c.plays ?? 0, info?.mine?.rounds ?? 0, info?.mine ? 1 : 0);
+  const cats = [];
+  if (created) cats.push("created");
+  if (plays) cats.push("played");
+  if (c.fav) cats.push("favourites");
+  if (official) cats.push("official");
+  else if (!created && (c.role === "invited" || c.from)) cats.push("received");
   const live = Boolean(info && !info.missing && info.resume && store.get("session:" + info.resume));
-  return { cats, created, live };
+  // Older lists saved every course page opened: an official course stays only once played or favourited.
+  const listed = !official || plays > 0 || c.fav || created;
+  return { cats, created, live, plays, listed };
 }
 
 function draftCard(d) {
@@ -364,7 +397,8 @@ function courseCard(c, info, st) {
   return `<li class="course-card${st.live ? " live" : ""}" data-code="${esc(c.code)}">
     <div class="cc-top"><span class="course-ico">${icon(info.icon || "flag")}</span>
       <div class="cc-main"><b>${esc(name)}</b>
-        <span class="cc-meta">${info.holeCount} holes · Par ${info.par} ${visTag(info.visibility)}${st.created ? "" : ` <span class="muted">by ${esc(info.creator)}</span>`}</span></div>
+        <span class="cc-meta">${info.holeCount} holes · Par ${info.par} ${st.cats.includes("official") ? `<span class="tag gold">Official</span>` : visTag(info.visibility)}${st.created ? "" : ` <span class="muted">by ${esc(info.creator)}</span>`}${c.from ? ` <span class="muted">· from @${esc(c.from)}</span>` : ""}${st.plays ? ` <span class="muted">· you played ${st.plays}×</span>` : ""}</span></div>
+      <button class="icon-btn small quiet${c.fav ? " fav-on" : ""}" data-fav="${esc(c.code)}" aria-pressed="${Boolean(c.fav)}" aria-label="${c.fav ? "Remove from favourites" : "Add to favourites"}">${icon("star")}</button>
       <button class="icon-btn small quiet" data-more="${esc(c.code)}" aria-label="More actions for ${esc(name)}">${icon("ellipsis")}</button></div>
     <dl class="cc-stats">
       ${statCell("Finished", `${info.completed}`)}
@@ -383,10 +417,18 @@ function emptyState(show) {
     drafts: ["No drafts", "Courses you start building are saved here automatically until you publish them."],
     created: ["You haven't created a course yet", "Make one automatically in a tap, or pick every actor yourself."],
     received: ["No courses from friends yet", "Open an invitation link or enter a course code to add one."],
+    played: ["Nothing played yet", "Courses you play are added here, with your best score."],
+    favourites: ["No favourites yet", "Tap the star on any course to keep it here."],
+    official: ["No official courses yet", "Play any of the 12 Official championships and it appears here."],
+    search: ["No matches", "Try a different name or code."],
     all: ["No courses yet", "Create your own, or find one to play."],
   }[show];
   const act =
-    show === "received"
+    show === "search"
+      ? ""
+      : show === "official"
+      ? `<a class="btn primary small-btn" href="/official" data-link>${icon("badge-check")}Official Courses</a>`
+      : show === "received" || show === "played" || show === "favourites"
       ? `<button class="primary small-btn" data-empty="find">${icon("search")}Find a Course</button>`
       : `<button class="primary small-btn" data-empty="create">${icon("square-pen")}Create a Course</button>`;
   return `<li class="empty ex-empty">${icon(show === "drafts" ? "file-pen-line" : "map")}<b>${msg[0]}</b><span class="muted small">${msg[1]}</span>${act}</li>`;
@@ -396,17 +438,26 @@ function drawMyCourses() {
   const el = $("#my-courses");
   if (!el) return;
   const show = filterNow();
-  const drafts = show === "all" || show === "drafts" ? allDrafts() : [];
+  const q = norm(query);
+  const hit = (...texts) => !q || texts.some((t) => norm(t).includes(q));
+  const drafts = show === "all" || show === "drafts" ? allDrafts().filter((d) => hit(d.name)) : [];
+  const sort = sortNow();
+  const nameOf = (r) => r.info?.name || r.c.name || r.c.code;
   const rows =
     show === "drafts"
       ? []
       : Object.values(myCourses())
           .map((c) => ({ c, info: summaries.get(c.code), st: courseStatus(c, summaries.get(c.code)) }))
-          .filter((r) => show === "all" || r.st.cats.includes(show))
+          .filter((r) => r.st.listed && (show === "all" || r.st.cats.includes(show)) && hit(nameOf(r), r.c.code, r.info?.creator, r.c.from))
           // Rounds in progress first, so Resume is always at hand.
-          .sort((a, b) => Number(b.st.live) - Number(a.st.live) || b.c.at - a.c.at);
+          .sort(
+            (a, b) =>
+              Number(b.st.live) - Number(a.st.live) ||
+              (sort === "name" ? nameOf(a).localeCompare(nameOf(b)) : sort === "most" ? b.st.plays - a.st.plays : 0) ||
+              (b.c.last ?? b.c.at) - (a.c.last ?? a.c.at),
+          );
   if (!drafts.length && !rows.length) {
-    el.innerHTML = emptyState(show);
+    el.innerHTML = emptyState(q ? "search" : show);
     return;
   }
   el.innerHTML = rows.map(({ c, info, st }) => courseCard(c, info, st)).join("") + drafts.map(draftCard).join("");
@@ -424,9 +475,10 @@ export async function startCourseAttempt(code, name, btn) {
   try {
     const r = await api(`/api/courses/${code}/attempts`, { name });
     saveSession(r.code, r);
+    markPlayed(code, r.courseName ?? summaries.get(code)?.name ?? officialCourse(code)?.name ?? myCourses()[code]?.name ?? code);
     const src = courseSource(code);
     if (src) (markShared(code, src), track("start", src));
-    if (!r.competitive) toast("Practice round: your first result stays on the leaderboard");
+    if (!r.competitive) toast(officialCourse(code) && !code.startsWith("WEEK") ? "Your best round on this course counts on the leaderboard" : "Practice round: your first result stays on the leaderboard");
     navigate(`/room/${r.code}`);
   } catch (err) {
     toast(err.message, "error");
@@ -438,6 +490,7 @@ function onMyCoursesClick(e) {
   const t = (sel) => e.target.closest(sel);
   let b;
   if ((b = t("[data-empty]"))) return b.dataset.empty === "find" ? findChooser() : createChooser();
+  if ((b = t("[data-fav]"))) return toggleFavourite(b.dataset.fav), drawMyCourses();
   if ((b = t("[data-play]"))) return startCourseAttempt(b.dataset.play, store.get("name"), b);
   if ((b = t("[data-share]"))) {
     const info = summaries.get(b.dataset.share);
@@ -496,7 +549,7 @@ function courseMenu(code) {
     if (act === "forget")
       return confirmModal(
         "Remove from your list?",
-        "It's removed from this device only. The course, and everyone's results on it, stay as they are.",
+        `It's removed from your list${signedIn() ? " on all your devices" : ""}. The course, and everyone's results on it (including yours), stay as they are.`,
         "Remove",
         () => {
           forgetCourse(code);
@@ -958,11 +1011,18 @@ export async function coursePage(code) {
       return messageScreen("Course not found", `There's no course with the code ${code}. Check the code or link.`, `<a class="btn block" href="/courses/mine" data-link>My Courses</a><a class="btn block ghost" href="/" data-link>Back to home</a>`, "search");
     return messageScreen("Can't reach CineLinks", "Check your connection and try again.", `<a class="btn block" href="/c/${esc(code)}" data-link>${icon("rotate-cw")}Try again</a>`, "wifi-off");
   }
-  rememberCourse(code, c.name, c.isCreator ? "created" : "invited");
-  if (new URLSearchParams(location.search).get("via")) (sessionStorage.setItem("via:c:" + code, "1"), track("open", officialCourse(code) ? `official:${code}` : "course"));
+  // Only courses that are the player's own, or came from a friend, join My Courses on sight; others when played.
+  const via = new URLSearchParams(location.search);
+  if (c.isCreator) rememberCourse(code, c.name, "created");
+  else if (myCourses()[code]) rememberCourse(code, c.name, myCourses()[code].role);
+  // A private course can only be opened with its code or link, so someone shared it.
+  else if (!isOfficial(code) && (via.get("via") || c.visibility !== "public")) rememberCourse(code, c.name, "invited", /^[a-z0-9_]{3,20}$/.test(via.get("from") ?? "") ? { from: via.get("from") } : {});
+  if (via.get("via")) (sessionStorage.setItem("via:c:" + code, "1"), track("open", officialCourse(code) ? `official:${code}` : "course"));
   const weekly = (meta.weekly ?? []).find((w) => w.code === code) ?? null;
   const official = officialCourse(code) ?? weekly;
   const fam = familyOf(code);
+  if (fam && !weekly) setLen(fam.codes["18"] === code ? "18" : "9");
+  const bestCounts = Boolean(c.bestCounts);
   const open = c.mine.find((a) => !a.finishedAt && store.get("session:" + a.roomCode));
   const played = c.mine.length > 0;
   const s = c.settings;
@@ -976,8 +1036,8 @@ export async function coursePage(code) {
   } else {
     play = `<form id="play-course" class="stack">
       ${store.get("name") ? "" : `<div><label for="pc-name">Your name</label><input id="pc-name" maxlength="20" autocomplete="nickname" placeholder="Shown on the leaderboard"></div>`}
-      <button class="${played ? "" : "primary "}block big" type="submit" id="play-course-btn">${icon("flag")}${played ? "Play again (practice)" : "Play this course"}</button>
-      ${played ? `<p class="muted small center">Only your first round counts on the leaderboard.</p>` : ""}
+      <button class="${played ? "" : "primary "}block big" type="submit" id="play-course-btn">${icon("flag")}${played ? (bestCounts ? "Play again" : "Play again (practice)") : "Play this course"}</button>
+      ${played ? `<p class="muted small center">${bestCounts ? "Your best round counts on the leaderboard." : "Only your first round counts on the leaderboard."}</p>` : ""}
     </form>`;
   }
 
@@ -1114,7 +1174,7 @@ function boardTable(c) {
         .join("")}</ul>`
     : "";
   const extra = practice.length
-    ? `<h4 class="board-sub">Practice rounds <span class="muted small">(not ranked)</span></h4><ul class="board-list">${practice
+    ? `<h4 class="board-sub">${c.bestCounts ? "Other rounds" : "Practice rounds"} <span class="muted small">(${c.bestCounts ? "your best round is the one ranked" : "not ranked"})</span></h4><ul class="board-list">${practice
         .map((r) => `<li><span>${esc(r.name)}${r.you ? " (you)" : ""}</span><span class="muted small">${r.finishedAt ? `${r.strokes} · ${toPar(r.toPar)}` : `${r.holesDone} of ${c.holeCount} holes`}</span></li>`)
         .join("")}</ul>`
     : "";

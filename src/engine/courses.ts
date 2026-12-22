@@ -267,7 +267,12 @@ export interface BoardRow {
  * rounds ranked by strokes (equal strokes share a rank), then rounds still
  * in progress by holes played. Later attempts are listed as practice.
  */
-export function courseBoard(c: CourseDef, attempts: Attempt[], creatorHash: string, viewerHash: string | null) {
+/**
+ * A course's leaderboard. Normally each player's first attempt is ranked and later
+ * ones are practice. With bestOf (Official Championship courses) each player's best
+ * finished round is ranked instead: one row per player, the rest listed as practice.
+ */
+export function courseBoard(c: CourseDef, attempts: Attempt[], creatorHash: string, viewerHash: string | null, bestOf = false) {
   const row = (a: Attempt): BoardRow => {
     let strokes = 0;
     let par = 0;
@@ -300,13 +305,36 @@ export function courseBoard(c: CourseDef, attempts: Attempt[], creatorHash: stri
     playing.sort((x, y) => y.holesDone - x.holesDone || x.toPar - y.toPar);
     return { finished, playing };
   };
-  const main = ranked(attempts.filter((a) => a.competitive));
+  const counts = bestOf ? bestAttempts(attempts) : new Set(attempts.filter((a) => a.competitive).map((a) => a.id));
+  const main = ranked(attempts.filter((a) => counts.has(a.id)));
   for (const r of main.finished) r.leader = r.rank === 1;
   const practice = attempts
-    .filter((a) => !a.competitive)
+    .filter((a) => !counts.has(a.id))
     .map(row)
     .sort((x, y) => (y.finishedAt ?? y.startedAt) - (x.finishedAt ?? x.startedAt));
   return { ranked: main.finished, inProgress: main.playing, practice };
+}
+
+const totalOf = (a: Attempt) => a.scores.reduce<number>((t, n) => t + (n ?? 0), 0);
+/**
+ * The attempt that counts for each player when the best round counts: their lowest
+ * finished total (earliest on a tie); a player with nothing finished yet shows their
+ * latest attempt in progress.
+ */
+export function bestAttempts(attempts: Attempt[]): Set<string> {
+  const pick = new Map<string, Attempt>();
+  for (const a of attempts) {
+    const b = pick.get(a.playerHash);
+    const better = !b
+      ? true
+      : a.finishedAt && !b.finishedAt
+        ? true
+        : a.finishedAt && b.finishedAt
+          ? totalOf(a) < totalOf(b) || (totalOf(a) === totalOf(b) && a.finishedAt < b.finishedAt)
+          : !a.finishedAt && !b.finishedAt && a.startedAt > b.startedAt;
+    if (better) pick.set(a.playerHash, a);
+  }
+  return new Set([...pick.values()].map((a) => a.id));
 }
 
 /** Has this device finished at least one attempt? Then it may see others' routes. */

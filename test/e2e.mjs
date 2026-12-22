@@ -1791,6 +1791,112 @@ async function publicCourses() {
   for (const p of [ann, bob, cal]) await p.ctx.close();
 }
 
+async function recovery() {
+  console.log("Account recovery: forgotten password, reset link, sign-in links that land on Home");
+  const r = await player("Rita");
+  await signUp(r, "rita@example.com", "rita");
+  await r.page.click("[data-act-acc=signout]");
+  await r.page.waitForSelector(".account-cta:has-text('Playing as a guest')");
+  await r.page.click("[data-act-acc=signin]");
+  await r.page.click(".auth-tabs [data-mode=signin]");
+  await r.page.fill("#au-email", "rita@example.com");
+  await r.page.click("#au-forgot");
+  await r.page.waitForSelector("#modal :text('set a new password')");
+  // The live project may send the link to its Site URL (Home) instead of /auth/callback: both must work.
+  const link = await (await fetch(MOCK + "/auth/v1/__recovery_link?root=1&email=rita@example.com", { headers: { apikey: "sb_publishable_test" } })).json();
+  await r.page.goto(link.url);
+  await r.page.waitForSelector("#np-pass");
+  await r.page.fill("#np-pass", "new-horse-battery-2");
+  await r.page.click("#np button");
+  await r.page.waitForSelector(".account-card:has-text('@rita')");
+  assert.ok(!(await r.page.innerText("body")).includes("Playing as a guest"));
+  await r.page.goto(BASE + "/");
+  assert.equal(await count(r, ".signin-btn"), 0, "no Sign in button when signed in");
+  step("forgot password: e-mail, link (even when it lands on Home), new password, signed in, no Sign in button");
+  // The session survives a reload and a new tab; signing out in one tab updates the other.
+  await r.page.reload();
+  await r.page.waitForSelector("#club-badge, .home");
+  assert.equal(await count(r, ".signin-btn"), 0);
+  const other = await r.ctx.newPage();
+  await other.goto(BASE + "/profile");
+  await other.waitForSelector(".account-card:has-text('@rita')");
+  await other.click("[data-act-acc=signout]");
+  await r.page.waitForSelector(".signin-btn");
+  await other.close();
+  // The new password works; the old one doesn't.
+  await r.page.goto(BASE + "/profile");
+  await r.page.click("[data-act-acc=signin]");
+  await r.page.click(".auth-tabs [data-mode=signin]");
+  await r.page.fill("#au-email", "rita@example.com");
+  await r.page.fill("#au-pass", "correct-horse-1");
+  await r.page.click("#au-go");
+  await r.page.waitForSelector("#au-error:not([hidden])");
+  await r.page.fill("#au-pass", "new-horse-battery-2");
+  await r.page.click("#au-go");
+  await r.page.waitForSelector(".account-card:has-text('@rita')");
+  step("session persists across reloads and tabs; sign-out reaches every tab; new password works, old one doesn't");
+}
+
+async function signInAs(p, email, username) {
+  await p.page.goto(BASE + "/profile");
+  await p.page.click("[data-act-acc=signin]");
+  await p.page.click(".auth-tabs [data-mode=signin]");
+  await p.page.fill("#au-email", email);
+  await p.page.fill("#au-pass", "correct-horse-1");
+  await p.page.click("#au-go");
+  await p.page.waitForSelector(`.account-card:has-text('@${username}')`);
+}
+async function library() {
+  console.log("My Courses library: played, favourites, official, search, sort, sync between devices");
+  const l = await player("Lib");
+  // Looking at an official course doesn't add it; playing it does.
+  await l.page.goto(BASE + "/c/HLLYW9");
+  await l.page.waitForSelector("#play-course-btn");
+  await l.page.goto(BASE + "/courses/mine");
+  await l.page.waitForSelector(".empty:has-text('No courses yet')");
+  await startCourse(l, "HLLYW9");
+  await l.page.waitForURL(/\/room\//);
+  await l.page.goto(BASE + "/courses/mine");
+  const card = '.course-card[data-code="HLLYW9"]';
+  await l.page.waitForSelector(`${card} .tag:has-text('Official')`);
+  for (const f of ["played", "official"]) {
+    await l.page.click(`[data-seg=show] [data-value=${f}]`);
+    await l.page.waitForSelector(card);
+  }
+  await l.page.click("[data-seg=show] [data-value=favourites]");
+  await l.page.waitForSelector(".empty:has-text('No favourites')");
+  await l.page.click("[data-seg=show] [data-value=all]");
+  await l.page.click(`[data-fav="HLLYW9"]`);
+  await l.page.click("[data-seg=show] [data-value=favourites]");
+  await l.page.waitForSelector(`${card} [data-fav][aria-pressed=true]`);
+  await l.page.click("[data-seg=show] [data-value=all]");
+  await l.page.fill("#mc-q", "zzzz");
+  await l.page.waitForSelector(".empty:has-text('No matches')");
+  await l.page.fill("#mc-q", "hlly");
+  await l.page.waitForSelector(card);
+  await l.page.selectOption("#mc-sort", "name");
+  await shot(l, "70-my-courses-library", false);
+  step("official course added when played (not when viewed); Played, Official and Favourites filters; search; sort");
+
+  // Registered: the library follows the account to another device, and removals sync too.
+  await signUp(l, "lib@example.com", "lib_user");
+  const l2 = await player("Lib2");
+  await signInAs(l2, "lib@example.com", "lib_user");
+  await l2.page.goto(BASE + "/courses/mine");
+  await l2.page.waitForSelector(`${card} [data-fav][aria-pressed=true]`);
+  await l2.page.click(`[data-more="HLLYW9"]`);
+  await l2.page.click("[data-menu=forget]");
+  await l2.page.click("#m-ok");
+  await l2.page.waitForSelector(".empty");
+  await new Promise((r) => setTimeout(r, 800));
+  await l.page.goto(BASE + "/courses/mine");
+  await l.page.waitForSelector(".empty:has-text('No courses yet')");
+  // Removing it deleted nothing else: the course and its page are still there.
+  await l.page.goto(BASE + "/c/HLLYW9");
+  await l.page.waitForSelector("#play-course-btn, .course-hero");
+  step("library synced to a second device (favourite kept); removal synced back; course untouched");
+}
+
 async function startCourse(p, code) {
   await p.page.goto(BASE + `/c/${code}`);
   await p.page.waitForSelector("#play-course-btn");
@@ -1807,6 +1913,9 @@ async function competition() {
   // A guest finds both from Home, sees every championship in both lengths, and can open the rankings.
   const guest = await player("Guest");
   await guest.page.goto(BASE + "/");
+  // The Weekly Challenge sits right under the Daily Challenge.
+  assert.match(await text(guest, "#weekly-tile"), new RegExp(`Weekly Challenge[\\s\\S]*Week ${week.week}`, "i"));
+  assert.equal(await guest.page.$eval("#daily-tile", (d) => d.nextElementSibling?.id), "weekly-tile");
   await guest.page.click("#official-link");
   await guest.page.waitForSelector(".family-card");
   assert.equal(await count(guest, ".family-card"), 12);
@@ -1816,11 +1925,20 @@ async function competition() {
   await guest.page.waitForSelector(".len-switch");
   await guest.page.click(".len-switch a:has-text('18 holes')");
   await guest.page.waitForSelector(`.course-hero :text('${meta.families[0].codes["18"]}')`);
+  // The 18-hole choice carries through: Official Courses and its leaderboard links now open 18 holes.
+  await guest.page.goto(BASE + "/official");
+  await guest.page.waitForSelector("[data-seg=olen] [data-value='18'][aria-pressed=true]");
+  assert.equal(await guest.page.getAttribute(".family-card .len.on", "href"), `/c/${meta.families[0].codes["18"]}`);
+  await guest.page.click(".family-card:first-child a:has-text('Leaderboard')");
+  await guest.page.waitForSelector("[data-seg=length] [data-value='18'][aria-pressed=true]");
+  await guest.page.goto(BASE + "/official");
+  await guest.page.click("[data-seg=olen] [data-value='9']");
+  await guest.page.waitForSelector(`.family-card .len.on[href='/c/${meta.families[0].codes["9"]}']`);
   await guest.page.goto(BASE + "/");
   await guest.page.click("#leaderboards-link");
   await guest.page.waitForSelector("#lb-body .card");
   await shot(guest, "91-leaderboards-guest");
-  step("guest: Official Courses (12 championships x 9 and 18 holes), length switch, leaderboards");
+  step("guest: Weekly beside Daily on Home; Official Courses (12 x 9 and 18 holes); chosen length carried to course page and leaderboard");
 
   const fay = await player("Fay");
   const gus = await player("Gus");
@@ -1884,9 +2002,20 @@ async function competition() {
   await playCourse(gus, Array(9).fill(2));
   await gus.page.goto(BASE + `/leaderboards?board=course&code=${nine}`);
   await gus.page.waitForSelector(".lb li:has-text('gus')");
+  assert.match(await text(gus, ".lb li:has-text('gus') .lb-score"), /\b18\b/);
+  // Official courses rank the best round: a better replay moves Gus up; a worse one changes nothing.
+  for (const n of [1, 3]) {
+    await startCourse(gus, nine);
+    await playCourse(gus, Array(9).fill(n));
+  }
+  await gus.page.goto(BASE + `/leaderboards?board=course&code=${nine}`);
+  await gus.page.waitForSelector(".lb li:has-text('gus')");
+  assert.equal(await count(gus, ".lb li:has-text('gus')"), 1, "one entry per player");
+  assert.match(await text(gus, ".lb li:has-text('gus') .lb-score"), /\b9\b/);
+  assert.match(await text(gus, ".lb-rules"), /best round/);
   await gus.page.goto(BASE + `/leaderboards?board=course&code=${meta.families[1].codes["18"]}`);
   await gus.page.waitForSelector("#lb-body .empty-card");
-  step("official course boards: separate for 9 and 18 holes");
+  step("official course boards: best verified round, one entry per player; 9 and 18 holes separate");
 
   // Activity: Fay sees Gus's course record; the feed never shows routes.
   await fay.page.goto(BASE + "/clubhouse");
@@ -1909,7 +2038,7 @@ async function competition() {
 const only = process.env.ONLY?.split(",");
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, recovery, library } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

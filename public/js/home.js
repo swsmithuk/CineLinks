@@ -39,6 +39,7 @@ import { FORMAT_HINT, FORMAT_LABEL, shareDailyResult } from "./room.js";
 import { achievements, currentStreak, getDaily, getStats, rank, saveRecordsCache } from "./stats.js";
 import { markShared, track } from "./share.js";
 import { clubBadge } from "./clubhouse.js";
+import { thisWeek } from "./competition.js";
 import { accountsEnabled, bestRounds, currentUser, deleteAccountModal, loadAccount, saveProfile as saveAccountProfile, signedIn, signInModal, signOut } from "./account.js";
 import { achievementList, bindAchievementShares, checkUnlocks, shareDailyChallenge, shareWeek, startChallenge, weekSummary } from "./social.js";
 
@@ -106,6 +107,7 @@ export function homeScreen() {
       <span class="dt-text"><b>Daily Challenge</b><small id="daily-sub">Same actors for everyone, every day</small></span>
       <span class="dt-go" id="daily-go">Play</span>
     </a>
+    ${weeklyTile()}
     ${newcomer ? how : ""}
     <nav class="modes" aria-label="Game modes">
       <button class="mode-tile featured" data-home="quick">
@@ -796,6 +798,17 @@ export function statsScreen() {
 }
 
 // ---------- The account on My Profile ----------
+/** The Weekly Challenge beside the Daily: a compact bar, so Home stays uncluttered. */
+function weeklyTile() {
+  const w = thisWeek();
+  if (!w) return "";
+  const left = Math.max(1, Math.ceil((w.startsAt + 7 * 864e5 - Date.now()) / 864e5));
+  return `<a class="weekly-tile" href="/c/${esc(w.code)}" data-link id="weekly-tile">
+      <span class="wt-icon">${icon("trophy")}</span>
+      <span class="wt-text"><b>Weekly Challenge <span class="wt-week">Week ${w.week}</span></b>
+        <small>${esc(w.name)} · ${w.holes} holes · ${left === 1 ? "last day" : `${left} days left`}</small></span>
+      <span class="wt-go">Play</span></a>`;
+}
 const guestCard = () => `<div class="card account-cta">${icon("shield-check")}<div class="grow"><b>Playing as a guest</b>
   <p class="small muted">Your progress is kept on this device. Create a free account to keep it safe and use it on any device. Guest play stays exactly the same.</p></div>
   <button class="primary" data-act-acc="signin">Save progress</button></div>`;
@@ -812,7 +825,13 @@ async function showAccount(tile) {
   if (!el?.isConnected) return;
   const { profile: pf, progress: pr, games, daily } = accountData;
   const best = await bestRounds().catch(() => ({}));
-  if (!pf || !pr || !el.isConnected) return;
+  if (!el.isConnected) return;
+  if (!pf || !pr) {
+    // Signed in, but the account's rows aren't ready yet (e.g. just confirmed): say so, never "guest".
+    el.innerHTML = `<div class="card account-card"><b>Signed in</b><p class="small muted">${esc(currentUser()?.email ?? "")} · Your account is being set up. Your games are saved.</p>
+      <button class="small-btn ghost" data-act-acc="signout">${icon("log-out")}Sign out</button></div>`;
+    return;
+  }
   // The header shows the account's name, avatar and rank.
   const r = rank(pr.xp);
   const pct = r.next ? Math.round(((r.points - r.from) / (r.next.at - r.from)) * 100) : 100;
@@ -837,7 +856,8 @@ async function showAccount(tile) {
       <p class="small muted">${pf.is_public ? `${icon("globe")} Leaderboards can show your username, name, avatar${pf.show_country ? ", country" : ""} and XP.` : `${icon("lock")} You won't appear on leaderboards.`}
         ${pf.discoverable === false ? "Players can't find you by username." : "Players can find you by username."}
         Stats visible to ${({ public: "everyone", friends: "friends only", private: "only you" })[pf.stats_visibility ?? "public"]}. Your e-mail is never shown.</p>
-      ${pf.username ? `<a class="small-btn" href="/u/${esc(pf.username)}" data-link>${icon("eye")}View my public profile</a>` : ""}
+      <div class="row">${pf.username ? `<a class="small-btn" href="/u/${esc(pf.username)}" data-link>${icon("eye")}View my public profile</a>` : ""}
+        <button class="small-btn ghost" data-act-acc="signout">${icon("log-out")}Sign out</button></div>
     </div>
     <div class="card"><h3 class="small-h">Your account</h3><div class="stats">
       ${tile(pr.holes_completed, "Challenges finished")}
@@ -878,6 +898,7 @@ function onAccountClick(e) {
   if (!b) return;
   if (b.dataset.actAcc === "signin") return signInModal();
   if (b.dataset.actAcc === "edit") return editAccountModal();
+  if (b.dataset.actAcc === "signout") return signOut(), statsScreen();
 }
 
 function editAccountModal() {

@@ -40,7 +40,7 @@ import {
 import { enterRoom, leaveRoom, messageScreen, nameOf, now, room, saveSession, send, setRoomHooks } from "./conn.js";
 import { builderActions, holeBar, isSavedRoute, loadBuild, refreshBuilder, renderBuilder, submitBar, watchMatchup } from "./builder.js";
 import { roomScorecard } from "./scorecard.js";
-import { rememberCourse, visHint, visibilityField } from "./courses.js";
+import { rememberCourse, visHint, visibilityField, markPlayed } from "./courses.js";
 import { currentStreak, recordDaily, recordFinish, recordHole } from "./stats.js";
 import {
   challengeCourse,
@@ -920,6 +920,8 @@ function finalScreen(v) {
   recordFinish(v);
   checkUnlocks();
   if (isGolf(v) && mine) claimResult(v.room.code);
+  // A live round on a course joins the player's library (solo attempts are added when they start).
+  if (v.room.course?.code && !v.room.solo && mine && !sessionStorage.getItem("libPlayed:" + v.room.code)) (sessionStorage.setItem("libPlayed:" + v.room.code, "1"), markPlayed(v.room.course.code, v.room.course.name));
   if (isGolf(v) && mine) {
     // Anonymous count of finished games by mode (once per room per tab); official courses also by code.
     const code = v.room.course?.code;

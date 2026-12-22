@@ -86,9 +86,23 @@ export async function officialScreen() {
     ${topbar({ center: '<span class="tb-title">Official Courses</span>' })}
     <p class="muted small intro">Twelve curated championships. Each has a 9-hole and an 18-hole course with its own records and leaderboard. Everyone plays the same holes.</p>
     ${weeklyCard({ compact: true })}
+    <div class="row between off-len"><span class="small muted">Course length</span>${segmented("olen", ["9", "18"], lenNow(), (o) => `${o} holes`)}</div>
     <ul class="family-list" id="fam-list">${families().map(familyCard).join("")}</ul>
   </section>`;
   loadWeeklyStanding();
+  bindSegmented(app.querySelector(".off-len"), (_, v) => {
+    setLen(v);
+    $("#fam-list").innerHTML = families().map(familyCard).join("");
+    loadOfficialStats();
+  });
+  // Tapping a length opens that course and makes it the length shown next time.
+  $("#fam-list").addEventListener("click", (e) => {
+    const a = e.target.closest("[data-len]");
+    if (a) setLen(a.dataset.len);
+  });
+  loadOfficialStats();
+}
+async function loadOfficialStats() {
   const codes = families().flatMap((f) => [f.codes["9"], f.codes["18"]]);
   try {
     const r = await api(`/api/courses/summary?codes=${codes.join(",")}`);
@@ -103,28 +117,33 @@ export async function officialScreen() {
     }
   } catch {}
 }
+/** The course length the player last chose (9 or 18): carried from Official Courses to the course page and leaderboards. */
+export const lenNow = () => (store.get("officialLength") === "18" ? "18" : "9");
+export const setLen = (n) => store.set("officialLength", n === "18" ? "18" : "9");
 function familyCard(f) {
   const c9 = courseByCode(f.codes["9"]);
   const c18 = courseByCode(f.codes["18"]);
+  const sel = lenNow();
   const len = (c, n) =>
-    c ? `<a class="len" href="/c/${esc(c.code)}" data-link><b>${n} holes</b><small>Par ${c.par}</small><small class="len-stat" data-stat="${esc(c.code)}"></small></a>` : "";
+    c ? `<a class="len${String(n) === sel ? " on" : ""}" href="/c/${esc(c.code)}" data-link data-len="${n}" aria-current="${String(n) === sel}"><b>${n} holes</b><small>Par ${c.par}</small><small class="len-stat" data-stat="${esc(c.code)}"></small></a>` : "";
   return `<li class="family-card"><div class="row fam-head"><span class="course-ico">${icon(f.icon)}</span>
     <div class="grow"><h3>${esc(f.name)}</h3><p class="small muted">${esc(f.description)}</p></div></div>
-    <div class="row between fam-meta">${diffDots(f.difficulty)}<a class="small-btn ghost" href="/leaderboards?board=course&family=${esc(f.id)}" data-link>${icon("list-ordered")}Leaderboard</a></div>
+    <div class="row between fam-meta">${diffDots(f.difficulty)}<a class="small-btn ghost" href="/leaderboards?board=course&code=${esc(f.codes[sel])}" data-link>${icon("list-ordered")}Leaderboard</a></div>
     <div class="lens">${len(c9, 9)}${len(c18, 18)}</div></li>`;
 }
 
 // ---------- Leaderboards ----------
-const lb = { board: "weekly", scope: "global", period: "all", family: null, length: "9", day: null, week: null };
+const lb = { board: "weekly", scope: "global", period: "all", family: null, length: null, day: null, week: null };
 
 export function leaderboardsScreen() {
   track("view", "leaderboards");
   const q = new URLSearchParams(location.search);
   if (q.get("board")) lb.board = q.get("board");
   if (q.get("family")) lb.family = q.get("family");
+  lb.length = lenNow();
   if (q.get("code")) {
     const f = familyOf(q.get("code").toUpperCase());
-    if (f) (lb.family = f.id), (lb.length = f.codes["18"] === q.get("code").toUpperCase() ? "18" : "9");
+    if (f) (lb.family = f.id), (lb.length = f.codes["18"] === q.get("code").toUpperCase() ? "18" : "9"), setLen(lb.length);
   }
   if (!["daily", "weekly", "course", "xp"].includes(lb.board)) lb.board = "weekly";
   lb.family ??= families()[0]?.id ?? null;
@@ -135,7 +154,7 @@ export function leaderboardsScreen() {
     <div id="lb-filters"></div>
     <div id="lb-body"><p class="muted center">Loading…</p></div>
     ${signedIn() ? "" : `<div class="card nudge">${icon("trophy")}<span>Sign in to be ranked and to see how your friends are doing.</span><button class="small-btn primary" data-auth="create">Join</button></div>`}
-    <p class="tiny muted center lb-rules">Only verified results count. Daily and Weekly: your first round. Courses: your first round on each course (later rounds are practice and count only as personal bests). Ties share a place.</p>
+    <p class="tiny muted center lb-rules">Only verified results count. Daily and Weekly: your first round. Official courses: your best round on each course, one place per player; 9 and 18 holes are ranked separately. Ties share a place.</p>
   </section>`;
   bindSegmented(app.querySelector(".chips-scroll"), (k, v) => {
     lb[k] = v;
@@ -159,7 +178,7 @@ function filters() {
     ${lb.board === "daily" ? dayPicker() : ""}
     ${lb.board === "weekly" ? weekPicker() : ""}
     ${lb.board === "course" && f ? `<a class="small-btn ghost" href="/c/${esc(f.codes[lb.length])}" data-link>${icon("play")}Play ${esc(f.name)} (${lb.length} holes)</a>` : ""}`;
-  bindSegmented(el, (k, v) => ((lb[k] = v), filters(), load()));
+  bindSegmented(el, (k, v) => ((lb[k] = v), k === "length" && setLen(v), filters(), load()));
   $("#lb-family")?.addEventListener("change", (e) => ((lb.family = e.target.value), filters(), load()));
   el.querySelectorAll("[data-step]").forEach((b) =>
     b.addEventListener("click", () => {

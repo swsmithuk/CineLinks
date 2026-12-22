@@ -49,13 +49,26 @@ export async function accessToken() {
     .then((d) => (saveSession(d), d.access_token))
     .catch((e) => {
       // A rejected refresh token means the session is over; a network error keeps it for later.
-      if (e.status === 400 || e.status === 401) store.del("auth");
+      // Another tab may have refreshed it first: then use that tab's session.
+      const now = session();
+      if (now?.refresh_token && now.refresh_token !== s.refresh_token) return now.access_token;
+      if (e.status === 400 || e.status === 401) {
+        store.del("auth");
+        toast("You've been signed out. Sign in again to keep saving your progress.");
+        signedOutHandlers.forEach((f) => f());
+      }
       return null;
     })
     .finally(() => (refreshing = null));
   return refreshing;
 }
 setAuthToken(accessToken);
+const signedOutHandlers = new Set();
+/** Run when this device signs in or out (in this tab or another one), so every screen agrees. */
+export function onAuthChange(f) {
+  signedOutHandlers.add(f);
+  addEventListener("storage", (e) => e.key === "cinelinks:auth" && Boolean(e.oldValue) !== Boolean(e.newValue) && f());
+}
 
 /** The player's own rows, through Supabase's API (row-level security limits them to this player). */
 async function rest(path, { method = "GET", body, prefer, anon = false } = {}) {
@@ -192,7 +205,9 @@ const googleMark = () =>
 export async function authCallback() {
   const app = $("#app");
   const p = new URLSearchParams(location.hash.slice(1) || location.search.slice(1));
-  history.replaceState({}, "", "/auth/callback"); // tokens never stay in the address bar
+  const landed = location.pathname;
+  history.replaceState({}, "", "/auth/callback");
+  if (landed !== "/auth/callback" && !store.get("auth:back")) store.set("auth:back", "/profile"); // tokens never stay in the address bar
   if (p.get("error_description") || !p.get("access_token")) {
     app.innerHTML = `<section class="screen"><div class="card center state-card"><h2>Sign-in didn't finish</h2>
       <p class="muted">${esc(p.get("error_description") || "The link may have expired. Please try again.")}</p>
@@ -262,6 +277,10 @@ export async function signOut() {
   const t = session()?.access_token;
   store.del("auth");
   store.del("account:username");
+  // The list stays on this device for guest play; it's no longer tied to the account.
+  const lib = store.get("courses", {});
+  for (const c of Object.values(lib)) delete c.synced;
+  store.set("courses", lib);
   setAccountAchievements([]);
   if (t) auth("logout", { token: t }).catch(() => {});
   toast("Signed out. You can keep playing as a guest.");
@@ -336,26 +355,66 @@ async function claimUsername() {
 }
 
 /** My Courses on every device: local list and account list merged both ways. */
-async function syncCourses() {
+/**
+ * Keep My Courses in step between this device and the account: the account's
+ * list wins for courses removed elsewhere; favourites, plays and roles merge.
+ */
+export async function syncCourses() {
   const uid = currentUser()?.id;
   if (!uid) return;
   const local = store.get("courses", {});
-  const rows = Object.values(local)
-    .filter((c) => /^[A-HJ-NP-Z2-9]{6}$/.test(c.code))
-    .map((c) => ({ user_id: uid, course_code: c.code, name: String(c.name || c.code).slice(0, 60), role: c.role === "created" ? "created" : "invited" }));
-  if (rows.length) await rest("saved_courses?on_conflict=user_id,course_code", { method: "POST", body: rows, prefer: "resolution=ignore-duplicates,return=minimal" });
-  const remote = (await rest(`saved_courses?select=course_code,name,role,saved_at&user_id=eq.${uid}`)) ?? [];
-  for (const c of remote) local[c.course_code] ??= { code: c.course_code, name: c.name, role: c.role, at: Date.parse(c.saved_at) || Date.now() };
+  const remote = (await rest(`saved_courses?select=course_code,name,role,saved_at,favourite,last_played_at,plays,from_username&user_id=eq.${uid}`)) ?? [];
+  const seen = new Set();
+  const rank = { played: 0, invited: 1, created: 2 };
+  for (const r of remote) {
+    seen.add(r.course_code);
+    const l = local[r.course_code];
+    const last = Math.max(l?.last ?? 0, Date.parse(r.last_played_at ?? "") || 0) || undefined;
+    local[r.course_code] = {
+      code: r.course_code,
+      name: l?.name || r.name,
+      role: l && rank[l.role] > rank[r.role] ? l.role : r.role,
+      at: Math.min(l?.at ?? Infinity, Date.parse(r.saved_at) || Date.now()),
+      // The account's favourite wins, unless it was changed on this device and not sent yet.
+      fav: l?.favChanged ? Boolean(l.fav) : r.favourite,
+      last,
+      plays: Math.max(l?.plays ?? 0, r.plays ?? 0),
+      from: l?.from ?? r.from_username ?? undefined,
+      synced: true,
+    };
+  }
+  // Removed on another device: drop it here too. Never synced: it's new, so send it.
+  for (const [code, c] of Object.entries(local)) if (!seen.has(code) && c.synced) delete local[code];
+  store.set("courses", local);
+  const rows = Object.values(local).filter((c) => /^[A-HJ-NP-Z2-9]{6}$/.test(c.code)).map((c) => courseRow(uid, c));
+  if (rows.length) await rest("saved_courses?on_conflict=user_id,course_code", { method: "POST", body: rows, prefer: "resolution=merge-duplicates,return=minimal" });
+  for (const c of Object.values(local)) (c.synced = true), delete c.favChanged;
   store.set("courses", local);
 }
-/** A course just saved on this device: add it to the account too. */
-export function saveCourseToAccount(code, name, role) {
+const courseRow = (uid, c) => ({
+  user_id: uid,
+  course_code: c.code,
+  name: String(c.name || c.code).slice(0, 60),
+  role: ["created", "invited", "played"].includes(c.role) ? c.role : "invited",
+  favourite: Boolean(c.fav),
+  last_played_at: c.last ? new Date(c.last).toISOString() : null,
+  plays: Math.min(Math.max(Number(c.plays) || 0, 0), 100000),
+  from_username: /^[a-z0-9_]{3,20}$/.test(c.from ?? "") ? c.from : null,
+});
+/** A course added or changed on this device: save it to the account too. */
+export function saveCourseToAccount(c) {
+  if (!signedIn() || !/^[A-HJ-NP-Z2-9]{6}$/.test(c.code)) return;
+  rest("saved_courses?on_conflict=user_id,course_code", { method: "POST", body: courseRow(currentUser().id, c), prefer: "resolution=merge-duplicates,return=minimal" })
+    .then(() => {
+      const all = store.get("courses", {});
+      if (all[c.code]) (all[c.code].synced = true), delete all[c.code].favChanged, store.set("courses", all);
+    })
+    .catch(() => {});
+}
+/** Removed from My Courses: only the library row goes; the course and all results stay. */
+export function removeCourseFromAccount(code) {
   if (!signedIn()) return;
-  rest("saved_courses?on_conflict=user_id,course_code", {
-    method: "POST",
-    body: { user_id: currentUser().id, course_code: code, name: String(name).slice(0, 60), role: role === "created" ? "created" : "invited" },
-    prefer: "resolution=ignore-duplicates,return=minimal",
-  }).catch(() => {});
+  rest(`saved_courses?user_id=eq.${currentUser().id}&course_code=eq.${code}`, { method: "DELETE", prefer: "return=minimal" }).catch(() => {});
 }
 
 // ---------- Recording results ----------

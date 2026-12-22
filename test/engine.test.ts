@@ -478,6 +478,30 @@ describe("course challenge", () => {
     expect(JSON.stringify(info)).not.toContain("Target");
   });
 
+  it("ranks each player's best round when the best counts (Official Championships)", async () => {
+    const { customCourse, courseBoard } = await C();
+    const r = customCourse(holes9("Tom Hanks", nine), actors, "ABCDEF", 0);
+    if (!r.ok) throw new Error(r.error);
+    const att = (id: string, hash: string, n: number | null, finishedAt: number | null, competitive = false) => ({
+      id, playerHash: hash, name: id, roomCode: "AAAAA", competitive, startedAt: finishedAt ?? 50, updatedAt: 1, finishedAt,
+      scores: Array(9).fill(n), statuses: Array(9).fill(null), routes: Array(9).fill(null),
+    });
+    const attempts = [
+      att("ann1", "h-ann", 5, 10, true),
+      att("ann2", "h-ann", 3, 20),
+      att("ann3", "h-ann", 3, 30), // a tie with her earlier best: the earlier one stays
+      att("bob1", "h-bob", 4, 15, true),
+      att("bob2", "h-bob", 2, null), // unfinished: never replaces a finished round
+      att("cal1", "h-cal", 1, null, true),
+    ];
+    const b = courseBoard(r.value, attempts, "h-x", "h-bob", true);
+    expect(b.ranked.map((x) => [x.name, x.rank])).toEqual([["ann2", 1], ["bob1", 2]]);
+    expect(b.inProgress.map((x) => x.name)).toEqual(["cal1"]);
+    expect(b.practice.map((x) => x.name).sort()).toEqual(["ann1", "ann3", "bob2"]);
+    // Without the rule, the first round counts as before.
+    expect(courseBoard(r.value, attempts, "h-x", null).ranked.map((x) => x.name)).toEqual(["bob1", "ann1"]);
+  });
+
   it("plays a fixed course in a room and reports each hole", () => {
     const fixed = Array.from({ length: 9 }, (_, i) => ({ number: i + 1, par: 6 as const, start: `S${i}`, target: `S${i + 1}` }));
     const s = G.createState("ABCDE", { mode: "nine", difficulty: "medium", timer: 0 }, true, 0);

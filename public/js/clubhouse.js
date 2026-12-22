@@ -187,7 +187,7 @@ function openChallenge(c) {
     u.searchParams.set("via", "friend");
     return navigate(u.pathname + u.search);
   }
-  if (c.kind === "course") return navigate(`/c/${p.code}`);
+  if (c.kind === "course") return navigate(`/c/${p.code}?via=friend${c.from?.username ? `&from=${encodeURIComponent(c.from.username)}` : ""}`);
   return navigate(`/join/${p.code}`);
 }
 

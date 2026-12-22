@@ -8,6 +8,10 @@ import { DurableObject } from "cloudflare:workers";
 import { RULES } from "./engine/config";
 import * as C from "./engine/courses";
 import type { HoleStatus, Step } from "./engine/route";
+import { OFFICIAL } from "./official";
+
+/** Official Championship courses rank each player's best round; Weekly Challenges and player courses the first. */
+const bestCounts = (code: string) => Boolean(OFFICIAL.get(code) && !OFFICIAL.get(code)?.week);
 import type { Env } from "./env";
 
 const json = (data: unknown, status = 200) =>
@@ -101,7 +105,8 @@ export class CourseBook extends DurableObject<Env> {
       isCreator,
       finished,
       mine,
-      board: C.courseBoard(course, attempts, creatorHash, viewer),
+      board: C.courseBoard(course, attempts, creatorHash, viewer, bestCounts(course.code)),
+      bestCounts: bestCounts(course.code),
       holes: reveal ? course.holes : null,
       // Scorecards and routes, only for players who have played it through.
       cards: finished
@@ -131,7 +136,9 @@ export class CourseBook extends DurableObject<Env> {
       routes: course.holes.map(() => null),
     };
     if (attempts.length >= MAX_ATTEMPTS) {
-      const oldest = attempts.filter((a) => !a.competitive).sort((a, b) => a.updatedAt - b.updatedAt)[0];
+      // Never evict a round that counts on the board.
+      const keep = bestCounts(course.code) ? C.bestAttempts(attempts) : new Set<string>();
+      const oldest = attempts.filter((a) => !a.competitive && !keep.has(a.id)).sort((a, b) => a.updatedAt - b.updatedAt)[0];
       if (!oldest) return json({ error: "This course has reached its attempt limit" }, 409);
       await this.ctx.storage.delete("a:" + oldest.id);
     }
@@ -170,7 +177,7 @@ export class CourseBook extends DurableObject<Env> {
     if (!course) return json({ error: "Course not found" }, 404);
     const creatorHash = (await this.ctx.storage.get<string>("creator")) ?? "";
     const attempts = await this.attempts();
-    const board = C.courseBoard(course, attempts, creatorHash, viewer);
+    const board = C.courseBoard(course, attempts, creatorHash, viewer, bestCounts(course.code));
     const leader = board.ranked[0];
     const mineDone = viewer ? board.ranked.find((r) => r.you) ?? board.practice.filter((r) => r.you && r.finishedAt).sort((a, b) => a.strokes - b.strokes)[0] : undefined;
     const mineLive = viewer ? [...board.inProgress, ...board.practice].find((r) => r.you && !r.finishedAt) : undefined;

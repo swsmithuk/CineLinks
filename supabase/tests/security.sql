@@ -42,11 +42,21 @@ select pg_temp.refused($$select public.award_xp(auth.uid(), 100, 'x', 'y')$$, 'A
 select pg_temp.refused($$delete from public.profiles where id = auth.uid()$$, 'A deletes the profile row directly');
 insert into public.saved_courses (user_id, course_code, name) values (auth.uid(), 'HLLYWD', 'The Hollywood Open');
 select pg_temp.ok((select count(*) from public.saved_courses) = 1, 'A saves a course');
+update public.saved_courses set favourite = true, plays = 2, role = 'played' where course_code = 'HLLYWD';
+select pg_temp.ok((select favourite from public.saved_courses) , 'A favourites a course');
 select pg_temp.refused($$insert into public.saved_courses (user_id, course_code, name) values ('00000000-0000-0000-0000-00000000000b', 'CLASSC', 'x')$$, 'A saves into B''s list');
 
 -- ---------- Player B ----------
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select pg_temp.ok((select count(*) from public.saved_courses) = 0, 'B cannot see A''s courses');
+-- B can neither change nor remove A's library rows.
+update public.saved_courses set favourite = false, name = 'hacked';
+delete from public.saved_courses;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.ok((select count(*) from public.saved_courses where favourite and name <> 'hacked') = 1, 'A''s favourite survives B''s update and delete');
+delete from public.saved_courses where course_code = 'HLLYWD';
+select pg_temp.ok((select count(*) from public.saved_courses) = 0, 'A removes a course from the library');
+set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select pg_temp.refused($$update public.profiles set username = 'ann_x' where id = auth.uid()$$, 'B takes A''s username');
 update public.profiles set username = 'bob_y', is_public = false where id = auth.uid();
 
