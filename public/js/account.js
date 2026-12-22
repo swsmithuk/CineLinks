@@ -35,7 +35,7 @@ function saveSession(d) {
     access_token: d.access_token,
     refresh_token: d.refresh_token,
     expires_at: Date.now() + (Number(d.expires_in) || 3600) * 1000,
-    user: d.user ? { id: d.user.id, email: d.user.email ?? null } : session()?.user ?? null,
+    user: d.user ? { id: d.user.id, email: d.user.email ?? null, username: d.user.user_metadata?.username ?? null } : session()?.user ?? null,
   });
 }
 
@@ -76,69 +76,114 @@ async function rest(path, { method = "GET", body, prefer, anon = false } = {}) {
 const callbackUrl = () => `${location.origin}/auth/callback`;
 const back = () => store.set("auth:back", location.pathname + location.search);
 
-export function signInModal(reason = "") {
+/**
+ * The account sheet: "Create account" (username, e-mail, password twice) or
+ * "Sign in". Guests pick the mode; Sign in buttons open on Sign in.
+ */
+export function signInModal(reason = "", mode = "create") {
   if (!accountsEnabled()) return toast("Accounts aren't available yet");
   back();
   const providers = cfg().providers ?? [];
+  const create = mode === "create";
+  const tab = (m, label) => `<button type="button" data-mode="${m}" aria-pressed="${m === mode}">${label}</button>`;
   modal(`<div class="auth-sheet">
-    <h2>Save your progress</h2>
-    <p class="muted small">${esc(reason || "Keep your XP, trophies, streaks and results safe, and use them on any device.")} You can keep playing as a guest at any time.</p>
+    <div class="segmented auth-tabs" role="group" aria-label="Account">${tab("create", "Create account")}${tab("signin", "Sign in")}</div>
+    <h2>${create ? "Create your free account" : "Welcome back"}</h2>
+    <p class="muted small">${create ? esc(reason || "Keep your XP, trophies, streaks and results safe, add friends, and play on any device.") : "Sign in to pick up your progress on this device."} You can keep playing as a guest at any time.</p>
     ${providers.includes("google") ? `<button class="block big auth-google" id="au-google">${googleMark()}Continue with Google</button>` : ""}
     ${providers.includes("apple") ? `<button class="block big field" id="au-apple">Continue with Apple</button>` : ""}
     ${providers.length ? `<p class="or"><span>or with e-mail</span></p>` : ""}
-    <form id="au-form" class="stack">
-      <input id="au-email" type="email" autocomplete="email" placeholder="E-mail" required maxlength="200">
-      <input id="au-pass" type="password" autocomplete="current-password" placeholder="Password (8+ characters)" required minlength="8" maxlength="72">
-      <div class="row"><button class="grow primary" id="au-in">Sign in</button><button type="button" class="grow" id="au-up">Create account</button></div>
+    <form id="au-form" class="stack" novalidate>
+      ${create ? `<label class="au-field">Username<input id="au-user" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="e.g. film_buff" maxlength="20" required>
+        <small class="muted" id="au-user-hint">3–20 letters, numbers or _. This is how friends find you.</small></label>` : ""}
+      <label class="au-field">E-mail<input id="au-email" type="email" autocomplete="email" placeholder="you@example.com" required maxlength="200">
+        ${create ? `<small class="muted">Never shown to other players.</small>` : ""}</label>
+      <label class="au-field">Password<span class="pw"><input id="au-pass" type="password" autocomplete="${create ? "new-password" : "current-password"}" placeholder="${create ? "At least 8 characters" : "Your password"}" required minlength="8" maxlength="72">
+        <button type="button" class="icon-btn small" id="au-show" aria-label="Show password" aria-pressed="false">${icon("eye")}</button></span></label>
+      ${create ? `<label class="au-field">Confirm password<input id="au-pass2" type="password" autocomplete="new-password" placeholder="Type it again" required minlength="8" maxlength="72"></label>` : ""}
+      <p class="au-error" id="au-error" role="alert" hidden></p>
+      <button class="primary block big" id="au-go">${create ? "Create account" : "Sign in"}</button>
     </form>
-    <button class="small-btn ghost block" id="au-forgot">Forgotten your password?</button>
+    ${create ? `<p class="tiny muted center">We'll e-mail you a link to confirm your address. By creating an account you agree to CineLinks storing your profile and results. You can delete your account at any time from My Profile.</p>`
+      : `<button class="small-btn ghost block" id="au-forgot">Forgotten your password?</button>`}
     <button class="ghost block" data-close>Continue as guest</button>
-    <p class="tiny muted center">By creating an account you agree to CineLinks storing your profile and results. You can delete your account at any time from My Profile.</p>
   </div>`);
+  document.querySelectorAll(".auth-tabs [data-mode]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const email = $("#au-email").value;
+      signInModal(reason, b.dataset.mode);
+      $("#au-email").value = email;
+    }),
+  );
   const oauth = (p) => (location.href = `${cfg().url}/auth/v1/authorize?provider=${p}&redirect_to=${encodeURIComponent(callbackUrl())}`);
   $("#au-google")?.addEventListener("click", () => oauth("google"));
   $("#au-apple")?.addEventListener("click", () => oauth("apple"));
-  const creds = () => ({ email: $("#au-email").value.trim(), password: $("#au-pass").value });
-  const busy = (on) => ["#au-in", "#au-up"].forEach((s) => ($(s).disabled = on));
+  $("#au-show").addEventListener("click", (e) => {
+    const b = e.currentTarget;
+    const show = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(show));
+    b.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    b.innerHTML = icon(show ? "eye-off" : "eye");
+    ["#au-pass", "#au-pass2"].forEach((id) => $(id) && ($(id).type = show ? "text" : "password"));
+  });
+  const fail = (msg, focus) => {
+    const el = $("#au-error");
+    el.textContent = msg;
+    el.hidden = !msg;
+    if (focus) $(focus)?.focus();
+    return false;
+  };
+  $("#au-user")?.addEventListener("input", (e) => (e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "")));
+  const check = () => {
+    const email = $("#au-email").value.trim();
+    const pass = $("#au-pass").value;
+    if (create && !/^[a-z0-9_]{3,20}$/.test($("#au-user").value)) return fail("Choose a username of 3–20 letters, numbers or _.", "#au-user");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Enter a valid e-mail address.", "#au-email");
+    if (pass.length < 8) return fail(create ? "Choose a password of at least 8 characters." : "Enter your password.", "#au-pass");
+    if (create && pass !== $("#au-pass2").value) return fail("The passwords don't match.", "#au-pass2");
+    fail("");
+    return true;
+  };
   $("#au-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    busy(true);
+    if (check() === false) return;
+    const email = $("#au-email").value.trim();
+    const password = $("#au-pass").value;
+    $("#au-go").disabled = true;
     try {
-      saveSession(await auth("token?grant_type=password", { body: creds() }));
-      modal(null);
-      await afterSignIn();
-    } catch (err) {
-      toast(err.message, "error");
-      busy(false);
-    }
-  });
-  $("#au-up").addEventListener("click", async () => {
-    if (!$("#au-form").reportValidity()) return;
-    busy(true);
-    try {
-      const d = await auth(`signup?redirect_to=${encodeURIComponent(callbackUrl())}`, { body: creds() });
+      if (!create) {
+        saveSession(await auth("token?grant_type=password", { body: { email, password } }));
+        modal(null);
+        return await afterSignIn();
+      }
+      const username = $("#au-user").value;
+      const d = await auth(`signup?redirect_to=${encodeURIComponent(callbackUrl())}`, { body: { email, password, data: { username } } });
+      store.set("pending:username", username);
       if (d.access_token) {
         saveSession(d);
         modal(null);
-        await afterSignIn();
-      } else {
-        modal(`<h2>Check your e-mail</h2><p>We've sent a link to <b>${esc(creds().email)}</b>. Open it on this device to finish creating your account.</p><button class="block" data-close>OK</button>`);
+        return await afterSignIn();
       }
+      modal(`<div class="auth-sheet center"><span class="au-mail">${icon("send")}</span><h2>Check your e-mail</h2>
+        <p>We've sent a link to <b>${esc(email)}</b>. Open it to finish creating your account${username ? ` as <b>@${esc(username)}</b>` : ""}.</p>
+        <p class="small muted">Open the link on this device to bring your progress here with you. No e-mail after a few minutes? Check your spam folder.</p>
+        <button class="block" data-close>OK</button></div>`);
     } catch (err) {
-      toast(err.message, "error");
-      busy(false);
+      fail(err.message);
+      $("#au-go").disabled = false;
     }
   });
-  $("#au-forgot").addEventListener("click", async () => {
+  $("#au-forgot")?.addEventListener("click", async () => {
     const email = $("#au-email").value.trim();
-    if (!email) return toast("Enter your e-mail first", "error");
+    if (!email) return fail("Enter your e-mail first, then tap this again.", "#au-email");
     try {
       await auth(`recover?redirect_to=${encodeURIComponent(callbackUrl())}`, { body: { email } });
       modal(`<h2>Check your e-mail</h2><p>If there's an account for <b>${esc(email)}</b>, we've sent a link to set a new password.</p><button class="block" data-close>OK</button>`);
     } catch (err) {
-      toast(err.message, "error");
+      fail(err.message);
     }
   });
+  (create ? $("#au-user") : $("#au-email")).focus();
 }
 const googleMark = () =>
   `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.3a12 12 0 0 0 0 10.8z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/></svg>`;
@@ -195,6 +240,7 @@ async function afterSignIn() {
   } catch (err) {
     toast(err.message, "error");
   }
+  await claimUsername().catch(() => {});
   await syncCourses().catch(() => {});
   flushClaims();
   const to = store.get("auth:back", "/profile");
@@ -271,6 +317,24 @@ export async function myUsername() {
 export const rpcCall = (fn, args = {}, anon = false) => rest(`rpc/${fn}`, { method: "POST", body: args, anon });
 export const saveProfile = (fields) => rest(`profiles?id=eq.${currentUser()?.id}`, { method: "PATCH", body: fields, prefer: "return=minimal" });
 
+/** Set the username chosen when the account was created, once its e-mail is confirmed. */
+async function claimUsername() {
+  const want = currentUser()?.username || store.get("pending:username", null);
+  if (!want) return;
+  const r = await rest(`profiles?select=username&id=eq.${currentUser().id}`);
+  if (r?.[0] && !r[0].username) {
+    try {
+      await saveProfile({ username: want });
+      store.set("account:username", want);
+      toast(`Welcome to CineLinks, @${want}!`, "good");
+    } catch (e) {
+      if (e.code === "23505") toast(`@${want} was taken just before you. Choose another in My Profile.`, "error");
+      else throw e;
+    }
+  }
+  store.del("pending:username");
+}
+
 /** My Courses on every device: local list and account list merged both ways. */
 async function syncCourses() {
   const uid = currentUser()?.id;
@@ -339,7 +403,8 @@ export function saveNudge(text) {
     <button class="small-btn primary" data-auth>Save</button><button class="icon-btn" data-nudge-x aria-label="Not now">${icon("x")}</button></div>`;
 }
 document.addEventListener("click", (e) => {
-  if (e.target.closest("[data-auth]")) signInModal();
+  const a = e.target.closest("[data-auth]");
+  if (a) signInModal("", a.dataset.auth || "create");
   if (e.target.closest("[data-nudge-x]")) (store.set("nudge:at", Date.now()), $("#nudge")?.remove());
 });
 

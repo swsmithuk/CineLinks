@@ -1144,3 +1144,13 @@ label.check input { width: 20px; height: 20px; accent-color: var(--mint); }
 .row.wrap { flex-wrap: wrap; }
 .clubhouse-bar .count { margin-left: auto; }
 .clubhouse-bar .count { background: var(--gold); color: #15120a; font-weight: 700; }
+.auth-tabs { margin-bottom: 4px; }
+.au-field { display: grid; gap: 4px; font-size: .85rem; color: var(--text-2); font-weight: 500; }
+.au-field small { font-weight: 400; font-size: .75rem; }
+.pw { position: relative; display: block; }
+.pw input { padding-right: 48px; }
+.pw .icon-btn { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; }
+.au-error { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(224, 92, 92, .12); color: var(--bad, #f08a8a); font-size: .85rem; }
+.au-error[hidden] { display: none; }
+.au-mail { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto; border-radius: 50%; border: 1px solid var(--gold-line); color: var(--gold); }
+.au-mail .i { width: 26px; height: 26px; }

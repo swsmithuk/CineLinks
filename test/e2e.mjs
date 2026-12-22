@@ -1397,13 +1397,15 @@ async function sharing() {
 // ---------- Accounts (needs the local Supabase stand-in: see README) ----------
 const MOCK = process.env.SUPABASE_MOCK || "http://127.0.0.1:54321";
 const restAs = (key, path) => fetch(`${MOCK}/rest/v1/${path}`, { headers: { apikey: key } }).then((r) => r.json());
-async function signUp(p, email) {
+async function signUp(p, email, username = email.split("@")[0].replace(/\W/g, "_")) {
   await p.page.goto(BASE + "/profile");
   await p.page.click("[data-act-acc=signin]");
+  await p.page.fill("#au-user", username);
   await p.page.fill("#au-email", email);
   await p.page.fill("#au-pass", "correct-horse-1");
-  await p.page.click("#au-up");
-  await p.page.waitForSelector(".account-card");
+  await p.page.fill("#au-pass2", "correct-horse-1");
+  await p.page.click("#au-go");
+  await p.page.waitForSelector(`.account-card:has-text('@${username}')`);
 }
 const inPage = (p, fn, arg) => p.page.evaluate(fn, arg);
 async function accounts() {
@@ -1422,7 +1424,43 @@ async function accounts() {
   await ann.page.waitForSelector("#au-google");
   await shot(ann, "81-sign-in", false);
   await ann.page.click("[data-close]");
-  await signUp(ann, "ann@example.com");
+
+  // The Create account form: checks before sending, then the e-mail confirmation link.
+  const cf = await player("Confirm");
+  await cf.page.goto(BASE + "/");
+  await cf.page.click("[data-auth=signin]");
+  await cf.page.waitForSelector(".auth-tabs [data-mode=signin][aria-pressed=true]");
+  assert.equal(await count(cf, "#au-pass2"), 0);
+  await cf.page.click(".auth-tabs [data-mode=create]");
+  await cf.page.fill("#au-user", "Cleo Film!");
+  assert.equal(await cf.page.inputValue("#au-user"), "cleofilm");
+  await cf.page.fill("#au-email", "cleo+confirm@example.com");
+  await cf.page.fill("#au-pass", "correct-horse-1");
+  await cf.page.fill("#au-pass2", "correct-horse-2");
+  await cf.page.click("#au-go");
+  await cf.page.waitForSelector("#au-error:has-text(\"don't match\")");
+  await cf.page.click("#au-show");
+  assert.equal(await cf.page.getAttribute("#au-pass", "type"), "text");
+  await shot(cf, "81-create-account");
+  await cf.page.fill("#au-pass2", "correct-horse-1");
+  await cf.page.click("#au-go");
+  await cf.page.waitForSelector(":text('Check your e-mail')");
+  assert.match(await text(cf, "#modal"), /@cleofilm/);
+  await cf.page.click("[data-close]");
+  await cf.page.click("[data-auth=signin]");
+  await cf.page.fill("#au-email", "cleo+confirm@example.com");
+  await cf.page.fill("#au-pass", "correct-horse-1");
+  await cf.page.click("#au-go");
+  await cf.page.waitForSelector("#au-error:has-text('confirm your e-mail')");
+  const link = (await (await fetch(`${MOCK}/auth/v1/__confirm_link?email=${encodeURIComponent("cleo+confirm@example.com")}`, { headers: { apikey: "sb_publishable_test" } })).json()).url;
+  await cf.page.goto(link);
+  await cf.page.waitForSelector("#toast:has-text('Welcome to CineLinks, @cleofilm')");
+  await cf.page.goto(BASE + "/profile");
+  await cf.page.waitForSelector(".account-card:has-text('@cleofilm')");
+  await cf.ctx.close();
+  step("Create account: username, e-mail, password twice; mismatch caught; confirmation link signs in with the username set");
+
+  await signUp(ann, "ann@example.com", "ann");
   const imported = Number((await text(ann, ".rank-line")).match(/([\d,]+) XP/)[1].replace(/,/g, ""));
   assert.equal(imported, 35, `guest progress imported (${imported} XP)`);
   assert.match(await text(ann, "#account-card"), /Includes [\d,]+ XP brought in from guest play/);
@@ -1493,7 +1531,7 @@ async function accounts() {
     return { games, profiles, xp, rpc, ach, claim };
   }, MOCK);
   assert.deepEqual(probe.games, [], "Bob sees no one else's games");
-  assert.deepEqual(probe.profiles.map((r) => r.username), [null], "Bob sees only his own profile");
+  assert.deepEqual(probe.profiles.map((r) => r.username), ["bob"], "Bob sees only his own profile");
   assert.ok(probe.xp >= 400 && probe.rpc >= 400 && probe.ach >= 400, `writes refused: ${JSON.stringify(probe)}`);
   assert.ok(probe.claim >= 400, "claiming someone else's game is refused");
   const pub = await restAs("sb_publishable_test", "rpc/public_profiles");
@@ -1505,9 +1543,10 @@ async function accounts() {
   const ann2 = await player("Ann2");
   await ann2.page.goto(BASE + "/profile");
   await ann2.page.click("[data-act-acc=signin]");
+  await ann2.page.click(".auth-tabs [data-mode=signin]");
   await ann2.page.fill("#au-email", "ann@example.com");
   await ann2.page.fill("#au-pass", "correct-horse-1");
-  await ann2.page.click("#au-in");
+  await ann2.page.click("#au-go");
   await ann2.page.waitForSelector(".account-card:has-text('@ann_test')");
   assert.equal(await text(ann2, ".rank-line"), xpBefore, "same XP on the second device");
   assert.match(await text(ann2, ".history"), /Daily #\d+/);
@@ -1561,7 +1600,7 @@ async function clubhouse() {
   step("guest sees what an account adds; two players choose usernames");
 
   await ann.page.goto(BASE + "/clubhouse");
-  await ann.page.fill("#find-q", "bob");
+  await ann.page.fill("#find-q", "bobby");
   await ann.page.click("#find-results [data-cl=add]");
   await ann.page.waitForSelector("#requests :text('Requested')");
   await bob.page.goto(BASE + "/");
@@ -1575,7 +1614,7 @@ async function clubhouse() {
   await ann.page.goto(BASE + "/clubhouse");
   await ann.page.waitForSelector("#friends :text('Bobby')");
   await ann.page.waitForSelector(".notes :text('accepted your friend request')");
-  await ann.page.fill("#find-q", "bob");
+  await ann.page.fill("#find-q", "bobby");
   await ann.page.waitForSelector("#find-results .tag:text('Friend')");
   step("search by username, request, unread badge, accept; both see the friendship");
 

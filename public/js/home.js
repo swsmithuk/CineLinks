@@ -89,7 +89,7 @@ export function homeScreen() {
     ${topbar({
       home: false,
       mark: false,
-      right: `${accountsEnabled() && !signedIn() ? `<button class="small-btn signin-btn" data-auth>Sign in</button>` : ""}<a class="icon-btn" href="/profile" data-link aria-label="My Profile">${icon("circle-user")}</a>`,
+      right: `${accountsEnabled() && !signedIn() ? `<button class="small-btn signin-btn" data-auth="signin">Sign in</button>` : ""}<a class="icon-btn" href="/profile" data-link aria-label="My Profile">${icon("circle-user")}</a>`,
     })}
     <div class="hero">
       <h1 class="sr-only">CineLinks</h1>

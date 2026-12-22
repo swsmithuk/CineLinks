@@ -38,7 +38,8 @@ export async function clubhouseScreen() {
         <p class="muted">With a free account you can:</p>
         <ul class="ticks"><li>${icon("user-plus")}Add friends by username</li><li>${icon("swords")}Challenge them to any game or course</li>
           <li>${icon("trophy")}Keep a head-to-head record against each friend</li><li>${icon("shield-check")}Keep your progress on every device</li></ul>
-        <button class="primary block big" data-auth>Create a free account</button>
+        <button class="primary block big" data-auth="create">Create a free account</button>
+        <button class="block" data-auth="signin">I already have an account</button>
         <a class="btn ghost block" href="/" data-link>Keep playing as a guest</a>
         <p class="tiny muted center">Guest play stays exactly the same.</p></div></section>`;
     return;

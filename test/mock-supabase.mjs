@@ -28,18 +28,18 @@ function verify(t) {
   return c.exp * 1000 > Date.now() ? c : null;
 }
 
-const users = new Map(); // email -> { id, password }
+const users = new Map(); // email -> { id, password, meta, confirmed }
 const refresh = new Map(); // token -> email
 function session(email) {
   const u = users.get(email);
   const r = randomUUID();
   refresh.set(r, email);
-  return { access_token: jwt({ sub: u.id, role: "authenticated", email }), token_type: "bearer", expires_in: 3600, refresh_token: r, user: { id: u.id, email } };
+  return { access_token: jwt({ sub: u.id, role: "authenticated", email }), token_type: "bearer", expires_in: 3600, refresh_token: r, user: { id: u.id, email, user_metadata: u.meta } };
 }
 function createUser(email, password, meta = {}) {
   const id = randomUUID();
   psql(`insert into auth.users (id, email, raw_user_meta_data) values ('${id}', '${email.replace(/'/g, "''")}', '${JSON.stringify(meta).replace(/'/g, "''")}')`);
-  users.set(email, { id, password });
+  users.set(email, { id, password, meta, confirmed: true });
   return id;
 }
 
@@ -86,12 +86,20 @@ createServer(async (req, res) => {
   const p = url.pathname.replace("/auth/v1/", "");
   if (p === "signup") {
     if (users.has(body.email)) return send(res, 422, { msg: "User already registered" });
-    createUser(body.email, body.password);
+    createUser(body.email, body.password, body.data ?? {});
+    // Addresses with "+confirm" behave like the live project: confirm by e-mail first.
+    if (body.email.includes("+confirm")) {
+      const u = users.get(body.email);
+      u.confirmed = false;
+      u.redirect = url.searchParams.get("redirect_to");
+      return send(res, 200, { id: u.id, email: body.email, user_metadata: u.meta });
+    }
     return send(res, 200, session(body.email));
   }
   if (p === "token" && url.searchParams.get("grant_type") === "password") {
     const u = users.get(body.email);
     if (!u || u.password !== body.password) return send(res, 400, { error_description: "Invalid login credentials" });
+    if (!u.confirmed) return send(res, 400, { error_description: "Email not confirmed" });
     return send(res, 200, session(body.email));
   }
   if (p === "token" && url.searchParams.get("grant_type") === "refresh_token") {
@@ -103,9 +111,18 @@ createServer(async (req, res) => {
   if (p === "user" && (req.method === "GET" || req.method === "PUT")) {
     const c = verify((req.headers.authorization ?? "").replace(/^Bearer /, ""));
     if (!c?.sub || ![...users.values()].some((u) => u.id === c.sub)) return send(res, 401, { msg: "invalid JWT" });
-    return send(res, 200, { id: c.sub, email: c.email });
+    const u = [...users.values()].find((x) => x.id === c.sub);
+    return send(res, 200, { id: c.sub, email: c.email, user_metadata: u.meta });
   }
   if (p === "logout") return send(res, 204);
+  // Test helper: the link in the confirmation e-mail.
+  if (p === "__confirm_link") {
+    const u = users.get(url.searchParams.get("email"));
+    if (!u) return send(res, 404, {});
+    u.confirmed = true;
+    const s = session(url.searchParams.get("email"));
+    return send(res, 200, { url: `${u.redirect}#access_token=${s.access_token}&refresh_token=${s.refresh_token}&expires_in=3600&token_type=bearer&type=signup` });
+  }
   if (p === "recover") return send(res, 200, {});
   if (p.startsWith("admin/users/") && req.method === "DELETE") {
     if (key !== SERVICE) return send(res, 403, { msg: "not allowed" });
