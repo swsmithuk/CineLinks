@@ -38,6 +38,7 @@ import { tidyOldRoutes } from "./builder.js";
 import { FORMAT_HINT, FORMAT_LABEL, shareDailyResult } from "./room.js";
 import { achievements, currentStreak, getDaily, getStats, rank, saveRecordsCache } from "./stats.js";
 import { markShared, track } from "./share.js";
+import { accountsEnabled, bestRounds, currentUser, deleteAccountModal, loadAccount, saveProfile as saveAccountProfile, signedIn, signInModal, signOut } from "./account.js";
 import { achievementList, bindAchievementShares, checkUnlocks, shareDailyChallenge, shareWeek, startChallenge, weekSummary } from "./social.js";
 
 // ---------- Games in progress (kept on this device) ----------
@@ -725,8 +726,8 @@ export function statsScreen() {
         <p class="small muted">${r.next ? `${(r.next.at - r.points).toLocaleString()} XP to ${esc(r.next.name)}` : "Top rank reached"}</p>
       </div>
     </div>
-    <p class="muted small">Kept on this device only. No account needed.</p>
-    <div class="card"><div class="stats">
+    <div id="account-card">${accountsEnabled() ? (signedIn() ? '<p class="muted small">Loading your account…</p>' : guestCard()) : '<p class="muted small">Kept on this device only. No account needed.</p>'}</div>
+    <div class="card"><h3 class="small-h">${signedIn() ? "On this device" : "Your stats"}</h3><div class="stats">
       ${tile(s.completed, "Challenges finished")}
       ${tile(avg, "Average strokes")}
       ${tile(best("nine"), "Best 9-hole round")}
@@ -761,7 +762,9 @@ export function statsScreen() {
       <div class="row"><button type="button" class="grow" data-close>Cancel</button><button class="grow primary">Save</button></div></form>`);
     $("#pf-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      saveProfile({ ...p, nickname: $("#pf-input").value.trim().slice(0, 20) });
+      const nickname = $("#pf-input").value.trim().slice(0, 20);
+      saveProfile({ ...p, nickname });
+      if (signedIn() && nickname) saveAccountProfile({ display_name: nickname }).catch((err) => toast(err.message, "error"));
       modal(null);
       statsScreen();
     });
@@ -772,11 +775,132 @@ export function statsScreen() {
       const b = e.target.closest("[data-av]");
       if (!b) return;
       saveProfile({ ...p, avatar: b.dataset.av });
+      if (signedIn()) saveAccountProfile({ avatar: b.dataset.av }).catch((err) => toast(err.message, "error"));
       modal(null);
       statsScreen();
     });
   });
   loadRecords(tile);
+  $("#account-card").addEventListener("click", onAccountClick);
+  if (signedIn()) showAccount(tile);
+}
+
+// ---------- The account on My Profile ----------
+const guestCard = () => `<div class="card account-cta">${icon("shield-check")}<div class="grow"><b>Playing as a guest</b>
+  <p class="small muted">Your progress is kept on this device. Create a free account to keep it safe and use it on any device. Guest play stays exactly the same.</p></div>
+  <button class="primary" data-act-acc="signin">Save progress</button></div>`;
+
+let accountData = null;
+async function showAccount(tile) {
+  const el = $("#account-card");
+  try {
+    accountData = await loadAccount();
+  } catch (err) {
+    if (el?.isConnected) el.innerHTML = `<p class="notice small">${esc(signedIn() ? "Your account can't be reached right now. Your games still count on this device and will be added later." : err.message)}</p>`;
+    return;
+  }
+  if (!el?.isConnected) return;
+  const { profile: pf, progress: pr, games, daily } = accountData;
+  const best = await bestRounds().catch(() => ({}));
+  if (!pf || !pr || !el.isConnected) return;
+  // The header shows the account's name, avatar and rank.
+  const r = rank(pr.xp);
+  const pct = r.next ? Math.round(((r.points - r.from) / (r.next.at - r.from)) * 100) : 100;
+  $(".profile-name").innerHTML = `${esc(pf.display_name || pf.username || "Add a name")}${icon("pencil")}`;
+  if (pf.avatar) $("#pf-avatar").innerHTML = icon(pf.avatar);
+  $(".rank-line").innerHTML = `<b>${esc(r.name)}</b> · ${r.points.toLocaleString()} XP`;
+  $("#xp-fill").style.width = pct + "%";
+  $(".profile-head .small").textContent = r.next ? `${(r.next.at - r.points).toLocaleString()} XP to ${r.next.name}` : "Top rank reached";
+  const won = achievements().filter((a) => a.got).length;
+  const tc = $("#trophies .row .small");
+  if (tc) tc.textContent = `${won} earned`;
+  $("#trophies ul").outerHTML = achievementList();
+  const avg = pr.holes_completed ? (pr.strokes_completed / pr.holes_completed).toFixed(1) : "–";
+  const round = (g) => (g ? `${g.strokes} (${toPar(g.strokes - g.par)})` : "–");
+  const modeName = { quick: "Quick Play", daily: "Daily", golf: "Golf round", duel: "Quick Duel", live_golf: "Live golf", match: "Match play", course: "Course" };
+  const since = new Date(pf.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  el.innerHTML = `<div class="card account-card">
+      <div class="row between"><div><b>${pf.username ? "@" + esc(pf.username) : '<span class="muted">No username yet</span>'}</b>
+        <p class="small muted">${esc(currentUser()?.email ?? "")} · member since ${esc(since)}${pf.country ? ` · ${esc(countryName(pf.country))}` : ""}</p></div>
+        <button class="small-btn" data-act-acc="edit">${icon("pencil")}Edit</button></div>
+      <p class="small muted">${pf.is_public ? `${icon("globe")} Public profile: your username, name, avatar${pf.show_country ? ", country" : ""} and XP can appear on leaderboards.` : `${icon("lock")} Private: you won't appear on leaderboards.`} Your e-mail is never shown.</p>
+    </div>
+    <div class="card"><h3 class="small-h">Your account</h3><div class="stats">
+      ${tile(pr.holes_completed, "Challenges finished")}
+      ${tile(avg, "Average strokes")}
+      ${tile(round(best.nine), "Best 9-hole round")}
+      ${tile(round(best.eighteen), "Best 18-hole round")}
+      ${tile(pr.daily_streak, "Daily streak")}
+      ${tile(pr.best_streak, "Best streak")}
+      ${tile(pr.multiplayer_wins, "Multiplayer wins")}
+      ${tile(pr.multiplayer_games, "Multiplayer games")}
+    </div>${pr.imported_xp ? `<p class="small muted">Includes ${pr.imported_xp.toLocaleString()} XP brought in from guest play. Imported results never count on leaderboards.</p>` : ""}</div>
+    ${games.length ? `<div class="card"><h3 class="small-h">${icon("history")} Recent games</h3><ul class="history">${games
+      .map((g) => `<li><span>${esc(modeName[g.mode] ?? g.mode)}${g.daily_number ? ` #${g.daily_number}` : ""}${g.course_code ? ` · ${esc(g.course_code)}` : ""}${g.outcome ? ` · ${esc(g.outcome)}` : ""}</span>
+        <b class="${g.strokes < g.par ? "under" : g.strokes === g.par ? "even" : "over"}">${g.completed ? `${g.strokes} (${toPar(g.strokes - g.par)})` : "DNF"}</b></li>`)
+      .join("")}</ul></div>` : ""}
+    ${daily.some((d) => d.verification === "imported") ? `<p class="small muted">${daily.filter((d) => d.verification === "imported").length} Daily results imported from this or another device.</p>` : ""}`;
+}
+
+const COUNTRIES = (() => {
+  try {
+    const dn = new Intl.DisplayNames(undefined, { type: "region" });
+    const out = [];
+    for (let a = 65; a <= 90; a++)
+      for (let b = 65; b <= 90; b++) {
+        const c = String.fromCharCode(a, b);
+        const n = dn.of(c);
+        if (n && n !== c && !/Unknown/i.test(n)) out.push([c, n]);
+      }
+    return out.sort((x, y) => x[1].localeCompare(y[1]));
+  } catch {
+    return [];
+  }
+})();
+const countryName = (c) => COUNTRIES.find(([k]) => k === c)?.[1] ?? c;
+
+function onAccountClick(e) {
+  const b = e.target.closest("[data-act-acc]");
+  if (!b) return;
+  if (b.dataset.actAcc === "signin") return signInModal();
+  if (b.dataset.actAcc === "edit") return editAccountModal();
+}
+
+function editAccountModal() {
+  const pf = accountData?.profile ?? {};
+  modal(`<h2>Your account</h2>
+    <form id="acc-form" class="stack">
+      <div><label for="acc-user">Username</label><input id="acc-user" maxlength="20" pattern="[a-z0-9_]{3,20}" autocapitalize="off" autocomplete="username" value="${esc(pf.username ?? "")}" placeholder="3–20 letters, numbers or _">
+        <small class="muted">Lower case. Friends find you by it.</small></div>
+      <div><label for="acc-name">Display name</label><input id="acc-name" maxlength="30" value="${esc(pf.display_name ?? "")}" required></div>
+      <div><label for="acc-country">Country <span class="muted">(optional)</span></label><select id="acc-country"><option value="">Not set</option>${COUNTRIES.map(([c, n]) => `<option value="${c}" ${pf.country === c ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></div>
+      <label class="check"><input type="checkbox" id="acc-public" ${pf.is_public !== false ? "checked" : ""}> Show me on leaderboards (username, name, avatar, XP)</label>
+      <label class="check"><input type="checkbox" id="acc-showc" ${pf.show_country !== false ? "checked" : ""}> Show my country</label>
+      <div class="row"><button type="button" class="grow" data-close>Cancel</button><button class="grow primary">Save</button></div>
+    </form>
+    <div class="row field"><button class="grow ghost" id="acc-out">${icon("log-out")}Sign out</button><button class="grow ghost danger-text" id="acc-del">${icon("trash-2")}Delete account</button></div>`);
+  $("#acc-user").addEventListener("input", (e) => (e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, "")));
+  $("#acc-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fields = {
+      username: $("#acc-user").value || null,
+      display_name: $("#acc-name").value.trim(),
+      country: $("#acc-country").value || null,
+      is_public: $("#acc-public").checked,
+      show_country: $("#acc-showc").checked,
+    };
+    try {
+      await saveAccountProfile(fields);
+      saveProfile({ ...getProfile(), nickname: fields.display_name });
+      modal(null);
+      toast("Saved", "good");
+      statsScreen();
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  });
+  $("#acc-out").addEventListener("click", () => (signOut(), modal(null), statsScreen()));
+  $("#acc-del").addEventListener("click", () => deleteAccountModal(() => statsScreen()));
 }
 /** Who took each actor photo and under which licence, linking to its Commons page. */
 export async function creditsScreen() {

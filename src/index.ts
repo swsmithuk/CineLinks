@@ -12,6 +12,7 @@ import { DUEL_STYLES, sanitizeSettings, type DuelStyle } from "./engine/game";
 import { cleanName } from "./engine/route";
 import type { Env } from "./env";
 import { serveStatic, type Preview } from "./static";
+import { accountsConfig, accountsOn, authUser, cleanImport, deleteUser, insertIgnore, rpc, select } from "./accounts";
 import { courseStub, OFFICIAL, OFFICIAL_LIST } from "./official";
 
 export { GameRoom } from "./room";
@@ -83,11 +84,22 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const hash = await playerHash(req);
     if (!hash) return json({ error: "Missing player key" }, 400);
     try {
-      return withHeaders(await atlasStub(env).fetch(`https://atlas/player?p=${hash}`));
+      // Signed in: contributions from every device linked to the account.
+      const user = accountsOn(env) ? await authUser(env, req).catch(() => null) : null;
+      const linked = user ? (await select<{ device_hash: string }>(env, "player_devices", `select=device_hash&user_id=eq.${user.id}&limit=20`).catch(() => [])).map((d) => d.device_hash) : [];
+      const hashes = [...new Set([hash, ...linked])];
+      if (hashes.length === 1) return withHeaders(await atlasStub(env).fetch(`https://atlas/player?p=${hash}`));
+      const all = await Promise.all(hashes.map((h) => atlasStub(env).fetch(`https://atlas/player?p=${h}`).then((r) => r.json() as Promise<Record<string, number>>)));
+      const sum: Record<string, number> = {};
+      for (const r of all) for (const [k, v] of Object.entries(r)) if (typeof v === "number") sum[k] = (sum[k] ?? 0) + v;
+      return json({ ...sum, devices: hashes.length });
     } catch {
       return json({ error: "Records are unavailable right now" }, 503);
     }
   }
+
+  // /api/account/*: permanent player records (Supabase). Off until configured.
+  if (parts[1] === "account") return account(req, env, parts[2] ?? "");
 
   // POST /api/event: an anonymous counter (shared link opened, game started or finished
   // from a shared link, official course played). Nothing about the player is stored.
@@ -147,7 +159,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   // GET /api/meta: rules and actor names for the browser.
   if (parts[1] === "meta" && req.method === "GET") {
     return json(
-      { rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS, official: OFFICIAL_LIST },
+      { rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS, official: OFFICIAL_LIST, accounts: accountsConfig(env) },
       200,
       { "cache-control": "public, max-age=3600" },
     );
@@ -314,12 +326,12 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         const { attemptId, competitive, course } = (await started.json()) as {
           attemptId: string;
           competitive: boolean;
-          course: { name: string; holes: unknown[]; settings: { holes: number; timer: number } };
+          course: { name: string; createdAt: number; holes: unknown[]; settings: { holes: number; timer: number } };
         };
         const settings = { mode: course.settings.holes === 18 ? "eighteen" : "nine", difficulty: "medium", timer: course.settings.timer };
         const init = await room.fetch("https://room/init", {
           method: "POST",
-          body: JSON.stringify({ code: roomCode, settings, solo: true, fixed: course.holes, courseRef: { code, name: course.name, attemptId } }),
+          body: JSON.stringify({ code: roomCode, settings, solo: true, fixed: course.holes, courseRef: { code, name: course.name, attemptId, competitive, version: `${code}@${course.createdAt}` } }),
         });
         if (!init.ok) return json({ error: "Could not start the course" }, 500);
         const join = await room.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name, playerHash: viewer }) });
@@ -453,6 +465,58 @@ async function admin(req: Request, env: Env, action: string): Promise<Response> 
   return json({ error: "Not found" }, 404);
 }
 
+/**
+ * Account actions. Every one checks the player with Supabase Auth first, and
+ * everything that changes their record is read or computed here, never taken
+ * from the device as is.
+ */
+async function account(req: Request, env: Env, action: string): Promise<Response> {
+  if (!accountsOn(env)) return json({ error: "Accounts aren't available yet" }, 503);
+  if (!(await allowed(env, req, "account", 240, 3600_000))) return json({ error: "Too many requests. Try again later." }, 429);
+  let user;
+  try {
+    user = await authUser(env, req);
+  } catch {
+    return json({ error: "Accounts are unavailable right now. Your games still count on this device." }, 503);
+  }
+  if (!user) return json({ error: "Please sign in again" }, 401);
+  const device = await playerHash(req);
+  try {
+    // Link this device: its community contributions then count for the account.
+    if (action === "link" && req.method === "POST") {
+      if (device) await insertIgnore(env, "player_devices", { user_id: user.id, device_hash: device });
+      return json({ ok: true });
+    }
+    // One-time import of this device's progress (marked imported; capped in the database).
+    if (action === "import" && req.method === "POST") {
+      if (!device) return json({ error: "Missing player key" }, 400);
+      if (!(await allowed(env, req, "import", 10, 3600_000))) return json({ error: "Too many imports. Try again later." }, 429);
+      const body = await readJson(req, 65_536);
+      return json(await rpc(env, "import_local", { p_user: user.id, p_device: device, p_summary: cleanImport(body) }));
+    }
+    // Record a finished game, read from the game room itself.
+    if (action === "claim" && req.method === "POST") {
+      const body = await readJson(req);
+      const code = String(body.room ?? "").toUpperCase();
+      if (!/^[A-HJ-NP-Z2-9]{5}$/.test(code)) return json({ error: "Unknown game" }, 400);
+      const res = await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch("https://room/result", {
+        method: "POST",
+        body: JSON.stringify({ playerId: body.playerId, token: body.token, hole: body.hole }),
+      });
+      if (!res.ok) return withHeaders(res);
+      const { record } = (await res.json()) as { record: Record<string, unknown> };
+      return json(await rpc(env, "record_game", { p_user: user.id, p_game: record }));
+    }
+    if (action === "" && req.method === "DELETE") {
+      await deleteUser(env, user.id);
+      return json({ ok: true });
+    }
+  } catch {
+    return json({ error: "Accounts are unavailable right now. Your games still count on this device." }, 503);
+  }
+  return json({ error: "Not found" }, 404);
+}
+
 /** Link previews for shared links. Actor names are only used when they are real CineLinks actors. */
 const BY_NAME = new Map(ACTOR_NAMES.map((n) => [normalizeName(n), n]));
 function previewFor(url: URL): Preview | null {
@@ -505,6 +569,6 @@ export default {
         return json({ error: "Something went wrong" }, 500);
       }
     }
-    return serveStatic(req, url, previewFor(url));
+    return serveStatic(req, url, previewFor(url), accountsOn(env) ? new URL(env.SUPABASE_URL!).origin : "");
   },
 } satisfies ExportedHandler<Env>;

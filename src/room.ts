@@ -5,6 +5,8 @@
  * Uses the WebSocket Hibernation API, so an idle room is evicted from
  * memory (and stops costing anything) while its sockets stay open.
  */
+import { gameRecord } from "./engine/results";
+import { OFFICIAL } from "./official";
 import { DurableObject } from "cloudflare:workers";
 import { ACTORS } from "./data";
 import { RULES } from "./engine/config";
@@ -106,6 +108,8 @@ export class GameRoom extends DurableObject<Env> {
         return this.exportRound(await req.json());
       case "/shared":
         return this.markShared(await req.json(), now);
+      case "/result":
+        return this.result(await req.json(), now);
     }
     return json({ error: "Not found" }, 404);
   }
@@ -175,6 +179,20 @@ export class GameRoom extends DurableObject<Env> {
       holes: g.course,
       report: G.courseReport(g, p.id),
     });
+  }
+
+  /**
+   * One player's final result, from the room's own state, for their permanent
+   * record. Only that player (their id and token) can ask.
+   */
+  private result(body: { playerId?: string; token?: string; hole?: number }, now: number) {
+    const g = this.game;
+    if (!g) return json({ error: "Room not found" }, 404);
+    const p = G.findPlayer(g, String(body.playerId));
+    if (!p || !safeEqual(p.token, String(body.token ?? ""))) return json({ error: "Not your game" }, 403);
+    const record = gameRecord(g, p.id, { hole: Number(body.hole) || undefined, official: (c) => OFFICIAL.has(c), now });
+    if (!record) return json({ error: "Nothing final to record yet" }, 409);
+    return json({ record });
   }
 
   private async markShared(body: { code?: string }, now: number) {

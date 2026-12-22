@@ -30,5 +30,12 @@
     { "tag": "v3", "new_sqlite_classes": ["ConnectionAtlas"] },
     { "tag": "v4", "new_sqlite_classes": ["CourseDirectory"] }
   ],
+  // Supabase (player accounts). Public values only: the secret key is a Worker
+  // secret (SUPABASE_SECRET_KEY), and accounts stay off until it is set.
+  "vars": {
+    "SUPABASE_URL": "https://mppbzjuodljovejdkbmx.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_vXqryKmpBO4ySooTWmKcgw_aroLB0Er",
+    "AUTH_PROVIDERS": "google"
+  },
   "observability": { "enabled": true }
 }

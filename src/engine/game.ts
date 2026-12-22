@@ -64,7 +64,7 @@ export interface GameState {
   /** Course Challenge: the published course this room plays, hole for hole. */
   fixed?: Hole[];
   /** The saved course being played. `live`: a multiplayer round on it, not a leaderboard attempt. */
-  courseRef?: { code: string; name: string; attemptId: string; live?: boolean };
+  courseRef?: { code: string; name: string; attemptId: string; live?: boolean; competitive?: boolean; version?: string };
   /** Connection database: holes sent, records received. */
   atlas?: AtlasState;
   /** Set once a finished solo golf round has been published as a course. */

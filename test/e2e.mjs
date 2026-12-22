@@ -1394,6 +1394,149 @@ async function sharing() {
   await p.ctx.close();
 }
 
+// ---------- Accounts (needs the local Supabase stand-in: see README) ----------
+const MOCK = process.env.SUPABASE_MOCK || "http://127.0.0.1:54321";
+const restAs = (key, path) => fetch(`${MOCK}/rest/v1/${path}`, { headers: { apikey: key } }).then((r) => r.json());
+async function signUp(p, email) {
+  await p.page.goto(BASE + "/profile");
+  await p.page.click("[data-act-acc=signin]");
+  await p.page.fill("#au-email", email);
+  await p.page.fill("#au-pass", "correct-horse-1");
+  await p.page.click("#au-up");
+  await p.page.waitForSelector(".account-card");
+}
+const inPage = (p, fn, arg) => p.page.evaluate(fn, arg);
+async function accounts() {
+  console.log("Accounts: guest play, sign-up, import, recording, security, devices");
+  const m = await (await fetch(BASE + "/api/meta")).json();
+  assert.ok(m.accounts?.enabled, "run against a Worker with the local Supabase stand-in");
+  const ann = await player("Ann");
+  // Guest play first: nothing needs an account.
+  await ann.page.goto(BASE + `/q?s=${encodeURIComponent(m.actors[5])}&t=${encodeURIComponent(m.actors[300])}&p=5`);
+  await ann.page.click("#ch-play");
+  await submitRoute(ann, 2);
+  await ann.page.goto(BASE + "/profile");
+  await ann.page.waitForSelector(".account-cta");
+  await shot(ann, "80-profile-guest", false);
+  await ann.page.click("[data-act-acc=signin]");
+  await ann.page.waitForSelector("#au-google");
+  await shot(ann, "81-sign-in", false);
+  await ann.page.click("[data-close]");
+  await signUp(ann, "ann@example.com");
+  const imported = Number((await text(ann, ".rank-line")).match(/([\d,]+) XP/)[1].replace(/,/g, ""));
+  assert.equal(imported, 35, `guest progress imported (${imported} XP)`);
+  assert.match(await text(ann, "#account-card"), /Includes [\d,]+ XP brought in from guest play/);
+  step(`guest plays first; sign-up imports this device's progress (${imported} XP, marked imported)`);
+
+  // Username, display name, country, privacy.
+  await ann.page.click("[data-act-acc=edit]");
+  await ann.page.fill("#acc-user", "Ann_Test!");
+  assert.equal(await ann.page.inputValue("#acc-user"), "ann_test");
+  await ann.page.fill("#acc-name", "Ann");
+  await ann.page.selectOption("#acc-country", "GB");
+  await ann.page.click("#acc-form button.primary");
+  await ann.page.waitForSelector(".account-card:has-text('@ann_test')");
+  assert.match(await text(ann, ".account-card"), /United Kingdom/);
+  step("username, display name and country saved");
+
+  // The Daily and a golf round are recorded from the game rooms.
+  await ann.page.goto(BASE + "/daily");
+  await ann.page.click("#play-daily");
+  await submitRoute(ann, 3);
+  await ann.page.waitForSelector("[data-act=shareDaily]");
+  await ann.page.goto(BASE + "/golf");
+  await ann.page.click("#tee-off");
+  for (let h = 1; h <= 9; h++) {
+    await topbarHas(ann, new RegExp(`Hole ${h}\\b`));
+    await submitRoute(ann, 2);
+    await ann.page.click("[data-act=advance]");
+  }
+  await ann.page.waitForSelector(".final");
+  await ann.page.waitForTimeout(800);
+  await ann.page.goto(BASE + "/profile");
+  await ann.page.waitForSelector(".history li");
+  const hist = await text(ann, ".history");
+  assert.match(hist, /Golf round[\s\S]*18 \(−32\)|Golf round/);
+  assert.match(hist, /Daily #\d+/);
+  assert.match(await text(ann, "#account-card"), /1\s*Daily streak/);
+  await shot(ann, "82-profile-account");
+  step("Daily and 9-hole round recorded from the server; streak and history on the profile");
+
+  // Claiming the same game again changes nothing.
+  const again = await inPage(ann, async () => {
+    const { api, store } = await import("/js/core.js");
+    const live = store.get("daily:room");
+    const s = store.get("session:" + live.code);
+    return api("/api/account/claim", { room: live.code, playerId: s.pid, token: s.token, hole: 1 });
+  });
+  assert.equal(again.duplicate, true);
+  const xpBefore = await text(ann, ".rank-line");
+  await ann.page.reload();
+  await ann.page.waitForSelector(".account-card");
+  assert.equal(await text(ann, ".rank-line"), xpBefore, "XP unchanged by a repeated claim");
+  step("a repeated claim is ignored (no extra XP)");
+
+  // Another player can't read or change Ann's data, or claim her games.
+  const bob = await player("Bob");
+  await signUp(bob, "bob@example.com");
+  const probe = await inPage(bob, async (mock) => {
+    const { store, api } = await import("/js/core.js");
+    const t = store.get("auth").access_token;
+    const h = { apikey: "sb_publishable_test", authorization: `Bearer ${t}`, "content-type": "application/json" };
+    const games = await fetch(`${mock}/rest/v1/games?select=user_id`, { headers: h }).then((r) => r.json());
+    const profiles = await fetch(`${mock}/rest/v1/profiles?select=username`, { headers: h }).then((r) => r.json());
+    const xp = await fetch(`${mock}/rest/v1/player_progress`, { method: "PATCH", headers: h, body: JSON.stringify({ xp: 99999 }) }).then((r) => r.status);
+    const rpc = await fetch(`${mock}/rest/v1/rpc/record_game`, { method: "POST", headers: h, body: JSON.stringify({ p_user: store.get("auth").user.id, p_game: {} }) }).then((r) => r.status);
+    const ach = await fetch(`${mock}/rest/v1/player_achievements`, { method: "POST", headers: h, body: JSON.stringify({ user_id: store.get("auth").user.id, achievement: "grand_tour", source: "server" }) }).then((r) => r.status);
+    let claim;
+    try { await api("/api/account/claim", { room: "ABCDE", playerId: "x", token: "y", hole: 1 }); } catch (e) { claim = e.status; }
+    return { games, profiles, xp, rpc, ach, claim };
+  }, MOCK);
+  assert.deepEqual(probe.games, [], "Bob sees no one else's games");
+  assert.deepEqual(probe.profiles.map((r) => r.username), [null], "Bob sees only his own profile");
+  assert.ok(probe.xp >= 400 && probe.rpc >= 400 && probe.ach >= 400, `writes refused: ${JSON.stringify(probe)}`);
+  assert.ok(probe.claim >= 400, "claiming someone else's game is refused");
+  const pub = await restAs("sb_publishable_test", "public_profiles?select=*");
+  assert.ok(pub.some((r) => r.username === "ann_test") && pub.every((r) => !("email" in r)), "public profiles: chosen fields only, no e-mail");
+  assert.equal((await restAs("sb_publishable_test", "games")).code, "42501", "visitors can't read games");
+  step("second player and visitor: no access to others' rows; XP, achievements and results can't be written");
+
+  // Same account on another device: same profile; that device adds nothing twice.
+  const ann2 = await player("Ann2");
+  await ann2.page.goto(BASE + "/profile");
+  await ann2.page.click("[data-act-acc=signin]");
+  await ann2.page.fill("#au-email", "ann@example.com");
+  await ann2.page.fill("#au-pass", "correct-horse-1");
+  await ann2.page.click("#au-in");
+  await ann2.page.waitForSelector(".account-card:has-text('@ann_test')");
+  assert.equal(await text(ann2, ".rank-line"), xpBefore, "same XP on the second device");
+  assert.match(await text(ann2, ".history"), /Daily #\d+/);
+  step("signed in on a second device: same username, XP and history");
+
+  // Google (pretend provider in the stand-in), then delete that account.
+  const gail = await player("Gail");
+  await gail.page.goto(BASE + "/profile");
+  await gail.page.click("[data-act-acc=signin]");
+  await gail.page.click("#au-google");
+  await gail.page.waitForSelector(".account-card");
+  assert.match(await text(gail, ".profile-name"), /Gail Google/);
+  await gail.page.click("[data-act-acc=edit]");
+  await gail.page.click("#acc-del");
+  await gail.page.click("#del-ok");
+  await gail.page.waitForSelector(".account-cta");
+  assert.deepEqual(await restAs("sb_secret_test", "profiles?select=id&display_name=eq.Gail%20Google"), [], "deleted account leaves no profile");
+  step("Google sign-in returns to the profile; account deletion removes the data");
+
+  // Sign out: back to guest, games still playable.
+  await ann2.page.click("[data-act-acc=edit]");
+  await ann2.page.click("#acc-out");
+  await ann2.page.waitForSelector(".account-cta");
+  await ann2.page.goto(BASE + "/daily");
+  await ann2.page.waitForSelector(".matchup");
+  step("sign out returns to guest play");
+  for (const p of [ann, bob, ann2, gail]) await p.ctx.close();
+}
+
 // ---------- Public courses: visibility, sharing, Explore, live rounds on a course ----------
 async function publicCourses() {
   console.log("Public courses: visibility, sharing, Explore Courses, live rounds on a course");
@@ -1493,6 +1636,7 @@ async function publicCourses() {
 const only = process.env.ONLY?.split(",");
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts,
+  ...(process.env.ACCOUNTS === "1" ? { accounts } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

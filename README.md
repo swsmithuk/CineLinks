@@ -256,6 +256,11 @@ The API token needs these account permissions: Workers Scripts Edit (which cover
 
 See `docs/PLAN.md` for the decisions made while building Phase 1.
 
+## Player accounts
+
+Optional accounts (Supabase) keep progress across devices, and guests play as
+before. Setup, data ownership, security and tests: [docs/accounts.md](docs/accounts.md).
+
 ## Sharing, official courses and profile
 
 - **Share sheet** (`public/js/share.js`): native share, copy link, copy text and save image. Result cards are drawn on the device (canvas) from local files only, with photo credits on the card. Shares never include routes.

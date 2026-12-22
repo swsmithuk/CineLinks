@@ -1,0 +1,94 @@
+# Player accounts (Supabase)
+
+Accounts are optional. Guests play exactly as before; nothing needs an account,
+and shared links work for everyone. Accounts stay **off** until the Worker
+secret below is set.
+
+## Which system holds what
+
+| Data | Authoritative store | Notes |
+| --- | --- | --- |
+| Game rooms, live play, multiplayer, timers | Cloudflare `GameRoom` Durable Objects | Expire after about 6 hours |
+| Courses, course attempts and leaderboards | Cloudflare `CourseBook` / `CourseDirectory` | Shared links, Explore |
+| Connection database, records | Cloudflare `ConnectionAtlas` | Device-hash records |
+| Actor photos and app files | Cloudflare static assets | |
+| Guest progress (stats, Daily, trophies, My Courses) | The device (localStorage) | Unchanged for guests |
+| Accounts, profiles, verified history, XP, trophies, streaks, saved courses | Supabase (Postgres) | Signed-in players |
+
+Results reach Supabase only through the Worker. It reads each result from the
+game room (player id and token) and never from the browser. Each result has a
+unique attempt key, so recording it twice changes nothing. XP and trophies are
+worked out in the database (`record_game`), once per game.
+
+Guest progress can be brought into an account once per device (`import_local`).
+The database recomputes it from bounded counters and caps it at 10,000 XP.
+Imported results are labelled `imported` and never appear on leaderboards.
+
+Every table has row-level security. Players can read only their own rows, and
+can change only their profile fields (username, display name, avatar, country,
+privacy) and their saved courses. XP, results and trophies can be written only
+with the secret key, which only the Worker holds. Public profiles never include
+e-mail.
+
+## Setup (once)
+
+1. **Run the migration.** In Supabase, open **SQL Editor → New query**. Paste
+   the whole of `supabase/migrations/20261222120000_players_foundation.sql` and
+   click **Run**. It can safely be run again.
+2. **Confirm RLS.** Open **Table Editor**. Every table in `public` should show
+   *RLS enabled*. Also look at **Advisors → Security Advisor**.
+3. **Auth URLs.** Open **Authentication → URL Configuration**:
+   - Site URL: `https://cinelinks.cinelinks.workers.dev`
+   - Redirect URLs: add `https://cinelinks.cinelinks.workers.dev/auth/callback`
+4. **E-mail sign-in** is on by default. Supabase's built-in mailer sends only a
+   few e-mails an hour, so add your own SMTP (**Authentication → Emails → SMTP
+   Settings**) before launch. Many SMTP providers have a free tier.
+5. **Google** (optional; the button appears only when `AUTH_PROVIDERS` in
+   `wrangler.jsonc` includes `google`, which it does now):
+   - In Google Cloud Console, open **APIs & Services → Credentials → Create
+     credentials → OAuth client ID → Web application**.
+   - Authorised redirect URI: `https://mppbzjuodljovejdkbmx.supabase.co/auth/v1/callback`
+   - In Supabase, open **Authentication → Sign In / Providers → Google**, paste
+     the client ID and secret, and enable it.
+   - If you don't set Google up, remove `google` from `AUTH_PROVIDERS` so the
+     button doesn't show.
+6. **Apple** (later): enable it in Supabase with an Apple Services ID, then add
+   `apple` to `AUTH_PROVIDERS`.
+7. **Turn accounts on** by giving the Worker the secret key. In Supabase, open
+   **Project Settings → API Keys → Secret keys** and create or copy a secret
+   key (`sb_secret_…`). In Cloudflare, open **Workers & Pages → cinelinks →
+   Settings → Variables and Secrets → Add**. Choose type **Secret**, name it
+   `SUPABASE_SECRET_KEY`, paste the key, and deploy. Never put this key in
+   code, GitHub or chat.
+
+To turn accounts off again, delete that secret. Guest play is unaffected.
+
+## Tests
+
+- `scripts/test-db.sh`: the migration on a local PostgreSQL. It runs the RLS and
+  privilege checks with two players and an anonymous visitor, plus scoring,
+  de-duplication, import caps and leaderboards (43 checks).
+- `npx vitest run`: result records and import cleaning.
+- End-to-end against a local stand-in for Supabase (real PostgREST plus a small
+  auth mock):
+
+  ```
+  PGRST_BIN=/path/to/postgrest test/supabase-local.sh
+  npx wrangler dev --port 8788 --var SUPABASE_URL:http://127.0.0.1:54321 \
+    --var SUPABASE_PUBLISHABLE_KEY:sb_publishable_test --var SUPABASE_SECRET_KEY:sb_secret_test
+  BASE=http://127.0.0.1:8788 ACCOUNTS=1 ONLY=accounts node test/e2e.mjs
+  ```
+
+## Designed, not yet created
+
+These tables come with the features that need them:
+
+- `friendships` (requester, addressee, status)
+- `challenges` (from, to, game ref, status, expiry; routes hidden until both finish)
+- `leagues`, `league_members`, `seasons`
+- `handicaps` (derived from verified 9/18-hole rounds)
+- `tournaments`, `reports` (moderation), `entitlements` (premium)
+
+Leaderboard functions already exist for Daily and courses (`daily_leaderboard`,
+`course_leaderboard`). They use verified results and public profiles only,
+handle ties and are paginated. The UI for them is the next batch.

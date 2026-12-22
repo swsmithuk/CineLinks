@@ -170,6 +170,11 @@ export const OFFICIAL_CODES = ["HLLYWD", "BRTSHN", "AWARDS", "LAUGHS", "DECADE",
 export const recordsCache = () => store.get("records:cache", null);
 export const saveRecordsCache = (r) => store.set("records:cache", r);
 
+/** Achievement keys earned in the player's account (set by account.js when signed in). */
+let accountAchievements = new Set();
+export const setAccountAchievements = (keys) => (accountAchievements = new Set(keys));
+export const achievementKey = (name) => name.toLowerCase().replace(/[^a-z]+/g, "_");
+
 export function achievements() {
   const s = getStats();
   const d = getDaily();
@@ -196,7 +201,10 @@ export function achievements() {
     ["sparkles", "Trailblazer", "Discover a connection nobody had found (provisional until verified)", (rec.newConnections ?? 0) >= 1],
     ["map", "Grand tour", "Finish every official course", OFFICIAL_CODES.every((c) => s.official.includes(c))],
   ];
-  return list.map(([icon, name, how, got]) => ({ icon, name, how, got, provisional: how.includes("provisional") }));
+  return list.map(([icon, name, how, got]) => {
+    const key = achievementKey(name);
+    return { key, icon, name, how, got: got || accountAchievements.has(key), provisional: how.includes("provisional") };
+  });
 }
 
 /**

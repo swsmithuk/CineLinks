@@ -273,12 +273,21 @@ export function playerKey() {
   return k;
 }
 
-export async function api(path, body) {
+/** Set by account.js: the signed-in player's access token (refreshed when needed), or null. */
+let authToken = async () => null;
+export const setAuthToken = (fn) => (authToken = fn);
+
+export async function api(path, body, method) {
   const headers = body ? { "content-type": "application/json" } : {};
-  // Every API call carries the device key, so personal records follow the player.
-  if (path.startsWith("/api/")) headers["x-player-key"] = playerKey();
+  // Every API call carries the device key, so personal records follow the player,
+  // and the account token when signed in (only the Worker reads it).
+  if (path.startsWith("/api/")) {
+    headers["x-player-key"] = playerKey();
+    const t = await authToken().catch(() => null);
+    if (t) headers["x-auth"] = t;
+  }
   const res = await fetch(path, {
-    method: body ? "POST" : "GET",
+    method: method ?? (body ? "POST" : "GET"),
     headers,
     body: body ? JSON.stringify(body) : undefined,
   });

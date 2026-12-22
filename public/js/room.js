@@ -55,6 +55,7 @@ import {
   versusLine,
 } from "./social.js";
 import { shareButtons, sharedSource, track } from "./share.js";
+import { claimResult, saveNudge } from "./account.js";
 
 const isGolf = (v) => v.room.settings.mode !== "quick";
 const isDaily = (v) => Boolean(v.room.daily);
@@ -840,6 +841,7 @@ function revealScreen(v, redraw) {
   const isLast = golf && n >= v.room.totalHoles;
   recordHole(v);
   checkUnlocks();
+  if (!golf && mine && !isDaily(v)) claimResult(v.room.code, n);
   if (n === 1 && mine) {
     const src = sharedSource(v.room.code);
     if (src) track("finish", src);
@@ -910,6 +912,7 @@ function finalScreen(v) {
   const match = v.match?.result;
   recordFinish(v);
   checkUnlocks();
+  if (isGolf(v) && mine) claimResult(v.room.code);
   if (v.room.course?.code) {
     const src = sharedSource(v.room.course.code);
     if (src) track("finish", src);
@@ -936,6 +939,7 @@ function finalScreen(v) {
     <div class="card"><h3>${solo ? "Your round" : "Round stats"}</h3><div class="stats">${summaryStats(v)}</div></div>
     ${shortestPicker(v)}
     ${shareCourseCard(v)}
+    ${isGolf(v) ? saveNudge("Keep this round and your trophies safe with a free account.") : ""}
     ${
       v.room.course && !v.room.course.live
         ? `<a class="btn primary block big" href="/c/${esc(v.room.course.code)}" data-link id="course-board">${icon("list-ordered")}Course leaderboard</a>`
@@ -1058,6 +1062,7 @@ function dailyResultScreen(v) {
   const strokes = r ? r.override ?? r.strokes : par;
   const record = recordDaily(n, { strokes, par, completed, route: r?.route ?? null });
   checkUnlocks();
+  if (r) claimResult(v.room.code, v.current.number);
   const streakNow = currentStreak(n);
   const mineToday = record.results[n];
   const tier = scoreTier(mineToday.strokes, par, mineToday.completed);
@@ -1078,6 +1083,7 @@ function dailyResultScreen(v) {
       <p class="small muted">Your share shows your score, not your route.</p>
       <p class="next-daily">Next challenge in <b id="daily-count">–</b></p>
     </div>
+    ${saveNudge("Keep your streak safe on every device with a free account.")}
     ${benchmarks(v, v.current.number)}
     <div class="card"><h3>Your route</h3>${mineToday.route ? routeList(v.current.start, mineToday.route) : '<p class="muted">No route this time.</p>'}</div>
   </section>`;

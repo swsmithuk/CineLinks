@@ -4,6 +4,7 @@
 // Courses are stored on the server; this device only keeps a list of the
 // ones it has created or opened, and its private player key.
 import { courseUrl, markShared, shareSheet, track } from "./share.js";
+import { saveCourseToAccount } from "./account.js";
 import {
   $,
   $$,
@@ -50,6 +51,7 @@ export function rememberCourse(code, name, role) {
   const prev = all[code];
   all[code] = { code, name, role: prev?.role === "created" ? "created" : role, at: Date.now() };
   store.set("courses", all);
+  if (!prev) saveCourseToAccount(code, name, all[code].role);
 }
 function forgetCourse(code) {
   const all = myCourses();

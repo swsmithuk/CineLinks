@@ -5,9 +5,11 @@
  */
 import { FILES } from "./static.generated";
 
+/** The page may also call Supabase (sign-in and the player's own records) when accounts are on. */
+export const csp = (extraConnect = "") =>
+  `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'${extraConnect ? " " + extraConnect : ""}; base-uri 'none'; frame-ancestors 'none'; form-action 'self'`;
 const PAGE_HEADERS: Record<string, string> = {
-  "content-security-policy":
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+  "content-security-policy": csp(),
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
   "permissions-policy": "camera=(), microphone=(), geolocation=()",
@@ -45,7 +47,7 @@ function withPreview(html: string, url: URL, p: Preview | null): string {
     .replace(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${escAttr(p.description)}">`);
 }
 
-export function serveStatic(req: Request, url: URL, preview: Preview | null = null): Response {
+export function serveStatic(req: Request, url: URL, preview: Preview | null = null, connect = ""): Response {
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
   let path = url.pathname === "/" ? "/index.html" : url.pathname;
   let file = FILES[path];
@@ -56,6 +58,7 @@ export function serveStatic(req: Request, url: URL, preview: Preview | null = nu
   if (!file) return new Response("Not found", { status: 404, headers: PAGE_HEADERS });
 
   const headers = new Headers(PAGE_HEADERS);
+  if (connect) headers.set("content-security-policy", csp(connect));
   headers.set("content-type", file.type);
   headers.set("etag", file.etag);
   // The page, scripts and styles are always revalidated (cheap, thanks to
