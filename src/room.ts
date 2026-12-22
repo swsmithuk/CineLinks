@@ -44,6 +44,8 @@ type ClientMessage =
   | { type: "save"; route: unknown }
   | { type: "submit"; route?: unknown }
   | { type: "giveUp" }
+  | { type: "shuffle"; skip?: boolean }
+  | { type: "progress"; route: unknown }
   | { type: "begin" }
   | { type: "endHole" }
   | { type: "advance" }
@@ -273,10 +275,14 @@ export class GameRoom extends DurableObject<Env> {
         return G.endSession(s, pid);
       case "save":
         return G.saveRoute(s, pid, msg.route);
+      case "progress":
+        return G.saveProgress(s, pid, msg.route);
       case "submit":
         return G.submitRoute(s, pid, msg.route, now);
       case "giveUp":
         return G.giveUp(s, pid, now);
+      case "shuffle":
+        return G.swapPair(s, pid, ACTORS, secureRng(), now, Boolean(msg.skip));
       case "begin":
         return G.beginTurn(s, pid, now);
       case "endHole":

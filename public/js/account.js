@@ -257,6 +257,9 @@ async function afterSignIn() {
   }
   await claimUsername().catch(() => {});
   await syncCourses().catch(() => {});
+  // Games in progress on this device become available on the player's others, and vice versa.
+  for (const s of store.sessions()) syncGame(s.code);
+  await pullGames().catch(() => {});
   flushClaims();
   const to = store.get("auth:back", "/profile");
   store.del("auth:back");
@@ -411,6 +414,43 @@ export function saveCourseToAccount(c) {
     })
     .catch(() => {});
 }
+// ---------- Games in progress, on every device ----------
+/** A game changed on this device: keep the account's copy in step (finished games are removed). */
+export function syncGame(code) {
+  if (!signedIn()) return;
+  const s = store.get("session:" + code);
+  if (!s?.pid || !s.token) return;
+  const g = s.game ?? {};
+  const over = g.phase === "finished" || (g.daily && g.phase === "reveal");
+  const uid = currentUser().id;
+  (over
+    ? rest(`active_games?user_id=eq.${uid}&room_code=eq.${code}`, { method: "DELETE", prefer: "return=minimal" })
+    : rest("active_games?on_conflict=user_id,room_code", {
+        method: "POST",
+        prefer: "resolution=merge-duplicates,return=minimal",
+        body: { user_id: uid, room_code: code, player_id: s.pid, token: s.token, name: String(s.name ?? "").slice(0, 40), game: g, updated_at: new Date().toISOString() },
+      })
+  ).catch(() => {});
+}
+/** Abandoned or left on this device: not offered on the others either. */
+export function dropGame(code) {
+  if (!signedIn()) return;
+  rest(`active_games?user_id=eq.${currentUser().id}&room_code=eq.${code}`, { method: "DELETE", prefer: "return=minimal" }).catch(() => {});
+}
+/** Bring in games started on the player's other devices (seat and progress come from the game server). */
+export async function pullGames() {
+  if (!signedIn()) return 0;
+  const rows = (await rest(`active_games?select=room_code,player_id,token,name,game,updated_at&user_id=eq.${currentUser().id}`).catch(() => null)) ?? [];
+  let added = 0;
+  for (const r of rows) {
+    const local = store.get("session:" + r.room_code);
+    if (local) continue;
+    store.set("session:" + r.room_code, { code: r.room_code, pid: r.player_id, token: r.token, name: r.name, game: r.game, at: Date.parse(r.updated_at) || Date.now(), synced: true });
+    added++;
+  }
+  return added;
+}
+
 /** Removed from My Courses: only the library row goes; the course and all results stay. */
 export function removeCourseFromAccount(code) {
   if (!signedIn()) return;

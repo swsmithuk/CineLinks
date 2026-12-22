@@ -53,6 +53,8 @@ export interface GameState {
   deadline: number | null;
   /** Best completed route each player has saved on the current hole. */
   drafts: Record<string, Step[]>;
+  /** Each player's unfinished connections on the open hole, so another device can carry on. Never scored or shown to others. */
+  partial?: Record<string, Step[]>;
   /** Locked results on the current hole. */
   submissions: Record<string, HoleResult>;
   /** Results of closed holes, by hole index then player id. */
@@ -61,6 +63,8 @@ export interface GameState {
   awayAt?: Record<string, number>;
   /** Set for a Daily Challenge room: the challenge number. */
   daily?: number;
+  /** Solo Quick Play: pairs swapped for a new one after a connection was started (kept apart from results). */
+  skips?: number;
   /** Course Challenge: the published course this room plays, hole for hole. */
   fixed?: Hole[];
   /** The saved course being played. `live`: a multiplayer round on it, not a leaderboard attempt. */
@@ -250,7 +254,7 @@ function quickHole(s: GameState, actors: Actor[], rng: Rng, raw: unknown, number
     if (!start || !target) return { error: "Enter both a start actor and a target actor" };
     if (normalizeName(start) === normalizeName(target)) return { error: "Start and target must be different actors" };
     const par = QUICK_PARS.includes(Number(spec.par) as Par) ? (Number(spec.par) as Par) : 6;
-    return { number, par, start, target };
+    return { number, par, start, target, custom: true };
   }
   const pool = inCategory(actors, s.settings.category);
   // Fresh pairings for as long as the pool allows; a very long session starts again.
@@ -282,6 +286,27 @@ export function nextChallenge(
   return ok;
 }
 
+/** Solo, open-ended Quick Play only: never ranked, never a fixed or shared challenge. */
+export const canSwapPair = (s: GameState) =>
+  s.solo && s.settings.mode === "quick" && !s.daily && !s.duel && !s.fixed?.length && s.phase === "playing" && !currentHole(s)?.custom;
+
+/**
+ * Solo Quick Play: swap the open pair for a new random one with the same category,
+ * difficulty and timer. Before any connection it's a shuffle; afterwards a skip, which
+ * is counted on its own. Either way the pair gets no result, so no score and no XP.
+ */
+export function swapPair(s: GameState, playerId: string, actors: Actor[], rng: Rng, now: number, skip: boolean): Outcome {
+  const can = requirePlaying(s, playerId);
+  if (!can.ok) return can;
+  if (!canSwapPair(s)) return fail("This challenge can't be shuffled or skipped");
+  const hole = quickHole(s, actors, rng, { kind: "random" }, s.holeIndex + 1);
+  if ("error" in hole) return fail(hole.error);
+  s.course[s.holeIndex] = hole;
+  if (skip) s.skips = (s.skips ?? 0) + 1;
+  beginHole(s, now);
+  return ok;
+}
+
 /** Quick Play: the host ends the session and shows the final standings. */
 export function endSession(s: GameState, actorId: string): Outcome {
   const host = requireHost(s, actorId);
@@ -294,6 +319,7 @@ export function endSession(s: GameState, actorId: string): Outcome {
 function beginHole(s: GameState, now: number) {
   s.phase = "playing";
   s.drafts = {};
+  s.partial = {};
   s.submissions = {};
   s.holeStartedAt = now;
   // Turn-based duels: each player's clock starts when they begin (beginTurn).
@@ -322,6 +348,21 @@ function requirePlaying(s: GameState, playerId: string): Outcome {
  * Keep a completed route as a fallback while the player looks for a
  * shorter one. Only the best (fewest strokes) is kept.
  */
+/** Keep a player's unfinished connections (autosaved), for resuming on another device. */
+export function saveProgress(s: GameState, playerId: string, raw: unknown): Outcome {
+  const can = requirePlaying(s, playerId);
+  if (!can.ok) return can;
+  s.partial ??= {};
+  if (!Array.isArray(raw) || raw.length === 0) {
+    delete s.partial[playerId];
+    return ok;
+  }
+  const check = checkRoute(raw, currentHole(s)!.target);
+  if (!check.ok) return fail(check.error);
+  s.partial[playerId] = check.route;
+  return ok;
+}
+
 export function saveRoute(s: GameState, playerId: string, raw: unknown): Outcome {
   const can = requirePlaying(s, playerId);
   if (!can.ok) return can;
@@ -629,6 +670,8 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
       code: s.code,
       solo: s.solo,
       daily: s.daily ?? null,
+      canSwap: canSwapPair(s),
+      skips: s.skips ?? 0,
       course: s.courseRef ? { code: s.courseRef.code, name: s.courseRef.name, live: Boolean(s.courseRef.live) } : null,
       duel: s.duel ?? null,
       phase: s.phase,
@@ -674,8 +717,8 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
       : null,
     mine:
       s.phase === "playing"
-        ? { saved: s.drafts[viewerId] ?? null, submitted: s.submissions[viewerId] ?? null }
-        : { saved: null, submitted: null },
+        ? { saved: s.drafts[viewerId] ?? null, submitted: s.submissions[viewerId] ?? null, partial: s.partial?.[viewerId] ?? null }
+        : { saved: null, submitted: null, partial: null },
     results,
     records: recordsView(s, viewerId),
     sharedAs: s.sharedAs ?? null,

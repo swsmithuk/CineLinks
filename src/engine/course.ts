@@ -22,6 +22,8 @@ export interface Hole {
   par: Par;
   start: string;
   target: string;
+  /** Quick Play: a pair someone chose (a friend's challenge), never swapped for another. */
+  custom?: boolean;
 }
 
 /** A random source in [0, 1). Injected so tests can be repeatable. */

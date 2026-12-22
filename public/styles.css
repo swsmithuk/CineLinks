@@ -1229,3 +1229,5 @@ ol.lb.mine { margin-top: 10px; border-top: 1px dashed var(--line-strong); paddin
 .wt-week { color: var(--gold); font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; margin-left: 4px; }
 .wt-text small { color: var(--text-2); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wt-go { min-height: 36px; padding: 0 16px; border-radius: 999px; display: inline-flex; align-items: center; background: var(--gold); color: #1b1408; font-weight: 650; font-size: .92rem; }
+.swap-btn { display: inline-flex; align-items: center; gap: 6px; }
+.swap-btn .i { width: 18px; height: 18px; }

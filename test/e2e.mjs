@@ -135,6 +135,26 @@ async function onboardingAndQuickPlay() {
   assert.equal(await count(p, ".r-draft"), 1, "one empty connection to start");
   step("Quick Play started instantly with one empty connection, no name asked");
 
+  // Shuffle before the first connection (no prompt, same settings); Skip once one is started.
+  assert.equal(await count(p, "[data-act=giveUp]"), 0, "solo Quick Play has no Give up");
+  const pair = async () => (await text(p, "#matchup")).replace(/\s+/g, " ");
+  const before = await pair();
+  await p.page.click("[data-act=swapPair]:has-text('Shuffle')");
+  await p.page.waitForFunction((b) => document.querySelector("#matchup")?.innerText.replace(/\s+/g, " ") !== b, before);
+  await topbarHas(p, /Challenge 1/);
+  await p.page.fill("#d-movie", "Film S");
+  await p.page.waitForSelector("[data-act=swapPair]:has-text('Skip')");
+  const shuffled = await pair();
+  await p.page.click("[data-act=swapPair]");
+  await p.page.click("#m-ok");
+  await p.page.waitForFunction((b) => document.querySelector("#matchup")?.innerText.replace(/\s+/g, " ") !== b, shuffled);
+  await p.page.waitForSelector("[data-act=swapPair]:has-text('Shuffle')");
+  assert.equal(await p.page.inputValue("#d-movie"), "", "the new pair starts empty");
+  const st = await p.page.evaluate(() => JSON.parse(localStorage.getItem("cinelinks:stats") || "{}"));
+  assert.equal(st.skips, 1);
+  assert.ok(!st.holes, "skipped pairs are not holes, completions or XP");
+  step("Shuffle before a connection, Skip after (confirmed, counted apart, no score); no Give up in solo Quick Play");
+
   // Add actor / Hit target appear once a movie is typed.
   assert.ok(await p.page.locator("#draft-next").isHidden());
   await p.page.fill("#d-movie", "Film A");
@@ -1126,8 +1146,8 @@ async function soloCustomChallenge(p, from, to, first) {
     await p.page.click("[data-home=quick]");
     await p.page.click("#start-quick");
     await p.page.waitForSelector("#d-movie");
-    await p.page.click("[data-act=giveUp]");
-    await p.page.click("#m-giveup");
+    // Solo Quick Play has no Give up (Shuffle or Skip instead): finish the pair to reach the next challenge.
+    await submitRoute(p, 2);
   }
   await p.page.waitForSelector("#challenge-card");
   await p.page.click("#challenge-card details.custom summary");
@@ -1198,7 +1218,8 @@ async function records() {
   await a.page.waitForSelector("#records-stats .stat");
   const st = await text(a, "#records-stats");
   assert.match(st, /1\s*Personal bests set/);
-  assert.match(st, /5\s*Connections submitted/);
+  // 5 in the routes above, plus 2 for the random first pair (finished, as solo Quick Play has no Give up).
+  assert.match(st, /7\s*Connections submitted/);
   assert.match(st, /First routes recorded/);
   await shot(a, "72-stats-records");
   step("statistics show records held, personal bests and contributions");
@@ -1897,6 +1918,53 @@ async function library() {
   step("library synced to a second device (favourite kept); removal synced back; course untouched");
 }
 
+async function resume() {
+  console.log("Continue a game on another device: exact hole, connections, scorecard; abandon; no duplicates");
+  const a = await player("Ria");
+  const id = Date.now().toString(36).slice(-5);
+  const email = `ria${id}@example.com`;
+  const user = `ria_${id}`;
+  await signUp(a, email, user);
+  await a.page.goto(BASE + "/golf");
+  await a.page.click("#tee-off");
+  await a.page.waitForSelector("#d-movie");
+  const code = a.page.url().split("/").pop();
+  await submitRoute(a, 3);
+  await a.page.click("[data-act=advance]");
+  await topbarHas(a, /Hole 2\b/);
+  await addLink(a, "Carried Film", "Carried Costar");
+  await new Promise((r) => setTimeout(r, 2000)); // the unfinished connection autosaves
+  await a.page.goto(BASE + "/");
+  // A second device: same account, nothing local.
+  const b = await player("Ria2");
+  await signInAs(b, email, user);
+  await b.page.goto(BASE + "/games");
+  await b.page.waitForSelector(`.game-row[data-code="${code}"]`);
+  assert.match(await text(b, `.game-row[data-code="${code}"]`), /Golf · 9 holes[\s\S]*Hole 2 of 9/);
+  await b.page.click(`.game-row[data-code="${code}"] a`);
+  await topbarHas(b, /Hole 2\b/);
+  await b.page.waitForSelector(".r-link");
+  assert.match(await text(b, ".r-link"), /Carried Film[\s\S]*Carried Costar/);
+  step("second device: game listed from the account; resumed on hole 2 with the unfinished connection");
+  // Finish hole 2 on device B; device A sees the same scorecard and carries on.
+  await finishWith(b, "Final Film");
+  await b.page.click("#submit-route");
+  await b.page.waitForSelector("[data-act=advance]");
+  await a.page.goto(BASE + `/room/${code}`);
+  await a.page.waitForSelector("[data-act=advance]");
+  await a.page.click("[data-act=scorecard]").catch(() => {});
+  // Abandon on device B: gone from the account; the game never produces a result twice.
+  await b.page.goto(BASE + "/games");
+  await b.page.click(`.game-row[data-code="${code}"] [data-remove]`);
+  await b.page.click("#m-ok");
+  await b.page.waitForSelector(".game-row, .message, h2");
+  const c = await player("Ria3");
+  await signInAs(c, email, user);
+  await c.page.goto(BASE + "/games");
+  await c.page.waitForSelector("text=No games in progress");
+  step("both devices share one game state; abandoned games leave every device's list");
+}
+
 async function startCourse(p, code) {
   await p.page.goto(BASE + `/c/${code}`);
   await p.page.waitForSelector("#play-course-btn");
@@ -2038,7 +2106,7 @@ async function competition() {
 const only = process.env.ONLY?.split(",");
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, recovery, library } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, recovery, library, resume } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

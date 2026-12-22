@@ -321,6 +321,37 @@ describe("quick play challenges", () => {
       0,
     );
 
+  it("solo Quick Play shuffles or skips a pair: same settings, no result, skips counted; nowhere else", () => {
+    const solo = G.createState("SOLOQ", { mode: "quick", difficulty: "hard", timer: 60, category: "all" } as G.Settings, true, 0);
+    G.addPlayer(solo, "Me", "m", "t", 0);
+    expect(G.startGame(solo, "m", actors, seededRng(3), 0).ok).toBe(true);
+    const first = { ...G.currentHole(solo)! };
+    expect(G.swapPair(solo, "m", actors, seededRng(4), 1000, false).ok).toBe(true);
+    const second = G.currentHole(solo)!;
+    expect([second.start, second.target]).not.toEqual([first.start, first.target]);
+    expect(second.number).toBe(1);
+    expect(solo.settings).toMatchObject({ mode: "quick", difficulty: "hard", timer: 60 });
+    expect(solo.deadline).toBe(1000 + 60_000);
+    expect(solo.skips ?? 0).toBe(0);
+    expect(G.swapPair(solo, "m", actors, seededRng(5), 2000, true).ok).toBe(true);
+    expect(solo.skips).toBe(1);
+    expect(solo.results).toEqual({});
+    // Not after the pair is decided, not in multiplayer, the Daily, or on a chosen pair.
+    finishIt(solo, "m", 3);
+    expect(G.swapPair(solo, "m", actors, seededRng(6), 0, true).ok).toBe(false);
+    const multi = quickRoom();
+    G.startGame(multi, "h", actors, seededRng(1), 0);
+    expect(G.swapPair(multi, "h", actors, seededRng(1), 0, false).ok).toBe(false);
+    const daily = G.createState("DAILY", { mode: "quick", difficulty: "medium", timer: 0 }, true, 0, 24);
+    G.addPlayer(daily, "Me", "m", "t", 0);
+    G.startGame(daily, "m", actors, seededRng(1), 0);
+    expect(G.swapPair(daily, "m", actors, seededRng(1), 0, false).ok).toBe(false);
+    const chosen = G.createState("CHOSE", { mode: "quick", difficulty: "medium", timer: 0 }, true, 0);
+    G.addPlayer(chosen, "Me", "m", "t", 0);
+    G.startGame(chosen, "m", actors, seededRng(1), 0, { kind: "custom", start: "Tom Hanks", target: "Meg Ryan", par: 5 });
+    expect(G.swapPair(chosen, "m", actors, seededRng(1), 0, false).ok).toBe(false);
+  });
+
   it("starts a host-chosen challenge, matching dataset spelling and allowing any name", () => {
     const s = quickRoom();
     expect(G.startGame(s, "g", actors, seededRng(1), 0, { kind: "custom", start: "x", target: "y" }).ok).toBe(false);

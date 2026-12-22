@@ -23,6 +23,7 @@ const blank = () => ({
   underPar: 0, // golf rounds finished under par
   bogeyFree: 0, // golf rounds finished with no hole over par
   official: [], // official course codes finished
+  skips: 0, // Quick Play pairs skipped after starting a connection (not holes: never scored)
   recent: [], // the last holes: strokes minus par, or null for a hole not finished
 });
 
@@ -64,6 +65,13 @@ export function recordHole(v) {
     s.connections += Array.isArray(r.route) ? r.route.length : 0;
   }
   s.recent = [...s.recent, completed ? strokes - par : null].slice(-20);
+  saveStats(s);
+}
+
+/** A skipped Quick Play pair: counted on its own, never as a hole, a completion or XP. */
+export function recordSkip() {
+  const s = getStats();
+  s.skips++;
   saveStats(s);
 }
 

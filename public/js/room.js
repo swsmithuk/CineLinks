@@ -41,7 +41,7 @@ import { enterRoom, leaveRoom, messageScreen, nameOf, now, room, saveSession, se
 import { builderActions, holeBar, isSavedRoute, loadBuild, refreshBuilder, renderBuilder, submitBar, watchMatchup } from "./builder.js";
 import { roomScorecard } from "./scorecard.js";
 import { rememberCourse, visHint, visibilityField, markPlayed } from "./courses.js";
-import { currentStreak, recordDaily, recordFinish, recordHole } from "./stats.js";
+import { currentStreak, recordDaily, recordFinish, recordHole, recordSkip } from "./stats.js";
 import {
   challengeCourse,
   challengeFriend,
@@ -55,7 +55,7 @@ import {
   versusLine,
 } from "./social.js";
 import { shareButtons, sharedSource, track } from "./share.js";
-import { claimResult, saveNudge, signedIn } from "./account.js";
+import { claimResult, saveNudge, signedIn, syncGame } from "./account.js";
 import { inviteFriendsToRoom, lobbyInvites } from "./clubhouse.js";
 
 const isGolf = (v) => v.room.settings.mode !== "quick";
@@ -70,7 +70,7 @@ const played = new Set(); // results already celebrated
 function screenKey(v) {
   const r = v.room;
   if (r.phase === "playing")
-    return `play:${r.round}:${v.current.number}:${v.mine.submitted ? 1 : 0}:${v.current.turn?.begun === false ? 0 : 1}:${v.you.id}`;
+    return `play:${r.round}:${v.current.number}:${v.current.start}>${v.current.target}:${v.mine.submitted ? 1 : 0}:${v.current.turn?.begun === false ? 0 : 1}:${v.you.id}`;
   if (r.phase === "reveal") return `reveal:${r.round}:${v.current.number}`;
   return `${r.phase}:${r.round}`;
 }
@@ -156,7 +156,11 @@ function noteGame(v) {
     host: nameOf(v.room.hostId),
     submitted: Boolean(v.mine?.submitted),
   };
-  if (JSON.stringify(game) !== JSON.stringify(s.game)) store.set(key, { ...s, game, at: Date.now() });
+  if (JSON.stringify(game) !== JSON.stringify(s.game)) {
+    store.set(key, { ...s, game, at: Date.now() });
+    // Registered players can carry on from another device. Only meaningful changes reach here.
+    syncGame(room.code);
+  }
 }
 
 /**
@@ -240,6 +244,7 @@ app.addEventListener("click", (e) => {
     share: () => shareInvite(),
     shareDaily: () => shareDaily(),
     giveUp: () => giveUpModal(),
+    swapPair: () => swapPair(b.dataset.skip === "true"),
     shortest: () => requestPath(Number(b.dataset.hole)),
     shareCourse: () => shareCourseModal(),
     shareResult: () => shareQuickResult(room.view),
@@ -276,6 +281,16 @@ function adjustModal(id) {
     modal(null);
     send({ type: "resolve", playerId: id, decision: "adjusted", strokes: n });
   });
+}
+
+/** Solo Quick Play: a new pair with the same settings. A skip is counted on its own and earns nothing. */
+function swapPair(skip) {
+  const go = () => {
+    if (skip) recordSkip();
+    send({ type: "shuffle", skip });
+  };
+  if (!skip) return go();
+  confirmModal("Skip this pair?", "You'll get a new pair with the same settings. Skipped pairs aren't scored and earn no XP.", "Skip", go);
 }
 
 function giveUpModal() {

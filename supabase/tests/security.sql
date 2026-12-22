@@ -45,10 +45,15 @@ select pg_temp.ok((select count(*) from public.saved_courses) = 1, 'A saves a co
 update public.saved_courses set favourite = true, plays = 2, role = 'played' where course_code = 'HLLYWD';
 select pg_temp.ok((select favourite from public.saved_courses) , 'A favourites a course');
 select pg_temp.refused($$insert into public.saved_courses (user_id, course_code, name) values ('00000000-0000-0000-0000-00000000000b', 'CLASSC', 'x')$$, 'A saves into B''s list');
+insert into public.active_games (user_id, room_code, player_id, token, game) values (auth.uid(), 'ABCDE', 'p1', 't1', '{"mode":"nine"}');
+select pg_temp.ok((select count(*) from public.active_games) = 1, 'A keeps a game in progress');
+select pg_temp.refused($$insert into public.active_games (user_id, room_code, player_id, token) values ('00000000-0000-0000-0000-00000000000b', 'ABCDE', 'p', 't')$$, 'A writes into B''s games');
 
 -- ---------- Player B ----------
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000b';
 select pg_temp.ok((select count(*) from public.saved_courses) = 0, 'B cannot see A''s courses');
+select pg_temp.ok((select count(*) from public.active_games) = 0, 'B cannot see A''s games or their seat tokens');
+delete from public.active_games;
 -- B can neither change nor remove A's library rows.
 update public.saved_courses set favourite = false, name = 'hacked';
 delete from public.saved_courses;

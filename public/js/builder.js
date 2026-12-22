@@ -11,6 +11,8 @@ const blankDraft = () => ({ movie: "", actor: "", step: "movie" });
 let build = { key: null, links: [], draft: blankDraft(), done: false, editing: -1 };
 let autosaveTimer = null;
 let lastSaved = "";
+let lastProgress = "[]";
+let progressTimer = null;
 let lastCount = 0;
 let lastRows = 0; // rows drawn last time: only a newly added row animates in
 
@@ -22,7 +24,8 @@ const maxLinks = () => view().room.rules.maxConnections;
 export function loadBuild(v) {
   // Per player: on a Pass & Play phone each player's route stays their own.
   const legacy = `route:${room.code}:${v.room.round}:${v.current.number}`;
-  const key = `${legacy}:${v.you.id}`;
+  // A shuffled or skipped Quick Play pair keeps its number: the pair is part of the key.
+  const key = `${legacy}:${v.you.id}${v.room.canSwap ? `:${v.current.start}>${v.current.target}` : ""}`;
   if (build.key === key) return;
   const saved = store.get(key) ?? (store.get("pass:" + room.code) ? null : store.get(legacy));
   build =
@@ -34,8 +37,12 @@ export function loadBuild(v) {
   if (!build.links.length && v.mine.saved) {
     build.links = v.mine.saved.map((s) => ({ movie: s.movie, actor: s.actor }));
     build.done = true;
+  } else if (!build.links.length && v.mine.partial?.length) {
+    // Unfinished connections autosaved from another device.
+    build.links = v.mine.partial.map((s) => ({ movie: s.movie, actor: s.actor }));
   }
   lastSaved = "";
+  lastProgress = JSON.stringify(v.mine.partial ?? []);
   lastCount = build.links.length;
   lastRows = build.links.length;
   tidyOldRoutes();
@@ -94,9 +101,17 @@ export function watchMatchup() {
   cardWatcher.observe(cards);
 }
 
+/** Has the player started a connection (a film or actor typed, or a link added)? */
+export const connectionStarted = () => build.links.length > 0 || Boolean(build.draft.movie.trim() || build.draft.actor.trim());
+/** Solo Quick Play swaps the pair instead of giving up: Shuffle before a connection, Skip after. */
+const swapButton = () => {
+  const skip = connectionStarted();
+  return `<button type="button" class="ghost give-up swap-btn" data-act="swapPair" data-skip="${skip}" aria-label="${skip ? "Skip to a new pair" : "Shuffle for a new pair"}">${icon("shuffle")}${skip ? "Skip" : "Shuffle"}</button>`;
+};
 export function submitBar() {
+  const v = view();
   return `<div class="submit-bar" id="submit-bar">
-    <button type="button" class="ghost give-up" data-act="giveUp">Give up</button>
+    ${v?.room?.canSwap ? swapButton() : `<button type="button" class="ghost give-up" data-act="giveUp">Give up</button>`}
     <button type="button" class="primary grow" id="submit-route" data-act="submitRoute">Submit</button>
   </div>`;
 }
@@ -227,6 +242,8 @@ export function refreshBuilder() {
       (n > par ? `<em class="over-tag">+${n - par}</em>` : "");
   }
 
+  const swap = $(".swap-btn");
+  if (swap && String(connectionStarted()) !== swap.dataset.skip) swap.outerHTML = swapButton();
   const choice = $(".choice#draft-next");
   if (choice) choice.hidden = !build.draft.movie.trim();
   const tick = $("#add-link");
@@ -407,6 +424,7 @@ export function submitBuilt() {
 // lost connection never costs the player a route they had completed. The
 // server keeps the shortest one.
 function scheduleAutosave() {
+  scheduleProgress();
   clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => {
     const v = view();
@@ -417,6 +435,20 @@ function scheduleAutosave() {
     lastSaved = sig;
     send({ type: "save", route: steps });
   }, 400);
+}
+
+/** Unfinished connections go to the server too (never scored), so another device can pick up here. */
+function scheduleProgress() {
+  clearTimeout(progressTimer);
+  progressTimer = setTimeout(() => {
+    const v = view();
+    if (!build.key || v?.room.phase !== "playing" || v.mine.submitted) return;
+    const steps = routeSteps().filter((x) => x.movie && x.actor);
+    const sig = JSON.stringify(steps);
+    if (sig === lastProgress) return;
+    lastProgress = sig;
+    send({ type: "progress", route: steps });
+  }, 1200);
 }
 
 // Typing in the draft boxes.

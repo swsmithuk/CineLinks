@@ -40,7 +40,7 @@ import { achievements, currentStreak, getDaily, getStats, rank, saveRecordsCache
 import { markShared, track } from "./share.js";
 import { clubBadge } from "./clubhouse.js";
 import { thisWeek } from "./competition.js";
-import { accountsEnabled, bestRounds, currentUser, deleteAccountModal, loadAccount, saveProfile as saveAccountProfile, signedIn, signInModal, signOut } from "./account.js";
+import { accountsEnabled, bestRounds, currentUser, deleteAccountModal, dropGame, loadAccount, pullGames, saveProfile as saveAccountProfile, signedIn, signInModal, signOut } from "./account.js";
 import { achievementList, bindAchievementShares, checkUnlocks, shareDailyChallenge, shareWeek, startChallenge, weekSummary } from "./social.js";
 
 // ---------- Games in progress (kept on this device) ----------
@@ -67,6 +67,7 @@ export function inProgressGames() {
 
 function forgetGame(code) {
   store.del("session:" + code);
+  dropGame(code);
   const d = store.get("daily:room");
   if (d?.code === code) store.del("daily:room");
   tidyOldRoutes();
@@ -129,6 +130,7 @@ export function homeScreen() {
   </section>`;
   $("[data-home=quick]").addEventListener("click", () => navigate("/quick"));
   loadDailyTile();
+  if (!homePulled) (homePulled = true), pullAndRedraw();
   clubBadge().then((n) => {
     const b = $("#club-badge");
     if (b && n) (b.textContent = n), (b.hidden = false), b.setAttribute("aria-label", `${n} new`);
@@ -235,7 +237,8 @@ function gameRow(s) {
   </li>`;
 }
 
-export function gamesScreen() {
+export function gamesScreen(pulled = false) {
+  if (!pulled) pullAndRedraw();
   const games = inProgressGames();
   if (!games.length)
     return messageScreen(
@@ -246,7 +249,7 @@ export function gamesScreen() {
     );
   app.innerHTML = `<section class="screen games">
     ${topbar({ center: '<span class="tb-title">Continue a game</span>' })}
-    <p class="muted small">Most recent first. Progress is kept on this device.</p>
+    <p class="muted small">Most recent first. ${signedIn() ? "Your games follow your account to your other devices." : "Progress is kept on this device. Sign in to carry on from any device."}</p>
     <ul class="game-list" id="game-list">${games.map(gameRow).join("")}</ul>
   </section>`;
   $("#game-list").addEventListener("click", (e) => {
@@ -269,6 +272,14 @@ export function gamesScreen() {
     );
   });
   checkGames(games);
+}
+let homePulled = false;
+/** Signed in: games from the player's other devices join the list. */
+async function pullAndRedraw() {
+  if (!signedIn()) return;
+  const added = await pullGames();
+  if (added && location.pathname === "/games") gamesScreen(true);
+  if (added && (location.pathname === "/" || location.pathname === "/index.html")) homeScreen();
 }
 
 /** Drop games whose room has closed since they were last played. */
@@ -760,6 +771,7 @@ export function statsScreen() {
       ${tile(s.underPar, "Rounds under par")}
       ${tile(s.bogeyFree, "Bogey-free rounds")}
       ${tile(s.connections, "Connections used")}
+      ${s.skips ? tile(s.skips, "Quick Play pairs skipped") : ""}
     </div></div>
     <div class="card" id="records-card"><h3>Records and contributions</h3>
       <p class="small muted">From the CineLinks connection database, which grows with every route players submit. Records are provisional until connections are verified.</p>
