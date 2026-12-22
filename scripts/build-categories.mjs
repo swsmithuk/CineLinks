@@ -41,4 +41,4 @@ for (const name of names) {
   for (const t of tags) counts[t] = (counts[t] ?? 0) + 1;
 }
 writeFileSync(new URL("../data/actor-categories.json", import.meta.url), JSON.stringify(out) + "\n");
-console.log(counts, `${Object.keys(wd).filter((n) => wd[n]).length} of ${names.length} actors matched on Wikidata`);
+console.log(counts, `${names.filter((n) => wd[n]).length} of ${names.length} actors matched on Wikidata`);

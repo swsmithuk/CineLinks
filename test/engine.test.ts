@@ -1,9 +1,10 @@
 import { fileURLToPath } from "node:url";
+import retired from "../data/retired-actors.json";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { normalizeName, parseActorsCsv } from "../src/engine/actors";
 import { AWAY_GRACE_MS, COURSE_PARS, DAILY_PARS, RULES, scoreName } from "../src/engine/config";
-import { dailyHole, dailyNumber, generateCourse, nextDailyAt, seededRng } from "../src/engine/course";
+import { dailyHole, dailyNumber, dailyPool, generateCourse, nextDailyAt, seededRng } from "../src/engine/course";
 import * as G from "../src/engine/game";
 import { checkRoute } from "../src/engine/route";
 
@@ -365,6 +366,19 @@ describe("daily challenge", () => {
     expect(dailyNumber(Date.UTC(2026, 11, 1, 23, 59))).toBe(1);
     expect(dailyNumber(Date.UTC(2026, 11, 24, 12))).toBe(24);
     expect(nextDailyAt(Date.UTC(2026, 11, 24, 12))).toBe(Date.UTC(2026, 11, 25));
+  });
+
+  it("keeps retired actors for past dailies only, and never picks them later", () => {
+    const gone = new Set(retired.actors.map((r) => r.name));
+    expect(actors.some((a) => gone.has(a.name))).toBe(false);
+    const past = dailyPool(actors, retired.lastDaily);
+    expect(past).toHaveLength(actors.length + retired.actors.length);
+    for (const r of retired.actors) expect(past[r.index].name).toBe(r.name);
+    expect(dailyPool(actors, retired.lastDaily + 1)).toBe(actors);
+    for (let n = retired.lastDaily + 1; n < retired.lastDaily + 400; n++) {
+      const h = dailyHole(actors, n);
+      expect(gone.has(h.start) || gone.has(h.target)).toBe(false);
+    }
   });
 
   it("gives everyone the same challenge for a day, and a different one the next day", () => {

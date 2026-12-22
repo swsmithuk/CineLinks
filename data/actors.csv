@@ -36,7 +36,6 @@ Marilyn Monroe,A,classic
 Marlon Brando,A,classic
 Michael Caine,A,classic
 Orson Welles,A,classic
-Paul Newman,A,classic
 Peter Sellers,A,classic
 Robert De Niro,A,classic
 Robert Redford,A,classic
@@ -185,7 +184,6 @@ Viola Davis,A,modern
 Will Ferrell,A,modern
 Zac Efron,A,modern
 Zendaya,A,modern
-Albert Finney,B,classic
 Alec Guinness,B,classic
 Angela Lansbury,B,classic
 Anne Bancroft,B,classic
@@ -356,7 +354,6 @@ Hugo Weaving,B,eighties-nineties
 Ian Holm,B,eighties-nineties
 Ice Cube,B,eighties-nineties
 Imelda Staunton,B,eighties-nineties
-Jack Black,B,eighties-nineties
 James Earl Jones,B,eighties-nineties
 James Woods,B,eighties-nineties
 Jason Biggs,B,eighties-nineties
@@ -778,7 +775,6 @@ Joan Plowright,C,classic
 Joel Grey,C,classic
 John Amos,C,classic
 John Cassavetes,C,classic
-John Cazale,C,classic
 John Huston,C,classic
 John Saxon,C,classic
 José Ferrer,C,classic
@@ -817,7 +813,6 @@ Ralph Richardson,C,classic
 Raymond Burr,C,classic
 Rex Harrison,C,classic
 Richard Crenna,C,classic
-Richard Farnsworth,C,classic
 Robert Forster,C,classic
 Robert Loggia,C,classic
 Robert Stack,C,classic
@@ -971,7 +966,6 @@ Natasha Lyonne,C,eighties-nineties
 Noah Wyle,C,eighties-nineties
 Parker Posey,C,eighties-nineties
 Patricia Clarkson,C,eighties-nineties
-Paul Gleason,C,eighties-nineties
 Paul Reiser,C,eighties-nineties
 Pete Postlethwaite,C,eighties-nineties
 Peter Coyote,C,eighties-nineties
@@ -1039,7 +1033,6 @@ Bruce Greenwood,C,modern
 Cara Delevingne,C,modern
 Carice van Houten,C,modern
 Choi Min-sik,C,modern
-Choi Woo-shik,C,modern
 Christopher Mintz-Plasse,C,modern
 Ciarán Hinds,C,modern
 Clark Gregg,C,modern
@@ -1172,13 +1165,10 @@ Will Poulter,C,modern
 Winston Duke,C,modern
 Zachary Quinto,C,modern
 Abe Vigoda,D,classic
-Al Lettieri,D,classic
 Andy Devine,D,classic
 Ann Miller,D,classic
-Arthur Kennedy,D,classic
 Barry Bostwick,D,classic
 Bernard Lee,D,classic
-Bill McKinney,D,classic
 Brenda Vaccaro,D,classic
 Buddy Ebsen,D,classic
 Burt Kwouk,D,classic
@@ -1192,7 +1182,6 @@ Clint Howard,D,classic
 Conrad Veidt,D,classic
 Danny Lloyd,D,classic
 Darlene Love,D,classic
-David Tomlinson,D,classic
 Debra Paget,D,classic
 Desmond Llewelyn,D,classic
 Dick Miller,D,classic
@@ -1208,7 +1197,6 @@ Estelle Parsons,D,classic
 France Nuyen,D,classic
 Frances Sternhagen,D,classic
 Fred Willard,D,classic
-G.D. Spradlin,D,classic
 Geoffrey Horne,D,classic
 George Raft,D,classic
 Gert Fröbe,D,classic
@@ -1216,13 +1204,11 @@ Gian Maria Volonté,D,classic
 Gladys Cooper,D,classic
 Glen Campbell,D,classic
 Glynis Johns,D,classic
-Gordon Liu,D,classic
 Harold Gould,D,classic
 Haya Harareet,D,classic
 Helmut Griem,D,classic
 Henry Jones,D,classic
 Henry Travers,D,classic
-Herbert Lom,D,classic
 Howard Keel,D,classic
 Hoyt Axton,D,classic
 Hugh Griffith,D,classic
@@ -1230,7 +1216,6 @@ Irene Dunne,D,classic
 J.D. Cannon,D,classic
 Jack Elam,D,classic
 Jack Hawkins,D,classic
-James Donald,D,classic
 James Fox,D,classic
 James Gregory,D,classic
 Jane Greer,D,classic
@@ -1238,12 +1223,9 @@ Jason Miller,D,classic
 Jean Hagen,D,classic
 Jeff Corey,D,classic
 Jeffrey Hunter,D,classic
-Jeremy Brett,D,classic
 Joe E. Brown,D,classic
 John Derek,D,classic
 John Gavin,D,classic
-Josef Sommer,D,classic
-Joss Ackland,D,classic
 Kathryn Grayson,D,classic
 Kelly Bishop,D,classic
 Ken Takakura,D,classic
@@ -1255,10 +1237,8 @@ Laurence Harvey,D,classic
 Lawrence Tierney,D,classic
 Lee Strasberg,D,classic
 Leo G. Carroll,D,classic
-Leonard Harris,D,classic
 Lisa Lu,D,classic
 Lois Maxwell,D,classic
-Lorraine Gary,D,classic
 Lou Antonio,D,classic
 M. Emmet Walsh,D,classic
 Machiko Kyō,D,classic
@@ -1267,7 +1247,6 @@ Mary Astor,D,classic
 Masayuki Mori,D,classic
 Meat Loaf,D,classic
 Michael J. Pollard,D,classic
-Michael V. Gazzo,D,classic
 Mitchell Ryan,D,classic
 Murray Hamilton,D,classic
 Nancy Kyes,D,classic
@@ -1289,7 +1268,6 @@ Ronee Blakley,D,classic
 Scatman Crothers,D,classic
 Sessue Hayakawa,D,classic
 Setsuko Hara,D,classic
-Sinéad Cusack,D,classic
 Stanley Holloway,D,classic
 Stephen Boyd,D,classic
 Strother Martin,D,classic
@@ -1299,55 +1277,38 @@ Sylvia Miles,D,classic
 Thelma Ritter,D,classic
 Thomas Mitchell,D,classic
 Tim Holt,D,classic
-Tim Pigott-Smith,D,classic
 Tom Atkins,D,classic
 Tommy Chong,D,classic
-Tony Burton,D,classic
 Tony Moran,D,classic
 Victor McLaglen,D,classic
 Ward Bond,D,classic
 Wendell Corey,D,classic
 Wilfrid Hyde-White,D,classic
-Will Sampson,D,classic
 William Daniels,D,classic
 Woody Strode,D,classic
 Adam Baldwin,D,eighties-nineties
 Adam Goldberg,D,eighties-nineties
-Alexander Godunov,D,eighties-nineties
 Alison Doody,D,eighties-nineties
 Amanda Plummer,D,eighties-nineties
 Amanda Wyss,D,eighties-nineties
 Amy Yasbeck,D,eighties-nineties
 Angus Macfadyen,D,eighties-nineties
-Anne Ramsey,D,eighties-nineties
 Ariana Richards,D,eighties-nineties
 Barbara Crampton,D,eighties-nineties
-Bob Peck,D,eighties-nineties
-Bradley Gregg,D,eighties-nineties
-Brian Backer,D,eighties-nineties
 Brian O'Halloran,D,eighties-nineties
 Brigitte Nielsen,D,eighties-nineties
 Campbell Scott,D,eighties-nineties
-Casey Siemaszko,D,eighties-nineties
 Catherine McCormack,D,eighties-nineties
 Chris Elliott,D,eighties-nineties
-Chris Penn,D,eighties-nineties
 Chris Sarandon,D,eighties-nineties
 Christine Taylor,D,eighties-nineties
-Chuck Low,D,eighties-nineties
 Clarence Gilyard,D,eighties-nineties
 Colleen Camp,D,eighties-nineties
 Curtis Armstrong,D,eighties-nineties
-Cynthia Rhodes,D,eighties-nineties
 Daphne Zuniga,D,eighties-nineties
-De'voreaux White,D,eighties-nineties
-Derrick O'Connor,D,eighties-nineties
 Doug Hutchison,D,eighties-nineties
-Earl Boen,D,eighties-nineties
 Eddie Kaye Thomas,D,eighties-nineties
 Elpidia Carrillo,D,eighties-nineties
-Eric Schweig,D,eighties-nineties
-Floyd Red Crow Westerman,D,eighties-nineties
 Frances Fisher,D,eighties-nineties
 Frances Lee McCain,D,eighties-nineties
 Frank Sivero,D,eighties-nineties
@@ -1355,12 +1316,7 @@ Frank Vincent,D,eighties-nineties
 Fred Thompson,D,eighties-nineties
 Gary Riley,D,eighties-nineties
 Harry Shearer,D,eighties-nineties
-Hart Bochner,D,eighties-nineties
-Haviland Morris,D,eighties-nineties
 Heather Langenkamp,D,eighties-nineties
-Ione Skye,D,eighties-nineties
-J.T. Walsh,D,eighties-nineties
-Jaimz Woolvett,D,eighties-nineties
 James Cosmo,D,eighties-nineties
 James Rebhorn,D,eighties-nineties
 Jamie Kennedy,D,eighties-nineties
@@ -1383,19 +1339,14 @@ Kane Hodder,D,eighties-nineties
 Kathleen Quinlan,D,eighties-nineties
 Kathy Baker,D,eighties-nineties
 Kerri Green,D,eighties-nineties
-Kevin J. O'Connor,D,eighties-nineties
-Larry Bryggman,D,eighties-nineties
 Lauren Tom,D,eighties-nineties
 Lee Evans,D,eighties-nineties
 Lin Shaye,D,eighties-nineties
-Linda Fiorentino,D,eighties-nineties
 Lori Singer,D,eighties-nineties
 Margaret Colin,D,eighties-nineties
 Maria de Medeiros,D,eighties-nineties
 Marshall Bell,D,eighties-nineties
 Meg Tilly,D,eighties-nineties
-Melora Walters,D,eighties-nineties
-Mia Sara,D,eighties-nineties
 Miguel Ferrer,D,eighties-nineties
 Mindy Sterling,D,eighties-nineties
 Mädchen Amick,D,eighties-nineties
@@ -1405,7 +1356,6 @@ Patsy Kensit,D,eighties-nineties
 Paul Freeman,D,eighties-nineties
 Peter Mullan,D,eighties-nineties
 Philip Baker Hall,D,eighties-nineties
-Rachel Ticotin,D,eighties-nineties
 Rae Dawn Chong,D,eighties-nineties
 Richard Lewis,D,eighties-nineties
 Rick Rossovich,D,eighties-nineties
@@ -1414,7 +1364,6 @@ Robert MacNaughton,D,eighties-nineties
 Robert Picardo,D,eighties-nineties
 Robert Prosky,D,eighties-nineties
 Robert Romanus,D,eighties-nineties
-Rodney A. Grant,D,eighties-nineties
 Roger Rees,D,eighties-nineties
 Roselyn Sánchez,D,eighties-nineties
 Russell Means,D,eighties-nineties
@@ -1423,9 +1372,6 @@ Shane Black,D,eighties-nineties
 Shannon Elizabeth,D,eighties-nineties
 Sheryl Lee,D,eighties-nineties
 Sofia Coppola,D,eighties-nineties
-Sonny Landham,D,eighties-nineties
-Steve Kahan,D,eighties-nineties
-Steve Park,D,eighties-nineties
 Steven Waddington,D,eighties-nineties
 Takeshi Kaneshiro,D,eighties-nineties
 Tamlyn Tomita,D,eighties-nineties
@@ -1436,11 +1382,8 @@ Theresa Saldana,D,eighties-nineties
 Thomas F. Wilson,D,eighties-nineties
 Thomas Ian Nicholas,D,eighties-nineties
 Tom Waits,D,eighties-nineties
-Traci Wolfe,D,eighties-nineties
 Vernon Wells,D,eighties-nineties
 Vincent Schiavelli,D,eighties-nineties
-Vincent Spano,D,eighties-nineties
-Wolfgang Bodison,D,eighties-nineties
 Yuen Biao,D,eighties-nineties
 Zach Galligan,D,eighties-nineties
 Abby Ryder Fortson,D,modern
@@ -1449,7 +1392,6 @@ Amaury Nolasco,D,modern
 Andi Matichak,D,modern
 Ato Essandoh,D,modern
 August Diehl,D,modern
-Bashir Salahuddin,D,modern
 Brendan Coyle,D,modern
 Cara Jade Myers,D,modern
 Carla Juri,D,modern
@@ -1458,7 +1400,6 @@ Charles Parnell,D,modern
 Chen Daoming,D,modern
 Chiaki Kuriyama,D,modern
 Cho Yeo-jeong,D,modern
-Chris Pang,D,modern
 Chukwudi Iwuji,D,modern
 Daniela Melchior,D,modern
 Daniella Pineda,D,modern
@@ -1466,32 +1407,22 @@ Danny Ramirez,D,modern
 David Koechner,D,modern
 DeWanda Wise,D,modern
 Devon Bostick,D,modern
-Diana Lin,D,modern
 Diego Boneta,D,modern
-Dileep Rao,D,modern
-Domenick Lombardozzi,D,modern
 Dylan Baker,D,modern
 Elena Anaya,D,modern
 Eli Roth,D,modern
-Ethann Isidore,D,modern
-Forrest Goodluck,D,modern
 Freddy Rodriguez,D,modern
 Gary Lewis,D,modern
 Gretchen Mol,D,modern
 Hannah John-Kamen,D,modern
 Harry Shum Jr.,D,modern
-Hristo Shopov,D,modern
 Issei Ogata,D,modern
-JaNae Collins,D,modern
 Jared Gilman,D,modern
 Jay Ellis,D,modern
 Jay Hernandez,D,modern
 Jeon Do-yeon,D,modern
-Jiang Yongbo,D,modern
-Jillian Dion,D,modern
 John Michael Higgins,D,modern
 Julia Butters,D,modern
-Jun Kunimura,D,modern
 Jung Yu-mi,D,modern
 Kang Hye-jung,D,modern
 Kara Hayward,D,modern
@@ -1513,14 +1444,10 @@ Matt Ross,D,modern
 Max Martini,D,modern
 Mike Moh,D,modern
 Monica Barbaro,D,modern
-Nico Santos,D,modern
 Noel Clarke,D,modern
-Olivier Richters,D,modern
-Park So-dam,D,modern
 Patrick Fischler,D,modern
 Paul Anderson,D,modern
 Rachel Dratch,D,modern
-Rasha Bukvic,D,modern
 Ray Fisher,D,modern
 Romany Malco,D,modern
 Rosalinda Celentano,D,modern
@@ -1530,17 +1457,13 @@ Sebastian Koch,D,modern
 Shaun Toub,D,modern
 Shaunette Renée Wilson,D,modern
 Shin'ya Tsukamoto,D,modern
-Sonoya Mizuno,D,modern
 Sung Kang,D,modern
 Sylvia Hoeks,D,modern
 Tadanobu Asano,D,modern
-Tallie Medel,D,modern
 Tom Burke,D,modern
 Tony Revolori,D,modern
 Tracie Thoms,D,modern
 Yoo Ji-tae,D,modern
-Yoson An,D,modern
 Yuliya Snigir,D,modern
 Yōsuke Kubozuka,D,modern
-Zhao Shuzhen,D,modern
 Zoë Bell,D,modern

@@ -1,4 +1,5 @@
 import type { Actor } from "./actors";
+import retired from "../../data/retired-actors.json";
 import {
   COURSE_PARS,
   DAILY_DIFFICULTY,
@@ -154,11 +155,29 @@ export function nextDailyAt(now: number): number {
 }
 
 /**
+ * The actor list a Daily Challenge was picked from. Actors retired from play
+ * (data/retired-actors.json) were still listed for the early dailies, so they go
+ * back at their original positions for those numbers: past challenges stay the same.
+ */
+export function dailyPool(actors: Actor[], n: number): Actor[] {
+  if (n > retired.lastDaily || !retired.actors.length) return actors;
+  const names = new Set(actors.map((a) => a.name));
+  const back = retired.actors.filter((r) => !names.has(r.name));
+  if (!back.length) return actors;
+  const pool = [...actors];
+  for (const r of [...back].sort((a, b) => a.index - b.index)) {
+    pool.splice(Math.min(r.index, pool.length), 0, { name: r.name, tier: r.tier as Actor["tier"], era: r.era as Actor["era"] });
+  }
+  return pool;
+}
+
+/**
  * The Daily Challenge for a given number. It is worked out from the number
  * alone, so every player and every server gets the same one. (Editing
  * data/actors.csv can change the challenges from then on.)
  */
 export function dailyHole(actors: Actor[], n: number): Hole {
+  actors = dailyPool(actors, n);
   const rng = seededRng(Math.imul(n ^ 0x5bd1e995, 0x27d4eb2d) >>> 0);
   rng(); // let the seed mix
   const par = DAILY_PARS[Math.floor(rng() * DAILY_PARS.length)];
