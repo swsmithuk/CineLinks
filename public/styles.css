@@ -1106,3 +1106,4 @@ select.select { width: 100%; min-height: 48px; appearance: none; padding-right: 
 label.check { display: flex; gap: 10px; align-items: center; font-size: .9rem; }
 label.check input { width: 20px; height: 20px; accent-color: var(--mint); }
 .danger-text { color: var(--red); }
+.signin-btn { margin-right: 6px; border-color: var(--gold-line); color: var(--gold); }
