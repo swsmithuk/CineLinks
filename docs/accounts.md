@@ -33,7 +33,8 @@ e-mail.
 ## Setup (once)
 
 1. **Run the migration.** In Supabase, open **SQL Editor → New query**. Paste
-   the whole of `supabase/migrations/20261222120000_players_foundation.sql` and
+   the whole of each file in `supabase/migrations/` in date order (the first, then
+   `20261222200000_public_profiles_function.sql`) and
    click **Run**. It can safely be run again.
 2. **Confirm RLS.** Open **Table Editor**. Every table in `public` should show
    *RLS enabled*. Also look at **Advisors → Security Advisor**.

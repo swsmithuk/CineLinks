@@ -56,8 +56,8 @@ set role anon;
 reset request.jwt.claim.sub;
 select pg_temp.refused($$select * from public.profiles$$, 'anon reads profiles');
 select pg_temp.refused($$select * from public.games$$, 'anon reads games');
-select pg_temp.ok((select count(*) from public.public_profiles) = 1 and (select username from public.public_profiles) = 'ann_x', 'public profiles: only public players');
-select pg_temp.ok(not exists (select 1 from information_schema.columns where table_name = 'public_profiles' and column_name ilike '%mail%'), 'public profiles never include e-mail');
+select pg_temp.ok((select count(*) from public.public_profiles()) = 1 and (select username from public.public_profiles()) = 'ann_x' and (select count(*) from public.public_profiles('ANN_X')) = 1, 'public profiles: only public players');
+select pg_temp.ok(not exists (select 1 from information_schema.parameters where specific_name like 'public_profiles%' and parameter_name ilike '%mail%') and not exists (select 1 from pg_views where viewname = 'public_profiles'), 'public profiles never include e-mail');
 select pg_temp.refused($$select public.record_game('00000000-0000-0000-0000-00000000000a', '{}'::jsonb)$$, 'anon calls record_game');
 
 -- ---------- The Worker records results ----------

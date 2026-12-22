@@ -36,4 +36,4 @@ EOF
 nohup "${PGRST_BIN:-postgrest}" "$dir/pgrst.conf" > "$dir/pgrst.log" 2>&1 &
 PGHOST="$dir" PGPORT=$port JWT_SECRET="$secret" nohup node "$here/test/mock-supabase.mjs" > "$dir/mock.log" 2>&1 &
 sleep 2
-curl -sf -o /dev/null -H "apikey: sb_publishable_test" "http://127.0.0.1:54321/rest/v1/public_profiles" && echo "local Supabase ready on http://127.0.0.1:54321"
+curl -sf -o /dev/null -H "apikey: sb_publishable_test" "http://127.0.0.1:54321/rest/v1/rpc/public_profiles" && echo "local Supabase ready on http://127.0.0.1:54321"

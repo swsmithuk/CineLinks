@@ -1496,7 +1496,7 @@ async function accounts() {
   assert.deepEqual(probe.profiles.map((r) => r.username), [null], "Bob sees only his own profile");
   assert.ok(probe.xp >= 400 && probe.rpc >= 400 && probe.ach >= 400, `writes refused: ${JSON.stringify(probe)}`);
   assert.ok(probe.claim >= 400, "claiming someone else's game is refused");
-  const pub = await restAs("sb_publishable_test", "public_profiles?select=*");
+  const pub = await restAs("sb_publishable_test", "rpc/public_profiles");
   assert.ok(pub.some((r) => r.username === "ann_test") && pub.every((r) => !("email" in r)), "public profiles: chosen fields only, no e-mail");
   assert.equal((await restAs("sb_publishable_test", "games")).code, "42501", "visitors can't read games");
   step("second player and visitor: no access to others' rows; XP, achievements and results can't be written");
