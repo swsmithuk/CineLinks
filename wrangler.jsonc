@@ -35,7 +35,7 @@
   "vars": {
     "SUPABASE_URL": "https://mppbzjuodljovejdkbmx.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_vXqryKmpBO4ySooTWmKcgw_aroLB0Er",
-    "AUTH_PROVIDERS": "google"
+    "AUTH_PROVIDERS": ""
   },
   "observability": { "enabled": true }
 }

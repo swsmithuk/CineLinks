@@ -45,14 +45,13 @@ e-mail.
    few e-mails an hour, so add your own SMTP (**Authentication → Emails → SMTP
    Settings**) before launch. Many SMTP providers have a free tier.
 5. **Google** (optional; the button appears only when `AUTH_PROVIDERS` in
-   `wrangler.jsonc` includes `google`, which it does now):
+   `wrangler.jsonc` includes `google`; it is empty for now, so only e-mail shows):
    - In Google Cloud Console, open **APIs & Services → Credentials → Create
      credentials → OAuth client ID → Web application**.
    - Authorised redirect URI: `https://mppbzjuodljovejdkbmx.supabase.co/auth/v1/callback`
    - In Supabase, open **Authentication → Sign In / Providers → Google**, paste
      the client ID and secret, and enable it.
-   - If you don't set Google up, remove `google` from `AUTH_PROVIDERS` so the
-     button doesn't show.
+   - Then set `"AUTH_PROVIDERS": "google"` in `wrangler.jsonc`.
 6. **Apple** (later): enable it in Supabase with an Apple Services ID, then add
    `apple` to `AUTH_PROVIDERS`.
 7. **Turn accounts on** by giving the Worker the secret key. In Supabase, open
