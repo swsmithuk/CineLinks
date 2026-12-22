@@ -4,7 +4,8 @@
 // Courses are stored on the server; this device only keeps a list of the
 // ones it has created or opened, and its private player key.
 import { courseUrl, markShared, shareSheet, track } from "./share.js";
-import { saveCourseToAccount, signedIn } from "./account.js";
+import { accountsEnabled, saveCourseToAccount, signedIn } from "./account.js";
+import { familyOf } from "./competition.js";
 import { sendToFriend } from "./clubhouse.js";
 import {
   $,
@@ -171,9 +172,7 @@ export function exploreScreen() {
   app.innerHTML = `<section class="screen courses explore">
     ${topbar({ center: '<span class="tb-title">Explore Courses</span>' })}
     ${crumbs(["/golf", "Golf Mode"])}
-    <h3 class="section-title">${icon("badge-check", "gold")} Official courses</h3>
-    <p class="muted small">Curated by CineLinks, one for each kind of film fan.</p>
-    <ul class="official-grid" id="ex-official">${(meta.official ?? []).map(officialCard).join("")}</ul>
+    <a class="nav-bar" href="/official" data-link id="ex-official-link">${icon("badge-check")}<span>Official Courses<small>12 championships, each with 9 and 18 holes</small></span>${icon("chevron-right", "chev")}</a>
     <h3 class="section-title">${icon("users")} Community courses</h3>
     <p class="muted small">Public courses made by CineLinks players. The actors stay hidden until you tee off.</p>
     <input id="ex-q" type="search" maxlength="40" autocomplete="off" placeholder="Search by course name" aria-label="Search by course name" value="${esc(explore.q)}">
@@ -195,28 +194,7 @@ export function exploreScreen() {
   });
   $("#ex-more").addEventListener("click", () => loadExplore(true));
   $("#ex-list").addEventListener("click", onExploreClick);
-  $("#ex-official").addEventListener("click", onExploreClick);
   loadExplore();
-  loadOfficialCounts();
-}
-
-function officialCard(c) {
-  return `<li class="official-card" data-code="${esc(c.code)}">
-    <a href="/c/${esc(c.code)}" data-link class="oc-link"><span class="course-ico">${icon(c.icon)}</span>
-    <b>${esc(c.name)}</b><small>${c.holes} holes · Par ${c.par}</small><small class="oc-count" data-count="${esc(c.code)}"></small></a>
-    <button class="btn small-btn primary" data-play="${esc(c.code)}">Play</button></li>`;
-}
-/** Real counts only: finished rounds from each course's own leaderboard (nothing when none). */
-async function loadOfficialCounts() {
-  const codes = (meta.official ?? []).map((c) => c.code);
-  if (!codes.length) return;
-  try {
-    const r = await api(`/api/courses/summary?codes=${codes.join(",")}`);
-    for (const [code, s] of Object.entries(r.courses)) {
-      const el = document.querySelector(`[data-count="${code}"]`);
-      if (el && s.completed) el.textContent = `${s.completed} finished`;
-    }
-  } catch {}
 }
 
 async function loadExplore(more = false) {
@@ -982,7 +960,9 @@ export async function coursePage(code) {
   }
   rememberCourse(code, c.name, c.isCreator ? "created" : "invited");
   if (new URLSearchParams(location.search).get("via")) (sessionStorage.setItem("via:c:" + code, "1"), track("open", officialCourse(code) ? `official:${code}` : "course"));
-  const official = officialCourse(code);
+  const weekly = (meta.weekly ?? []).find((w) => w.code === code) ?? null;
+  const official = officialCourse(code) ?? weekly;
+  const fam = familyOf(code);
   const open = c.mine.find((a) => !a.finishedAt && store.get("session:" + a.roomCode));
   const played = c.mine.length > 0;
   const s = c.settings;
@@ -1004,11 +984,11 @@ export async function coursePage(code) {
   const justShared = new URLSearchParams(location.search).get("shared") === "1";
   app.innerHTML = `<section class="screen course-page">
     ${topbar({ center: '<span class="tb-title">Course</span>' })}
-    ${crumbs(["/courses/mine", "My Courses"])}
+    ${crumbs(official || weekly ? ["/official", "Official Courses"] : ["/courses/mine", "My Courses"])}
     ${justShared ? `<p class="notice small good">${icon("circle-check")}Your course is published, with your round as the first score. Send it to friends.</p>` : ""}
     <div class="card course-hero">
       <span class="course-ico big">${icon(c.icon || "flag")}</span>
-      <p class="eyebrow">${official ? `${icon("badge-check")}Official course` : "Course challenge"} · ${esc(code)}</p>
+      <p class="eyebrow">${weekly ? `${icon("calendar-check")}Weekly Challenge · Week ${weekly.week}` : official ? `${icon("badge-check")}Official course` : "Course challenge"} · ${esc(code)}</p>
       <h2>${esc(c.name)}</h2>
       <p class="muted">${official ? "Curated by <b>CineLinks</b>" : `by <b>${esc(c.creator)}</b>`}${c.isCreator ? " (you)" : ""}${c.archived ? ' · <span class="tag wait">Archived</span>' : ""}</p>
       ${official ? "" : `<p class="hero-vis">${visTag(c.visibility)}</p>`}
@@ -1021,6 +1001,8 @@ export async function coursePage(code) {
       </div>
       <p class="muted small center">${s.difficulty ? `${DIFF_LABEL[s.difficulty]} · generated` : "Custom course"} · created ${ago(c.createdAt)}${c.basedOn ? ` · new version of ${esc(c.basedOn)}` : ""}</p>
     </div>
+    ${fam ? `<div class="segmented len-switch" role="group" aria-label="Course length">${["9", "18"].map((n) => `<a class="btn" href="/c/${fam.codes[n]}" data-link aria-pressed="${fam.codes[n] === code}">${n} holes</a>`).join("")}</div>` : ""}
+    ${weekly ? `<p class="notice small">${icon("info")}Your first finished round this week counts in the Weekly Challenge. The week closes on Monday at 00:00 UTC.</p>` : ""}
     ${play}
     ${c.archived ? "" : `<a class="btn block field" href="/create?course=${esc(code)}" data-link id="live-course">${icon("radio")}Play it live with friends</a>`}
     ${c.archived || !signedIn() ? "" : `<button class="block field" id="challenge-course">${icon("swords")}Challenge a friend</button>`}
@@ -1040,7 +1022,8 @@ export async function coursePage(code) {
       <p class="muted small">Friends see the name, creator, holes, par and settings. The actors stay hidden until they tee off.</p>
     </div>
     ${c.isCreator ? creatorPanel(c, code) : ""}
-    <div class="card" id="leaderboard"><h3>${icon("trophy", "gold")} Leaderboard</h3>${boardTable(c)}</div>
+    <div class="card" id="leaderboard"><h3>${icon("trophy", "gold")} Leaderboard</h3>${boardTable(c)}
+      ${(official || weekly) && accountsEnabled() ? `<a class="btn block field" href="/leaderboards?${weekly ? `board=weekly` : `board=course&code=${esc(code)}`}" data-link>${icon("list-ordered")}Verified rankings: everyone and friends</a>` : ""}</div>
     ${c.finished ? compareSection(c) : `<p class="muted small center">${played ? "Finish the course" : "Play the course"} to compare scorecards and see everyone's routes.</p>`}
   </section>`;
 

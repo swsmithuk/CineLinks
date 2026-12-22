@@ -55,7 +55,16 @@ export class CourseBook extends DurableObject<Env> {
   }
 
   private async init(body: Record<string, unknown>) {
-    if (await this.course()) return json({ error: "Course code already in use" }, 409);
+    const existing = await this.course();
+    if (existing) {
+      // An official course keeps its holes and results; only its name, description and icon follow the data file.
+      const next = body.course as C.CourseDef;
+      if (body.official && JSON.stringify(existing.holes) === JSON.stringify(next.holes)
+          && (existing.name !== next.name || existing.description !== next.description || existing.icon !== next.icon)) {
+        await this.ctx.storage.put("course", { ...existing, name: next.name, description: next.description, icon: next.icon });
+      }
+      return json({ error: "Course code already in use" }, 409);
+    }
     const course = C.setVisibility(body.course as C.CourseDef, (body.course as C.CourseDef).visibility, Date.now());
     await this.ctx.storage.put({ course, creator: String(body.creatorHash) });
     // Official courses have their own section in Explore, apart from community courses.
@@ -170,7 +179,7 @@ export class CourseBook extends DurableObject<Env> {
       isCreator: viewer !== null && viewer === creatorHash,
       leader: leader ? { name: leader.name, strokes: leader.strokes, toPar: leader.toPar, tied: board.ranked.filter((r) => r.rank === 1).length } : null,
       mine: mineDone
-        ? { strokes: mineDone.strokes, toPar: mineDone.toPar, rank: mineDone.rank, finished: true }
+        ? { strokes: mineDone.strokes, toPar: mineDone.toPar, rank: mineDone.rank, finished: true, rounds: attempts.filter((a) => a.playerHash === viewer && a.finishedAt).length }
         : mineLive
           ? { holesDone: mineLive.holesDone, toPar: mineLive.toPar, finished: false }
           : null,

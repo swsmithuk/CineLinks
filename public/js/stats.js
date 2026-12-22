@@ -1,6 +1,6 @@
 // Personal statistics and the Daily Challenge record, kept on this device
 // only (no accounts). Each hole, round and daily result is counted once.
-import { scoreName, store, toPar } from "./core.js";
+import { meta, scoreName, store, toPar } from "./core.js";
 
 const blank = () => ({
   holes: 0,
@@ -80,7 +80,7 @@ export function recordFinish(v) {
     if (mine.toPar < 0) s.underPar++;
     if (v.holes.every((h, i) => mine.holes[i] !== null && mine.holes[i] <= h.par)) s.bogeyFree++;
     const code = v.room.course?.code;
-    if (code && OFFICIAL_CODES.includes(code) && !s.official.includes(code)) s.official.push(code);
+    if (code && officialCodes().includes(code) && !s.official.includes(code)) s.official.push(code);
   }
   if (!v.room.solo && mine) {
     s.games++;
@@ -162,7 +162,8 @@ export function rank(points = xp()) {
 }
 
 /** Official courses, shared with the server's bundled list (codes never change). */
-export const OFFICIAL_CODES = ["HLLYWD", "BRTSHN", "AWARDS", "LAUGHS", "DECADE", "SUPERH", "STUNTS", "CLASSC"];
+/** Official course codes (both lengths of every championship). */
+export const officialCodes = () => (meta.official ?? []).map((c) => c.code);
 
 // ---------- Achievements (derived from the numbers above) ----------
 // Server-side figures (records, connections found) come from /api/me/records,
@@ -199,7 +200,9 @@ export function achievements() {
     // Records and new connections are provisional until connections are verified.
     ["trophy", "Record setter", "Set a community record (provisional until verified)", (rec.recordsSet ?? 0) >= 1],
     ["sparkles", "Trailblazer", "Discover a connection nobody had found (provisional until verified)", (rec.newConnections ?? 0) >= 1],
-    ["map", "Grand tour", "Finish every official course", OFFICIAL_CODES.every((c) => s.official.includes(c))],
+    ["map", "Grand tour", "Finish every official championship (9 or 18 holes)", (meta.families ?? []).length > 0 && meta.families.every((f) => s.official.includes(f.codes["9"]) || s.official.includes(f.codes["18"]))],
+    // Awarded by the server when the Weekly Challenge closes.
+    ["award", "Weekly Champion", "Win a Weekly Challenge", false],
   ];
   return list.map(([icon, name, how, got]) => {
     const key = achievementKey(name);

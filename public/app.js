@@ -21,6 +21,7 @@ import { onboardingScreen } from "./js/onboarding.js";
 import { challengeScreen } from "./js/social.js";
 import { authCallback } from "./js/account.js";
 import { clubhouseScreen, playerScreen } from "./js/clubhouse.js";
+import { countReturn, leaderboardsScreen, leagueInviteScreen, leagueScreen, officialScreen } from "./js/competition.js";
 import "./js/room.js";
 
 function route() {
@@ -51,6 +52,10 @@ function route() {
   if (p === "/q") return challengeScreen();
   if (p === "/auth/callback") return authCallback();
   if (p === "/clubhouse") return clubhouseScreen();
+  if (p === "/official") return officialScreen();
+  if (p === "/leaderboards") return leaderboardsScreen();
+  if ((m = p.match(/^\/l\/([A-Za-z0-9]{6})\/?$/))) return leagueInviteScreen(m[1].toUpperCase());
+  if ((m = p.match(/^\/leagues\/([0-9a-f-]{36})\/?$/))) return leagueScreen(m[1]);
   if ((m = p.match(/^\/u\/([a-z0-9_]{3,20})\/?$/i))) return playerScreen(m[1].toLowerCase());
   if (p === "/stats" || p === "/profile") return statsScreen();
   if (p === "/credits") return creditsScreen();
@@ -77,4 +82,4 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-ui=settings]")) settingsModal();
 });
 
-loadMeta().finally(route);
+loadMeta().finally(() => (route(), countReturn()));

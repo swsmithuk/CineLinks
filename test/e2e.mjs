@@ -1359,26 +1359,26 @@ async function sharing() {
   await p.page.fill("#pf-input", "Zara");
   await p.page.click("#pf-form button.primary");
   await p.page.waitForSelector(".profile-name:has-text('Zara')");
-  assert.equal(await count(p, "#trophies li"), 19);
+  assert.equal(await count(p, "#trophies li"), 20); // including Weekly Champion
   await shot(p, "73-profile");
   await p.page.goto(BASE + "/stats");
   await p.page.waitForSelector(".profile-head");
   step("My Profile: rank, nickname saved, trophies; /stats opens it");
 
-  // Explore: eight official courses, apart from community courses; each opens as Official.
+  // Explore links to Official Courses, kept apart from community courses; each opens as Official.
   await p.page.goto(BASE + "/courses/explore");
-  await p.page.waitForSelector("#ex-official .official-card");
-  assert.equal(await count(p, "#ex-official .official-card"), 8);
   await p.page.waitForSelector("#ex-list li");
   for (const code of ["HLLYWD", "CLASSC"]) assert.equal(await count(p, `#ex-list [data-code="${code}"]`), 0, "official courses aren't in the community list");
+  await p.page.click("#ex-official-link");
+  await p.page.waitForSelector(".family-card");
   await shot(p, "74-explore-official", false);
-  await p.page.click('#ex-official [data-code="HLLYWD"] .oc-link');
+  await p.page.click('.len[href="/c/HLLYWD"]');
   await p.page.waitForSelector(".course-hero");
   assert.match(await text(p, ".course-hero"), /Official course[\s\S]*The Hollywood Open[\s\S]*CineLinks/i);
   const info = await (await fetch(BASE + "/api/courses/HLLYWD")).json();
   assert.equal(info.holeCount, 18);
   assert.equal(info.holes, null, "actors stay hidden");
-  step("Explore lists 8 official courses separately; official course page works and hides the actors");
+  step("Explore links to Official Courses, apart from community courses; official course page works and hides the actors");
 
   // Link previews and counters.
   const html = await (await fetch(BASE + link)).text();
@@ -1791,10 +1791,125 @@ async function publicCourses() {
   for (const p of [ann, bob, cal]) await p.ctx.close();
 }
 
+async function startCourse(p, code) {
+  await p.page.goto(BASE + `/c/${code}`);
+  await p.page.waitForSelector("#play-course-btn");
+  if (await p.page.$("#pc-name")) await p.page.fill("#pc-name", p.label);
+  await p.page.click("#play-course-btn");
+}
+async function competition() {
+  console.log("Competition: Official Courses, leaderboards, Weekly Challenge, leagues, activity");
+  const meta = await (await fetch(BASE + "/api/meta")).json();
+  assert.equal(meta.families.length, 12);
+  const week = meta.weekly.find((w) => w.startsAt <= Date.now() && w.startsAt + 7 * 864e5 > Date.now());
+  assert.ok(week, "a Weekly Challenge is open");
+
+  // A guest finds both from Home, sees every championship in both lengths, and can open the rankings.
+  const guest = await player("Guest");
+  await guest.page.goto(BASE + "/");
+  await guest.page.click("#official-link");
+  await guest.page.waitForSelector(".family-card");
+  assert.equal(await count(guest, ".family-card"), 12);
+  assert.equal(await count(guest, ".family-card .len"), 24);
+  await shot(guest, "90-official");
+  await guest.page.click(`.len[href='/c/${meta.families[0].codes["9"]}']`);
+  await guest.page.waitForSelector(".len-switch");
+  await guest.page.click(".len-switch a:has-text('18 holes')");
+  await guest.page.waitForSelector(`.course-hero :text('${meta.families[0].codes["18"]}')`);
+  await guest.page.goto(BASE + "/");
+  await guest.page.click("#leaderboards-link");
+  await guest.page.waitForSelector("#lb-body .card");
+  await shot(guest, "91-leaderboards-guest");
+  step("guest: Official Courses (12 championships x 9 and 18 holes), length switch, leaderboards");
+
+  const fay = await player("Fay");
+  const gus = await player("Gus");
+  await signUp(fay, "fay@example.com", "fay");
+  await signUp(gus, "gus@example.com", "gus");
+  // Friends: Fay asks, Gus accepts.
+  await fay.page.goto(BASE + "/clubhouse");
+  await fay.page.waitForSelector(".weekly-card");
+  await fay.page.fill("#find-q", "gus");
+  await fay.page.click("#find-results [data-cl=add]");
+  await gus.page.goto(BASE + "/clubhouse");
+  await gus.page.click("#requests [data-cl=accept]");
+  await gus.page.waitForSelector("#friends :text('fay')");
+  step("two accounts become friends; the Weekly Challenge leads the Clubhouse");
+
+  // Fay starts a league; Gus joins from the invite link.
+  await fay.page.click("#lg-new");
+  await fay.page.fill("#lg-name", "Friday Film Club");
+  await fay.page.click("#lg-f button.primary");
+  await fay.page.waitForURL(/\/leagues\//);
+  await fay.page.waitForSelector(".league-table");
+  await fay.page.waitForSelector(".sheet, .modal", { timeout: 3000 }).catch(() => {});
+  await fay.page.keyboard.press("Escape");
+  const code = (await text(fay, ".league-code")).trim();
+  assert.match(code, /^[A-HJ-NP-Z2-9]{6}$/);
+  await gus.page.goto(BASE + `/l/${code}`);
+  await gus.page.click("#li-join");
+  await gus.page.waitForURL(/\/leagues\//);
+  await gus.page.waitForSelector(".league-table :text('fay')");
+  await gus.page.waitForSelector(".league-table :text('gus')");
+  await shot(gus, "92-league");
+  step("league: create, invite code and link, join, both members on the table");
+
+  // Fay plays this week's course: 9 holes, 2 strokes each; later rounds are practice.
+  await startCourse(fay, week.code);
+  await playCourse(fay, Array(9).fill(2));
+  await startCourse(gus, week.code);
+  await playCourse(gus, Array(9).fill(3));
+  for (const p of [fay, gus]) {
+    await p.page.goto(BASE + "/leaderboards?board=weekly");
+    await p.page.waitForSelector(".lb li:has-text('fay')");
+  }
+  const rows = await gus.page.$$eval(".lb li", (els) => els.map((e) => e.innerText.replace(/\s+/g, " ")));
+  assert.match(rows[0], /^1 .*fay/);
+  assert.match(rows[1], /^2 .*gus/);
+  await gus.page.click("[data-seg=scope] [data-value=friends]");
+  await gus.page.waitForSelector(".lb li:has-text('fay')");
+  assert.equal(await count(gus, ".lb li"), 2);
+  await shot(gus, "93-weekly-board");
+  // A second round does not change the standings.
+  await startCourse(fay, week.code);
+  await playCourse(fay, Array(9).fill(1));
+  await gus.page.goto(BASE + "/leaderboards?board=weekly");
+  await gus.page.waitForSelector(".lb li:has-text('fay')");
+  assert.match(await text(gus, ".lb li:first-child .lb-score"), /\b18\b/);
+  step("weekly: first finished round counts; global and friends standings agree; practice ignored");
+
+  // An official 9-hole course: ranked once, the 18-hole course has its own board.
+  const nine = meta.families[1].codes["9"];
+  await startCourse(gus, nine);
+  await playCourse(gus, Array(9).fill(2));
+  await gus.page.goto(BASE + `/leaderboards?board=course&code=${nine}`);
+  await gus.page.waitForSelector(".lb li:has-text('gus')");
+  await gus.page.goto(BASE + `/leaderboards?board=course&code=${meta.families[1].codes["18"]}`);
+  await gus.page.waitForSelector("#lb-body .empty-card");
+  step("official course boards: separate for 9 and 18 holes");
+
+  // Activity: Fay sees Gus's course record; the feed never shows routes.
+  await fay.page.goto(BASE + "/clubhouse");
+  await fay.page.waitForSelector("#activity :text('gus')");
+  await shot(fay, "94-clubhouse");
+  // Persistence: Gus on a second device sees his league and his standing.
+  const gus2 = await player("Gus2");
+  await gus2.page.goto(BASE + "/profile");
+  await gus2.page.click("[data-act-acc=signin]");
+  await gus2.page.click(".auth-tabs [data-mode=signin]");
+  await gus2.page.fill("#au-email", "gus@example.com");
+  await gus2.page.fill("#au-pass", "correct-horse-1");
+  await gus2.page.click("#au-go");
+  await gus2.page.waitForSelector(".account-card:has-text('@gus')");
+  await gus2.page.goto(BASE + "/clubhouse");
+  await gus2.page.waitForSelector("#leagues :text('Friday Film Club')");
+  step("activity feed; a second device sees the same league and standings");
+}
+
 const only = process.env.ONLY?.split(",");
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

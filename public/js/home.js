@@ -117,6 +117,10 @@ export function homeScreen() {
       <a class="mode-tile" href="/join" data-link>
         <span class="mt-icon">${icon("ticket")}</span><b>Join a Game</b><small>Room or course code</small></a>
     </nav>
+    <nav class="duo" aria-label="Competition">
+      <a class="duo-tile" href="/official" data-link id="official-link"><span class="mt-icon">${icon("badge-check")}</span><b>Official Courses</b><small>12 championships, 9 or 18 holes</small></a>
+      <a class="duo-tile" href="/leaderboards" data-link id="leaderboards-link"><span class="mt-icon">${icon("list-ordered")}</span><b>Leaderboards</b><small>Daily, Weekly and course records</small></a>
+    </nav>
     ${accountsEnabled() ? `<a class="nav-bar clubhouse-bar" href="/clubhouse" data-link id="clubhouse-link">${icon("users")}<span>Clubhouse<small>Friends, challenges and head-to-head</small></span><span class="count" id="club-badge" hidden></span>${icon("chevron-right", "chev")}</a>` : ""}
     <a class="nav-bar my-courses" href="/courses/mine" data-link id="my-courses">${icon("map")}<span>My Courses<small>Create, manage and share courses</small></span>${icon("chevron-right", "chev")}</a>
     ${newcomer ? "" : how}

@@ -1,0 +1,1026 @@
+# Reference casts for checking official courses (scripts/build-official-courses.ts).
+# One film per line: title | year | tags | cast (only actors who may appear on courses).
+# Tags: horror, christmas, comedy, action, superhero. A hole's par is set from the
+# shortest route this list proves, so every hole has at least one known route.
+Titanic|1997||Leonardo DiCaprio;Kate Winslet;Billy Zane;Kathy Bates;Bill Paxton
+The Departed|2006|action|Leonardo DiCaprio;Matt Damon;Jack Nicholson;Mark Wahlberg;Martin Sheen;Alec Baldwin;Vera Farmiga
+Inception|2010|action|Leonardo DiCaprio;Joseph Gordon-Levitt;Tom Hardy;Elliot Page;Cillian Murphy;Michael Caine;Marion Cotillard;Ken Watanabe
+The Wolf of Wall Street|2013|comedy|Leonardo DiCaprio;Jonah Hill;Margot Robbie;Matthew McConaughey;Jean Dujardin;Kyle Chandler
+Once Upon a Time in Hollywood|2019|comedy|Leonardo DiCaprio;Brad Pitt;Margot Robbie;Al Pacino;Kurt Russell;Timothy Olyphant;Bruce Dern
+Catch Me If You Can|2002||Leonardo DiCaprio;Tom Hanks;Christopher Walken;Amy Adams;Martin Sheen
+The Revenant|2015|action|Leonardo DiCaprio;Tom Hardy;Domhnall Gleeson;Will Poulter
+Django Unchained|2012|action|Jamie Foxx;Christoph Waltz;Leonardo DiCaprio;Kerry Washington;Samuel L. Jackson
+Shutter Island|2010||Leonardo DiCaprio;Mark Ruffalo;Ben Kingsley;Michelle Williams;Max von Sydow
+The Great Gatsby|2013||Leonardo DiCaprio;Tobey Maguire;Carey Mulligan;Joel Edgerton;Elizabeth Debicki;Isla Fisher
+Romeo + Juliet|1996||Leonardo DiCaprio;Claire Danes;John Leguizamo;Pete Postlethwaite;Paul Rudd
+Don't Look Up|2021|comedy|Leonardo DiCaprio;Jennifer Lawrence;Meryl Streep;Cate Blanchett;Jonah Hill;Timothée Chalamet;Ariana Grande;Mark Rylance
+Fight Club|1999||Brad Pitt;Edward Norton;Helena Bonham Carter;Jared Leto;Meat Loaf
+Se7en|1995|horror|Brad Pitt;Morgan Freeman;Gwyneth Paltrow;Kevin Spacey
+Ocean's Eleven|2001|comedy|George Clooney;Brad Pitt;Matt Damon;Julia Roberts;Andy Garcia;Don Cheadle;Bernie Mac;Casey Affleck;Elliott Gould;Carl Reiner
+Mr. & Mrs. Smith|2005|action|Brad Pitt;Angelina Jolie;Vince Vaughn;Adam Brody
+Troy|2004|action|Brad Pitt;Eric Bana;Orlando Bloom;Diane Kruger;Brian Cox;Sean Bean;Peter O'Toole;Rose Byrne
+Inglourious Basterds|2009|action|Brad Pitt;Christoph Waltz;Michael Fassbender;Diane Kruger;Mélanie Laurent;Eli Roth
+Moneyball|2011||Brad Pitt;Jonah Hill;Philip Seymour Hoffman;Chris Pratt
+Thelma & Louise|1991|action|Susan Sarandon;Geena Davis;Harvey Keitel;Michael Madsen;Brad Pitt
+Twelve Monkeys|1995||Bruce Willis;Madeleine Stowe;Brad Pitt;Christopher Plummer
+Interview with the Vampire|1994|horror|Tom Cruise;Brad Pitt;Kirsten Dunst;Antonio Banderas;Christian Slater;Stephen Rea
+Legends of the Fall|1994||Brad Pitt;Anthony Hopkins;Aidan Quinn;Julia Ormond
+Burn After Reading|2008|comedy|George Clooney;Frances McDormand;John Malkovich;Tilda Swinton;Brad Pitt;Richard Jenkins
+Bullet Train|2022|action|Brad Pitt;Joey King;Aaron Taylor-Johnson;Brian Tyree Henry;Sandra Bullock;Michael Shannon
+Babylon|2022|comedy|Brad Pitt;Margot Robbie;Diego Calva;Tobey Maguire;Jean Smart
+Top Gun|1986|action|Tom Cruise;Kelly McGillis;Val Kilmer;Anthony Edwards;Tom Skerritt;Meg Ryan;Tim Robbins
+Top Gun: Maverick|2022|action|Tom Cruise;Miles Teller;Jennifer Connelly;Jon Hamm;Glen Powell;Ed Harris;Val Kilmer
+Rain Man|1988||Dustin Hoffman;Tom Cruise;Valeria Golino
+A Few Good Men|1992||Tom Cruise;Jack Nicholson;Demi Moore;Kevin Bacon;Kiefer Sutherland;Kevin Pollak;Cuba Gooding Jr.
+Jerry Maguire|1996|comedy|Tom Cruise;Cuba Gooding Jr.;Renée Zellweger;Kelly Preston
+Mission: Impossible|1996|action|Tom Cruise;Jon Voight;Emmanuelle Béart;Jean Reno;Ving Rhames;Vanessa Redgrave
+Mission: Impossible – Fallout|2018|action|Tom Cruise;Henry Cavill;Ving Rhames;Simon Pegg;Rebecca Ferguson;Angela Bassett;Vanessa Kirby;Alec Baldwin
+Collateral|2004|action|Tom Cruise;Jamie Foxx;Jada Pinkett Smith;Mark Ruffalo;Javier Bardem
+Edge of Tomorrow|2014|action|Tom Cruise;Emily Blunt;Bill Paxton;Brendan Gleeson
+Minority Report|2002|action|Tom Cruise;Colin Farrell;Samantha Morton;Max von Sydow
+Eyes Wide Shut|1999||Tom Cruise;Nicole Kidman;Sydney Pollack
+Days of Thunder|1990|action|Tom Cruise;Nicole Kidman;Robert Duvall;Randy Quaid;Michael Rooker
+Far and Away|1992||Tom Cruise;Nicole Kidman
+Tropic Thunder|2008|comedy|Ben Stiller;Jack Black;Robert Downey Jr.;Tom Cruise;Steve Coogan;Nick Nolte;Matthew McConaughey;Jay Baruchel;Danny McBride
+The Outsiders|1983||C. Thomas Howell;Matt Dillon;Ralph Macchio;Patrick Swayze;Rob Lowe;Emilio Estevez;Tom Cruise;Diane Lane
+Forrest Gump|1994|comedy|Tom Hanks;Robin Wright;Gary Sinise;Sally Field;Mykelti Williamson
+Saving Private Ryan|1998|action|Tom Hanks;Matt Damon;Tom Sizemore;Edward Burns;Barry Pepper;Giovanni Ribisi;Vin Diesel;Adam Goldberg;Paul Giamatti;Ted Danson;Bryan Cranston
+Cast Away|2000||Tom Hanks;Helen Hunt
+Apollo 13|1995||Tom Hanks;Kevin Bacon;Bill Paxton;Gary Sinise;Ed Harris;Kathleen Quinlan
+Philadelphia|1993||Tom Hanks;Denzel Washington;Antonio Banderas;Jason Robards;Mary Steenburgen
+Sleepless in Seattle|1993|comedy|Tom Hanks;Meg Ryan;Bill Pullman;Rosie O'Donnell;Rob Reiner
+You've Got Mail|1998|comedy|Tom Hanks;Meg Ryan;Greg Kinnear;Parker Posey;Dave Chappelle
+Big|1988|comedy|Tom Hanks;Elizabeth Perkins;Robert Loggia;John Heard
+The Green Mile|1999||Tom Hanks;Michael Clarke Duncan;David Morse;Sam Rockwell;Doug Hutchison;James Cromwell
+Road to Perdition|2002|action|Tom Hanks;Paul Newman;Jude Law;Daniel Craig;Jennifer Jason Leigh;Stanley Tucci
+The Da Vinci Code|2006||Tom Hanks;Audrey Tautou;Ian McKellen;Jean Reno;Paul Bettany;Alfred Molina
+A League of Their Own|1992|comedy|Geena Davis;Tom Hanks;Madonna;Lori Petty;Rosie O'Donnell
+Bridge of Spies|2015||Tom Hanks;Mark Rylance;Amy Ryan;Alan Alda
+The Polar Express|2004|christmas|Tom Hanks
+Toy Story|1995|comedy|Tom Hanks;Tim Allen;Don Rickles;Wallace Shawn;John Ratzenberger
+Good Will Hunting|1997||Matt Damon;Robin Williams;Ben Affleck;Minnie Driver;Stellan Skarsgård;Casey Affleck
+The Bourne Identity|2002|action|Matt Damon;Franka Potente;Chris Cooper;Clive Owen;Brian Cox;Julia Stiles
+The Martian|2015||Matt Damon;Jessica Chastain;Kristen Wiig;Jeff Daniels;Michael Peña;Sean Bean;Kate Mara;Sebastian Stan;Chiwetel Ejiofor;Donald Glover
+Interstellar|2014||Matthew McConaughey;Anne Hathaway;Jessica Chastain;Michael Caine;Matt Damon;Casey Affleck;Timothée Chalamet;Mackenzie Foy;John Lithgow
+The Talented Mr. Ripley|1999||Matt Damon;Gwyneth Paltrow;Jude Law;Cate Blanchett;Philip Seymour Hoffman
+Oppenheimer|2023||Cillian Murphy;Emily Blunt;Matt Damon;Robert Downey Jr.;Florence Pugh;Josh Hartnett;Casey Affleck;Rami Malek;Kenneth Branagh;Gary Oldman;Jack Quaid
+Dogma|1999|comedy|Ben Affleck;Matt Damon;Linda Fiorentino;Salma Hayek;Chris Rock;Alan Rickman;Jason Lee;Jason Mewes;Kevin Smith
+Armageddon|1998|action|Bruce Willis;Ben Affleck;Liv Tyler;Billy Bob Thornton;Steve Buscemi;Owen Wilson;Michael Clarke Duncan;Will Patton
+Pearl Harbor|2001|action|Ben Affleck;Josh Hartnett;Kate Beckinsale;Cuba Gooding Jr.;Alec Baldwin;Jon Voight
+Gone Girl|2014||Ben Affleck;Rosamund Pike;Neil Patrick Harris;Tyler Perry;Carrie Coon
+Argo|2012||Ben Affleck;Bryan Cranston;Alan Arkin;John Goodman
+Justice League|2017|superhero|Ben Affleck;Henry Cavill;Gal Gadot;Jason Momoa;Ezra Miller;Ray Fisher;Amy Adams;Jeremy Irons;J.K. Simmons
+Batman v Superman: Dawn of Justice|2016|superhero|Ben Affleck;Henry Cavill;Amy Adams;Jesse Eisenberg;Gal Gadot;Diane Lane;Laurence Fishburne;Jeremy Irons;Holly Hunter
+Man of Steel|2013|superhero|Henry Cavill;Amy Adams;Michael Shannon;Kevin Costner;Diane Lane;Russell Crowe;Laurence Fishburne
+Wonder Woman|2017|superhero|Gal Gadot;Chris Pine;Robin Wright;Danny Huston;David Thewlis;Connie Nielsen
+Aquaman|2018|superhero|Jason Momoa;Amber Heard;Willem Dafoe;Patrick Wilson;Nicole Kidman;Dolph Lundgren
+The Dark Knight|2008|superhero|Christian Bale;Heath Ledger;Aaron Eckhart;Michael Caine;Maggie Gyllenhaal;Gary Oldman;Morgan Freeman;Cillian Murphy
+Batman Begins|2005|superhero|Christian Bale;Michael Caine;Liam Neeson;Katie Holmes;Gary Oldman;Cillian Murphy;Tom Wilkinson;Rutger Hauer;Ken Watanabe;Morgan Freeman
+The Dark Knight Rises|2012|superhero|Christian Bale;Tom Hardy;Anne Hathaway;Gary Oldman;Joseph Gordon-Levitt;Marion Cotillard;Morgan Freeman;Michael Caine
+The Prestige|2006||Hugh Jackman;Christian Bale;Michael Caine;Scarlett Johansson;Rebecca Hall;David Bowie;Andy Serkis
+American Psycho|2000|horror|Christian Bale;Willem Dafoe;Jared Leto;Reese Witherspoon;Chloë Sevigny;Justin Theroux
+The Fighter|2010||Mark Wahlberg;Christian Bale;Amy Adams;Melissa Leo
+American Hustle|2013|comedy|Christian Bale;Bradley Cooper;Amy Adams;Jeremy Renner;Jennifer Lawrence;Robert De Niro;Louis C.K.
+Ford v Ferrari|2019|action|Matt Damon;Christian Bale;Jon Bernthal;Caitríona Balfe;Josh Lucas
+The Big Short|2015|comedy|Christian Bale;Steve Carell;Ryan Gosling;Brad Pitt;Marisa Tomei;Finn Wittrock;Melissa Leo
+Vice|2018|comedy|Christian Bale;Amy Adams;Steve Carell;Sam Rockwell
+Batman|1989|superhero|Michael Keaton;Jack Nicholson;Kim Basinger;Michael Gough;Jack Palance;Billy Dee Williams
+Batman Returns|1992|superhero|Michael Keaton;Danny DeVito;Michelle Pfeiffer;Christopher Walken;Michael Gough
+Batman Forever|1995|superhero|Val Kilmer;Tommy Lee Jones;Jim Carrey;Nicole Kidman;Chris O'Donnell;Michael Gough
+Batman & Robin|1997|superhero|George Clooney;Arnold Schwarzenegger;Chris O'Donnell;Uma Thurman;Alicia Silverstone;Michael Gough
+The Batman|2022|superhero|Robert Pattinson;Zoë Kravitz;Paul Dano;Jeffrey Wright;John Turturro;Colin Farrell;Andy Serkis
+Joker|2019|superhero|Joaquin Phoenix;Robert De Niro;Zazie Beetz;Frances Conroy
+Superman|1978|superhero|Christopher Reeve;Margot Kidder;Gene Hackman;Marlon Brando;Ned Beatty;Glenn Ford;Terence Stamp
+Suicide Squad|2016|superhero|Will Smith;Margot Robbie;Jared Leto;Viola Davis;Joel Kinnaman;Jai Courtney;Cara Delevingne;Ben Affleck
+The Suicide Squad|2021|superhero|Margot Robbie;Idris Elba;John Cena;Viola Davis;Joel Kinnaman;Jai Courtney;Sylvester Stallone;Michael Rooker;Peter Capaldi;Pete Davidson
+Birds of Prey|2020|superhero|Margot Robbie;Mary Elizabeth Winstead;Jurnee Smollett;Rosie Perez;Ewan McGregor
+Iron Man|2008|superhero|Robert Downey Jr.;Terrence Howard;Jeff Bridges;Gwyneth Paltrow
+Iron Man 2|2010|superhero|Robert Downey Jr.;Gwyneth Paltrow;Don Cheadle;Scarlett Johansson;Sam Rockwell;Mickey Rourke;Samuel L. Jackson
+The Avengers|2012|superhero|Robert Downey Jr.;Chris Evans;Mark Ruffalo;Chris Hemsworth;Scarlett Johansson;Jeremy Renner;Tom Hiddleston;Samuel L. Jackson
+Avengers: Infinity War|2018|superhero|Robert Downey Jr.;Chris Hemsworth;Mark Ruffalo;Chris Evans;Scarlett Johansson;Benedict Cumberbatch;Don Cheadle;Tom Holland;Chadwick Boseman;Paul Bettany;Elizabeth Olsen;Anthony Mackie;Sebastian Stan;Zoe Saldaña;Karen Gillan;Dave Bautista;Chris Pratt;Josh Brolin;Pom Klementieff;Tom Hiddleston;Idris Elba;Benedict Wong;Peter Dinklage
+Avengers: Endgame|2019|superhero|Robert Downey Jr.;Chris Evans;Mark Ruffalo;Chris Hemsworth;Scarlett Johansson;Jeremy Renner;Don Cheadle;Paul Rudd;Brie Larson;Karen Gillan;Bradley Cooper;Josh Brolin;Tilda Swinton;Michelle Pfeiffer;Michael Douglas;Natalie Portman;Rene Russo;Robert Redford;Tom Holland;Zendaya;Chadwick Boseman;Benedict Cumberbatch;Zoe Saldaña;Chris Pratt
+Captain America: The First Avenger|2011|superhero|Chris Evans;Hayley Atwell;Sebastian Stan;Tommy Lee Jones;Hugo Weaving;Dominic Cooper;Stanley Tucci;Toby Jones
+Captain America: The Winter Soldier|2014|superhero|Chris Evans;Scarlett Johansson;Sebastian Stan;Anthony Mackie;Robert Redford;Samuel L. Jackson;Cobie Smulders;Frank Grillo
+Captain America: Civil War|2016|superhero|Chris Evans;Robert Downey Jr.;Scarlett Johansson;Sebastian Stan;Anthony Mackie;Don Cheadle;Jeremy Renner;Chadwick Boseman;Paul Bettany;Elizabeth Olsen;Paul Rudd;Emily VanCamp;Tom Holland;Marisa Tomei;Daniel Brühl;William Hurt
+Thor|2011|superhero|Chris Hemsworth;Natalie Portman;Tom Hiddleston;Anthony Hopkins;Stellan Skarsgård;Kat Dennings;Idris Elba;Rene Russo
+Thor: Ragnarok|2017|superhero|Chris Hemsworth;Tom Hiddleston;Cate Blanchett;Idris Elba;Jeff Goldblum;Tessa Thompson;Karl Urban;Mark Ruffalo;Anthony Hopkins
+Guardians of the Galaxy|2014|superhero|Chris Pratt;Zoe Saldaña;Dave Bautista;Vin Diesel;Bradley Cooper;Lee Pace;Michael Rooker;Karen Gillan;Djimon Hounsou;John C. Reilly;Glenn Close;Benicio del Toro
+Black Panther|2018|superhero|Chadwick Boseman;Michael B. Jordan;Lupita Nyong'o;Danai Gurira;Martin Freeman;Daniel Kaluuya;Letitia Wright;Winston Duke;Angela Bassett;Forest Whitaker;Andy Serkis
+Doctor Strange|2016|superhero|Benedict Cumberbatch;Chiwetel Ejiofor;Rachel McAdams;Benedict Wong;Mads Mikkelsen;Tilda Swinton
+Spider-Man|2002|superhero|Tobey Maguire;Willem Dafoe;Kirsten Dunst;James Franco;Cliff Robertson;Rosemary Harris;J.K. Simmons
+Spider-Man 2|2004|superhero|Tobey Maguire;Kirsten Dunst;James Franco;Alfred Molina;Rosemary Harris;J.K. Simmons
+The Amazing Spider-Man|2012|superhero|Andrew Garfield;Emma Stone;Rhys Ifans;Denis Leary;Martin Sheen;Sally Field
+Spider-Man: No Way Home|2021|superhero|Tom Holland;Zendaya;Benedict Cumberbatch;Jacob Batalon;Jon Favreau;Marisa Tomei;Alfred Molina;Willem Dafoe;Jamie Foxx;Andrew Garfield;Tobey Maguire
+Ant-Man|2015|superhero|Paul Rudd;Evangeline Lilly;Corey Stoll;Michael Douglas;Michael Peña;Bobby Cannavale
+Captain Marvel|2019|superhero|Brie Larson;Samuel L. Jackson;Ben Mendelsohn;Jude Law;Annette Bening;Clark Gregg;Lashana Lynch
+X-Men|2000|superhero|Hugh Jackman;Patrick Stewart;Ian McKellen;Famke Janssen;James Marsden;Halle Berry;Anna Paquin;Rebecca Romijn
+X-Men: First Class|2011|superhero|James McAvoy;Michael Fassbender;Jennifer Lawrence;Kevin Bacon;Rose Byrne;January Jones;Nicholas Hoult
+X-Men: Days of Future Past|2014|superhero|Hugh Jackman;James McAvoy;Michael Fassbender;Jennifer Lawrence;Halle Berry;Nicholas Hoult;Elliot Page;Peter Dinklage;Ian McKellen;Patrick Stewart;Evan Peters
+Logan|2017|superhero|Hugh Jackman;Patrick Stewart;Dafne Keen;Boyd Holbrook;Stephen Merchant;Richard E. Grant
+Deadpool|2016|superhero|Ryan Reynolds;Morena Baccarin;Ed Skrein;T. J. Miller;Gina Carano
+Deadpool & Wolverine|2024|superhero|Ryan Reynolds;Hugh Jackman;Emma Corrin;Matthew Macfadyen
+Watchmen|2009|superhero|Patrick Wilson;Jackie Earle Haley;Billy Crudup;Malin Åkerman;Jeffrey Dean Morgan;Matthew Goode;Carla Gugino
+Hellboy|2004|superhero|Ron Perlman;Selma Blair;John Hurt;Rupert Evans;Doug Jones
+The Incredibles|2004|superhero|Craig T. Nelson;Holly Hunter;Samuel L. Jackson;Jason Lee
+Blade|1998|superhero|Wesley Snipes;Stephen Dorff;Kris Kristofferson
+Venom|2018|superhero|Tom Hardy;Michelle Williams;Riz Ahmed;Woody Harrelson
+Unbreakable|2000|superhero|Bruce Willis;Samuel L. Jackson;Robin Wright
+Pulp Fiction|1994|action|John Travolta;Samuel L. Jackson;Uma Thurman;Bruce Willis;Harvey Keitel;Tim Roth;Ving Rhames;Christopher Walken;Amanda Plummer;Eric Stoltz;Rosanna Arquette
+Reservoir Dogs|1992|action|Harvey Keitel;Tim Roth;Michael Madsen;Chris Penn;Steve Buscemi;Lawrence Tierney
+Jackie Brown|1997|action|Pam Grier;Samuel L. Jackson;Robert Forster;Bridget Fonda;Michael Keaton;Robert De Niro
+Kill Bill: Volume 1|2003|action|Uma Thurman;Lucy Liu;Vivica A. Fox;Daryl Hannah;David Carradine;Michael Madsen
+The Hateful Eight|2015|action|Samuel L. Jackson;Kurt Russell;Jennifer Jason Leigh;Walton Goggins;Tim Roth;Michael Madsen;Bruce Dern;Channing Tatum
+Die Hard|1988|action;christmas|Bruce Willis;Alan Rickman;Bonnie Bedelia;Reginald VelJohnson;William Atherton
+Die Hard with a Vengeance|1995|action|Bruce Willis;Samuel L. Jackson;Jeremy Irons
+The Sixth Sense|1999|horror|Bruce Willis;Haley Joel Osment;Toni Collette;Olivia Williams;Donnie Wahlberg
+The Fifth Element|1997|action|Bruce Willis;Milla Jovovich;Gary Oldman;Ian Holm;Chris Tucker
+Sin City|2005|action|Bruce Willis;Mickey Rourke;Clive Owen;Jessica Alba;Benicio del Toro;Rosario Dawson;Elijah Wood;Josh Hartnett;Michael Madsen
+The Expendables|2010|action|Sylvester Stallone;Jason Statham;Jet Li;Dolph Lundgren;Terry Crews;Randy Couture;Steve Austin;Eric Roberts;Mickey Rourke;Bruce Willis;Arnold Schwarzenegger
+The Expendables 2|2012|action|Sylvester Stallone;Jason Statham;Jet Li;Dolph Lundgren;Chuck Norris;Terry Crews;Liam Hemsworth;Jean-Claude Van Damme;Bruce Willis;Arnold Schwarzenegger
+Rocky|1976|action|Sylvester Stallone;Talia Shire;Burt Young;Carl Weathers;Burgess Meredith
+Rocky IV|1985|action|Sylvester Stallone;Dolph Lundgren;Carl Weathers;Talia Shire;Brigitte Nielsen
+Creed|2015|action|Michael B. Jordan;Sylvester Stallone;Tessa Thompson;Phylicia Rashad
+Rambo: First Blood|1982|action|Sylvester Stallone;Richard Crenna;Brian Dennehy
+Demolition Man|1993|action|Sylvester Stallone;Wesley Snipes;Sandra Bullock;Nigel Hawthorne;Denis Leary;Benjamin Bratt;Rob Schneider
+Cliffhanger|1993|action|Sylvester Stallone;John Lithgow;Michael Rooker;Janine Turner
+Predator|1987|action|Arnold Schwarzenegger;Carl Weathers;Jesse Ventura;Bill Duke;Sonny Landham;Shane Black
+The Terminator|1984|action|Arnold Schwarzenegger;Linda Hamilton;Michael Biehn;Lance Henriksen;Bill Paxton
+Terminator 2: Judgment Day|1991|action|Arnold Schwarzenegger;Linda Hamilton;Edward Furlong;Robert Patrick;Joe Morton
+True Lies|1994|action|Arnold Schwarzenegger;Jamie Lee Curtis;Tom Arnold;Bill Paxton;Tia Carrere;Charlton Heston
+Commando|1985|action|Arnold Schwarzenegger;Rae Dawn Chong;Alyssa Milano;Vernon Wells;Bill Duke
+Total Recall|1990|action|Arnold Schwarzenegger;Sharon Stone;Rachel Ticotin;Michael Ironside;Ronny Cox
+Twins|1988|comedy|Arnold Schwarzenegger;Danny DeVito;Kelly Preston;Chloe Webb
+Kindergarten Cop|1990|comedy|Arnold Schwarzenegger;Penelope Ann Miller;Pamela Reed
+Jingle All the Way|1996|christmas;comedy|Arnold Schwarzenegger;Sinbad;Phil Hartman;Rita Wilson;Jake Lloyd
+Aliens|1986|action;horror|Sigourney Weaver;Michael Biehn;Lance Henriksen;Bill Paxton;Paul Reiser;Carrie Henn;Jenette Goldstein
+Alien|1979|horror|Sigourney Weaver;Tom Skerritt;John Hurt;Ian Holm;Veronica Cartwright;Harry Dean Stanton;Yaphet Kotto
+Ghostbusters|1984|comedy|Bill Murray;Dan Aykroyd;Sigourney Weaver;Harold Ramis;Rick Moranis;Annie Potts;Ernie Hudson
+Avatar|2009|action|Sam Worthington;Zoe Saldaña;Sigourney Weaver;Stephen Lang;Michelle Rodriguez;Giovanni Ribisi
+Galaxy Quest|1999|comedy|Tim Allen;Sigourney Weaver;Alan Rickman;Tony Shalhoub;Sam Rockwell;Daryl Mitchell;Justin Long
+Working Girl|1988|comedy|Melanie Griffith;Harrison Ford;Sigourney Weaver;Alec Baldwin;Joan Cusack;Kevin Spacey
+Star Wars|1977|action|Mark Hamill;Harrison Ford;Carrie Fisher;Alec Guinness;Peter Cushing;Anthony Daniels;Kenny Baker;Peter Mayhew
+The Empire Strikes Back|1980|action|Mark Hamill;Harrison Ford;Carrie Fisher;Billy Dee Williams;Anthony Daniels;Frank Oz;Alec Guinness
+Star Wars: The Force Awakens|2015|action|Harrison Ford;Mark Hamill;Carrie Fisher;Adam Driver;Daisy Ridley;John Boyega;Oscar Isaac;Lupita Nyong'o;Andy Serkis;Domhnall Gleeson;Gwendoline Christie;Max von Sydow
+Star Wars: Episode I – The Phantom Menace|1999|action|Liam Neeson;Ewan McGregor;Natalie Portman;Jake Lloyd;Ian McDiarmid;Samuel L. Jackson;Ray Park;Keira Knightley;Terence Stamp
+Star Wars: Episode III – Revenge of the Sith|2005|action|Ewan McGregor;Natalie Portman;Hayden Christensen;Ian McDiarmid;Samuel L. Jackson;Christopher Lee;Jimmy Smits
+Rogue One|2016|action|Felicity Jones;Diego Luna;Ben Mendelsohn;Donnie Yen;Mads Mikkelsen;Alan Tudyk;Riz Ahmed;Forest Whitaker
+Raiders of the Lost Ark|1981|action|Harrison Ford;Karen Allen;Paul Freeman;John Rhys-Davies;Denholm Elliott
+Indiana Jones and the Last Crusade|1989|action|Harrison Ford;Sean Connery;Denholm Elliott;Alison Doody;John Rhys-Davies;Julian Glover;River Phoenix
+Blade Runner|1982|action|Harrison Ford;Rutger Hauer;Sean Young;Edward James Olmos;Daryl Hannah
+Blade Runner 2049|2017|action|Ryan Gosling;Harrison Ford;Ana de Armas;Sylvia Hoeks;Robin Wright;Jared Leto;Dave Bautista
+Air Force One|1997|action|Harrison Ford;Gary Oldman;Glenn Close;Wendy Crewson;William H. Macy
+The Fugitive|1993|action|Harrison Ford;Tommy Lee Jones;Sela Ward;Julianne Moore;Joe Pantoliano;Jeroen Krabbé
+Witness|1985||Harrison Ford;Kelly McGillis;Lukas Haas;Danny Glover;Viggo Mortensen
+Men in Black|1997|action;comedy|Tommy Lee Jones;Will Smith;Linda Fiorentino;Vincent D'Onofrio;Rip Torn;Tony Shalhoub
+Independence Day|1996|action|Will Smith;Bill Pullman;Jeff Goldblum;Mary McDonnell;Judd Hirsch;Randy Quaid;Vivica A. Fox;Harry Connick Jr.;Brent Spiner;Robert Loggia
+Bad Boys|1995|action;comedy|Will Smith;Martin Lawrence;Téa Leoni;Joe Pantoliano;Tchéky Karyo
+Enemy of the State|1998|action|Will Smith;Gene Hackman;Jon Voight;Lisa Bonet;Regina King;Jack Black;Jamie Kennedy;Seth Green;Barry Pepper
+Hitch|2005|comedy|Will Smith;Eva Mendes;Kevin James;Amber Valletta
+I Am Legend|2007|horror;action|Will Smith;Alice Braga
+King Richard|2021||Will Smith;Aunjanue Ellis;Saniyya Sidney;Demi Singleton;Jon Bernthal
+Jurassic Park|1993|action|Sam Neill;Laura Dern;Jeff Goldblum;Richard Attenborough;Bob Peck;Martin Ferrero;Samuel L. Jackson;Wayne Knight
+Jurassic World|2015|action|Chris Pratt;Bryce Dallas Howard;Vincent D'Onofrio;Ty Simpkins;Nick Robinson;Omar Sy;B.D. Wong;Irrfan Khan
+The Fly|1986|horror|Jeff Goldblum;Geena Davis;John Getz
+Jaws|1975|horror;action|Roy Scheider;Robert Shaw;Richard Dreyfuss;Lorraine Gary;Murray Hamilton
+Close Encounters of the Third Kind|1977||Richard Dreyfuss;François Truffaut;Teri Garr;Melinda Dillon;Bob Balaban
+E.T. the Extra-Terrestrial|1982||Henry Thomas;Drew Barrymore;Dee Wallace;Peter Coyote
+Scream|1996|horror|Neve Campbell;Courteney Cox;David Arquette;Skeet Ulrich;Matthew Lillard;Rose McGowan;Drew Barrymore;Jamie Kennedy;Henry Winkler
+Halloween|1978|horror|Jamie Lee Curtis;Donald Pleasence;Nancy Kyes;P.J. Soles
+Halloween|2018|horror|Jamie Lee Curtis;Judy Greer;Andi Matichak;Will Patton
+Trading Places|1983|comedy;christmas|Dan Aykroyd;Eddie Murphy;Ralph Bellamy;Don Ameche;Denholm Elliott;Jamie Lee Curtis
+A Fish Called Wanda|1988|comedy|John Cleese;Jamie Lee Curtis;Kevin Kline;Michael Palin
+Freaky Friday|2003|comedy|Jamie Lee Curtis;Lindsay Lohan;Mark Harmon;Chad Michael Murray
+Everything Everywhere All at Once|2022|comedy;action|Michelle Yeoh;Ke Huy Quan;Stephanie Hsu;James Hong;Jamie Lee Curtis
+Knives Out|2019|comedy|Daniel Craig;Chris Evans;Ana de Armas;Jamie Lee Curtis;Michael Shannon;Don Johnson;Toni Collette;Lakeith Stanfield;Christopher Plummer;Katherine Langford;Jaeden Martell
+Glass Onion|2022|comedy|Daniel Craig;Edward Norton;Janelle Monáe;Kathryn Hahn;Leslie Odom Jr.;Kate Hudson;Dave Bautista;Jessica Henwick;Madelyn Cline
+Casino Royale|2006|action|Daniel Craig;Eva Green;Mads Mikkelsen;Judi Dench;Jeffrey Wright;Giancarlo Giannini
+Skyfall|2012|action|Daniel Craig;Judi Dench;Javier Bardem;Ralph Fiennes;Naomie Harris;Ben Whishaw;Albert Finney
+Spectre|2015|action|Daniel Craig;Christoph Waltz;Léa Seydoux;Ben Whishaw;Naomie Harris;Dave Bautista;Andrew Scott;Monica Bellucci;Ralph Fiennes
+No Time to Die|2021|action|Daniel Craig;Rami Malek;Léa Seydoux;Lashana Lynch;Ben Whishaw;Naomie Harris;Jeffrey Wright;Christoph Waltz;Ralph Fiennes;Ana de Armas
+GoldenEye|1995|action|Pierce Brosnan;Sean Bean;Izabella Scorupco;Famke Janssen;Joe Don Baker;Judi Dench;Robbie Coltrane;Alan Cumming;Gottfried John;Desmond Llewelyn
+Tomorrow Never Dies|1997|action|Pierce Brosnan;Jonathan Pryce;Michelle Yeoh;Teri Hatcher;Judi Dench
+Goldfinger|1964|action|Sean Connery;Gert Fröbe;Honor Blackman;Shirley Eaton;Bernard Lee;Desmond Llewelyn
+Dr. No|1962|action|Sean Connery;Ursula Andress;Joseph Wiseman;Jack Lord;Bernard Lee
+On Her Majesty's Secret Service|1969|action|George Lazenby;Diana Rigg;Telly Savalas;Bernard Lee;Desmond Llewelyn
+The Spy Who Loved Me|1977|action|Roger Moore;Barbara Bach;Curd Jürgens;Richard Kiel;Bernard Lee
+Live and Let Die|1973|action|Roger Moore;Yaphet Kotto;Jane Seymour;Clifton James;Bernard Lee
+The Untouchables|1987|action|Kevin Costner;Sean Connery;Robert De Niro;Andy Garcia;Charles Martin Smith;Billy Drago
+The Rock|1996|action|Sean Connery;Nicolas Cage;Ed Harris;Michael Biehn;David Morse;John Spencer;Tony Todd
+The Hunt for Red October|1990|action|Sean Connery;Alec Baldwin;Scott Glenn;Sam Neill;James Earl Jones;Tim Curry;Stellan Skarsgård;Courtney B. Vance
+Highlander|1986|action|Christopher Lambert;Sean Connery;Clancy Brown
+The Man Who Would Be King|1975||Sean Connery;Michael Caine;Christopher Plummer;Saeed Jaffrey
+Murder on the Orient Express|1974||Albert Finney;Lauren Bacall;Martin Balsam;Ingrid Bergman;Jacqueline Bisset;Jean-Pierre Cassel;Sean Connery;John Gielgud;Anthony Perkins;Vanessa Redgrave;Richard Widmark;Michael York
+Murder on the Orient Express|2017||Kenneth Branagh;Penélope Cruz;Willem Dafoe;Judi Dench;Johnny Depp;Josh Gad;Derek Jacobi;Leslie Odom Jr.;Michelle Pfeiffer;Daisy Ridley;Olivia Colman
+Zulu|1964|action|Stanley Baker;Michael Caine;Jack Hawkins;Ulla Jacobsson;James Booth
+The Italian Job|1969|action;comedy|Michael Caine;Noël Coward;Benny Hill;Raf Vallone
+Get Carter|1971|action|Michael Caine;Ian Hendry;Britt Ekland
+Alfie|1966|comedy|Michael Caine;Shelley Winters;Millicent Martin;Julia Foster;Jane Asher;Vivien Merchant
+Hannah and Her Sisters|1986|comedy|Woody Allen;Michael Caine;Mia Farrow;Carrie Fisher;Barbara Hershey;Dianne Wiest;Max von Sydow
+The Muppet Christmas Carol|1992|christmas;comedy|Michael Caine
+Dirty Rotten Scoundrels|1988|comedy|Steve Martin;Michael Caine;Glenne Headly
+Children of Men|2006|action|Clive Owen;Julianne Moore;Michael Caine;Chiwetel Ejiofor;Charlie Hunnam
+Kingsman: The Secret Service|2014|action;comedy|Colin Firth;Samuel L. Jackson;Mark Strong;Taron Egerton;Michael Caine;Sophie Cookson
+Love Actually|2003|christmas;comedy|Hugh Grant;Liam Neeson;Colin Firth;Emma Thompson;Alan Rickman;Keira Knightley;Bill Nighy;Laura Linney;Martine McCutcheon;Andrew Lincoln;Chiwetel Ejiofor;Martin Freeman;Rowan Atkinson;Thomas Brodie-Sangster;Billy Bob Thornton;Kris Marshall;January Jones;Denise Richards;Claudia Schiffer
+Notting Hill|1999|comedy|Julia Roberts;Hugh Grant;Rhys Ifans;Emma Chambers;Tim McInnerny;Gina McKee;Hugh Bonneville
+Four Weddings and a Funeral|1994|comedy|Hugh Grant;Andie MacDowell;Kristin Scott Thomas;Simon Callow;John Hannah;Rowan Atkinson
+Bridget Jones's Diary|2001|comedy|Renée Zellweger;Colin Firth;Hugh Grant;Jim Broadbent;Gemma Jones
+About a Boy|2002|comedy|Hugh Grant;Nicholas Hoult;Toni Collette;Rachel Weisz
+Sense and Sensibility|1995||Emma Thompson;Kate Winslet;Alan Rickman;Hugh Grant;Greg Wise;Imelda Staunton;Hugh Laurie;Tom Wilkinson
+Paddington 2|2017|comedy|Hugh Grant;Brendan Gleeson;Sally Hawkins;Hugh Bonneville;Julie Walters;Jim Broadbent;Peter Capaldi;Ben Whishaw
+The Holiday|2006|christmas;comedy|Cameron Diaz;Kate Winslet;Jude Law;Jack Black;Eli Wallach;Edward Burns;Rufus Sewell
+The King's Speech|2010||Colin Firth;Geoffrey Rush;Helena Bonham Carter;Guy Pearce;Timothy Spall;Derek Jacobi;Jennifer Ehle;Michael Gambon
+Shakespeare in Love|1998|comedy|Gwyneth Paltrow;Joseph Fiennes;Geoffrey Rush;Colin Firth;Ben Affleck;Judi Dench;Tom Wilkinson;Imelda Staunton
+Pirates of the Caribbean: The Curse of the Black Pearl|2003|action|Johnny Depp;Geoffrey Rush;Orlando Bloom;Keira Knightley;Jack Davenport;Jonathan Pryce;Kevin McNally
+Pirates of the Caribbean: Dead Man's Chest|2006|action|Johnny Depp;Orlando Bloom;Keira Knightley;Bill Nighy;Stellan Skarsgård;Jack Davenport;Naomie Harris;Tom Hollander
+Shine|1996||Geoffrey Rush;Noah Taylor;Armin Mueller-Stahl;Lynn Redgrave;John Gielgud
+Elizabeth|1998||Cate Blanchett;Geoffrey Rush;Christopher Eccleston;Joseph Fiennes;Richard Attenborough;Kathy Burke;Daniel Craig;Vincent Cassel
+The Lord of the Rings: The Fellowship of the Ring|2001|action|Elijah Wood;Ian McKellen;Viggo Mortensen;Sean Astin;Cate Blanchett;Liv Tyler;Orlando Bloom;Sean Bean;Christopher Lee;Hugo Weaving;Ian Holm;Billy Boyd;Dominic Monaghan;Andy Serkis
+The Lord of the Rings: The Return of the King|2003|action|Elijah Wood;Ian McKellen;Viggo Mortensen;Sean Astin;Liv Tyler;Orlando Bloom;Miranda Otto;Karl Urban;Bernard Hill;Andy Serkis;John Noble;Cate Blanchett;Hugo Weaving;David Wenham
+The Hobbit: An Unexpected Journey|2012|action|Martin Freeman;Ian McKellen;Richard Armitage;Benedict Cumberbatch;Cate Blanchett;Hugo Weaving;Christopher Lee;Elijah Wood;Andy Serkis;Ian Holm;Sylvester McCoy
+Carol|2015||Cate Blanchett;Rooney Mara;Kyle Chandler;Sarah Paulson
+Blue Jasmine|2013|comedy|Cate Blanchett;Alec Baldwin;Sally Hawkins;Bobby Cannavale;Louis C.K.;Peter Sarsgaard;Andrew Dice Clay
+Tár|2022||Cate Blanchett;Nina Hoss;Noémie Merlant;Mark Strong
+Babel|2006||Brad Pitt;Cate Blanchett;Gael García Bernal;Koji Yakusho;Adriana Barraza;Rinko Kikuchi
+The Curious Case of Benjamin Button|2008||Brad Pitt;Cate Blanchett;Taraji P. Henson;Julia Ormond;Mahershala Ali;Tilda Swinton;Jason Flemyng
+Nightmare Alley|2021|horror|Bradley Cooper;Cate Blanchett;Toni Collette;Willem Dafoe;Richard Jenkins;Rooney Mara;Ron Perlman
+Ocean's 8|2018|comedy|Sandra Bullock;Cate Blanchett;Anne Hathaway;Mindy Kaling;Sarah Paulson;Awkwafina;Rihanna;Helena Bonham Carter;James Corden;Richard Armitage
+Gladiator|2000|action|Russell Crowe;Joaquin Phoenix;Connie Nielsen;Oliver Reed;Derek Jacobi;Djimon Hounsou;Richard Harris
+A Beautiful Mind|2001||Russell Crowe;Ed Harris;Jennifer Connelly;Christopher Plummer;Paul Bettany;Adam Goldberg;Josh Lucas
+L.A. Confidential|1997||Kevin Spacey;Russell Crowe;Guy Pearce;James Cromwell;Kim Basinger;Danny DeVito;David Strathairn
+Master and Commander: The Far Side of the World|2003|action|Russell Crowe;Paul Bettany;James D'Arcy;Billy Boyd
+Cinderella Man|2005||Russell Crowe;Renée Zellweger;Paul Giamatti;Craig Bierko
+The Insider|1999||Al Pacino;Russell Crowe;Christopher Plummer;Diane Venora;Philip Baker Hall
+The Nice Guys|2016|action;comedy|Russell Crowe;Ryan Gosling;Angourie Rice;Matt Bomer;Margaret Qualley;Kim Basinger
+Robin Hood|2010|action|Russell Crowe;Cate Blanchett;Max von Sydow;William Hurt;Mark Strong;Oscar Isaac
+Les Misérables|2012||Hugh Jackman;Russell Crowe;Anne Hathaway;Amanda Seyfried;Eddie Redmayne;Helena Bonham Carter;Sacha Baron Cohen;Samantha Barks
+The Greatest Showman|2017||Hugh Jackman;Zac Efron;Michelle Williams;Rebecca Ferguson;Zendaya
+Australia|2008||Nicole Kidman;Hugh Jackman;David Wenham;Bryan Brown
+Moulin Rouge!|2001|comedy|Nicole Kidman;Ewan McGregor;John Leguizamo;Jim Broadbent;Richard Roxburgh
+The Hours|2002||Meryl Streep;Julianne Moore;Nicole Kidman;Ed Harris;Toni Collette;Claire Danes;Jeff Daniels;Stephen Dillane;Allison Janney;John C. Reilly;Miranda Richardson
+The Others|2001|horror|Nicole Kidman;Fionnula Flanagan;Christopher Eccleston
+Dead Calm|1989|horror|Sam Neill;Nicole Kidman;Billy Zane
+Practical Magic|1998|comedy|Sandra Bullock;Nicole Kidman;Stockard Channing;Dianne Wiest;Aidan Quinn
+Lion|2016||Dev Patel;Rooney Mara;Nicole Kidman;David Wenham
+Bombshell|2019||Charlize Theron;Nicole Kidman;Margot Robbie;John Lithgow;Kate McKinnon;Allison Janney
+The Northman|2022|action|Alexander Skarsgård;Nicole Kidman;Claes Bang;Anya Taylor-Joy;Ethan Hawke;Björk;Willem Dafoe
+Memento|2000||Guy Pearce;Carrie-Anne Moss;Joe Pantoliano
+The Adventures of Priscilla, Queen of the Desert|1994|comedy|Terence Stamp;Hugo Weaving;Guy Pearce
+Prometheus|2012|horror|Noomi Rapace;Michael Fassbender;Guy Pearce;Idris Elba;Logan Marshall-Green;Charlize Theron
+Muriel's Wedding|1994|comedy|Toni Collette;Rachel Griffiths;Bill Hunter
+Hereditary|2018|horror|Toni Collette;Alex Wolff;Milly Shapiro;Ann Dowd;Gabriel Byrne
+Little Miss Sunshine|2006|comedy|Greg Kinnear;Toni Collette;Steve Carell;Paul Dano;Abigail Breslin;Alan Arkin
+Krampus|2015|christmas;horror;comedy|Adam Scott;Toni Collette;David Koechner
+Fright Night|2011|horror;comedy|Anton Yelchin;Colin Farrell;Toni Collette;David Tennant;Imogen Poots;Christopher Mintz-Plasse
+Hulk|2003|superhero|Eric Bana;Jennifer Connelly;Sam Elliott;Josh Lucas;Nick Nolte
+Black Hawk Down|2001|action|Josh Hartnett;Ewan McGregor;Tom Sizemore;Eric Bana;William Fichtner;Ewen Bremner;Sam Shepard;Tom Hardy;Orlando Bloom
+Munich|2005||Eric Bana;Daniel Craig;Ciarán Hinds;Mathieu Kassovitz;Geoffrey Rush
+Star Trek|2009|action|Chris Pine;Zachary Quinto;Simon Pegg;Karl Urban;Zoe Saldaña;John Cho;Anton Yelchin;Eric Bana;Leonard Nimoy;Bruce Greenwood;Chris Hemsworth;Winona Ryder
+Rush|2013|action|Chris Hemsworth;Daniel Brühl;Olivia Wilde;Alexandra Maria Lara
+Extraction|2020|action|Chris Hemsworth;Rudhraksh Jaiswal;Randeep Hooda;Golshifteh Farahani;David Harbour
+Furiosa: A Mad Max Saga|2024|action|Anya Taylor-Joy;Chris Hemsworth;Tom Burke
+Mad Max|1979|action|Mel Gibson;Joanne Samuel;Hugh Keays-Byrne
+Mad Max: Fury Road|2015|action|Tom Hardy;Charlize Theron;Nicholas Hoult;Hugh Keays-Byrne;Rosie Huntington-Whiteley;Zoë Kravitz;Riley Keough
+Lethal Weapon|1987|action;christmas|Mel Gibson;Danny Glover;Gary Busey;Mitchell Ryan
+Braveheart|1995|action|Mel Gibson;Sophie Marceau;Patrick McGoohan;Angus Macfadyen;Brendan Gleeson;Catherine McCormack
+Gallipoli|1981||Mel Gibson;Mark Lee;Bill Kerr
+Maverick|1994|comedy|Mel Gibson;Jodie Foster;James Garner;Graham Greene;Alfred Molina
+What Women Want|2000|comedy|Mel Gibson;Helen Hunt;Marisa Tomei;Alan Alda;Bette Midler
+Ransom|1996|action|Mel Gibson;Rene Russo;Gary Sinise;Delroy Lindo;Lili Taylor;Liev Schreiber;Donnie Wahlberg
+The Hunger Games|2012|action|Jennifer Lawrence;Josh Hutcherson;Liam Hemsworth;Woody Harrelson;Elizabeth Banks;Lenny Kravitz;Stanley Tucci;Donald Sutherland;Wes Bentley
+Independence Day: Resurgence|2016|action|Liam Hemsworth;Jeff Goldblum;Bill Pullman;Maika Monroe;Jessie T. Usher;Judd Hirsch;Vivica A. Fox
+The Expendables 3|2014|action|Sylvester Stallone;Jason Statham;Antonio Banderas;Jet Li;Wesley Snipes;Dolph Lundgren;Kelsey Grammer;Mel Gibson;Harrison Ford;Arnold Schwarzenegger
+Barbie|2023|comedy|Margot Robbie;Ryan Gosling;America Ferrera;Kate McKinnon;Issa Rae;Rhea Perlman;Will Ferrell;Michael Cera;Simu Liu
+I, Tonya|2017|comedy|Margot Robbie;Sebastian Stan;Allison Janney;Paul Walter Hauser
+Focus|2015|comedy|Will Smith;Margot Robbie;Rodrigo Santoro;Gerald McRaney
+About Time|2013|comedy|Domhnall Gleeson;Rachel McAdams;Bill Nighy;Margot Robbie;Lydia Wilson
+The Legend of Tarzan|2016|action|Alexander Skarsgård;Margot Robbie;Samuel L. Jackson;Christoph Waltz;Djimon Hounsou
+Saltburn|2023|comedy|Barry Keoghan;Jacob Elordi;Rosamund Pike;Richard E. Grant;Carey Mulligan;Archie Madekwe
+Priscilla|2023||Cailee Spaeny;Jacob Elordi
+Elvis|2022||Austin Butler;Tom Hanks;Olivia DeJonge;Richard Roxburgh;Kodi Smit-McPhee
+Pitch Perfect|2012|comedy|Anna Kendrick;Skylar Astin;Rebel Wilson;Adam DeVine;Anna Camp;Brittany Snow;Elizabeth Banks
+Bridesmaids|2011|comedy|Kristen Wiig;Maya Rudolph;Rose Byrne;Melissa McCarthy;Wendi McLendon-Covey;Ellie Kemper;Chris O'Dowd;Jon Hamm;Rebel Wilson;Matt Lucas
+How to Be Single|2016|comedy|Dakota Johnson;Rebel Wilson;Leslie Mann;Alison Brie;Damon Wayans Jr.;Anders Holm
+Neighbors|2014|comedy|Seth Rogen;Zac Efron;Rose Byrne;Dave Franco;Christopher Mintz-Plasse;Ike Barinholtz
+Insidious|2010|horror|Patrick Wilson;Rose Byrne;Barbara Hershey;Lin Shaye;Ty Simpkins;Leigh Whannell
+Spy|2015|comedy;action|Melissa McCarthy;Jason Statham;Rose Byrne;Miranda Hart;Bobby Cannavale;Allison Janney;Jude Law
+Crimson Peak|2015|horror|Mia Wasikowska;Jessica Chastain;Tom Hiddleston;Charlie Hunnam;Jim Beaver
+Alice in Wonderland|2010|comedy|Johnny Depp;Mia Wasikowska;Helena Bonham Carter;Anne Hathaway;Crispin Glover;Matt Lucas
+Jane Eyre|2011||Mia Wasikowska;Michael Fassbender;Jamie Bell;Judi Dench;Sally Hawkins
+Animal Kingdom|2010||Ben Mendelsohn;Joel Edgerton;Guy Pearce;Jacki Weaver;James Frecheville
+The Dark Knight Rises (Mendelsohn)|2012|superhero|Ben Mendelsohn;Christian Bale;Tom Hardy
+Ready Player One|2018|action|Tye Sheridan;Olivia Cooke;Ben Mendelsohn;Lena Waithe;T. J. Miller;Simon Pegg;Mark Rylance
+Jack Reacher|2012|action|Tom Cruise;Rosamund Pike;Richard Jenkins;Werner Herzog;David Oyelowo;Robert Duvall;Jai Courtney
+A Good Day to Die Hard|2013|action|Bruce Willis;Jai Courtney;Sebastian Koch;Mary Elizabeth Winstead
+Divergent|2014|action|Shailene Woodley;Theo James;Ashley Judd;Jai Courtney;Ray Stevenson;Zoë Kravitz;Miles Teller;Tony Goldwyn;Maggie Q;Mekhi Phifer;Kate Winslet
+Terminator Genisys|2015|action|Arnold Schwarzenegger;Jason Clarke;Emilia Clarke;Jai Courtney;J.K. Simmons;Matt Smith
+Tenet|2020|action|John David Washington;Robert Pattinson;Elizabeth Debicki;Dimple Kapadia;Michael Caine;Kenneth Branagh;Aaron Taylor-Johnson;Clémence Poésy
+Widows|2018|action|Viola Davis;Michelle Rodriguez;Elizabeth Debicki;Cynthia Erivo;Colin Farrell;Brian Tyree Henry;Daniel Kaluuya;Jacki Weaver;Carrie Coon;Robert Duvall;Liam Neeson
+Guardians of the Galaxy Vol. 2|2017|superhero|Chris Pratt;Zoe Saldaña;Dave Bautista;Vin Diesel;Bradley Cooper;Michael Rooker;Karen Gillan;Pom Klementieff;Elizabeth Debicki;Kurt Russell;Sylvester Stallone
+The Two Towers|2002|action|Elijah Wood;Ian McKellen;Viggo Mortensen;Miranda Otto;Karl Urban;Bernard Hill;Brad Dourif;Christopher Lee;Andy Serkis;Liv Tyler;Cate Blanchett
+What Lies Beneath|2000|horror|Harrison Ford;Michelle Pfeiffer;Diana Scarwid;Joe Morton;Miranda Otto
+Daredevil|2003|superhero|Ben Affleck;Jennifer Garner;Colin Farrell;Michael Clarke Duncan;Jon Favreau
+Commando (Wells)|1985|action|Vernon Wells;Arnold Schwarzenegger
+Mad Max 2|1981|action|Mel Gibson;Bruce Spence;Vernon Wells;Mike Preston
+Weird Science|1985|comedy|Anthony Michael Hall;Kelly LeBrock;Ilan Mitchell-Smith;Bill Paxton;Robert Downey Jr.;Vernon Wells
+The Devil Wears Prada|2006|comedy|Meryl Streep;Anne Hathaway;Emily Blunt;Stanley Tucci;Simon Baker;Adrian Grenier;Tracie Thoms
+Margin Call|2011||Kevin Spacey;Paul Bettany;Jeremy Irons;Zachary Quinto;Penn Badgley;Simon Baker;Mary McDonnell;Demi Moore;Stanley Tucci
+Land of the Dead|2005|horror|Simon Baker;John Leguizamo;Dennis Hopper;Asia Argento;Robert Joy
+The Time Machine|1960||Rod Taylor;Yvette Mimieux;Alan Young
+The Birds|1963|horror|Rod Taylor;Tippi Hedren;Suzanne Pleshette;Jessica Tandy
+Inglourious Basterds (Taylor)|2009|action|Rod Taylor;Brad Pitt
+The Adventures of Robin Hood|1938|action|Errol Flynn;Olivia de Havilland;Basil Rathbone;Claude Rains
+Captain Blood|1935|action|Errol Flynn;Olivia de Havilland;Basil Rathbone;Lionel Atwill
+The Charge of the Light Brigade|1936|action|Errol Flynn;Olivia de Havilland;David Niven
+Casablanca|1942||Humphrey Bogart;Ingrid Bergman;Paul Henreid;Claude Rains;Conrad Veidt;Sydney Greenstreet;Peter Lorre
+The Maltese Falcon|1941||Humphrey Bogart;Mary Astor;Gladys George;Peter Lorre;Sydney Greenstreet
+The Big Sleep|1946||Humphrey Bogart;Lauren Bacall;John Ridgely;Martha Vickers
+To Have and Have Not|1944||Humphrey Bogart;Lauren Bacall;Walter Brennan
+Key Largo|1948||Humphrey Bogart;Edward G. Robinson;Lauren Bacall;Lionel Barrymore;Claire Trevor
+The African Queen|1951||Humphrey Bogart;Katharine Hepburn;Robert Morley
+Sabrina|1954|comedy|Humphrey Bogart;Audrey Hepburn;William Holden
+The Caine Mutiny|1954||Humphrey Bogart;José Ferrer;Van Johnson;Fred MacMurray;Lee Marvin
+Roman Holiday|1953|comedy|Gregory Peck;Audrey Hepburn;Eddie Albert
+Breakfast at Tiffany's|1961|comedy|Audrey Hepburn;George Peppard;Patricia Neal;Mickey Rooney;Martin Balsam
+Charade|1963|comedy|Cary Grant;Audrey Hepburn;Walter Matthau;James Coburn;George Kennedy
+My Fair Lady|1964|comedy|Audrey Hepburn;Rex Harrison;Stanley Holloway;Wilfrid Hyde-White
+Wait Until Dark|1967|horror|Audrey Hepburn;Alan Arkin;Richard Crenna;Efrem Zimbalist Jr.
+How to Steal a Million|1966|comedy|Audrey Hepburn;Peter O'Toole;Eli Wallach;Hugh Griffith;Charles Boyer
+North by Northwest|1959||Cary Grant;Eva Marie Saint;James Mason;Jessie Royce Landis;Leo G. Carroll;Martin Landau
+To Catch a Thief|1955||Cary Grant;Grace Kelly;Jessie Royce Landis;John Williams
+Notorious|1946||Cary Grant;Ingrid Bergman;Claude Rains;Louis Calhern
+The Philadelphia Story|1940|comedy|Cary Grant;Katharine Hepburn;James Stewart;Ruth Hussey
+Bringing Up Baby|1938|comedy|Katharine Hepburn;Cary Grant;Charles Ruggles
+His Girl Friday|1940|comedy|Cary Grant;Rosalind Russell;Ralph Bellamy
+Arsenic and Old Lace|1944|comedy|Cary Grant;Priscilla Lane;Raymond Massey;Peter Lorre;Josephine Hull
+An Affair to Remember|1957||Cary Grant;Deborah Kerr;Richard Denning
+The Bishop's Wife|1947|christmas;comedy|Cary Grant;Loretta Young;David Niven
+Rear Window|1954||James Stewart;Grace Kelly;Wendell Corey;Thelma Ritter;Raymond Burr
+Vertigo|1958|horror|James Stewart;Kim Novak;Barbara Bel Geddes
+It's a Wonderful Life|1946|christmas|James Stewart;Donna Reed;Lionel Barrymore;Thomas Mitchell;Henry Travers
+Mr. Smith Goes to Washington|1939||James Stewart;Jean Arthur;Claude Rains;Edward Arnold
+Anatomy of a Murder|1959||James Stewart;Lee Remick;Ben Gazzara;Arthur O'Connell;Eve Arden;George C. Scott
+The Shop Around the Corner|1940|christmas;comedy|James Stewart;Margaret Sullavan;Frank Morgan
+The Man Who Shot Liberty Valance|1962||James Stewart;John Wayne;Vera Miles;Lee Marvin;Edmond O'Brien;Andy Devine;Woody Strode
+How the West Was Won|1962|action|Carroll Baker;Lee J. Cobb;Henry Fonda;Carolyn Jones;Karl Malden;Gregory Peck;George Peppard;Robert Preston;Debbie Reynolds;James Stewart;Eli Wallach;John Wayne;Richard Widmark;Spencer Tracy
+The Searchers|1956|action|John Wayne;Jeffrey Hunter;Vera Miles;Ward Bond;Natalie Wood
+Stagecoach|1939|action|John Wayne;Claire Trevor;Andy Devine;John Carradine;Thomas Mitchell
+The Quiet Man|1952|comedy|John Wayne;Maureen O'Hara;Barry Fitzgerald;Ward Bond;Victor McLaglen
+True Grit|1969|action|John Wayne;Glen Campbell;Kim Darby;Robert Duvall;Dennis Hopper
+Rio Bravo|1959|action|John Wayne;Dean Martin;Ricky Nelson;Angie Dickinson;Walter Brennan
+The Longest Day|1962|action|John Wayne;Robert Mitchum;Henry Fonda;Richard Burton;Sean Connery;Rod Steiger;Robert Wagner;Richard Todd
+The Shootist|1976|action|John Wayne;Lauren Bacall;Ron Howard;James Stewart;Richard Boone
+12 Angry Men|1957||Henry Fonda;Lee J. Cobb;Martin Balsam;Jack Klugman;E. G. Marshall;Jack Warden
+The Grapes of Wrath|1940||Henry Fonda;Jane Darwell;John Carradine
+On Golden Pond|1981||Katharine Hepburn;Henry Fonda;Jane Fonda;Doug McKeon;Dabney Coleman
+Once Upon a Time in the West|1968|action|Claudia Cardinale;Henry Fonda;Jason Robards;Charles Bronson
+9 to 5|1980|comedy|Jane Fonda;Lily Tomlin;Dolly Parton;Dabney Coleman
+Barefoot in the Park|1967|comedy|Robert Redford;Jane Fonda;Charles Boyer;Mildred Natwick
+Butch Cassidy and the Sundance Kid|1969|action|Paul Newman;Robert Redford;Katharine Ross;Strother Martin
+The Sting|1973|comedy|Paul Newman;Robert Redford;Robert Shaw;Charles Durning;Ray Walston;Eileen Brennan
+The Way We Were|1973||Barbra Streisand;Robert Redford;Bradford Dillman;Lois Chiles
+All the President's Men|1976||Dustin Hoffman;Robert Redford;Jack Warden;Martin Balsam;Hal Holbrook;Jason Robards;Jane Alexander
+Out of Africa|1985||Meryl Streep;Robert Redford;Klaus Maria Brandauer
+The Natural|1984||Robert Redford;Robert Duvall;Glenn Close;Kim Basinger;Wilford Brimley;Barbara Hershey
+Cool Hand Luke|1967|action|Paul Newman;George Kennedy;J.D. Cannon;Lou Antonio;Robert Drivas;Strother Martin;Dennis Hopper;Harry Dean Stanton
+The Hustler|1961||Paul Newman;Jackie Gleason;Piper Laurie;George C. Scott
+The Color of Money|1986||Paul Newman;Tom Cruise;Mary Elizabeth Mastrantonio;Helen Shaver;John Turturro;Forest Whitaker
+Cat on a Hot Tin Roof|1958||Elizabeth Taylor;Paul Newman;Burl Ives;Jack Carson;Judith Anderson
+The Towering Inferno|1974|action|Steve McQueen;Paul Newman;William Holden;Faye Dunaway;Fred Astaire;Susan Blakely;Richard Chamberlain;O. J. Simpson;Robert Wagner;Robert Vaughn;Jennifer Jones
+The Great Escape|1963|action|Steve McQueen;James Garner;Richard Attenborough;James Donald;Charles Bronson;Donald Pleasence;James Coburn;David McCallum
+The Magnificent Seven|1960|action|Yul Brynner;Eli Wallach;Steve McQueen;Charles Bronson;Robert Vaughn;Brad Dexter;James Coburn;Horst Buchholz
+Bullitt|1968|action|Steve McQueen;Robert Vaughn;Jacqueline Bisset;Don Gordon;Robert Duvall
+The Thomas Crown Affair|1968||Steve McQueen;Faye Dunaway;Paul Burke
+Bonnie and Clyde|1967|action|Warren Beatty;Faye Dunaway;Michael J. Pollard;Gene Hackman;Estelle Parsons;Gene Wilder
+Chinatown|1974||Jack Nicholson;Faye Dunaway;John Huston;Perry Lopez;John Hillerman
+Network|1976||Faye Dunaway;William Holden;Peter Finch;Robert Duvall;Ned Beatty;Beatrice Straight
+One Flew Over the Cuckoo's Nest|1975||Jack Nicholson;Louise Fletcher;Will Sampson;William Redfield;Brad Dourif;Danny DeVito;Christopher Lloyd;Scatman Crothers
+The Shining|1980|horror|Jack Nicholson;Shelley Duvall;Danny Lloyd;Scatman Crothers
+Terms of Endearment|1983|comedy|Shirley MacLaine;Debra Winger;Jack Nicholson;Danny DeVito;Jeff Daniels;John Lithgow
+As Good as It Gets|1997|comedy|Jack Nicholson;Helen Hunt;Greg Kinnear;Cuba Gooding Jr.;Shirley Knight;Skeet Ulrich
+Easy Rider|1969||Peter Fonda;Dennis Hopper;Jack Nicholson
+Five Easy Pieces|1970||Jack Nicholson;Karen Black;Susan Anspach
+Mars Attacks!|1996|comedy|Jack Nicholson;Glenn Close;Annette Bening;Pierce Brosnan;Danny DeVito;Martin Short;Sarah Jessica Parker;Michael J. Fox;Rod Steiger;Tom Jones;Lukas Haas;Natalie Portman;Jim Brown;Lisa Marie Presley;Pam Grier;Jack Black
+Something's Gotta Give|2003|comedy|Jack Nicholson;Diane Keaton;Keanu Reeves;Frances McDormand;Amanda Peet
+The Bucket List|2007|comedy|Jack Nicholson;Morgan Freeman;Sean Hayes;Rob Morrow
+Anger Management|2003|comedy|Adam Sandler;Jack Nicholson;Marisa Tomei;Luis Guzmán;John Turturro;Woody Harrelson;John C. Reilly
+The Godfather|1972||Marlon Brando;Al Pacino;James Caan;Robert Duvall;Diane Keaton;John Cazale;Talia Shire;Richard Castellano;Sterling Hayden;Abe Vigoda
+The Godfather Part II|1974||Al Pacino;Robert Duvall;Diane Keaton;Robert De Niro;John Cazale;Talia Shire;Lee Strasberg;Michael V. Gazzo
+The Godfather Part III|1990||Al Pacino;Diane Keaton;Talia Shire;Andy Garcia;Eli Wallach;Joe Mantegna;Bridget Fonda;Sofia Coppola
+Scarface|1983|action|Al Pacino;Steven Bauer;Michelle Pfeiffer;Mary Elizabeth Mastrantonio;Robert Loggia;F. Murray Abraham
+Heat|1995|action|Al Pacino;Robert De Niro;Val Kilmer;Jon Voight;Tom Sizemore;Diane Venora;Amy Brenneman;Ashley Judd;Mykelti Williamson;Wes Studi;Ted Levine;Dennis Haysbert;Danny Trejo;Natalie Portman;Hank Azaria;William Fichtner;Tom Noonan
+Scent of a Woman|1992||Al Pacino;Chris O'Donnell;James Rebhorn;Gabrielle Anwar;Philip Seymour Hoffman
+Dog Day Afternoon|1975|action|Al Pacino;John Cazale;Charles Durning;Chris Sarandon;James Broderick
+Donnie Brasco|1997|action|Al Pacino;Johnny Depp;Michael Madsen;Bruno Kirby;Anne Heche
+Carlito's Way|1993|action|Al Pacino;Sean Penn;Penelope Ann Miller;Luis Guzmán;John Leguizamo;Viggo Mortensen
+The Devil's Advocate|1997|horror|Keanu Reeves;Al Pacino;Charlize Theron;Jeffrey Jones;Craig T. Nelson;Connie Nielsen
+Any Given Sunday|1999|action|Al Pacino;Cameron Diaz;Dennis Quaid;James Woods;Jamie Foxx;LL Cool J;Matthew Modine;Charlton Heston;Lauren Holly;Aaron Eckhart
+Dick Tracy|1990|action;comedy|Warren Beatty;Al Pacino;Madonna;Glenne Headly;Charlie Korsmo;Dustin Hoffman;James Caan;Paul Sorvino;Mandy Patinkin;Kathy Bates;Dick Van Dyke
+The Irishman|2019||Robert De Niro;Al Pacino;Joe Pesci;Harvey Keitel;Ray Romano;Bobby Cannavale;Anna Paquin;Stephen Graham;Jesse Plemons
+Taxi Driver|1976||Robert De Niro;Jodie Foster;Cybill Shepherd;Harvey Keitel;Peter Boyle;Albert Brooks
+Raging Bull|1980|action|Robert De Niro;Cathy Moriarty;Joe Pesci;Frank Vincent
+Goodfellas|1990|action|Robert De Niro;Ray Liotta;Joe Pesci;Lorraine Bracco;Paul Sorvino
+Casino|1995|action|Robert De Niro;Sharon Stone;Joe Pesci;James Woods;Don Rickles;Kevin Pollak;Alan King
+The Deer Hunter|1978||Robert De Niro;John Cazale;John Savage;Christopher Walken;Meryl Streep;George Dzundza
+Cape Fear|1991|horror|Robert De Niro;Nick Nolte;Jessica Lange;Juliette Lewis;Joe Don Baker;Robert Mitchum;Gregory Peck;Martin Balsam
+Meet the Parents|2000|comedy|Ben Stiller;Robert De Niro;Teri Polo;Blythe Danner;Owen Wilson
+Analyze This|1999|comedy|Robert De Niro;Billy Crystal;Lisa Kudrow;Chazz Palminteri;Joe Viterelli
+Midnight Run|1988|comedy;action|Robert De Niro;Charles Grodin;Yaphet Kotto;John Ashton;Dennis Farina;Joe Pantoliano
+Silver Linings Playbook|2012|comedy|Bradley Cooper;Jennifer Lawrence;Robert De Niro;Jacki Weaver;Chris Tucker;Anupam Kher;Julia Stiles
+Joy|2015|comedy|Jennifer Lawrence;Robert De Niro;Bradley Cooper;Édgar Ramírez;Diane Ladd;Virginia Madsen;Isabella Rossellini
+The Hangover|2009|comedy|Bradley Cooper;Ed Helms;Zach Galifianakis;Ken Jeong;Heather Graham;Justin Bartha;Jeffrey Tambor
+A Star Is Born|2018||Bradley Cooper;Lady Gaga;Sam Elliott;Andrew Dice Clay;Dave Chappelle
+Wedding Crashers|2005|comedy|Owen Wilson;Vince Vaughn;Christopher Walken;Rachel McAdams;Isla Fisher;Bradley Cooper;Jane Seymour;Will Ferrell
+Mean Girls|2004|comedy|Lindsay Lohan;Rachel McAdams;Tina Fey;Tim Meadows;Amy Poehler;Lacey Chabert;Amanda Seyfried;Lizzy Caplan;Jonathan Bennett
+The Notebook|2004||Rachel McAdams;Ryan Gosling;Gena Rowlands;James Garner;James Marsden;Joan Allen
+Spotlight|2015||Mark Ruffalo;Michael Keaton;Rachel McAdams;Liev Schreiber;John Slattery;Brian d'Arcy James;Stanley Tucci
+Sherlock Holmes|2009|action|Robert Downey Jr.;Jude Law;Rachel McAdams;Mark Strong;Eddie Marsan
+Midnight in Paris|2011|comedy|Owen Wilson;Rachel McAdams;Marion Cotillard;Kathy Bates;Adrien Brody;Michael Sheen;Tom Hiddleston;Corey Stoll;Léa Seydoux
+The Family Stone|2005|christmas;comedy|Dermot Mulroney;Claire Danes;Diane Keaton;Luke Wilson;Rachel McAdams;Sarah Jessica Parker;Craig T. Nelson
+Annie Hall|1977|comedy|Woody Allen;Diane Keaton;Tony Roberts;Carol Kane;Paul Simon;Shelley Duvall;Christopher Walken
+Father of the Bride|1991|comedy|Steve Martin;Diane Keaton;Kimberly Williams-Paisley;Martin Short;George Newbern;Kieran Culkin
+The First Wives Club|1996|comedy|Goldie Hawn;Bette Midler;Diane Keaton;Maggie Smith;Sarah Jessica Parker;Dan Hedaya;Stockard Channing;Victor Garber;Stephen Collins;Elizabeth Berkley;Marcia Gay Harden;Bronson Pinchot;Rob Reiner;Eileen Heckart;Philip Bosco;Ivana Trump;Ed Koch
+Hocus Pocus|1993|comedy;horror|Bette Midler;Sarah Jessica Parker;Kathy Najimy;Thora Birch;Omri Katz
+Beetlejuice|1988|comedy;horror|Michael Keaton;Alec Baldwin;Geena Davis;Jeffrey Jones;Catherine O'Hara;Winona Ryder;Sylvia Sidney;Robert Goulet
+Edward Scissorhands|1990|christmas|Johnny Depp;Winona Ryder;Dianne Wiest;Anthony Michael Hall;Kathy Baker;Vincent Price;Alan Arkin
+Sleepy Hollow|1999|horror|Johnny Depp;Christina Ricci;Miranda Richardson;Michael Gambon;Casper Van Dien;Jeffrey Jones;Christopher Lee;Richard Griffiths;Ian McDiarmid;Michael Gough;Christopher Walken
+A Nightmare on Elm Street|1984|horror|Robert Englund;Heather Langenkamp;Johnny Depp;John Saxon;Ronee Blakley
+Sweeney Todd: The Demon Barber of Fleet Street|2007|horror|Johnny Depp;Helena Bonham Carter;Alan Rickman;Timothy Spall;Sacha Baron Cohen
+Charlie and the Chocolate Factory|2005|comedy|Johnny Depp;Freddie Highmore;David Kelly;Helena Bonham Carter;Noah Taylor;Missi Pyle;James Fox;Deep Roy;Christopher Lee
+Dracula|1992|horror|Gary Oldman;Winona Ryder;Anthony Hopkins;Keanu Reeves;Richard E. Grant;Cary Elwes;Billy Campbell;Sadie Frost;Tom Waits;Monica Bellucci
+Little Women|1994|christmas|Winona Ryder;Gabriel Byrne;Trini Alvarado;Samantha Mathis;Kirsten Dunst;Claire Danes;Christian Bale;Eric Stoltz;John Neville;Susan Sarandon
+Little Women|2019|christmas|Saoirse Ronan;Emma Watson;Florence Pugh;Eliza Scanlen;Laura Dern;Timothée Chalamet;Tracy Letts;Bob Odenkirk;James Norton;Louis Garrel;Chris Cooper;Meryl Streep
+Heathers|1989|comedy|Winona Ryder;Christian Slater;Shannen Doherty;Lisanne Falk;Kim Walker
+Reality Bites|1994|comedy|Winona Ryder;Ethan Hawke;Ben Stiller;Janeane Garofalo;Steve Zahn
+The Silence of the Lambs|1991|horror|Jodie Foster;Anthony Hopkins;Scott Glenn;Ted Levine;Anthony Heald;Brooke Smith
+Hannibal|2001|horror|Anthony Hopkins;Julianne Moore;Ray Liotta;Frankie Faison;Giancarlo Giannini;Gary Oldman
+Red Dragon|2002|horror|Anthony Hopkins;Edward Norton;Ralph Fiennes;Harvey Keitel;Emily Watson;Mary-Louise Parker;Philip Seymour Hoffman
+The Remains of the Day|1993||Anthony Hopkins;Emma Thompson;James Fox;Christopher Reeve;Peter Vaughan;Hugh Grant
+The Father|2020||Anthony Hopkins;Olivia Colman;Mark Gatiss;Imogen Poots;Rufus Sewell;Olivia Williams
+The Mask of Zorro|1998|action|Antonio Banderas;Anthony Hopkins;Catherine Zeta-Jones;Stuart Wilson;Matt Letscher
+Desperado|1995|action|Antonio Banderas;Salma Hayek;Joaquim de Almeida;Cheech Marin;Steve Buscemi;Quentin Tarantino;Danny Trejo
+From Dusk Till Dawn|1996|horror;action|Harvey Keitel;George Clooney;Quentin Tarantino;Juliette Lewis;Cheech Marin;Fred Williamson;Salma Hayek;Danny Trejo;Tom Savini
+Frida|2002||Salma Hayek;Alfred Molina;Geoffrey Rush;Ashley Judd;Antonio Banderas;Edward Norton;Valeria Golino
+Grown Ups|2010|comedy|Adam Sandler;Kevin James;Chris Rock;David Spade;Rob Schneider;Salma Hayek;Maria Bello;Maya Rudolph
+The Wedding Singer|1998|comedy|Adam Sandler;Drew Barrymore;Christine Taylor;Allen Covert;Matthew Glave;Ellen Albertini Dow;Alexis Arquette;Steve Buscemi;Jon Lovitz;Billy Idol
+50 First Dates|2004|comedy|Adam Sandler;Drew Barrymore;Rob Schneider;Sean Astin;Lusia Strus;Dan Aykroyd
+Happy Gilmore|1996|comedy|Adam Sandler;Christopher McDonald;Julie Bowen;Frances Bay;Carl Weathers;Ben Stiller
+Billy Madison|1995|comedy|Adam Sandler;Bridgette Wilson;Bradley Whitford;Josh Mostel;Norm Macdonald;Darren McGavin;Steve Buscemi;Chris Farley
+Uncut Gems|2019|action|Adam Sandler;Lakeith Stanfield;Julia Fox;Kevin Garnett;Idina Menzel;Eric Bogosian;The Weeknd
+Click|2006|comedy|Adam Sandler;Kate Beckinsale;Christopher Walken;David Hasselhoff;Henry Winkler;Sean Astin
+Charlie's Angels|2000|action;comedy|Cameron Diaz;Drew Barrymore;Lucy Liu;Bill Murray;Sam Rockwell;Kelly Lynch;Tim Curry;Crispin Glover;Matt LeBlanc;Luke Wilson;Tom Green
+There's Something About Mary|1998|comedy|Cameron Diaz;Matt Dillon;Ben Stiller;Lee Evans;Chris Elliott;Lin Shaye;Jeffrey Tambor;Markie Post;Keith David;W. Earl Brown
+The Mask|1994|comedy|Jim Carrey;Cameron Diaz;Peter Riegert;Peter Greene;Amy Yasbeck;Richard Jeni
+Dumb and Dumber|1994|comedy|Jim Carrey;Jeff Daniels;Lauren Holly;Mike Starr;Karen Duffy;Charles Rocket
+Ace Ventura: Pet Detective|1994|comedy|Jim Carrey;Courteney Cox;Sean Young;Tone Loc;Dan Marino
+Liar Liar|1997|comedy|Jim Carrey;Maura Tierney;Justin Cooper;Cary Elwes;Anne Haney;Jennifer Tilly;Amanda Donohoe;Jason Bernard;Swoosie Kurtz
+The Truman Show|1998|comedy|Jim Carrey;Laura Linney;Noah Emmerich;Natascha McElhone;Holland Taylor;Ed Harris;Paul Giamatti
+Eternal Sunshine of the Spotless Mind|2004|comedy|Jim Carrey;Kate Winslet;Kirsten Dunst;Mark Ruffalo;Elijah Wood;Tom Wilkinson
+Bruce Almighty|2003|comedy|Jim Carrey;Jennifer Aniston;Morgan Freeman;Philip Baker Hall;Catherine Bell;Lisa Ann Walter;Steve Carell
+How the Grinch Stole Christmas|2000|christmas;comedy|Jim Carrey;Taylor Momsen;Jeffrey Tambor;Christine Baranski;Bill Irwin;Molly Shannon;Clint Howard;Josh Ryan Evans;Anthony Hopkins
+A Christmas Carol|2009|christmas|Jim Carrey;Gary Oldman;Colin Firth;Bob Hoskins;Robin Wright;Cary Elwes
+Yes Man|2008|comedy|Jim Carrey;Zooey Deschanel;Bradley Cooper;John Michael Higgins;Rhys Darby;Danny Masterson;Fionnula Flanagan;Terence Stamp
+Elf|2003|christmas;comedy|Will Ferrell;James Caan;Zooey Deschanel;Mary Steenburgen;Daniel Tay;Edward Asner;Bob Newhart;Peter Dinklage;Amy Sedaris;Faizon Love
+Anchorman: The Legend of Ron Burgundy|2004|comedy|Will Ferrell;Christina Applegate;Paul Rudd;Steve Carell;David Koechner;Fred Willard;Chris Parnell;Kathryn Hahn;Vince Vaughn;Jack Black;Ben Stiller;Tim Robbins;Luke Wilson
+Step Brothers|2008|comedy|Will Ferrell;John C. Reilly;Mary Steenburgen;Richard Jenkins;Adam Scott;Kathryn Hahn
+Talladega Nights|2006|comedy|Will Ferrell;John C. Reilly;Sacha Baron Cohen;Gary Cole;Michael Clarke Duncan;Leslie Bibb;Jane Lynch;Amy Adams
+Old School|2003|comedy|Luke Wilson;Will Ferrell;Vince Vaughn;Jeremy Piven;Ellen Pompeo;Juliette Lewis;Leah Remini;Perrey Reeves;Craig Kilborn;Elisha Cuthbert;Seann William Scott;Matt Walsh;Snoop Dogg
+Zoolander|2001|comedy|Ben Stiller;Owen Wilson;Christine Taylor;Will Ferrell;Milla Jovovich;Jerry Stiller;David Duchovny;Jon Voight
+Night at the Museum|2006|comedy|Ben Stiller;Carla Gugino;Dick Van Dyke;Mickey Rooney;Bill Cobbs;Jake Cherry;Ricky Gervais;Robin Williams;Owen Wilson;Steve Coogan
+Dodgeball: A True Underdog Story|2004|comedy|Vince Vaughn;Christine Taylor;Ben Stiller;Rip Torn;Justin Long;Stephen Root;Alan Tudyk;Missi Pyle;Gary Cole;Jason Bateman
+Fred Claus|2007|christmas;comedy|Vince Vaughn;Paul Giamatti;Miranda Richardson;John Michael Higgins;Elizabeth Banks;Rachel Weisz;Kathy Bates;Trevor Peacock;Ludacris;Kevin Spacey
+Four Christmases|2008|christmas;comedy|Vince Vaughn;Reese Witherspoon;Robert Duvall;Sissy Spacek;Jon Voight;Mary Steenburgen;Jon Favreau;Kristin Chenoweth;Dwight Yoakam;Tim McGraw
+Swingers|1996|comedy|Jon Favreau;Vince Vaughn;Ron Livingston;Patrick Van Horn;Alex Désert;Heather Graham
+The Santa Clause|1994|christmas;comedy|Tim Allen;Judge Reinhold;Wendy Crewson;Eric Lloyd;David Krumholtz;Peter Boyle
+Christmas with the Kranks|2004|christmas;comedy|Tim Allen;Jamie Lee Curtis;Dan Aykroyd;Erik Per Sullivan;Cheech Marin;Jake Busey;M. Emmet Walsh;Elizabeth Franz;Julie Gonzalo;René Lavan
+Home Alone|1990|christmas;comedy|Macaulay Culkin;Joe Pesci;Daniel Stern;John Heard;Catherine O'Hara;John Candy;Roberts Blossom;Kieran Culkin
+Home Alone 2: Lost in New York|1992|christmas;comedy|Macaulay Culkin;Joe Pesci;Daniel Stern;Catherine O'Hara;John Heard;Tim Curry;Brenda Fricker;Eddie Bracken;Dana Ivey;Rob Schneider;Kieran Culkin
+National Lampoon's Christmas Vacation|1989|christmas;comedy|Chevy Chase;Beverly D'Angelo;Juliette Lewis;Johnny Galecki;Randy Quaid;Diane Ladd;John Randolph;E. G. Marshall;Doris Roberts;Julia Louis-Dreyfus;Brian Doyle-Murray;William Hickey;Mae Questel;Sam McMurray;Nicholas Guest;Miriam Flynn
+Scrooged|1988|christmas;comedy|Bill Murray;Karen Allen;John Forsythe;John Glover;Bobcat Goldthwait;David Johansen;Carol Kane;Robert Mitchum;Michael J. Pollard;Alfre Woodard;Mabel King;John Murray;Jamie Farr;Robert Goulet;Buddy Hackett;Lee Majors
+Groundhog Day|1993|comedy|Bill Murray;Andie MacDowell;Chris Elliott;Stephen Tobolowsky
+Lost in Translation|2003|comedy|Bill Murray;Scarlett Johansson;Giovanni Ribisi;Anna Faris
+The Grand Budapest Hotel|2014|comedy|Ralph Fiennes;Tony Revolori;F. Murray Abraham;Mathieu Amalric;Adrien Brody;Willem Dafoe;Jeff Goldblum;Harvey Keitel;Jude Law;Bill Murray;Edward Norton;Saoirse Ronan;Jason Schwartzman;Léa Seydoux;Tilda Swinton;Tom Wilkinson;Owen Wilson
+The Royal Tenenbaums|2001|comedy|Gene Hackman;Anjelica Huston;Ben Stiller;Gwyneth Paltrow;Luke Wilson;Owen Wilson;Danny Glover;Bill Murray
+Caddyshack|1980|comedy|Chevy Chase;Rodney Dangerfield;Ted Knight;Michael O'Keefe;Bill Murray;Sarah Holcomb
+Stripes|1981|comedy|Bill Murray;Harold Ramis;Warren Oates;P.J. Soles;Sean Young;John Candy;John Larroquette;Judge Reinhold
+Planes, Trains and Automobiles|1987|comedy|Steve Martin;John Candy;Laila Robins;Michael McKean;Kevin Bacon;Dylan Baker
+Uncle Buck|1989|comedy|John Candy;Jean Louisa Kelly;Gaby Hoffmann;Macaulay Culkin;Amy Madigan;Laurie Metcalf
+Spaceballs|1987|comedy|Mel Brooks;John Candy;Rick Moranis;Bill Pullman;Daphne Zuniga;Dick Van Patten;Joan Rivers
+Young Frankenstein|1974|comedy;horror|Gene Wilder;Teri Garr;Marty Feldman;Peter Boyle;Cloris Leachman;Madeline Kahn;Kenneth Mars;Gene Hackman
+Blazing Saddles|1974|comedy|Cleavon Little;Gene Wilder;Slim Pickens;Harvey Korman;Madeline Kahn;Mel Brooks;Dom DeLuise
+The Producers|1967|comedy|Zero Mostel;Gene Wilder;Dick Shawn;Kenneth Mars
+Willy Wonka & the Chocolate Factory|1971|comedy|Gene Wilder;Jack Albertson;Peter Ostrum;Roy Kinnear;Julie Dawn Cole
+Silver Streak|1976|comedy;action|Gene Wilder;Jill Clayburgh;Richard Pryor;Patrick McGoohan;Ned Beatty
+Stir Crazy|1980|comedy|Gene Wilder;Richard Pryor;Georg Stanford Brown;JoBeth Williams
+Coming to America|1988|comedy|Eddie Murphy;Arsenio Hall;James Earl Jones;John Amos;Madge Sinclair;Shari Headley;Samuel L. Jackson;Cuba Gooding Jr.
+Beverly Hills Cop|1984|action;comedy|Eddie Murphy;Judge Reinhold;John Ashton;Lisa Eilbacher;Ronny Cox;Steven Berkoff;Jonathan Banks;Bronson Pinchot;Paul Reiser
+48 Hrs.|1982|action;comedy|Nick Nolte;Eddie Murphy;Annette O'Toole;Frank McRae;James Remar;David Patrick Kelly
+The Nutty Professor|1996|comedy|Eddie Murphy;Jada Pinkett Smith;James Coburn;Larry Miller;Dave Chappelle
+Dreamgirls|2006||Jamie Foxx;Beyoncé;Eddie Murphy;Danny Glover;Jennifer Hudson;Anika Noni Rose;Keith Robinson
+Ray|2004||Jamie Foxx;Kerry Washington;Regina King;Clifton Powell;Harry Lennix;Bokeem Woodbine
+Baby Driver|2017|action|Ansel Elgort;Kevin Spacey;Lily James;Eiza González;Jon Hamm;Jamie Foxx;Jon Bernthal
+Horrible Bosses|2011|comedy|Jason Bateman;Charlie Day;Jason Sudeikis;Jennifer Aniston;Colin Farrell;Kevin Spacey;Jamie Foxx;Donald Sutherland
+Mrs. Doubtfire|1993|comedy|Robin Williams;Sally Field;Pierce Brosnan;Harvey Fierstein;Polly Holliday;Lisa Jakub;Matthew Lawrence;Mara Wilson;Robert Prosky
+Jumanji|1995|comedy;action|Robin Williams;Bonnie Hunt;Kirsten Dunst;Bradley Pierce;Bebe Neuwirth;Jonathan Hyde;David Alan Grier
+Dead Poets Society|1989||Robin Williams;Robert Sean Leonard;Ethan Hawke;Josh Charles;Gale Hansen;Dylan Kussman
+Good Morning, Vietnam|1987|comedy|Robin Williams;Forest Whitaker;Tung Thanh Tran;Chintara Sukapatana;Bruno Kirby;Robert Wuhl;J. T. Walsh
+Hook|1991|action|Dustin Hoffman;Robin Williams;Julia Roberts;Bob Hoskins;Maggie Smith;Caroline Goodall;Charlie Korsmo;Gwyneth Paltrow;Phil Collins
+The Birdcage|1996|comedy|Robin Williams;Nathan Lane;Gene Hackman;Dianne Wiest;Dan Futterman;Calista Flockhart;Hank Azaria;Christine Baranski
+Jumanji: Welcome to the Jungle|2017|comedy;action|Dwayne Johnson;Kevin Hart;Jack Black;Karen Gillan;Nick Jonas;Bobby Cannavale;Rhys Darby
+Central Intelligence|2016|comedy;action|Dwayne Johnson;Kevin Hart;Amy Ryan;Danielle Nicolet;Jason Bateman;Aaron Paul
+Fast Five|2011|action|Vin Diesel;Paul Walker;Dwayne Johnson;Jordana Brewster;Tyrese Gibson;Chris Bridges;Matt Schulze;Sung Kang;Gal Gadot;Tego Calderón;Don Omar;Joaquim de Almeida;Elsa Pataky
+Furious 7|2015|action|Vin Diesel;Paul Walker;Dwayne Johnson;Michelle Rodriguez;Tyrese Gibson;Chris Bridges;Jordana Brewster;Djimon Hounsou;Kurt Russell;Jason Statham;Tony Jaa;Ronda Rousey
+Hobbs & Shaw|2019|action|Dwayne Johnson;Jason Statham;Idris Elba;Vanessa Kirby;Helen Mirren;Eiza González;Eddie Marsan;Cliff Curtis
+Red Notice|2021|action;comedy|Dwayne Johnson;Ryan Reynolds;Gal Gadot;Ritu Arya;Chris Diamantopoulos
+Free Guy|2021|comedy;action|Ryan Reynolds;Jodie Comer;Lil Rel Howery;Utkarsh Ambudkar;Joe Keery;Taika Waititi
+The Proposal|2009|comedy|Sandra Bullock;Ryan Reynolds;Mary Steenburgen;Craig T. Nelson;Betty White;Denis O'Hare;Malin Åkerman;Oscar Nuñez
+Speed|1994|action|Keanu Reeves;Dennis Hopper;Sandra Bullock;Joe Morton;Jeff Daniels;Alan Ruck
+Gravity|2013||Sandra Bullock;George Clooney;Ed Harris
+Miss Congeniality|2000|comedy|Sandra Bullock;Michael Caine;Benjamin Bratt;Candice Bergen;William Shatner;Ernie Hudson;John DiResta;Heather Burns
+The Blind Side|2009||Sandra Bullock;Tim McGraw;Quinton Aaron;Jae Head;Lily Collins;Ray McKinnon;Kathy Bates
+The Lost City|2022|comedy;action|Sandra Bullock;Channing Tatum;Daniel Radcliffe;Da'Vine Joy Randolph;Brad Pitt
+The Matrix|1999|action|Keanu Reeves;Laurence Fishburne;Carrie-Anne Moss;Hugo Weaving;Joe Pantoliano
+John Wick|2014|action|Keanu Reeves;Michael Nyqvist;Alfie Allen;Willem Dafoe;Dean Winters;Adrianne Palicki;Ian McShane;John Leguizamo;Bridget Moynahan;Lance Reddick
+John Wick: Chapter 4|2023|action|Keanu Reeves;Donnie Yen;Bill Skarsgård;Laurence Fishburne;Hiroyuki Sanada;Shamier Anderson;Lance Reddick;Rina Sawayama;Scott Adkins;Ian McShane
+Point Break|1991|action|Patrick Swayze;Keanu Reeves;Gary Busey;Lori Petty;John C. McGinley;James Le Gros
+Bill & Ted's Excellent Adventure|1989|comedy|Keanu Reeves;Alex Winter;George Carlin;Bernie Casey;Amy Stock-Poynton;Terry Camilleri;Dan Shor;Tony Steedman;Rod Loomis;Al Leong;Jane Wiedlin;Robert V. Barron;Clifford David
+Dirty Dancing|1987||Jennifer Grey;Patrick Swayze;Jerry Orbach;Cynthia Rhodes;Jack Weston;Jane Brucker;Kelly Bishop
+Ghost|1990||Patrick Swayze;Demi Moore;Whoopi Goldberg;Tony Goldwyn
+Sister Act|1992|comedy|Whoopi Goldberg;Maggie Smith;Kathy Najimy;Wendy Makkena;Mary Wickes;Harvey Keitel;Bill Nunn
+The Color Purple|1985||Whoopi Goldberg;Danny Glover;Margaret Avery;Oprah Winfrey;Adolph Caesar;Rae Dawn Chong
+Pretty Woman|1990|comedy|Richard Gere;Julia Roberts;Ralph Bellamy;Jason Alexander;Laura San Giacomo;Hector Elizondo
+Runaway Bride|1999|comedy|Julia Roberts;Richard Gere;Joan Cusack;Hector Elizondo;Rita Wilson
+Erin Brockovich|2000||Julia Roberts;Albert Finney;Aaron Eckhart;Marg Helgenberger;Cherry Jones;Peter Coyote
+Pretty Woman|1990|comedy|Julia Roberts;Richard Gere
+Steel Magnolias|1989|comedy|Sally Field;Dolly Parton;Shirley MacLaine;Daryl Hannah;Olympia Dukakis;Julia Roberts;Tom Skerritt;Dylan McDermott;Kevin J. O'Connor;Sam Shepard
+Mystic Pizza|1988|comedy|Annabeth Gish;Julia Roberts;Lili Taylor;Vincent D'Onofrio;William R. Moses;Adam Storke;Conchata Ferrell;Matt Damon
+Chicago|2002|comedy|Renée Zellweger;Catherine Zeta-Jones;Richard Gere;Queen Latifah;John C. Reilly;Christine Baranski;Taye Diggs;Lucy Liu;Dominic West;Mýa
+Shall We Dance|2004|comedy|Richard Gere;Jennifer Lopez;Susan Sarandon;Stanley Tucci;Bobby Cannavale;Lisa Ann Walter;Omar Benson Miller;Anita Gillette;Richard Jenkins
+An Officer and a Gentleman|1982||Richard Gere;Debra Winger;Louis Gossett Jr.;David Keith;Robert Loggia
+Primal Fear|1996||Richard Gere;Laura Linney;Edward Norton;John Mahoney;Alfre Woodard;Frances McDormand;Terry O'Quinn;Andre Braugher
+American History X|1998||Edward Norton;Edward Furlong;Beverly D'Angelo;Jennifer Lien;Ethan Suplee;Fairuza Balk;Avery Brooks;Elliott Gould;Stacy Keach;Guy Torry;William Russ
+The Italian Job|2003|action|Mark Wahlberg;Charlize Theron;Donald Sutherland;Edward Norton;Seth Green;Jason Statham;Mos Def
+Birdman|2014|comedy|Michael Keaton;Zach Galifianakis;Edward Norton;Andrea Riseborough;Amy Ryan;Emma Stone;Naomi Watts
+La La Land|2016|comedy|Ryan Gosling;Emma Stone;John Legend;Rosemarie DeWitt;J.K. Simmons;Finn Wittrock
+Crazy, Stupid, Love|2011|comedy|Steve Carell;Ryan Gosling;Julianne Moore;Emma Stone;John Carroll Lynch;Marisa Tomei;Kevin Bacon;Analeigh Tipton;Josh Groban
+Drive|2011|action|Ryan Gosling;Carey Mulligan;Bryan Cranston;Albert Brooks;Oscar Isaac;Christina Hendricks;Ron Perlman
+The Help|2011||Viola Davis;Emma Stone;Octavia Spencer;Bryce Dallas Howard;Jessica Chastain;Allison Janney;Sissy Spacek;Cicely Tyson
+Superbad|2007|comedy|Jonah Hill;Michael Cera;Christopher Mintz-Plasse;Bill Hader;Seth Rogen;Emma Stone;Martha MacIsaac;Joe Lo Truglio
+Zombieland|2009|comedy;horror|Woody Harrelson;Jesse Eisenberg;Emma Stone;Abigail Breslin;Bill Murray;Amber Heard
+Easy A|2010|comedy|Emma Stone;Penn Badgley;Amanda Bynes;Dan Byrd;Thomas Haden Church;Patricia Clarkson;Cam Gigandet;Lisa Kudrow;Malcolm McDowell;Aly Michalka;Stanley Tucci
+Cruella|2021|comedy|Emma Stone;Emma Thompson;Joel Fry;Paul Walter Hauser;Emily Beecham;Kirby Howell-Baptiste;Mark Strong
+Poor Things|2023|comedy|Emma Stone;Mark Ruffalo;Willem Dafoe;Ramy Youssef;Christopher Abbott;Jerrod Carmichael;Hanna Schygulla;Margaret Qualley
+The Favourite|2018|comedy|Olivia Colman;Emma Stone;Rachel Weisz;Nicholas Hoult;Joe Alwyn;Mark Gatiss;James Smith
+The Mummy|1999|action;horror|Brendan Fraser;Rachel Weisz;John Hannah;Arnold Vosloo;Kevin J. O'Connor;Jonathan Hyde;Oded Fehr;Erick Avari
+The Whale|2022||Brendan Fraser;Sadie Sink;Hong Chau;Ty Simpkins;Samantha Morton
+The Constant Gardener|2005||Ralph Fiennes;Rachel Weisz;Danny Huston;Bill Nighy;Pete Postlethwaite
+The Bourne Legacy|2012|action|Jeremy Renner;Rachel Weisz;Edward Norton;Stacy Keach;Joan Allen;Albert Finney;David Strathairn;Scott Glenn
+The Hurt Locker|2008|action|Jeremy Renner;Anthony Mackie;Brian Geraghty;Guy Pearce;Ralph Fiennes;David Morse;Evangeline Lilly;Christian Camargo
+The Town|2010|action|Ben Affleck;Rebecca Hall;Jon Hamm;Jeremy Renner;Blake Lively;Titus Welliver;Pete Postlethwaite;Chris Cooper
+Arrival|2016||Amy Adams;Jeremy Renner;Forest Whitaker;Michael Stuhlbarg;Tzi Ma
+Enchanted|2007|comedy|Amy Adams;Patrick Dempsey;James Marsden;Timothy Spall;Idina Menzel;Susan Sarandon
+Doubt|2008||Meryl Streep;Philip Seymour Hoffman;Amy Adams;Viola Davis
+Julie & Julia|2009|comedy|Meryl Streep;Amy Adams;Stanley Tucci;Chris Messina;Linda Emond;Helen Carey;Jane Lynch
+Mamma Mia!|2008|comedy|Meryl Streep;Pierce Brosnan;Colin Firth;Stellan Skarsgård;Julie Walters;Dominic Cooper;Amanda Seyfried;Christine Baranski
+Kramer vs. Kramer|1979||Dustin Hoffman;Meryl Streep;Jane Alexander;Justin Henry;Howard Duff;JoBeth Williams
+Sophie's Choice|1982||Meryl Streep;Kevin Kline;Peter MacNicol
+The Iron Lady|2011||Meryl Streep;Jim Broadbent;Olivia Colman;Roger Allam;Anthony Head;Richard E. Grant
+Death Becomes Her|1992|comedy|Meryl Streep;Bruce Willis;Goldie Hawn;Isabella Rossellini
+Postcards from the Edge|1990|comedy|Meryl Streep;Shirley MacLaine;Dennis Quaid;Gene Hackman;Richard Dreyfuss;Rob Reiner;Annette Bening
+The Graduate|1967|comedy|Anne Bancroft;Dustin Hoffman;Katharine Ross;William Daniels;Murray Hamilton;Elizabeth Wilson
+Tootsie|1982|comedy|Dustin Hoffman;Jessica Lange;Teri Garr;Dabney Coleman;Charles Durning;Bill Murray;Sydney Pollack;Geena Davis
+Midnight Cowboy|1969||Dustin Hoffman;Jon Voight;Sylvia Miles;John McGiver;Brenda Vaccaro;Bernard Hughes
+Meet the Fockers|2004|comedy|Robert De Niro;Ben Stiller;Dustin Hoffman;Barbra Streisand;Blythe Danner;Teri Polo;Owen Wilson
+Funny Girl|1968|comedy|Barbra Streisand;Omar Sharif;Kay Medford;Anne Francis;Walter Pidgeon
+Lawrence of Arabia|1962|action|Peter O'Toole;Alec Guinness;Anthony Quinn;Jack Hawkins;Omar Sharif;José Ferrer;Anthony Quayle;Claude Rains;Arthur Kennedy
+Doctor Zhivago|1965||Omar Sharif;Julie Christie;Geraldine Chaplin;Rod Steiger;Alec Guinness;Tom Courtenay;Ralph Richardson;Rita Tushingham;Klaus Kinski
+The Bridge on the River Kwai|1957|action|William Holden;Alec Guinness;Jack Hawkins;Sessue Hayakawa
+Kind Hearts and Coronets|1949|comedy|Dennis Price;Valerie Hobson;Joan Greenwood;Alec Guinness
+The Ladykillers|1955|comedy|Alec Guinness;Cecil Parker;Herbert Lom;Peter Sellers;Danny Green;Jack Warner;Katie Johnson
+The Pink Panther|1963|comedy|David Niven;Peter Sellers;Robert Wagner;Capucine;Claudia Cardinale
+Dr. Strangelove|1964|comedy|Peter Sellers;George C. Scott;Sterling Hayden;Keenan Wynn;Slim Pickens;Peter Bull;James Earl Jones
+Being There|1979|comedy|Peter Sellers;Shirley MacLaine;Melvyn Douglas;Jack Warden
+Lolita|1962||James Mason;Shelley Winters;Sue Lyon;Peter Sellers
+Spartacus|1960|action|Kirk Douglas;Laurence Olivier;Jean Simmons;Charles Laughton;Peter Ustinov;Tony Curtis;John Gavin
+Some Like It Hot|1959|comedy|Marilyn Monroe;Tony Curtis;Jack Lemmon;George Raft;Pat O'Brien;Joe E. Brown
+The Apartment|1960|comedy;christmas|Jack Lemmon;Shirley MacLaine;Fred MacMurray;Ray Walston;Edie Adams
+The Odd Couple|1968|comedy|Jack Lemmon;Walter Matthau;John Fiedler;Herb Edelman
+Grumpy Old Men|1993|comedy|Jack Lemmon;Walter Matthau;Ann-Margret;Burgess Meredith;Daryl Hannah;Kevin Pollak;Ossie Davis;Buck Henry
+Glengarry Glen Ross|1992||Al Pacino;Jack Lemmon;Alec Baldwin;Ed Harris;Alan Arkin;Kevin Spacey;Jonathan Pryce
+JFK|1991||Kevin Costner;Tommy Lee Jones;Gary Oldman;Jack Lemmon;Walter Matthau;Donald Sutherland;Sissy Spacek;Joe Pesci;Kevin Bacon;Laurie Metcalf;Michael Rooker;John Candy;Jim Garrison;Ed Asner;Brian Doyle-Murray;Wayne Knight;Vincent D'Onofrio;Sally Kirkland;Martin Sheen
+Gentlemen Prefer Blondes|1953|comedy|Jane Russell;Marilyn Monroe;Charles Coburn;Elliott Reid;Tommy Noonan
+The Seven Year Itch|1955|comedy|Marilyn Monroe;Tom Ewell;Evelyn Keyes
+How to Marry a Millionaire|1953|comedy|Marilyn Monroe;Betty Grable;Lauren Bacall;William Powell;David Wayne;Rory Calhoun;Cameron Mitchell
+All About Eve|1950||Bette Davis;Anne Baxter;George Sanders;Celeste Holm;Gary Merrill;Hugh Marlowe;Thelma Ritter;Marilyn Monroe
+What Ever Happened to Baby Jane?|1962|horror|Bette Davis;Joan Crawford;Victor Buono;Anna Lee
+Sunset Boulevard|1950||William Holden;Gloria Swanson;Erich von Stroheim;Nancy Olson;Fred Clark;Lloyd Gough;Jack Webb;Buster Keaton;Cecil B. DeMille
+Gone with the Wind|1939||Clark Gable;Vivien Leigh;Leslie Howard;Olivia de Havilland;Hattie McDaniel;Thomas Mitchell
+It Happened One Night|1934|comedy|Clark Gable;Claudette Colbert;Walter Connolly;Roscoe Karns
+The Misfits|1961||Clark Gable;Marilyn Monroe;Montgomery Clift;Thelma Ritter;Eli Wallach
+Mutiny on the Bounty|1962|action|Marlon Brando;Trevor Howard;Richard Harris;Hugh Griffith;Richard Haydn;Tarita
+On the Waterfront|1954||Marlon Brando;Karl Malden;Lee J. Cobb;Rod Steiger;Pat Henning;Eva Marie Saint
+A Streetcar Named Desire|1951||Vivien Leigh;Marlon Brando;Kim Hunter;Karl Malden
+Apocalypse Now|1979|action|Martin Sheen;Marlon Brando;Robert Duvall;Frederic Forrest;Sam Bottoms;Laurence Fishburne;Dennis Hopper;Harrison Ford
+Guys and Dolls|1955|comedy|Marlon Brando;Jean Simmons;Frank Sinatra;Vivian Blaine
+The Wild One|1953|action|Marlon Brando;Mary Murphy;Robert Keith;Lee Marvin
+From Here to Eternity|1953||Burt Lancaster;Montgomery Clift;Deborah Kerr;Frank Sinatra;Donna Reed;Ernest Borgnine
+Ocean's 11|1960|comedy|Frank Sinatra;Dean Martin;Sammy Davis Jr.;Peter Lawford;Angie Dickinson;Richard Conte;Cesar Romero
+High Society|1956|comedy|Bing Crosby;Grace Kelly;Frank Sinatra;Celeste Holm;John Lund;Louis Calhern;Sidney Blackmer;Louis Armstrong
+White Christmas|1954|christmas;comedy|Bing Crosby;Danny Kaye;Rosemary Clooney;Vera-Ellen;Dean Jagger
+Holiday Inn|1942|christmas;comedy|Bing Crosby;Fred Astaire;Marjorie Reynolds;Virginia Dale;Walter Abel
+Going My Way|1944|comedy|Bing Crosby;Barry Fitzgerald;Frank McHugh;James Brown;Gene Lockhart
+The Bells of St. Mary's|1945|christmas|Bing Crosby;Ingrid Bergman;Henry Travers
+Road to Morocco|1942|comedy|Bing Crosby;Bob Hope;Dorothy Lamour;Anthony Quinn
+Singin' in the Rain|1952|comedy|Gene Kelly;Donald O'Connor;Debbie Reynolds;Jean Hagen;Millard Mitchell;Cyd Charisse
+An American in Paris|1951|comedy|Gene Kelly;Leslie Caron;Oscar Levant;Georges Guétary;Nina Foch
+Anchors Aweigh|1945|comedy|Frank Sinatra;Kathryn Grayson;Gene Kelly;José Iturbi;Dean Stockwell
+On the Town|1949|comedy|Gene Kelly;Frank Sinatra;Betty Garrett;Ann Miller;Jules Munshin;Vera-Ellen
+Top Hat|1935|comedy|Fred Astaire;Ginger Rogers;Edward Everett Horton;Helen Broderick;Erik Rhodes;Eric Blore
+Funny Face|1957|comedy|Audrey Hepburn;Fred Astaire;Kay Thompson;Michel Auclair
+The Wizard of Oz|1939||Judy Garland;Frank Morgan;Ray Bolger;Bert Lahr;Jack Haley;Billie Burke;Margaret Hamilton
+Meet Me in St. Louis|1944|christmas|Judy Garland;Margaret O'Brien;Mary Astor;Lucille Bremer;Tom Drake;Marjorie Main
+A Star Is Born|1954||Judy Garland;James Mason;Jack Carson;Charles Bickford
+Mary Poppins|1964|comedy|Julie Andrews;Dick Van Dyke;David Tomlinson;Glynis Johns;Hermione Baddeley;Ed Wynn
+The Sound of Music|1965||Julie Andrews;Christopher Plummer;Eleanor Parker;Richard Haydn;Peggy Wood;Charmian Carr
+Victor/Victoria|1982|comedy|Julie Andrews;James Garner;Robert Preston;Lesley Ann Warren;Alex Karras
+The Princess Diaries|2001|comedy|Julie Andrews;Anne Hathaway;Héctor Elizondo;Heather Matarazzo;Mandy Moore;Caroline Goodall
+Chitty Chitty Bang Bang|1968|comedy|Dick Van Dyke;Sally Ann Howes;Lionel Jeffries;Gert Fröbe;Anna Quayle;Benny Hill;James Robertson Justice
+Cleopatra|1963||Elizabeth Taylor;Richard Burton;Rex Harrison;Roddy McDowall;Pamela Brown;George Cole;Hume Cronyn
+Who's Afraid of Virginia Woolf?|1966||Elizabeth Taylor;Richard Burton;George Segal;Sandy Dennis
+Giant|1956||Elizabeth Taylor;Rock Hudson;James Dean;Carroll Baker;Jane Withers;Chill Wills;Mercedes McCambridge;Dennis Hopper;Sal Mineo
+Rebel Without a Cause|1955||James Dean;Natalie Wood;Sal Mineo;Jim Backus;Ann Doran;Corey Allen;Dennis Hopper
+East of Eden|1955||James Dean;Julie Harris;Raymond Massey;Burl Ives;Richard Davalos;Jo Van Fleet
+West Side Story|1961||Natalie Wood;Richard Beymer;Russ Tamblyn;Rita Moreno;George Chakiris
+Miracle on 34th Street|1947|christmas;comedy|Maureen O'Hara;John Payne;Edmund Gwenn;Gene Lockhart;Natalie Wood
+Pillow Talk|1959|comedy|Rock Hudson;Doris Day;Tony Randall;Thelma Ritter
+Psycho|1960|horror|Anthony Perkins;Vera Miles;John Gavin;Janet Leigh;Martin Balsam;John McIntire;Simon Oakland
+Touch of Evil|1958||Charlton Heston;Janet Leigh;Orson Welles;Joseph Calleia;Akim Tamiroff;Marlene Dietrich;Zsa Zsa Gabor
+Ben-Hur|1959|action|Charlton Heston;Jack Hawkins;Haya Harareet;Stephen Boyd;Hugh Griffith
+The Ten Commandments|1956|action|Charlton Heston;Yul Brynner;Anne Baxter;Edward G. Robinson;Yvonne De Carlo;Debra Paget;John Derek;Vincent Price
+Planet of the Apes|1968|action|Charlton Heston;Roddy McDowall;Kim Hunter;Maurice Evans;James Whitmore;James Daly;Linda Harrison
+Citizen Kane|1941||Orson Welles;Joseph Cotten;Dorothy Comingore;Agnes Moorehead;Ruth Warrick;Ray Collins;Erskine Sanford;Everett Sloane;William Alland;Paul Stewart;George Coulouris
+The Third Man|1949||Joseph Cotten;Alida Valli;Orson Welles;Trevor Howard
+To Kill a Mockingbird|1962||Gregory Peck;Mary Badham;Phillip Alford;Robert Duvall;Brock Peters
+The Guns of Navarone|1961|action|Gregory Peck;David Niven;Anthony Quinn;Stanley Baker;Anthony Quayle;Irene Papas;Gia Scala;James Darren;Richard Harris
+The Omen|1976|horror|Gregory Peck;Lee Remick;David Warner;Billie Whitelaw
+The Big Country|1958|action|Gregory Peck;Jean Simmons;Carroll Baker;Charlton Heston;Burl Ives;Charles Bickford;Chuck Connors
+Spellbound|1945||Ingrid Bergman;Gregory Peck;Michael Chekhov;Leo G. Carroll
+Dial M for Murder|1954||Ray Milland;Grace Kelly;Robert Cummings;John Williams
+High Noon|1952|action|Gary Cooper;Thomas Mitchell;Lloyd Bridges;Katy Jurado;Grace Kelly;Lee Van Cleef
+Mogambo|1953||Clark Gable;Ava Gardner;Grace Kelly;Donald Sinden
+The Killers|1946||Burt Lancaster;Ava Gardner;Edmond O'Brien
+Gilda|1946||Rita Hayworth;Glenn Ford;George Macready
+Double Indemnity|1944||Fred MacMurray;Barbara Stanwyck;Edward G. Robinson
+The Lady Eve|1941|comedy|Barbara Stanwyck;Henry Fonda;Charles Coburn
+Mildred Pierce|1945||Joan Crawford;Jack Carson;Zachary Scott;Eve Arden;Ann Blyth
+Ninotchka|1939|comedy|Greta Garbo;Melvyn Douglas;Ina Claire;Bela Lugosi
+Dracula|1931|horror|Bela Lugosi;Helen Chandler;David Manners;Dwight Frye;Edward Van Sloan
+Frankenstein|1931|horror|Colin Clive;Mae Clarke;John Boles;Boris Karloff;Dwight Frye;Edward Van Sloan
+The Black Cat|1934|horror|Boris Karloff;Bela Lugosi;David Manners;Julie Bishop
+Son of Frankenstein|1939|horror|Basil Rathbone;Boris Karloff;Bela Lugosi;Lionel Atwill
+House of Wax|1953|horror|Vincent Price;Frank Lovejoy;Phyllis Kirk;Charles Bronson
+The Raven|1963|horror;comedy|Vincent Price;Peter Lorre;Boris Karloff;Hazel Court;Jack Nicholson
+Comedy of Terrors|1963|horror;comedy|Vincent Price;Peter Lorre;Boris Karloff;Basil Rathbone
+The Tingler|1959|horror|Vincent Price;Judith Evelyn;Darryl Hickman
+House on Haunted Hill|1959|horror|Vincent Price;Carol Ohmart;Richard Long;Elisha Cook Jr.
+Theatre of Blood|1973|horror;comedy|Vincent Price;Diana Rigg;Ian Hendry;Harry Andrews;Coral Browne;Robert Coote;Jack Hawkins;Michael Hordern;Robert Morley;Dennis Price;Diana Dors
+Dracula|1958|horror|Peter Cushing;Christopher Lee;Michael Gough;Melissa Stribling
+The Curse of Frankenstein|1957|horror|Peter Cushing;Christopher Lee;Hazel Court;Robert Urquhart
+The Hound of the Baskervilles|1959|horror|Peter Cushing;André Morell;Christopher Lee;Marla Landi
+The Wicker Man|1973|horror|Edward Woodward;Christopher Lee;Diane Cilento;Britt Ekland;Ingrid Pitt
+The Man with the Golden Gun|1974|action|Roger Moore;Christopher Lee;Britt Ekland;Maud Adams;Hervé Villechaize
+Gremlins|1984|christmas;horror;comedy|Zach Galligan;Phoebe Cates;Hoyt Axton;Frances Lee McCain;Polly Holliday;Corey Feldman;Dick Miller;Judge Reinhold
+Gremlins 2: The New Batch|1990|horror;comedy|Zach Galligan;Phoebe Cates;John Glover;Robert Prosky;Robert Picardo;Christopher Lee;Haviland Morris;Dick Miller
+The Exorcist|1973|horror|Ellen Burstyn;Max von Sydow;Lee J. Cobb;Kitty Winn;Jack MacGowran;Jason Miller;Linda Blair
+Rosemary's Baby|1968|horror|Mia Farrow;John Cassavetes;Ruth Gordon;Sidney Blackmer;Maurice Evans;Ralph Bellamy;Charles Grodin
+Carrie|1976|horror|Sissy Spacek;Piper Laurie;Amy Irving;William Katt;Nancy Allen;John Travolta;Betty Buckley;P.J. Soles
+Misery|1990|horror|James Caan;Kathy Bates;Richard Farnsworth;Frances Sternhagen;Lauren Bacall
+Poltergeist|1982|horror|JoBeth Williams;Craig T. Nelson;Beatrice Straight;Dominique Dunne;Oliver Robins;Heather O'Rourke;Zelda Rubinstein
+The Thing|1982|horror|Kurt Russell;Wilford Brimley;T. K. Carter;David Clennon;Keith David;Richard Dysart;Charles Hallahan;Peter Maloney;Richard Masur;Donald Moffat;Joel Polis;Thomas G. Waites
+Escape from New York|1981|action|Kurt Russell;Lee Van Cleef;Ernest Borgnine;Donald Pleasence;Isaac Hayes;Harry Dean Stanton;Adrienne Barbeau
+Big Trouble in Little China|1986|action;comedy|Kurt Russell;Kim Cattrall;Dennis Dun;James Hong;Victor Wong;Kate Burton
+Tombstone|1993|action|Kurt Russell;Val Kilmer;Sam Elliott;Bill Paxton;Powers Boothe;Michael Biehn;Charlton Heston;Jason Priestley;Jon Tenney;Stephen Lang;Thomas Haden Church;Dana Delany;Paula Malcomson;Joanna Pacuła;Michael Rooker;Harry Carey Jr.;Billy Bob Thornton
+Overboard|1987|comedy|Goldie Hawn;Kurt Russell;Edward Herrmann;Katherine Helmond;Michael Hagerty;Roddy McDowall
+The Christmas Chronicles|2018|christmas;comedy|Kurt Russell;Judah Lewis;Darby Camp;Kimberly Williams-Paisley;Goldie Hawn
+Private Benjamin|1980|comedy|Goldie Hawn;Eileen Brennan;Armand Assante;Robert Webber;Sam Wanamaker;Harry Dean Stanton
+Get Out|2017|horror|Daniel Kaluuya;Allison Williams;Bradley Whitford;Caleb Landry Jones;Stephen Root;Lakeith Stanfield;Catherine Keener;Lil Rel Howery
+Us|2019|horror|Lupita Nyong'o;Winston Duke;Elisabeth Moss;Tim Heidecker;Shahadi Wright Joseph;Evan Alex
+Nope|2022|horror|Daniel Kaluuya;Keke Palmer;Steven Yeun;Brandon Perea;Michael Wincott;Wrenn Schmidt;Keith David
+A Quiet Place|2018|horror|Emily Blunt;John Krasinski;Millicent Simmonds;Noah Jupe
+It|2017|horror|Jaeden Martell;Bill Skarsgård;Finn Wolfhard;Sophia Lillis;Jeremy Ray Taylor;Chosen Jacobs;Jack Dylan Grazer;Wyatt Oleff;Nicholas Hamilton
+It Chapter Two|2019|horror|James McAvoy;Jessica Chastain;Bill Hader;Isaiah Mustafa;Jay Ryan;James Ransone;Andy Bean;Bill Skarsgård
+The Conjuring|2013|horror|Vera Farmiga;Patrick Wilson;Lili Taylor;Ron Livingston
+Saw|2004|horror|Cary Elwes;Leigh Whannell;Danny Glover;Monica Potter;Michael Emerson;Tobin Bell;Ken Leung
+The Ring|2002|horror|Naomi Watts;Martin Henderson;Brian Cox;David Dorfman
+King Kong|2005|action|Naomi Watts;Jack Black;Adrien Brody;Thomas Kretschmann;Colin Hanks;Jamie Bell;Evan Parke;Lobo Chan;Kyle Chandler;Andy Serkis
+The Babadook|2014|horror|Essie Davis;Noah Wiseman
+The Invisible Man|2020|horror|Elisabeth Moss;Oliver Jackson-Cohen;Aldis Hodge;Storm Reid;Harriet Dyer;Michael Dorman
+Midsommar|2019|horror|Florence Pugh;Jack Reynor;William Jackson Harper;Vilhelm Blomgren;Will Poulter
+Black Swan|2010|horror|Natalie Portman;Mila Kunis;Vincent Cassel;Barbara Hershey;Winona Ryder
+28 Days Later|2002|horror|Cillian Murphy;Naomie Harris;Brendan Gleeson;Christopher Eccleston;Megan Burns
+Shaun of the Dead|2004|horror;comedy|Simon Pegg;Kate Ashfield;Nick Frost;Lucy Davis;Dylan Moran;Bill Nighy;Penelope Wilton;Martin Freeman;Jessica Hynes;Peter Serafinowicz
+Hot Fuzz|2007|action;comedy|Simon Pegg;Nick Frost;Jim Broadbent;Paddy Considine;Timothy Dalton;Billie Whitelaw;Edward Woodward;Bill Nighy;Martin Freeman;Steve Coogan;Olivia Colman;Bill Bailey;Stuart Wilson;Paul Freeman
+The World's End|2013|comedy|Simon Pegg;Nick Frost;Paddy Considine;Martin Freeman;Eddie Marsan;Rosamund Pike;Pierce Brosnan
+Paul|2011|comedy|Simon Pegg;Nick Frost;Jason Bateman;Kristen Wiig;Bill Hader;Blythe Danner;Joe Lo Truglio;John Carroll Lynch;Sigourney Weaver;Seth Rogen
+An American Werewolf in London|1981|horror;comedy|David Naughton;Jenny Agutter;Griffin Dunne;John Woodvine
+Interview with the Vampire (Slater)|1994|horror|Christian Slater;Tom Cruise
+Drag Me to Hell|2009|horror|Alison Lohman;Justin Long;Lorna Raver;Dileep Rao;David Paymer;Adriana Barraza
+Evil Dead II|1987|horror;comedy|Bruce Campbell;Sarah Berry;Dan Hicks;Kassie Wesley DePaiva
+Army of Darkness|1992|horror;comedy|Bruce Campbell;Embeth Davidtz;Marcus Gilbert;Ian Abercrombie;Richard Grove;Bridget Fonda
+The Others (Kidman)|2001|horror|Nicole Kidman;Christopher Eccleston
+Sinister|2012|horror|Ethan Hawke;Juliet Rylance;James Ransone;Fred Dalton Thompson;Vincent D'Onofrio
+The Purge|2013|horror|Ethan Hawke;Lena Headey;Max Burkholder;Adelaide Kane;Edwin Hodge;Rhys Wakefield
+Training Day|2001|action|Denzel Washington;Ethan Hawke;Scott Glenn;Tom Berenger;Harris Yulin;Raymond Cruz;Cliff Curtis;Dr. Dre;Snoop Dogg;Macy Gray;Eva Mendes
+Glory|1989|action|Matthew Broderick;Denzel Washington;Cary Elwes;Morgan Freeman;Jihmi Kennedy;Andre Braugher;John Finn
+Malcolm X|1992||Denzel Washington;Angela Bassett;Albert Hall;Al Freeman Jr.;Delroy Lindo;Spike Lee
+Remember the Titans|2000||Denzel Washington;Will Patton;Wood Harris;Ryan Hurst;Donald Faison;Ethan Suplee;Kip Pardue;Hayden Panettiere;Ryan Gosling
+American Gangster|2007|action|Denzel Washington;Russell Crowe;Chiwetel Ejiofor;Josh Brolin;Lymari Nadal;Ted Levine;Roger Guenveur Smith;John Hawkes;RZA;Ruby Dee;Cuba Gooding Jr.;Idris Elba;Carla Gugino;Common;Clarence Williams III;Armand Assante;Joe Morton;Norman Reedus
+Inside Man|2006|action|Denzel Washington;Clive Owen;Jodie Foster;Christopher Plummer;Willem Dafoe;Chiwetel Ejiofor
+Man on Fire|2004|action|Denzel Washington;Dakota Fanning;Christopher Walken;Radha Mitchell;Marc Anthony;Giancarlo Giannini;Rachel Ticotin;Jesús Ochoa;Mickey Rourke
+The Equalizer|2014|action|Denzel Washington;Marton Csokas;Chloë Grace Moretz;David Harbour;Bill Pullman;Melissa Leo
+Crimson Tide|1995|action|Denzel Washington;Gene Hackman;George Dzundza;Viggo Mortensen;James Gandolfini;Matt Craven;Lillo Brancato
+Flight|2012||Denzel Washington;Don Cheadle;Kelly Reilly;John Goodman;Bruce Greenwood;Melissa Leo
+Fences|2016||Denzel Washington;Viola Davis;Stephen McKinley Henderson;Jovan Adepo;Russell Hornsby;Mykelti Williamson;Saniyya Sidney
+Gladiator II|2024|action|Paul Mescal;Pedro Pascal;Joseph Quinn;Fred Hechinger;Lior Raz;Derek Jacobi;Connie Nielsen;Denzel Washington
+The Shawshank Redemption|1994||Tim Robbins;Morgan Freeman;Bob Gunton;William Sadler;Clancy Brown;Gil Bellows;James Whitmore
+Million Dollar Baby|2004||Clint Eastwood;Hilary Swank;Morgan Freeman;Jay Baruchel;Mike Colter;Lucia Rijker;Brían F. O'Byrne;Anthony Mackie
+Unforgiven|1992|action|Clint Eastwood;Gene Hackman;Morgan Freeman;Richard Harris;Jaimz Woolvett;Saul Rubinek;Frances Fisher
+Driving Miss Daisy|1989||Morgan Freeman;Jessica Tandy;Dan Aykroyd;Patti LuPone;Esther Rolle
+Invictus|2009||Morgan Freeman;Matt Damon;Tony Kgoroge;Patrick Mofokeng
+The Good, the Bad and the Ugly|1966|action|Clint Eastwood;Eli Wallach;Lee Van Cleef
+Dirty Harry|1971|action|Clint Eastwood;Harry Guardino;Reni Santoni;John Vernon;Andy Robinson
+Where Eagles Dare|1968|action|Richard Burton;Clint Eastwood;Mary Ure;Patrick Wymark;Michael Hordern;Donald Houston;Peter Barkworth;William Squire;Robert Beatty;Brook Williams;Neil McCarthy;Vincent Ball;Anton Diffring;Ferdy Mayne;Derren Nesbitt;Victor Beaumont;Ingrid Pitt
+Kelly's Heroes|1970|action;comedy|Clint Eastwood;Telly Savalas;Don Rickles;Carroll O'Connor;Donald Sutherland
+In the Line of Fire|1993|action|Clint Eastwood;John Malkovich;Rene Russo;Dylan McDermott;Gary Cole;Fred Thompson;John Mahoney
+Gran Torino|2008||Clint Eastwood;Christopher Carley;Bee Vang;Ahney Her;Brian Haley;Geraldine Hughes;Dreama Walker;Brian Howe;John Carroll Lynch
+The Bridges of Madison County|1995||Clint Eastwood;Meryl Streep;Annie Corley;Victor Slezak;Jim Haynie
+Space Cowboys|2000|action|Clint Eastwood;Tommy Lee Jones;Donald Sutherland;James Garner;James Cromwell;Marcia Gay Harden;William Devane;Loren Dean;Courtney B. Vance;Rade Šerbedžija;Barbara Babcock;Blair Brown;Jay Leno
+No Country for Old Men|2007|action|Tommy Lee Jones;Javier Bardem;Josh Brolin;Woody Harrelson;Kelly Macdonald;Garret Dillahunt;Tess Harper;Barry Corbin;Stephen Root;Rodger Boyce;Beth Grant
+Fargo|1996|comedy|Frances McDormand;William H. Macy;Steve Buscemi;Peter Stormare;Harve Presnell;John Carroll Lynch;Kristin Rudrüd
+The Big Lebowski|1998|comedy|Jeff Bridges;John Goodman;Julianne Moore;Steve Buscemi;David Huddleston;Philip Seymour Hoffman;Tara Reid;Flea;Peter Stormare;Sam Elliott;John Turturro;David Thewlis;Ben Gazzara
+O Brother, Where Art Thou?|2000|comedy|George Clooney;John Turturro;Tim Blake Nelson;John Goodman;Holly Hunter;Chris Thomas King;Charles Durning;Michael Badalucco
+Three Billboards Outside Ebbing, Missouri|2017|comedy|Frances McDormand;Woody Harrelson;Sam Rockwell;Abbie Cornish;John Hawkes;Peter Dinklage;Lucas Hedges;Caleb Landry Jones;Kerry Condon;Samara Weaving;Clarke Peters
+Nomadland|2020||Frances McDormand;David Strathairn;Linda May;Charlene Swankie;Bob Wells
+Almost Famous|2000|comedy|Billy Crudup;Frances McDormand;Kate Hudson;Patrick Fugit;Jason Lee;Zooey Deschanel;Michael Angarano;Anna Paquin;Fairuza Balk;Noah Taylor;Philip Seymour Hoffman
+Up in the Air|2009|comedy|George Clooney;Vera Farmiga;Anna Kendrick;Jason Bateman;Amy Morton;Melanie Lynskey;J.K. Simmons;Sam Elliott;Danny McBride;Zach Galifianakis
+Michael Clayton|2007||George Clooney;Tom Wilkinson;Tilda Swinton;Sydney Pollack
+Syriana|2005|action|George Clooney;Matt Damon;Jeffrey Wright;Chris Cooper;William Hurt;Amanda Peet;Christopher Plummer;Alexander Siddig;Mazhar Munir;Tim Blake Nelson
+Out of Sight|1998|action;comedy|George Clooney;Jennifer Lopez;Ving Rhames;Don Cheadle;Dennis Farina;Albert Brooks;Steve Zahn;Catherine Keener;Luis Guzmán;Michael Keaton;Samuel L. Jackson;Viola Davis
+The Descendants|2011||George Clooney;Shailene Woodley;Amara Miller;Nick Krause;Patricia Hastie;Matthew Lillard;Judy Greer;Beau Bridges;Robert Forster
+The Perfect Storm|2000|action|George Clooney;Mark Wahlberg;John C. Reilly;Diane Lane;William Fichtner;Karen Allen;Bob Gunton;Mary Elizabeth Mastrantonio;John Hawkes;Allen Payne;Michael Ironside
+Three Kings|1999|action;comedy|George Clooney;Mark Wahlberg;Ice Cube;Spike Jonze;Cliff Curtis;Nora Dunn;Jamie Kennedy;Mykelti Williamson
+Ted|2012|comedy|Mark Wahlberg;Mila Kunis;Seth MacFarlane;Joel McHale;Giovanni Ribisi;Patrick Warburton;Matt Walsh;Jessica Barth;Aedin Mincks;Bill Smitrovich
+Boogie Nights|1997|comedy|Mark Wahlberg;Julianne Moore;Burt Reynolds;Don Cheadle;John C. Reilly;William H. Macy;Heather Graham;Nicole Ari Parker;Philip Seymour Hoffman;Luis Guzmán;Ricky Jay;Alfred Molina;Thomas Jane
+Magnolia|1999||Jeremy Blackman;Tom Cruise;Melinda Dillon;Philip Baker Hall;Philip Seymour Hoffman;William H. Macy;Julianne Moore;John C. Reilly;Jason Robards;Melora Walters;Michael Bowen;Alfred Molina
+Boyz n the Hood|1991||Ice Cube;Cuba Gooding Jr.;Morris Chestnut;Laurence Fishburne;Nia Long;Regina King;Angela Bassett
+Friday|1995|comedy|Ice Cube;Chris Tucker;Nia Long;Tiny Lister;John Witherspoon;Anna Maria Horsford;Regina King;Paula Jai Parker;Bernie Mac;Faizon Love
+Rush Hour|1998|action;comedy|Jackie Chan;Chris Tucker;Tom Wilkinson;Chris Penn;Elizabeth Peña;Philip Baker Hall;Mark Rolston;Tzi Ma;Rex Linn;Ken Leung
+Shanghai Noon|2000|action;comedy|Jackie Chan;Owen Wilson;Lucy Liu;Brandon Merrill;Roger Yuan;Xander Berkeley;Walton Goggins;Jason Connery
+Enter the Dragon|1973|action|Bruce Lee;John Saxon;Jim Kelly;Ahna Capri;Robert Wall;Shih Kien;Bob Wall;Angela Mao;Bolo Yeung
+Game of Death|1978|action|Bruce Lee;Gig Young;Dean Jagger;Hugh O'Brian;Colleen Camp;Robert Wall;Kareem Abdul-Jabbar;Chuck Norris;Dan Inosanto
+The Way of the Dragon|1972|action|Bruce Lee;Nora Miao;Chuck Norris;Robert Wall
+Crouching Tiger, Hidden Dragon|2000|action|Chow Yun-fat;Michelle Yeoh;Zhang Ziyi;Chang Chen
+Memoirs of a Geisha|2005||Zhang Ziyi;Ken Watanabe;Michelle Yeoh;Gong Li;Koji Yakusho
+The Last Samurai|2003|action|Tom Cruise;Ken Watanabe;Billy Connolly;Tony Goldwyn;Hiroyuki Sanada;Koyuki;Timothy Spall
+Godzilla|2014|action|Aaron Taylor-Johnson;Ken Watanabe;Elizabeth Olsen;Juliette Binoche;Sally Hawkins;David Strathairn;Bryan Cranston
+Crazy Rich Asians|2018|comedy|Constance Wu;Henry Golding;Gemma Chan;Lisa Lu;Awkwafina;Ken Jeong;Michelle Yeoh
+Shang-Chi and the Legend of the Ten Rings|2021|superhero|Simu Liu;Awkwafina;Meng'er Zhang;Fala Chen;Florian Munteanu;Benedict Wong;Michelle Yeoh;Ben Kingsley;Tony Leung Chiu-wai
+The Mummy: Tomb of the Dragon Emperor|2008|action|Brendan Fraser;Jet Li;Maria Bello;John Hannah;Luke Ford;Isabella Leong;Anthony Wong;Russell Wong;Liam Cunningham;Michelle Yeoh
+Lethal Weapon 4|1998|action|Mel Gibson;Danny Glover;Joe Pesci;Rene Russo;Chris Rock;Jet Li
+Kiss of the Dragon|2001|action|Jet Li;Bridget Fonda;Tchéky Karyo
+The One|2001|action|Jet Li;Carla Gugino;Delroy Lindo;Jason Statham
+Snatch|2000|action;comedy|Benicio del Toro;Dennis Farina;Vinnie Jones;Brad Pitt;Rade Šerbedžija;Jason Statham;Alan Ford;Mike Reid;Robbie Gee;Lennie James;Ewen Bremner;Jason Flemyng;Stephen Graham
+Lock, Stock and Two Smoking Barrels|1998|action;comedy|Jason Flemyng;Dexter Fletcher;Nick Moran;Jason Statham;Steven Mackintosh;Vinnie Jones;Sting
+The Transporter|2002|action|Jason Statham;Shu Qi;François Berléand;Matt Schulze;Ric Young
+Crank|2006|action|Jason Statham;Amy Smart;Jose Pablo Cantillo;Efren Ramirez;Dwight Yoakam
+The Meg|2018|action|Jason Statham;Li Bingbing;Rainn Wilson;Ruby Rose;Winston Chao;Cliff Curtis
+The Gentlemen|2019|action;comedy|Matthew McConaughey;Charlie Hunnam;Henry Golding;Michelle Dockery;Jeremy Strong;Eddie Marsan;Colin Farrell;Hugh Grant
+Dallas Buyers Club|2013||Matthew McConaughey;Jennifer Garner;Jared Leto;Steve Zahn;Dallas Roberts;Griffin Dunne
+Dazed and Confused|1993|comedy|Jason London;Wiley Wiggins;Rory Cochrane;Sasha Jenson;Milla Jovovich;Matthew McConaughey;Ben Affleck;Parker Posey;Adam Goldberg;Anthony Rapp;Cole Hauser;Joey Lauren Adams;Renée Zellweger
+Magic Mike|2012|comedy|Channing Tatum;Alex Pettyfer;Matthew McConaughey;Cody Horn;Olivia Munn;Matt Bomer;Joe Manganiello;Kevin Nash;Adam Rodriguez
+21 Jump Street|2012|comedy;action|Jonah Hill;Channing Tatum;Brie Larson;Dave Franco;Rob Riggle;Ice Cube;Ellie Kemper;Johnny Depp;Jake Johnson
+White House Down|2013|action|Channing Tatum;Jamie Foxx;Maggie Gyllenhaal;Jason Clarke;Richard Jenkins;James Woods;Joey King
+Hail, Caesar!|2016|comedy|Josh Brolin;George Clooney;Alden Ehrenreich;Ralph Fiennes;Scarlett Johansson;Tilda Swinton;Channing Tatum;Frances McDormand;Jonah Hill
+Lucy|2014|action|Scarlett Johansson;Morgan Freeman;Choi Min-sik;Amr Waked
+Lost in Translation (Johansson)|2003|comedy|Scarlett Johansson;Bill Murray
+Marriage Story|2019||Adam Driver;Scarlett Johansson;Laura Dern;Alan Alda;Ray Liotta;Julie Hagerty;Merritt Wever;Azhy Robertson
+Jojo Rabbit|2019|comedy|Roman Griffin Davis;Thomasin McKenzie;Taika Waititi;Rebel Wilson;Stephen Merchant;Alfie Allen;Sam Rockwell;Scarlett Johansson
+Her|2013||Joaquin Phoenix;Amy Adams;Rooney Mara;Olivia Wilde;Scarlett Johansson;Chris Pratt
+Walk the Line|2005||Joaquin Phoenix;Reese Witherspoon;Ginnifer Goodwin;Robert Patrick;Dallas Roberts
+Legally Blonde|2001|comedy|Reese Witherspoon;Luke Wilson;Selma Blair;Matthew Davis;Victor Garber;Jennifer Coolidge;Holland Taylor;Ali Larter
+Sweet Home Alabama|2002|comedy|Reese Witherspoon;Josh Lucas;Patrick Dempsey;Candice Bergen;Mary Kay Place;Fred Ward;Jean Smart;Ethan Embry;Melanie Lynskey
+Cruel Intentions|1999||Sarah Michelle Gellar;Ryan Phillippe;Reese Witherspoon;Selma Blair;Louise Fletcher;Joshua Jackson;Eric Mabius;Sean Patrick Thomas;Swoosie Kurtz;Christine Baranski
+Pleasantville|1998|comedy|Tobey Maguire;Jeff Daniels;Joan Allen;William H. Macy;J. T. Walsh;Reese Witherspoon;Don Knotts;Paul Walker;Marley Shelton
+Wild|2014||Reese Witherspoon;Laura Dern;Thomas Sadoski;Michiel Huisman;Gaby Hoffmann;Kevin Rankin
+Marley & Me|2008|comedy|Owen Wilson;Jennifer Aniston;Eric Dane;Kathleen Turner;Alan Arkin
+The Break-Up|2006|comedy|Vince Vaughn;Jennifer Aniston;Joey Lauren Adams;Cole Hauser;Jon Favreau;Jason Bateman;Judy Davis;Justin Long;Ann-Margret;Vincent D'Onofrio;John Michael Higgins;Peter Billingsley
+We're the Millers|2013|comedy|Jennifer Aniston;Jason Sudeikis;Emma Roberts;Will Poulter;Ed Helms;Nick Offerman;Kathryn Hahn;Molly C. Quinn;Tomer Sisley;Luis Guzmán
+Office Space|1999|comedy|Ron Livingston;Jennifer Aniston;Stephen Root;Gary Cole;David Herman;Ajay Naidu;Diedrich Bader
+Murder Mystery|2019|comedy|Adam Sandler;Jennifer Aniston;Luke Evans;Terence Stamp;Gemma Arterton;Adeel Akhtar;Luis Gerardo Méndez;Dany Boon;David Walliams;Shioli Kutsuna;John Kani
+Just Go with It|2011|comedy|Adam Sandler;Jennifer Aniston;Nicole Kidman;Nick Swardson;Brooklyn Decker;Bailee Madison;Griffin Gluck;Dave Matthews
+The Bodyguard|1992||Kevin Costner;Whitney Houston;Gary Kemp;Bill Cobbs;Ralph Waite;Tomas Arana;Michele Lamar Richards;Mike Starr;Christopher Birt;DeVaughn Nixon
+Dances with Wolves|1990|action|Kevin Costner;Mary McDonnell;Graham Greene;Rodney A. Grant;Floyd Westerman;Tantoo Cardinal;Robert Pastorelli;Charles Rocket;Maury Chaykin;Jimmy Herman;Nathan Lee Chasing Horse;Michael Spears;Wes Studi
+Field of Dreams|1989||Kevin Costner;Amy Madigan;Gaby Hoffmann;Ray Liotta;Timothy Busfield;James Earl Jones;Burt Lancaster;Frank Whaley;Dwier Brown
+Robin Hood: Prince of Thieves|1991|action|Kevin Costner;Morgan Freeman;Christian Slater;Alan Rickman;Mary Elizabeth Mastrantonio;Geraldine McEwan;Michael McShane;Brian Blessed;Michael Wincott;Nick Brimble;Sean Connery
+Bull Durham|1988|comedy|Kevin Costner;Susan Sarandon;Tim Robbins;Trey Wilson;Robert Wuhl;William O'Leary;David Neidorf;Danny Gans;Tom Silardi;Lloyd T. Williams;Rick Marzan;Jenny Robertson;Max Patkin
+Hidden Figures|2016||Taraji P. Henson;Octavia Spencer;Janelle Monáe;Kevin Costner;Kirsten Dunst;Jim Parsons;Mahershala Ali;Aldis Hodge;Glen Powell
+Moonlight|2016||Trevante Rhodes;André Holland;Janelle Monáe;Ashton Sanders;Jharrel Jerome;Naomie Harris;Mahershala Ali
+Green Book|2018|comedy|Viggo Mortensen;Mahershala Ali;Linda Cardellini;Dimiter D. Marinov;Mike Hatton
+A History of Violence|2005|action|Viggo Mortensen;Maria Bello;Ed Harris;William Hurt;Ashton Holmes;Heidi Hayes;Peter MacNeill;Stephen McHattie;Greg Bryk
+Eastern Promises|2007|action|Viggo Mortensen;Naomi Watts;Vincent Cassel;Armin Mueller-Stahl;Sinéad Cusack;Jerzy Skolimowski
+Mulholland Drive|2001||Justin Theroux;Naomi Watts;Laura Harring;Ann Miller;Dan Hedaya;Mark Pellegrino;Robert Forster
+21 Grams|2003||Sean Penn;Naomi Watts;Benicio del Toro;Charlotte Gainsbourg;Danny Huston;Clea DuVall;Melissa Leo
+Mystic River|2003||Sean Penn;Tim Robbins;Kevin Bacon;Laurence Fishburne;Marcia Gay Harden;Laura Linney;Kevin Chapman;Thomas Guiry;Emmy Rossum;Spencer Treat Clark;Andrew Mackin;Adam Nelson;Robert Wahlberg;Jenny O'Hara;John Doman;Cayden Boyd;Tori Davis
+Milk|2008||Sean Penn;Emile Hirsch;Josh Brolin;Diego Luna;James Franco;Alison Pill;Victor Garber;Denis O'Hare;Joseph Cross;Stephen Spinella;Lucas Grabeel
+Fast Times at Ridgemont High|1982|comedy|Sean Penn;Jennifer Jason Leigh;Judge Reinhold;Robert Romanus;Brian Backer;Phoebe Cates;Ray Walston;Forest Whitaker;Eric Stoltz;Nicolas Cage;Anthony Edwards
+Moonstruck|1987|comedy|Cher;Nicolas Cage;Vincent Gardenia;Olympia Dukakis;Danny Aiello;Julie Bovasso;John Mahoney;Louis Guss;Feodor Chaliapin Jr.;Anita Gillette
+Raising Arizona|1987|comedy|Nicolas Cage;Holly Hunter;Trey Wilson;John Goodman;William Forsythe;Sam McMurray;Frances McDormand;Randall "Tex" Cobb;M. Emmet Walsh
+Face/Off|1997|action|John Travolta;Nicolas Cage;Joan Allen;Alessandro Nivola;Gina Gershon;Dominique Swain;Nick Cassavetes;Harve Presnell;Colm Feore;John Carroll Lynch;CCH Pounder;Robert Wisdom;Margaret Cho;Thomas Jane
+Con Air|1997|action|Nicolas Cage;John Cusack;John Malkovich;Steve Buscemi;Ving Rhames;Colm Meaney;Mykelti Williamson;Rachel Ticotin;Monica Potter;Dave Chappelle;M. C. Gainey;Danny Trejo;Nick Chinlund
+National Treasure|2004|action|Nicolas Cage;Diane Kruger;Justin Bartha;Sean Bean;Jon Voight;Harvey Keitel;Christopher Plummer
+Leaving Las Vegas|1995||Nicolas Cage;Elisabeth Shue;Julian Sands;Richard Lewis;Steven Weber;Valeria Golino
+The Family Man|2000|christmas;comedy|Nicolas Cage;Téa Leoni;Don Cheadle;Jeremy Piven;Saul Rubinek;Josef Sommer;Makenzie Vega;Jake Milkovich;Ryan Milkovich;Lisa Thornhill;Harve Presnell;Mary Beth Hurt;Amber Valletta;Francine York;Ken Leung
+Grease|1978|comedy|John Travolta;Olivia Newton-John;Stockard Channing;Jeff Conaway;Barry Pearl;Michael Tucci;Kelly Ward;Didi Conn;Jamie Donnelly;Dinah Manoff;Eve Arden;Frankie Avalon;Joan Blondell;Edd Byrnes;Sid Caesar;Alice Ghostley;Dody Goodman;Sha Na Na
+Saturday Night Fever|1977||John Travolta;Karen Lynn Gorney;Barry Miller;Joseph Cali;Paul Pape;Donna Pescow
+Get Shorty|1995|comedy|John Travolta;Gene Hackman;Rene Russo;Danny DeVito;Dennis Farina;Delroy Lindo;James Gandolfini;Jon Gries;Renée Props;David Paymer;Martin Ferrero;Miguel Sandoval;Jacob Vargas;Linda Hart;Bobby Slayton;Ron Karabatsos;Alex Rocco;Bette Midler;Harvey Keitel;Penny Marshall
+Look Who's Talking|1989|comedy|John Travolta;Kirstie Alley;Olympia Dukakis;George Segal;Abe Vigoda;Bruce Willis
+Hairspray|2007|comedy|John Travolta;Michelle Pfeiffer;Christopher Walken;Amanda Bynes;James Marsden;Queen Latifah;Brittany Snow;Zac Efron;Elijah Kelley;Allison Janney;Nikki Blonsky
+Scarface (Pfeiffer)|1983|action|Michelle Pfeiffer;Al Pacino
+Dangerous Liaisons|1988||Glenn Close;John Malkovich;Michelle Pfeiffer;Swoosie Kurtz;Keanu Reeves;Mildred Natwick;Uma Thurman
+The Fabulous Baker Boys|1989||Jeff Bridges;Michelle Pfeiffer;Beau Bridges;Ellie Raab;Jennifer Tilly
+The Witches of Eastwick|1987|comedy;horror|Jack Nicholson;Cher;Susan Sarandon;Michelle Pfeiffer;Veronica Cartwright;Richard Jenkins;Keith Jochim;Carel Struycken
+Fatal Attraction|1987|horror|Michael Douglas;Glenn Close;Anne Archer;Ellen Hamilton Latzen;Stuart Pankin;Ellen Foley;Fred Gwynne;Meg Mundy;Tom Brennan;Lois Smith;Mike Nussbaum;J. J. Johnston
+Wall Street|1987||Charlie Sheen;Michael Douglas;Tamara Tunie;Franklin Cover;Hal Holbrook;James Karen;Leslie Lyles;Faith Geer;Frank Adonis;John C. McGinley;Daryl Hannah;Sylvia Miles;Martin Sheen;Terence Stamp;Sean Young;James Spader
+Basic Instinct|1992|horror|Michael Douglas;Sharon Stone;George Dzundza;Jeanne Tripplehorn;Denis Arndt;Leilani Sarelle;Bruce A. Young;Chelcie Ross;Dorothy Malone;Wayne Knight;Daniel von Bargen;Stephen Tobolowsky
+Romancing the Stone|1984|action;comedy|Michael Douglas;Kathleen Turner;Danny DeVito;Zack Norman;Alfonso Arau;Manuel Ojeda;Holland Taylor;Mary Ellen Trainor;Eve Smith;Joe Nesnow;José Chávez;Camillo García;Rodrigo Puebla;Paco Morayta
+The War of the Roses|1989|comedy|Michael Douglas;Kathleen Turner;Danny DeVito;Marianne Sägebrecht;Sean Astin;Heather Fairfield;G. D. Spradlin;Trenton Teigen;Bethany McKinney;Dan Castellaneta;Gloria Cromwell;Harlan Arnold;Mary Fogarty;Peter Donat;Rika Hofmann;Patricia Allison;Peter Hansen;Jacqueline Cassell
+Traffic|2000||Michael Douglas;Benicio del Toro;Don Cheadle;Catherine Zeta-Jones;Dennis Quaid;Luis Guzmán;Erika Christensen;Jacob Vargas;Tomas Milian;Topher Grace;James Brolin;Steven Bauer;Benjamin Bratt;Viola Davis;John Slattery;Albert Finney;Salma Hayek
+Platoon|1986|action|Tom Berenger;Willem Dafoe;Charlie Sheen;Forest Whitaker;Francesco Quinn;John C. McGinley;Richard Edson;Kevin Dillon;Reggie Johnson;Keith David;Johnny Depp;Mark Moses;Corey Glover;Chris Pedersen;Bob Orwig;Corkey Ford;David Neidorf;Tony Todd
+Full Metal Jacket|1987|action|Matthew Modine;Adam Baldwin;Vincent D'Onofrio;R. Lee Ermey;Dorian Harewood;Arliss Howard;Kevyn Major Howard;Ed O'Ross
+Young Guns|1988|action|Emilio Estevez;Kiefer Sutherland;Lou Diamond Phillips;Charlie Sheen;Dermot Mulroney;Casey Siemaszko;Terence Stamp;Jack Palance;Terry O'Quinn;Sharon Thomas;Brian Keith;Patrick Wayne
+Stand by Me|1986||Wil Wheaton;River Phoenix;Corey Feldman;Jerry O'Connell;Kiefer Sutherland;Casey Siemaszko;Gary Riley;Bradley Gregg;Jason Oliver;Marshall Bell;Frances Lee McCain;Bruce Kirby;William Bronder;Scott Beach;John Cusack;Richard Dreyfuss
+The Lost Boys|1987|horror;comedy|Jason Patric;Corey Haim;Dianne Wiest;Barnard Hughes;Edward Herrmann;Kiefer Sutherland;Jami Gertz;Corey Feldman;Jamison Newlander;Brooke McCarter;Billy Wirth;Alex Winter;Chance Michael Corbitt;Alexander Bacon Chapman;Nori Morgan;Kelly Jo Minter;Tim Cappello
+Flatliners|1990|horror|Kiefer Sutherland;Julia Roberts;Kevin Bacon;William Baldwin;Oliver Platt;Kimberly Scott;Joshua Rudoy;Benjamin Mouton;Hope Davis
+Footloose|1984||Kevin Bacon;Lori Singer;John Lithgow;Dianne Wiest;Chris Penn;Sarah Jessica Parker;John Laughlin;Elizabeth Gorcey;Frances Lee McCain;Jim Youngs;Douglas Dirkson;Lynne Marta;Arthur Rosenberg;Timothy Scott
+Tremors|1990|horror;comedy|Kevin Bacon;Fred Ward;Finn Carter;Michael Gross;Reba McEntire;Bobby Jacoby;Charlotte Stewart;Tony Genaro;Ariana Richards;Richard Marcus;Victor Wong;Sunshine Parker;Michael Dan Wagner;Conrad Bachmann;Bibi Besch;John Goodman
+Friday the 13th|1980|horror|Betsy Palmer;Adrienne King;Jeannine Taylor;Robbi Morgan;Kevin Bacon;Harry Crosby;Laurie Bartram;Mark Nelson;Peter Brouwer
+Wild Things|1998|horror|Kevin Bacon;Matt Dillon;Neve Campbell;Theresa Russell;Denise Richards;Daphne Rubin-Vega;Robert Wagner;Bill Murray;Carrie Snodgress;Jeff Perry;Cory Pendergast;Marc Macaulay
+Sleepers|1996||Kevin Bacon;Billy Crudup;Robert De Niro;Ron Eldard;Minnie Driver;Vittorio Gassman;Dustin Hoffman;Terry Kinney;Bruno Kirby;Frank Medrano;Jason Patric;Joe Perrino;Brad Pitt;Brad Renfro;Geoffrey Wigdor;Jonathan Tucker;Wendell Pierce
+Back to the Future|1985|comedy|Michael J. Fox;Christopher Lloyd;Lea Thompson;Crispin Glover;Thomas F. Wilson;Claudia Wells;Marc McClure;Wendie Jo Sperber;George DiCenzo;Frances Lee McCain;James Tolkan;J. J. Cohen;Casey Siemaszko;Billy Zane;Harry Waters Jr.;Donald Fullilove
+Who Framed Roger Rabbit|1988|comedy|Bob Hoskins;Christopher Lloyd;Joanna Cassidy;Charles Fleischer;Stubby Kaye;Alan Tilvern;Richard LeParmentier;Joel Silver;Paul Springer;Richard Ridings;Edwin Craig;Lou Hirsch;Betsy Brantley;Kathleen Turner;Amy Irving;Mel Blanc;Mae Questel;Mary T. Radford;Joe Alaskey;David L. Lander;Fred Newman;June Foray;Russi Taylor;Les Perkins;Richard Williams;Wayne Allwine;Tony Anselmo;Peter Westy;Frank Sinatra;Tony Pope;Cherry Davis;Jack Angel;Corey Burton;Nancy Cartwright;Pat Buttram;Jim Cummings;Jim Gallant;Morgan Deare;Frank Welker;Pat Hingle;Ray Hingle
+The Addams Family|1991|comedy;horror|Anjelica Huston;Raul Julia;Christopher Lloyd;Dan Hedaya;Elizabeth Wilson;Judith Malina;Carel Struycken;Dana Ivey;Paul Benedict;Christina Ricci;Jimmy Workman;Christopher Hart
+Clue|1985|comedy|Eileen Brennan;Tim Curry;Madeline Kahn;Christopher Lloyd;Michael McKean;Martin Mull;Lesley Ann Warren;Colleen Camp;Lee Ving;Bill Henderson;Jane Wiedlin;Jeffrey Kramer;Kellye Nakahara
+The Rocky Horror Picture Show|1975|comedy;horror|Tim Curry;Susan Sarandon;Barry Bostwick;Richard O'Brien;Patricia Quinn;Nell Campbell;Jonathan Adams;Peter Hinwood;Meat Loaf;Charles Gray
+It|1990|horror|Tim Curry;Harry Anderson;Dennis Christopher;Richard Masur;Annette O'Toole;Tim Reid;John Ritter;Richard Thomas;Seth Green;Emily Perkins
+Legend|1985||Tom Cruise;Mia Sara;Tim Curry;David Bennent;Alice Playten;Billy Barty;Cork Hubbert
+Ferris Bueller's Day Off|1986|comedy|Matthew Broderick;Alan Ruck;Mia Sara;Jeffrey Jones;Jennifer Grey;Cindy Pickett;Lyman Ward;Edie McClurg;Charlie Sheen;Ben Stein;Del Close;Virginia Capers;Richard Edson;Larry Flash Jenkins;Kristy Swanson
+The Breakfast Club|1985|comedy|Emilio Estevez;Paul Gleason;Anthony Michael Hall;John Kapelos;Judd Nelson;Molly Ringwald;Ally Sheedy
+Sixteen Candles|1984|comedy|Molly Ringwald;Justin Henry;Michael Schoeffling;Haviland Morris;Gedde Watanabe;Anthony Michael Hall;Paul Dooley;Carlin Glynn;Blanche Baker;Edward Andrews;Billie Bird;Carole Cook;Max Showalter;Liane Curtis;John Cusack;Joan Cusack;Jami Gertz;Brian Doyle-Murray
+St. Elmo's Fire|1985||Emilio Estevez;Rob Lowe;Andrew McCarthy;Demi Moore;Judd Nelson;Ally Sheedy;Mare Winningham;Martin Balsam;Andie MacDowell
+Say Anything...|1989|comedy|John Cusack;Ione Skye;John Mahoney;Lili Taylor;Amy Brooks;Pamela Adlon;Jason Gould;Loren Dean;Bebe Neuwirth;Eric Stoltz;Chynna Phillips;Joan Cusack;Lois Chiles;Jeremy Piven
+High Fidelity|2000|comedy|John Cusack;Iben Hjejle;Todd Louiso;Jack Black;Lisa Bonet;Catherine Zeta-Jones;Joan Cusack;Tim Robbins;Chris Rehmann;Ben Carr;Lili Taylor;Joelle Carter;Natasha Gregson Wagner;Shannon Stillo;Drake Bell;Laura Whyte;Bruce Springsteen;Sara Gilbert;Beverly D'Angelo;Jill Peterson;Alex Désert;Robert Kinsey
+Grosse Pointe Blank|1997|comedy;action|John Cusack;Minnie Driver;Alan Arkin;Dan Aykroyd;Joan Cusack;Hank Azaria;K. Todd Freeman;Jeremy Piven;Mitch Ryan;Michael Cudlitz;Benny Urquidez;Barbara Harris;Belita Moreno
+Being John Malkovich|1999|comedy|John Cusack;Cameron Diaz;Catherine Keener;Orson Bean;Mary Kay Place;John Malkovich;Charlie Sheen;Ned Bellamy
+School of Rock|2003|comedy|Jack Black;Joan Cusack;Mike White;Sarah Silverman;Adam Pascal;Lucas Papaelias;Chris Stack;Miranda Cosgrove;Kevin Alexander Clark;Joey Gaydos Jr.;Robert Tsai;Maryam Hassan;Caitlin Hale;Aleisha Allen;Brian Falduto;Zachary Infante;James Hosey;Angelo Massagli;Cole Hawkins;Rebecca Brown;Jordan-Claire Green;Veronica Afflerbach;Adam Pascal
+Kung Fu Panda|2008|comedy|Jack Black;Dustin Hoffman;Angelina Jolie;Ian McShane;Jackie Chan;Seth Rogen;Lucy Liu;David Cross;Randall Duk Kim;James Hong;Dan Fogler;Michael Clarke Duncan
+Shallow Hal|2001|comedy|Gwyneth Paltrow;Jack Black;Jason Alexander;Joe Viterelli;Rene Kirby;Bruce McGill;Tony Robbins;Susan Ward;Zen Gesner;Brooke Burns;Laura Kightlinger;Molly Shannon
+Girl, Interrupted|1999||Winona Ryder;Angelina Jolie;Clea DuVall;Brittany Murphy;Elisabeth Moss;Jared Leto;Jeffrey Tambor;Vanessa Redgrave;Whoopi Goldberg
+Lara Croft: Tomb Raider|2001|action|Angelina Jolie;Jon Voight;Iain Glen;Noah Taylor;Daniel Craig;Christopher Barrie;Julian Rhind-Tutt;Leslie Phillips;Mark Collie;Rachel Appleton;Henry Wyndham;David Cheung;Ozzie Yue;Robert Phillips;Wai-Keung Lau;Jonathan Kemp;Richard Johnson
+Maleficent|2014||Angelina Jolie;Elle Fanning;Sharlto Copley;Imelda Staunton;Juno Temple;Lesley Manville;Sam Riley;Brenton Thwaites;Kenneth Cranham
+Wanted|2008|action|James McAvoy;Morgan Freeman;Angelina Jolie;Terence Stamp;Thomas Kretschmann;Common;Kristen Hager;Marc Warren;David O'Hara;Konstantin Khabensky;Chris Pratt
+Salt|2010|action|Angelina Jolie;Liev Schreiber;Chiwetel Ejiofor;Daniel Olbrychski;August Diehl;Daniel Pearce;Hunt Block;Andre Braugher;Olek Krupa;Cassidy Hinkle;Corey Stoll
+The Tourist|2010|action|Johnny Depp;Angelina Jolie;Paul Bettany;Timothy Dalton;Steven Berkoff;Rufus Sewell
+Atonement|2007||James McAvoy;Keira Knightley;Romola Garai;Saoirse Ronan;Vanessa Redgrave;Brenda Blethyn;Benedict Cumberbatch;Juno Temple;Patrick Kennedy;Harriet Walter;Peter Wight;Daniel Mays;Nonso Anozie;Gina McKee
+Pride & Prejudice|2005||Keira Knightley;Matthew Macfadyen;Brenda Blethyn;Donald Sutherland;Tom Hollander;Rosamund Pike;Jena Malone;Judi Dench;Carey Mulligan;Talulah Riley;Kelly Reilly;Claudie Blakley;Penelope Wilton;Peter Wight;Rupert Friend;Simon Woods
+Bend It Like Beckham|2002|comedy|Parminder Nagra;Keira Knightley;Jonathan Rhys Meyers;Anupam Kher;Archie Panjabi;Shaznay Lewis;Frank Harper;Juliet Stevenson
+The Imitation Game|2014||Benedict Cumberbatch;Keira Knightley;Matthew Goode;Rory Kinnear;Allen Leech;Matthew Beard;Charles Dance;Mark Strong
+1917|2019|action|George MacKay;Dean-Charles Chapman;Mark Strong;Andrew Scott;Richard Madden;Claire Duburcq;Colin Firth;Benedict Cumberbatch
+Tinker Tailor Soldier Spy|2011||Gary Oldman;Colin Firth;Tom Hardy;John Hurt;Toby Jones;Mark Strong;Benedict Cumberbatch;Ciarán Hinds;David Dencik;Stephen Graham;Simon McBurney;Svetlana Khodchenkova;Kathy Burke
+Darkest Hour|2017||Gary Oldman;Kristin Scott Thomas;Lily James;Stephen Dillane;Ronald Pickup;Ben Mendelsohn
+Harry Potter and the Philosopher's Stone|2001||Daniel Radcliffe;Rupert Grint;Emma Watson;John Cleese;Robbie Coltrane;Warwick Davis;Richard Griffiths;Richard Harris;Ian Hart;John Hurt;Alan Rickman;Fiona Shaw;Maggie Smith;Julie Walters;Tom Felton
+Harry Potter and the Prisoner of Azkaban|2004||Daniel Radcliffe;Rupert Grint;Emma Watson;Robbie Coltrane;Michael Gambon;Richard Griffiths;Gary Oldman;Alan Rickman;Fiona Shaw;Maggie Smith;Timothy Spall;David Thewlis;Emma Thompson;Julie Walters;Julie Christie;Tom Felton
+Harry Potter and the Goblet of Fire|2005||Daniel Radcliffe;Rupert Grint;Emma Watson;Robbie Coltrane;Ralph Fiennes;Michael Gambon;Brendan Gleeson;Jason Isaacs;Gary Oldman;Miranda Richardson;Alan Rickman;Maggie Smith;Timothy Spall;Robert Pattinson;David Tennant;Frances de la Tour
+Harry Potter and the Order of the Phoenix|2007||Daniel Radcliffe;Rupert Grint;Emma Watson;Helena Bonham Carter;Robbie Coltrane;Ralph Fiennes;Michael Gambon;Brendan Gleeson;Richard Griffiths;Jason Isaacs;Gary Oldman;Alan Rickman;Fiona Shaw;Maggie Smith;Imelda Staunton;David Thewlis;Emma Thompson;Julie Walters;Evanna Lynch
+Harry Potter and the Deathly Hallows – Part 2|2011||Daniel Radcliffe;Rupert Grint;Emma Watson;Helena Bonham Carter;Robbie Coltrane;Warwick Davis;Ralph Fiennes;Michael Gambon;John Hurt;Jason Isaacs;Gary Oldman;Alan Rickman;Maggie Smith;David Thewlis;Julie Walters;Ciarán Hinds;Kelly Macdonald;Emma Thompson;Jim Broadbent;Tom Felton
+Fantastic Beasts and Where to Find Them|2016||Eddie Redmayne;Katherine Waterston;Dan Fogler;Alison Sudol;Ezra Miller;Samantha Morton;Jon Voight;Carmen Ejogo;Colin Farrell;Johnny Depp
+The Theory of Everything|2014||Eddie Redmayne;Felicity Jones;Charlie Cox;Emily Watson;Simon McBurney;David Thewlis
+My Week with Marilyn|2011||Michelle Williams;Eddie Redmayne;Kenneth Branagh;Judi Dench;Dominic Cooper;Julia Ormond;Emma Watson;Derek Jacobi;Toby Jones;Zoë Wanamaker
+Skyfall (Finney)|2012|action|Albert Finney;Daniel Craig
+Notes on a Scandal|2006||Judi Dench;Cate Blanchett;Bill Nighy;Andrew Simpson;Tom Georgeson;Michael Maloney;Joanna Scanlan
+Philomena|2013||Judi Dench;Steve Coogan;Sophie Kennedy Clark;Mare Winningham;Barbara Jefford;Ruth McCabe;Peter Hermann;Sean Mahon;Anna Maxwell Martin;Michelle Fairley
+The Best Exotic Marigold Hotel|2011|comedy|Judi Dench;Bill Nighy;Penelope Wilton;Dev Patel;Celia Imrie;Ronald Pickup;Tom Wilkinson;Maggie Smith
+Slumdog Millionaire|2008||Dev Patel;Freida Pinto;Madhur Mittal;Anil Kapoor;Irrfan Khan
+Gosford Park|2001|comedy|Michael Gambon;Kristin Scott Thomas;Camilla Rutherford;Charles Dance;Maggie Smith;Geraldine Somerville;Tom Hollander;Natasha Wightman;Jeremy Northam;Bob Balaban;James Wilby;Claudie Blakley;Laurence Fox;Trent Ford;Ryan Phillippe;Stephen Fry;Kelly Macdonald;Clive Owen;Helen Mirren;Eileen Atkins;Emily Watson;Alan Bates;Derek Jacobi;Richard E. Grant
+The Queen|2006||Helen Mirren;Michael Sheen;James Cromwell;Sylvia Syms;Alex Jennings;Helen McCrory;Roger Allam;Mark Bazeley
+Calendar Girls|2003|comedy|Helen Mirren;Julie Walters;John Alderton;Linda Bassett;Annette Crosbie;Philip Glenister;Ciarán Hinds;Celia Imrie;Geraldine James;Penelope Wilton
+RED|2010|action;comedy|Bruce Willis;Morgan Freeman;John Malkovich;Helen Mirren;Karl Urban;Mary-Louise Parker;Brian Cox;Julian McMahon;Rebecca Pidgeon;Ernest Borgnine;James Remar;Richard Dreyfuss
+Billy Elliot|2000||Jamie Bell;Julie Walters;Gary Lewis;Jamie Draven;Jean Heywood;Stuart Wells;Adam Cooper
+Educating Rita|1983|comedy|Michael Caine;Julie Walters;Michael Williams;Maureen Lipman
+Trainspotting|1996||Ewan McGregor;Ewen Bremner;Jonny Lee Miller;Kevin McKidd;Robert Carlyle;Kelly Macdonald;Peter Mullan;Shirley Henderson;Irvine Welsh
+The Full Monty|1997|comedy|Robert Carlyle;Tom Wilkinson;Mark Addy;Lesley Sharp;Emily Woof;Steve Huison;Paul Barber;Hugo Speer
+Brassed Off|1996|comedy|Pete Postlethwaite;Tara Fitzgerald;Ewan McGregor;Stephen Tompkinson;Jim Carter
+In the Name of the Father|1993||Daniel Day-Lewis;Emma Thompson;Pete Postlethwaite;John Lynch;Corin Redgrave
+My Left Foot|1989||Daniel Day-Lewis;Brenda Fricker;Alison Whelan;Kirsten Sheridan;Declan Croghan;Eanna MacLiam;Hugh O'Conor;Ray McAnally;Fiona Shaw;Cyril Cusack;Phelim Drew;Ruth McCabe
+There Will Be Blood|2007||Daniel Day-Lewis;Paul Dano;Kevin J. O'Connor;Ciarán Hinds;Dillon Freasier
+Gangs of New York|2002|action|Leonardo DiCaprio;Daniel Day-Lewis;Cameron Diaz;Jim Broadbent;John C. Reilly;Henry Thomas;Liam Neeson;Brendan Gleeson
+Lincoln|2012||Daniel Day-Lewis;Sally Field;David Strathairn;Joseph Gordon-Levitt;James Spader;Hal Holbrook;Tommy Lee Jones;Jared Harris;Lee Pace;Michael Stuhlbarg;Jackie Earle Haley;John Hawkes;Bruce McGill;Tim Blake Nelson;Joseph Cross;Walton Goggins;Gloria Reuben;David Costabile
+The Last of the Mohicans|1992|action|Daniel Day-Lewis;Madeleine Stowe;Russell Means;Eric Schweig;Jodhi May;Steven Waddington;Wes Studi;Maurice Roëves;Patrice Chéreau;Pete Postlethwaite
+Phantom Thread|2017||Daniel Day-Lewis;Vicky Krieps;Lesley Manville
+Schindler's List|1993||Liam Neeson;Ben Kingsley;Ralph Fiennes;Caroline Goodall;Jonathan Sagall;Embeth Davidtz
+Taken|2008|action|Liam Neeson;Maggie Grace;Famke Janssen;Leland Orser;Jon Gries;David Warshofsky;Holly Valance;Katie Cassidy;Xander Berkeley;Olivier Rabourdin
+Michael Collins|1996||Liam Neeson;Aidan Quinn;Stephen Rea;Alan Rickman;Julia Roberts;Ian Hart;Brendan Gleeson;Charles Dance
+Rob Roy|1995|action|Liam Neeson;Jessica Lange;John Hurt;Tim Roth;Eric Stoltz;Andrew Keir;Brian Cox;Brian McCardie
+Gandhi|1982||Ben Kingsley;Candice Bergen;Edward Fox;John Gielgud;Trevor Howard;John Mills;Martin Sheen;Rohini Hattangadi;Ian Charleson;Athol Fugard;Roshan Seth;Saeed Jaffrey;Amrish Puri;Daniel Day-Lewis;Richard Griffiths;Nigel Hawthorne;Bernard Hill;Michael Hordern;Shreeram Lagoo;Om Puri;Geraldine James
+Sexy Beast|2000|action|Ray Winstone;Ben Kingsley;Ian McShane;Amanda Redman;James Fox;Cavan Kendall;Julianne White;Álvaro Monje
+The English Patient|1996||Ralph Fiennes;Juliette Binoche;Willem Dafoe;Kristin Scott Thomas;Naveen Andrews;Colin Firth;Julian Wadham;Jürgen Prochnow;Kevin Whately;Clive Merrison;Nino Castelnuovo;Hichem Rostom;Peter Rühring;Geordie Johnson;Torri Higginson;Liisa Repo-Martell;Raymond Coulthard;Philip Whitchurch;Lee Ross;Anthony Smee;Matthew Ferguson;Jason Done
+Shakespeare in Love (Firth)|1998|comedy|Colin Firth;Judi Dench
+A Single Man|2009||Colin Firth;Julianne Moore;Nicholas Hoult;Matthew Goode;Jon Kortajarena;Paulette Lamori;Ryan Simpkins;Ginnifer Goodwin;Teddy Sears;Lee Pace;Erin Daniels;Aline Weber;Nicole Steinwedell;Keri Lynn Pratt;Jenna Gavigan;Alicia Carr;Elizabeth Harnois;Marlene Clark;Ridley Elizabeth Wilson
+Easter Parade|1948|comedy|Judy Garland;Fred Astaire;Peter Lawford;Ann Miller;Jules Munshin
+The Lion in Winter|1968||Peter O'Toole;Katharine Hepburn;Anthony Hopkins;John Castle;Nigel Terry;Timothy Dalton;Jane Merrow;Nigel Stock
+Becket|1964||Richard Burton;Peter O'Toole;John Gielgud;Donald Wolfit;Martita Hunt;Pamela Brown;Siân Phillips;Paolo Stoppa;Gino Cervi;David Weston;Felix Aylmer
+The Dirty Dozen|1967|action|Lee Marvin;Ernest Borgnine;Charles Bronson;Jim Brown;John Cassavetes;Richard Jaeckel;George Kennedy;Trini Lopez;Ralph Meeker;Robert Ryan;Telly Savalas;Donald Sutherland;Clint Walker;Robert Webber
+Cat Ballou|1965|comedy|Jane Fonda;Lee Marvin;Michael Callan;Dwayne Hickman;Nat King Cole;Stubby Kaye;Tom Nardini;John Marley;Reginald Denny;Jay C. Flippen;Arthur Hunnicutt;Bruce Cabot
+Paint Your Wagon|1969|comedy|Lee Marvin;Clint Eastwood;Jean Seberg;Harve Presnell;Ray Walston
+The Great Dictator|1940|comedy|Charlie Chaplin;Paulette Goddard;Jack Oakie;Reginald Gardiner;Henry Daniell;Billy Gilbert
+Limelight|1952|comedy|Charlie Chaplin;Claire Bloom;Nigel Bruce;Buster Keaton;Sydney Chaplin;Norman Lloyd;Marjorie Bennett
+A Countess from Hong Kong|1967|comedy|Marlon Brando;Sophia Loren;Sydney Chaplin;Tippi Hedren;Patrick Cargill;Margaret Rutherford;Charlie Chaplin
+Houseboat|1958|comedy|Cary Grant;Sophia Loren;Martha Hyer;Harry Guardino
+El Cid|1961|action|Charlton Heston;Sophia Loren;Raf Vallone;Geneviève Page;John Fraser;Gary Raymond;Hurd Hatfield;Massimo Serato;Frank Thring;Herbert Lom
+The Pride and the Passion|1957|action|Cary Grant;Frank Sinatra;Sophia Loren;Theodore Bikel;John Wengraf;Jay Novello
+Viva Las Vegas|1964|comedy|Elvis Presley;Ann-Margret;Cesare Danova;William Demarest;Nicky Blair
+Jailhouse Rock|1957||Elvis Presley;Judy Tyler;Mickey Shaughnessy;Dean Jones;Jennifer Holden
+And God Created Woman|1956||Brigitte Bardot;Curd Jürgens;Jean-Louis Trintignant;Christian Marquand
+Contempt|1963||Brigitte Bardot;Michel Piccoli;Jack Palance;Fritz Lang;Giorgia Moll
+Seven Samurai|1954|action|Toshiro Mifune;Takashi Shimura;Keiko Tsushima;Yukiko Shimazaki;Kamatari Fujiwara;Daisuke Katō;Isao Kimura;Minoru Chiaki;Seiji Miyaguchi
+Red Sun|1971|action|Charles Bronson;Toshiro Mifune;Alain Delon;Ursula Andress;Capucine
+Grand Prix|1966|action|James Garner;Eva Marie Saint;Yves Montand;Toshiro Mifune;Brian Bedford;Jessica Walter;Antonio Sabàto;Françoise Hardy;Adolfo Celi;Claude Dauphin;Geneviève Page
+Midway|1976|action|Charlton Heston;Henry Fonda;James Coburn;Glenn Ford;Hal Holbrook;Toshiro Mifune;Robert Mitchum;Cliff Robertson;Robert Wagner;Robert Webber;Ed Nelson;James Shigeta;Christina Kokubo;Monte Markham;Biff McGuire;Kevin Dobson;Christopher George;Glenn Corbett;Gregory Walcott;Edward Albert;Dabney Coleman;Erik Estrada;Tom Selleck;Pat Morita
+The Nutcracker and the Four Realms|2018|christmas|Mackenzie Foy;Keira Knightley;Helen Mirren;Morgan Freeman;Eugenio Derbez;Matthew Macfadyen;Richard E. Grant;Misty Copeland;Jayden Fowora-Knight;Omid Djalili;Ellie Bamber;Tom Sweet;Jack Whitehall
+Last Christmas|2019|christmas;comedy|Emilia Clarke;Henry Golding;Michelle Yeoh;Emma Thompson;Boris Isaković;Lydia Leonard;Peter Mygind;Patti LuPone;Rebecca Root;Ritu Arya;Ansu Kabia;Sue Perkins
+Klaus|2019|christmas;comedy|Jason Schwartzman;J.K. Simmons;Rashida Jones;Will Sasso;Neda Margrethe Labba;Sergio Pablos;Norm Macdonald;Joan Cusack
+Arthur Christmas|2011|christmas;comedy|James McAvoy;Hugh Laurie;Bill Nighy;Jim Broadbent;Imelda Staunton;Ashley Jensen;Marc Wootton;Laura Linney;Eva Longoria;Ramona Marquez;Michael Palin;Joan Cusack;Rhys Darby;Robbie Coltrane;Jane Horrocks;Iain McKee;Andy Serkis
+Spirited|2022|christmas;comedy|Will Ferrell;Ryan Reynolds;Octavia Spencer;Sunita Mani;Patrick Page;Tracy Morgan;Aimee Carrero
+Violent Night|2022|christmas;action;comedy|David Harbour;John Leguizamo;Alex Hassell;Alexis Louder;Edi Patterson;Cam Gigandet;Leah Brady;Beverly D'Angelo
+Red One|2024|christmas;action;comedy|Dwayne Johnson;Chris Evans;Lucy Liu;J.K. Simmons;Kiernan Shipka;Bonnie Hunt;Kristofer Hivju;Nick Kroll;Wesley Kimmel;Mary Elizabeth Ellis
+Noelle|2019|christmas;comedy|Anna Kendrick;Bill Hader;Kingsley Ben-Adir;Billy Eichner;Julie Hagerty;Shirley MacLaine
+A Christmas Story|1983|christmas;comedy|Peter Billingsley;Melinda Dillon;Darren McGavin;Ian Petrella;Scott Schwartz;R. D. Robb;Tedde Moore;Yano Anaya;Zack Ward;Jeff Gillen;Colin Fox
+The Night Before|2015|christmas;comedy|Joseph Gordon-Levitt;Seth Rogen;Anthony Mackie;Lizzy Caplan;Jillian Bell;Mindy Kaling;Michael Shannon;Lorraine Toussaint;Heidi Montag;Ilana Glazer;Miley Cyrus;James Franco;Baron Vaughn;Tracy Morgan
+Bad Santa|2003|christmas;comedy|Billy Bob Thornton;Tony Cox;Brett Kelly;Lauren Graham;Lauren Tom;Bernie Mac;John Ritter;Cloris Leachman;Ajay Naidu;Ethan Phillips;Alex Borstein;Max Van Ville;Billy Gardell;Bryan Callen;Tom McGowan;Lorna Scott;Harrison Bieker;Ryan Pinkston
+Office Christmas Party|2016|christmas;comedy|Jason Bateman;Olivia Munn;T. J. Miller;Jennifer Aniston;Kate McKinnon;Courtney B. Vance;Jillian Bell;Rob Corddry;Vanessa Bayer;Randall Park;Sam Richardson;Karan Soni;Jamie Chung;Abbey Lee;Matt Walsh;Ben Falcone;Fortune Feimster;Andrew Leeds;Oscar Nuñez;Rizwan Manji
+Love the Coopers|2015|christmas;comedy|Alan Arkin;John Goodman;Ed Helms;Diane Keaton;Jake Lacy;Anthony Mackie;Amanda Seyfried;June Squibb;Marisa Tomei;Olivia Wilde;Steve Martin;Timothée Chalamet
+The Holdovers|2023|christmas;comedy|Paul Giamatti;Da'Vine Joy Randolph;Dominic Sessa;Carrie Preston;Brady Hepner;Ian Dolley;Jim Kaplan;Michael Provost;Andrew Garman;Naheem Garcia;Stephen Thorne;Gillian Vigman;Tate Donovan;Darby Lily Hughes;Kelly AuCoin
+Carol (christmas)|2015|christmas|Cate Blanchett;Rooney Mara;Kyle Chandler;Sarah Paulson
+Batman Returns (christmas)|1992|christmas;superhero|Michael Keaton;Danny DeVito;Michelle Pfeiffer;Christopher Walken
+Kiss Kiss Bang Bang|2005|christmas;action;comedy|Robert Downey Jr.;Val Kilmer;Michelle Monaghan;Corbin Bernsen;Dash Mihok;Larry Miller;Rockmond Dunbar;Shannyn Sossamon
+Iron Man 3|2013|superhero;christmas|Robert Downey Jr.;Gwyneth Paltrow;Don Cheadle;Guy Pearce;Rebecca Hall;Stéphanie Szostak;James Badge Dale;Jon Favreau;Ben Kingsley
+Eyes Wide Shut (christmas)|1999|christmas|Tom Cruise;Nicole Kidman
+The Shop Around the Corner (christmas)|1940|christmas|James Stewart;Margaret Sullavan
+You've Got Mail (christmas)|1998|christmas|Tom Hanks;Meg Ryan
+Black Christmas|1974|christmas;horror|Olivia Hussey;Keir Dullea;Margot Kidder;John Saxon;Marian Waldman;Andrea Martin;James Edmond;Doug McGrath;Art Hindle;Lynne Griffin
+While You Were Sleeping|1995|christmas;comedy|Sandra Bullock;Bill Pullman;Peter Gallagher;Peter Boyle;Jack Warden;Glynis Johns;Micole Mercurio;Jason Bernard;Michael Rispoli;Ally Walker;Monica Keena
+Prancer|1989|christmas|Sam Elliott;Rebecca Harrell Tickell;Cloris Leachman;Abe Vigoda
+Trading Places (christmas)|1983|christmas|Eddie Murphy;Dan Aykroyd;Jamie Lee Curtis
+Furious 7 (Emmanuel)|2015|action|Nathalie Emmanuel;Vin Diesel;Dwayne Johnson;Jason Statham
+F9|2021|action|Vin Diesel;Michelle Rodriguez;Tyrese Gibson;Nathalie Emmanuel;John Cena;Charlize Theron;Helen Mirren;Kurt Russell
+The Maze Runner: The Scorch Trials|2015|action|Dylan O'Brien;Thomas Brodie-Sangster;Kaya Scodelario;Giancarlo Esposito;Aidan Gillen;Barry Pepper;Nathalie Emmanuel
+Captain Marvel (Chan)|2019|superhero|Gemma Chan;Brie Larson;Samuel L. Jackson;Jude Law;Ben Mendelsohn
+Eternals|2021|superhero|Gemma Chan;Richard Madden;Kumail Nanjiani;Lia McHugh;Brian Tyree Henry;Lauren Ridloff;Barry Keoghan;Don Lee;Kit Harington;Salma Hayek;Angelina Jolie
+Monty Python and the Holy Grail|1975|comedy|Graham Chapman;John Cleese;Terry Gilliam;Eric Idle;Terry Jones;Michael Palin
+Monty Python's Life of Brian|1979|comedy|Graham Chapman;John Cleese;Terry Gilliam;Eric Idle;Terry Jones;Michael Palin
+Women Talking|2022||Rooney Mara;Claire Foy;Jessie Buckley;Judith Ivey;Ben Whishaw;Frances McDormand
+Judy|2019||Renée Zellweger;Jessie Buckley;Finn Wittrock;Rufus Sewell;Michael Gambon
+I'm Thinking of Ending Things|2020|horror|Jesse Plemons;Jessie Buckley;Toni Collette;David Thewlis
+Men|2022|horror|Jessie Buckley;Rory Kinnear;Paapa Essiedu
+Mighty Aphrodite|1995|comedy|Woody Allen;Mira Sorvino;Helena Bonham Carter;F. Murray Abraham;Michael Rapaport;Claire Bloom;Olympia Dukakis;Jack Warden;Peter Weller
+Romy and Michele's High School Reunion|1997|comedy|Mira Sorvino;Lisa Kudrow;Janeane Garofalo;Alan Cumming
+Mimic|1997|horror|Mira Sorvino;Jeremy Northam;Josh Brolin;Charles S. Dutton;F. Murray Abraham
+Amadeus|1984||F. Murray Abraham;Tom Hulce;Elizabeth Berridge;Jeffrey Jones
+Rebecca|1940||Laurence Olivier;Joan Fontaine;George Sanders;Judith Anderson
+Marathon Man|1976|action|Dustin Hoffman;Laurence Olivier;Roy Scheider;William Devane;Marthe Keller
+Sleuth|1972||Laurence Olivier;Michael Caine
+Clash of the Titans|1981|action|Harry Hamlin;Laurence Olivier;Judi Dench;Maggie Smith;Claire Bloom;Burgess Meredith;Ursula Andress
+Indiana Jones and the Temple of Doom|1984|action|Harrison Ford;Kate Capshaw;Jonathan Ke Quan;Amrish Puri
+The Goonies|1985|comedy|Sean Astin;Josh Brolin;Jeff Cohen;Corey Feldman;Kerri Green;Martha Plimpton;Jonathan Ke Quan
+Reversal of Fortune|1990||Glenn Close;Jeremy Irons;Ron Silver;Annabella Sciorra
+Die Hard with a Vengeance (Irons)|1995|action|Jeremy Irons;Bruce Willis
+Whiplash|2014||Miles Teller;J.K. Simmons;Paul Reiser;Melissa Benoist
+Juno|2007|comedy|Elliot Page;Michael Cera;Jennifer Garner;Jason Bateman;Allison Janney;J.K. Simmons
+Shampoo|1975|comedy|Warren Beatty;Julie Christie;Goldie Hawn;Lee Grant;Jack Warden;Carrie Fisher
+Don't Look Now|1973|horror|Julie Christie;Donald Sutherland
+Heaven Can Wait|1978|comedy|Warren Beatty;Julie Christie;James Mason;Jack Warden;Charles Grodin;Dyan Cannon
+Far from the Madding Crowd|1967||Julie Christie;Terence Stamp;Peter Finch;Alan Bates
+The Night of the Hunter|1955|horror|Robert Mitchum;Shelley Winters;Lillian Gish
+Mogambo (Gardner)|1953||Ava Gardner;Grace Kelly
+The Barefoot Contessa|1954||Humphrey Bogart;Ava Gardner;Edmond O'Brien
+On the Beach|1959||Gregory Peck;Ava Gardner;Fred Astaire;Anthony Perkins
+The Night of the Iguana|1964||Richard Burton;Ava Gardner;Deborah Kerr;Sue Lyon
+The Blue Max|1966|action|George Peppard;James Mason;Ursula Andress
+Tobruk|1967|action|Rock Hudson;George Peppard;Nigel Green
+The Carpetbaggers|1964||George Peppard;Alan Ladd;Carroll Baker;Bob Cummings;Martha Hyer
+Brazil|1985|comedy|Jonathan Pryce;Robert De Niro;Michael Palin;Katherine Helmond;Ian Holm;Bob Hoskins
+Ball of Fire|1941|comedy|Gary Cooper;Barbara Stanwyck;Dana Andrews
+Meet John Doe|1941||Gary Cooper;Barbara Stanwyck;Walter Brennan
+For a Few Dollars More|1965|action|Clint Eastwood;Lee Van Cleef;Gian Maria Volonté;Klaus Kinski
+The Man Who Shot Liberty Valance (Van Cleef)|1962|action|Lee Van Cleef;James Stewart;John Wayne;Lee Marvin
+A Funny Thing Happened on the Way to the Forum|1966|comedy|Zero Mostel;Phil Silvers;Buster Keaton;Jack Gilford;Michael Crawford
+Lawrence of Arabia (Rains)|1962|action|Claude Rains;Peter O'Toole
+The Invisible Man|1933|horror|Claude Rains;Gloria Stuart

@@ -115,6 +115,43 @@ is a player's public profile.
   notifications with it (foreign keys cascade). Reports about others are kept for
   moderation without the reporter's identity.
 
+## Competition (migration 20261224100000_competition.sql)
+
+Run it in the Supabase SQL Editor after the Clubhouse migration. It adds no
+paid features and stores nothing new about players except league membership.
+
+- **Leaderboards** (`leaderboard()`): Daily, Weekly, each official course, and
+  XP. Scopes: everyone, friends, or a league. Only `verification = 'server'`
+  games count (the Worker records them; players cannot write scores).
+  Daily and Weekly use each player's first finished round; a course board uses
+  each player's first round on that course. Later rounds are practice: they
+  show as personal bests on the course page but never move a ranking. Ties
+  share a place. Blocked players are left out; private players are counted
+  but not named.
+- **Weekly Challenge**: course `WEEKxx` for week *n* (week 1 starts Monday
+  21 December 2026, 00:00 UTC), opened only when its week starts. Weeks are
+  settled when anyone next loads the standings (`cl_settle_weeks()`); everyone
+  tied for the best completed score earns the Weekly Champion trophy.
+- **Leagues**: private, joined by code or `/l/CODE` link; up to 50 members,
+  20 leagues a player, 10 created. Points per week since the league started:
+  one for each member who finished at or below you.
+- **Activity**: friends' trophies, weekly wins, course records and finished
+  challenges from the last 30 days. Never routes; players whose stats are
+  private don't appear.
+- **Seasons and majors** are not built. A season can later be a date range
+  over the same `games` rows, and a major a special official course plus a
+  weekly-style board.
+
+### Official courses
+
+`data/official-courses.json` is built by `scripts/build-official-courses.ts`.
+It holds 12 championships, each with a 9-hole and an 18-hole course, plus 53
+Weekly Challenges. Every hole has a route proved by the reference casts in
+`data/film-casts.txt`. Par is the shortest proved route plus two strokes (three
+on easy courses), from 4 to 7. The eight original codes keep their holes,
+records and links. A published course never changes: new holes mean a new
+code.
+
 ## Designed, not yet created
 
 These tables come with the features that need them:

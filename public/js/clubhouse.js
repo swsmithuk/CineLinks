@@ -5,7 +5,8 @@
 import { $, app, esc, icon, modal, navigate, store, toast, topbar, toPar, meta } from "./core.js";
 import { accountsEnabled, myUsername, rpcCall, signedIn } from "./account.js";
 import { achievements, rank } from "./stats.js";
-import { challengeUrl, shareSheet } from "./share.js";
+import { challengeUrl, shareSheet, track } from "./share.js";
+import { activityCard, leaguesCard, loadWeeklyStanding, weeklyCard } from "./competition.js";
 
 const nameOf = (p) => p?.display_name || p?.username || "A player";
 const handle = (p) => (p?.username ? "@" + p.username : "");
@@ -55,14 +56,18 @@ export async function clubhouseScreen() {
   const el = $("#club");
   if (!el) return;
   const unread = notes.filter((n) => !n.read);
-  const open = challenges.filter((c) => c.status === "pending");
+  const yourMove = challenges.filter((c) => c.status === "pending" && c.incoming);
+  const waiting = challenges.filter((c) => c.status === "pending" && !c.incoming);
   const done = challenges.filter((c) => c.status === "completed").slice(0, 5);
+  const group = (title, list) => (list.length ? `<h4 class="small-h">${title}</h4><ul class="pl-list">${list.map(challengeRow).join("")}</ul>` : "");
   const myName = me;
   el.innerHTML = `
     ${myName ? "" : `<div class="card nudge">${icon("info")}<span>Choose a username in My Profile so friends can find you.</span><a class="small-btn primary" href="/profile" data-link>Choose</a></div>`}
     ${notes.length ? `<div class="card"><div class="row between"><h3>${icon("bell")} Updates</h3>${unread.length ? `<span class="tag gold">${unread.length} new</span>` : ""}</div>
       <ul class="notes">${notes.slice(0, 6).map(noteRow).join("")}</ul></div>` : ""}
-    ${open.length ? `<div class="card"><h3>${icon("swords")} Challenges</h3><ul class="pl-list">${open.map(challengeRow).join("")}</ul></div>` : ""}
+    ${weeklyCard({ compact: true })}
+    ${yourMove.length || waiting.length || done.length ? `<div class="card" id="inbox"><h3>${icon("swords")} Challenges</h3>
+      ${group(`Pending · your move (${yourMove.length})`, yourMove)}${group(`Active · waiting for your friend (${waiting.length})`, waiting)}${group("Completed", done)}</div>` : ""}
     ${social.incoming.length || social.outgoing.length ? `<div class="card" id="requests"><h3>${icon("inbox")} Friend requests</h3><ul class="pl-list">
       ${social.incoming.map((p) => playerRow(p, `<button class="small-btn primary" data-cl="accept" data-id="${p.id}">Accept</button><button class="small-btn" data-cl="decline" data-id="${p.id}">Decline</button>`)).join("")}
       ${social.outgoing.map((p) => playerRow(p, `<span class="tag">Requested</span><button class="small-btn ghost" data-cl="cancel" data-id="${p.id}">Cancel</button>`)).join("")}</ul></div>` : ""}
@@ -70,7 +75,8 @@ export async function clubhouseScreen() {
       ${social.friends.length
         ? `<ul class="pl-list">${social.friends.map((p) => playerRow(p, `<button class="icon-btn small" data-cl="challenge" data-id="${p.id}" aria-label="Challenge ${esc(nameOf(p))}">${icon("swords")}</button><button class="icon-btn small" data-cl="h2h" data-id="${p.id}" aria-label="Head to head with ${esc(nameOf(p))}">${icon("chart-column")}</button>`)).join("")}</ul>`
         : `<p class="muted small">No friends yet. Find players by username below, or send your invite link.</p>`}</div>
-    ${done.length ? `<div class="card"><h3>${icon("trophy")} Recent challenge results</h3><ul class="pl-list">${done.map(challengeRow).join("")}</ul></div>` : ""}
+    <div class="card" id="activity"></div>
+    <div class="card" id="leagues"></div>
     <div class="card" id="find"><h3>${icon("search")} Find players</h3>
       <input id="find-q" type="search" placeholder="Search by username" autocapitalize="off" autocomplete="off" maxlength="21">
       <ul class="pl-list" id="find-results"></ul></div>
@@ -84,6 +90,10 @@ export async function clubhouseScreen() {
     t = setTimeout(() => search(e.target.value, friends), 300);
   });
   if (unread.length) rpcCall("read_notifications").catch(() => {});
+  track("view", "clubhouse");
+  loadWeeklyStanding();
+  leaguesCard($("#leagues"));
+  activityCard($("#activity"), new Map(achievements().map((a) => [a.key, a])));
 }
 
 const NOTE = {
@@ -91,9 +101,11 @@ const NOTE = {
   friend_accepted: (n) => `<b>${esc(nameOf(n))}</b> accepted your friend request`,
   challenge: (n) => `<b>${esc(nameOf(n))}</b> challenged you`,
   challenge_done: (n) => `Your challenge with <b>${esc(nameOf(n))}</b> is complete`,
+  weekly_win: (_, n) => `You won Weekly Challenge ${esc(n.ref)}! The Weekly Champion trophy is yours`,
+  league_join: (a, n) => `<b>${esc(nameOf(a))}</b> joined <b>${esc(n.ref)}</b>`,
 };
 const noteRow = (n) =>
-  `<li class="${n.read ? "" : "unread"}">${n.actor?.username ? `<a href="/u/${esc(n.actor.username)}" data-link>` : "<span>"}${NOTE[n.kind]?.(n.actor) ?? ""}${n.actor?.username ? "</a>" : "</span>"}
+  `<li class="${n.read ? "" : "unread"}">${n.actor?.username ? `<a href="/u/${esc(n.actor.username)}" data-link>` : "<span>"}${NOTE[n.kind]?.(n.actor, n) ?? ""}${n.actor?.username ? "</a>" : "</span>"}
    <span class="tiny muted">${esc(ago(n.at))}</span></li>`;
 function ago(at) {
   const m = Math.round((Date.now() - Date.parse(at)) / 60000);
@@ -189,7 +201,7 @@ function shareInvite() {
 /** Choose how to challenge a friend: a live game (set up as usual) or a course. */
 export function challengeModal(friend) {
   const mine = Object.values(store.get("courses", {})).filter((c) => /^[A-HJ-NP-Z2-9]{6}$/.test(c.code));
-  const courses = [...(meta.official ?? []).map((c) => ({ code: c.code, name: c.name, tag: "Official" })), ...mine.map((c) => ({ code: c.code, name: c.name, tag: "My course" }))];
+  const courses = [...(meta.official ?? []).map((c) => ({ code: c.code, name: c.name, tag: `Official · ${c.holes}` })), ...mine.map((c) => ({ code: c.code, name: c.name, tag: "My course" }))];
   modal(`<h2>Challenge ${esc(nameOf(friend))}</h2>
     <button class="block big primary" id="ch-live">${icon("radio")}Live game<small>Quick Duel, golf or match play. ${esc(nameOf(friend))} gets an invite when your lobby opens.</small></button>
     <h3 class="small-h field">${icon("map")} Or a course, played whenever you like</h3>
@@ -209,6 +221,7 @@ export function challengeModal(friend) {
 async function sendChallenge(friend, kind, payload) {
   try {
     await call("send_challenge", { p_user: friend.id, p_kind: kind, p_payload: payload });
+    track("invite", kind);
     modal(null);
     toast(`Challenge sent to ${nameOf(friend)}`, "good");
   } catch {}
@@ -239,7 +252,7 @@ export function lobbyInvites(code, mode) {
   if (pending && Date.now() - pending.at < 30 * 60_000) {
     store.del("inviteTo");
     rpcCall("send_challenge", { p_user: pending.id, p_kind: "room", p_payload: { code, mode } })
-      .then(() => toast(`${pending.name} has been invited`, "good"))
+      .then(() => (toast(`${pending.name} has been invited`, "good"), track("invite", "room")))
       .catch((e) => toast(e.message, "error"));
   }
 }

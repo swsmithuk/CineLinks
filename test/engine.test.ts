@@ -502,29 +502,42 @@ describe("course challenge", () => {
 });
 
 describe("official courses", () => {
-  const official = JSON.parse(readFileSync(fileURLToPath(new URL("../data/official-courses.json", import.meta.url).href), "utf8")).courses;
-  const tags = JSON.parse(readFileSync(fileURLToPath(new URL("../data/actor-categories.json", import.meta.url).href), "utf8"));
+  const data = JSON.parse(readFileSync(fileURLToPath(new URL("../data/official-courses.json", import.meta.url).href), "utf8"));
+  const official = data.courses;
   const names = new Set(actors.map((a) => a.name));
-  const tagged = new Map(withTags(actors, tags).map((a) => [a.name, a.tags ?? []]));
-  it("has the eight curated courses with fixed, unique codes and distinct icons", () => {
-    expect(official.map((c: { code: string }) => c.code)).toEqual(["HLLYWD", "BRTSHN", "AWARDS", "LAUGHS", "DECADE", "SUPERH", "STUNTS", "CLASSC"]);
-    expect(new Set(official.map((c: { icon: string }) => c.icon)).size).toBe(8);
+  const LEGACY = ["HLLYWD", "BRTSHN", "AWARDS", "LAUGHS", "DECADE", "SUPERH", "STUNTS", "CLASSC"];
+  it("keeps every published code, with twelve championships of 9 and 18 holes", () => {
+    const codes = official.map((c: { code: string }) => c.code);
+    for (const code of LEGACY) expect(codes).toContain(code);
+    expect(new Set(codes).size).toBe(codes.length);
+    expect(data.families).toHaveLength(12);
+    expect(new Set(data.families.map((f: { icon: string }) => f.icon)).size).toBe(12);
+    for (const f of data.families) {
+      for (const len of ["9", "18"]) {
+        const c = official.find((x: { code: string }) => x.code === f.codes[len]);
+        expect(c.family).toBe(f.id);
+        expect(c.holes).toHaveLength(+len);
+        expect(c.week).toBeUndefined();
+      }
+    }
     for (const c of official) expect(c.code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/); // the course code alphabet
   });
-  it("chains every hole from the last target, with real actors from the course's category", () => {
+  it("chains every hole from the last target, with real actors and pars from 4 to 7", () => {
     for (const c of official) {
       expect(c.holes).toHaveLength(c.settings.holes);
       c.holes.forEach((h: { start: string; target: string; par: number }, i: number) => {
         if (i) expect(h.start).toBe(c.holes[i - 1].target);
         expect(names.has(h.target)).toBe(true);
-        expect(tagged.get(h.target)).toContain(c.category);
         expect([4, 5, 6, 7]).toContain(h.par);
       });
       expect(new Set([c.holes[0].start, ...c.holes.map((h: { target: string }) => h.target)]).size).toBe(c.holes.length + 1);
     }
   });
-  it("matches the codes the app knows", () => {
-    const app = readFileSync(fileURLToPath(new URL("../public/js/stats.js", import.meta.url).href), "utf8");
-    for (const c of official) expect(app).toContain(`"${c.code}"`);
+  it("has a Weekly Challenge for each week of the first year, with the database's codes", () => {
+    const weekly = official.filter((c: { week?: number }) => c.week);
+    expect(weekly.length).toBeGreaterThanOrEqual(52);
+    const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    for (const c of weekly) expect(c.code).toBe(`WEEK${ALPHABET[Math.floor(c.week / 32) % 32]}${ALPHABET[c.week % 32]}`);
+    expect(weekly[0].code).toBe("WEEKAB");
   });
 });

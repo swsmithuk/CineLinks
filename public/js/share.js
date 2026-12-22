@@ -49,8 +49,8 @@ export const roomUrl = (code) => `${origin()}/join/${code}`;
 // ---------- Privacy-conscious counters (no ids, no personal data) ----------
 
 /** Count an event: open, start or finish, from a shared link or an official course. */
-export function track(type, src) {
-  const key = `ev:${type}:${src}`;
+export function track(type, src, id = src) {
+  const key = `ev:${type}:${id}`;
   if (sessionStorage.getItem(key)) return; // once per tab
   sessionStorage.setItem(key, "1");
   try {

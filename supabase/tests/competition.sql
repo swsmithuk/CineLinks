@@ -1,0 +1,137 @@
+-- Competition tests: leaderboards, the Weekly Challenge, leagues and the
+-- friends activity feed. Players F and G are friends; H keeps off leaderboards.
+\set ON_ERROR_STOP on
+\set QUIET on
+create or replace function pg_temp.ok(cond boolean, what text) returns void language plpgsql as $$
+begin if not coalesce(cond, false) then raise exception 'FAILED: %', what; end if; raise notice 'ok  %', what; end $$;
+create or replace function pg_temp.refused(stmt text, what text) returns void language plpgsql as $$
+begin
+  begin execute stmt; exception when others then raise notice 'ok  refused: %', what; return; end;
+  raise exception 'FAILED: not refused: %', what;
+end $$;
+create or replace function pg_temp.as_user(u text) returns void language plpgsql as $$
+begin perform set_config('request.jwt.claim.sub', u, false); end $$;
+grant execute on all functions in schema pg_temp to public;
+
+\set F '''00000000-0000-0000-0000-0000000000f0'''
+\set G '''00000000-0000-0000-0000-000000000090'''
+\set H '''00000000-0000-0000-0000-0000000000a0'''
+insert into auth.users (id, email) values (:F, 'f@example.com'), (:G, 'g@example.com'), (:H, 'h@example.com');
+update public.profiles set username = 'fay', display_name = 'Fay' where id = :F;
+update public.profiles set username = 'gus', display_name = 'Gus' where id = :G;
+update public.profiles set username = 'hal', display_name = 'Hal', is_public = false where id = :H;
+insert into public.friendships (requester, addressee, status) values (:F, :G, 'accepted');
+
+select pg_temp.ok(public.cl_week('2026-12-21 00:00:00+00') = 1 and public.cl_week('2026-12-27 23:59:59+00') = 1
+  and public.cl_week('2026-12-28 00:00:00+00') = 2, 'weeks run Monday to Monday (UTC)');
+select pg_temp.ok(public.cl_week_code(1) = 'WEEKAB' and public.cl_week_code(33) = 'WEEKBB', 'weekly course codes');
+
+-- ---------- Courses: first competitive round ranks; practice is a personal best only ----------
+select public.record_game(:F, '{"attempt_key":"c-f1","mode":"course","course_code":"TSTCRS","official":true,"hole_count":18,"strokes":80,"par":90,"completed":true,"competitive":true,"finished_at":"2026-12-21T10:00:00Z"}');
+select public.record_game(:F, '{"attempt_key":"c-f2","mode":"course","course_code":"TSTCRS","official":true,"hole_count":18,"strokes":70,"par":90,"completed":true,"competitive":false,"finished_at":"2026-12-21T11:00:00Z"}');
+select public.record_game(:G, '{"attempt_key":"c-g1","mode":"course","course_code":"TSTCRS","official":true,"hole_count":18,"strokes":75,"par":90,"completed":true,"competitive":true,"finished_at":"2026-12-21T12:00:00Z"}');
+select public.record_game(:H, '{"attempt_key":"c-h1","mode":"course","course_code":"TSTCRS","official":true,"hole_count":18,"strokes":72,"par":90,"completed":true,"competitive":true,"finished_at":"2026-12-21T13:00:00Z"}');
+select public.record_game(:G, '{"attempt_key":"c-g1","mode":"course","course_code":"TSTCRS","official":true,"hole_count":18,"strokes":60,"par":90,"completed":true,"competitive":true,"finished_at":"2026-12-21T14:00:00Z"}');
+select pg_temp.ok((select count(*) from public.games where attempt_key = 'c-g1') = 1 and (select strokes from public.games where attempt_key = 'c-g1') = 75,
+  'a repeated submission is ignored');
+
+set role anon;
+select pg_temp.as_user('');
+select pg_temp.ok((select jsonb_agg(r ->> 'username' order by (r ->> 'rank')::int) from jsonb_array_elements(public.leaderboard('course', 'TSTCRS') -> 'rows') r) = '["gus","fay"]',
+  'course board: first competitive rounds, public players only');
+select pg_temp.ok((public.leaderboard('course', 'TSTCRS') -> 'rows' -> 1 ->> 'score')::int = 80, 'practice rounds never rank');
+select pg_temp.ok(public.leaderboard('course', 'TSTCRS') -> 'me' = 'null' and (public.leaderboard('course', 'TSTCRS') ->> 'total')::int = 2, 'visitors see the board, no position');
+select pg_temp.ok(public.course_stats(array['TSTCRS']) -> 'TSTCRS' -> 'record' ->> 'username' = 'gus'
+  and (public.course_stats(array['TSTCRS']) -> 'TSTCRS' ->> 'rounds')::int = 4, 'course record and completed rounds');
+select pg_temp.refused($$select public.leaderboard('course', 'TSTCRS', 'friends')$$, 'friends boards need an account');
+select pg_temp.refused($$select public.leaderboard('nope', 'x')$$, 'unknown boards are refused');
+select pg_temp.refused($$select * from public.weekly_winners$$, 'visitors cannot read raw results');
+reset role;
+
+set role authenticated;
+select pg_temp.as_user(:F);
+select pg_temp.ok((public.course_stats(array['TSTCRS']) -> 'TSTCRS' -> 'mine' ->> 'best')::int = 70
+  and (public.course_stats(array['TSTCRS']) -> 'TSTCRS' -> 'mine' -> 'ranked' ->> 'strokes')::int = 80
+  and (public.course_stats(array['TSTCRS']) -> 'TSTCRS' -> 'mine' ->> 'rounds')::int = 2, 'personal best (70) is separate from the ranked round (80)');
+select pg_temp.ok((public.leaderboard('course', 'TSTCRS', 'friends') ->> 'total')::int = 2
+  and (public.leaderboard('course', 'TSTCRS', 'friends') -> 'me' ->> 'rank')::int = 2, 'friends board: F and G, with F''s position');
+select pg_temp.as_user(:H);
+select pg_temp.ok((public.leaderboard('course', 'TSTCRS') -> 'me' ->> 'rank')::int = 1, 'a private player still sees their own position');
+reset role;
+
+-- ---------- Weekly Challenge: first finished round in the week ----------
+select public.record_game(:F, '{"attempt_key":"w-f0","mode":"course","course_code":"WEEKAB","hole_count":9,"strokes":20,"par":45,"completed":true,"finished_at":"2026-12-20T23:00:00Z"}');
+select public.record_game(:F, '{"attempt_key":"w-f1","mode":"course","course_code":"WEEKAB","hole_count":9,"strokes":38,"par":45,"completed":false,"finished_at":"2026-12-21T09:00:00Z"}');
+select public.record_game(:F, '{"attempt_key":"w-f2","mode":"course","course_code":"WEEKAB","hole_count":9,"strokes":30,"par":45,"completed":true,"competitive":false,"finished_at":"2026-12-21T10:00:00Z"}');
+select public.record_game(:G, '{"attempt_key":"w-g1","mode":"course","course_code":"WEEKAB","hole_count":9,"strokes":33,"par":45,"completed":true,"finished_at":"2026-12-22T09:00:00Z"}');
+select public.record_game(:H, '{"attempt_key":"w-h1","mode":"live_golf","course_code":"WEEKAB","hole_count":9,"strokes":25,"par":45,"completed":true,"finished_at":"2026-12-22T09:00:00Z"}');
+select public.record_game(:H, '{"attempt_key":"w-h2","mode":"course","course_code":"WEEKAB","hole_count":9,"strokes":34,"par":45,"completed":true,"finished_at":"2026-12-22T10:00:00Z"}');
+set role authenticated;
+select pg_temp.as_user(:F);
+select pg_temp.ok((select jsonb_agg(jsonb_build_array(r ->> 'username', (r ->> 'score')::int, (r ->> 'completed')::boolean) order by (r ->> 'rank')::int)
+  from jsonb_array_elements(public.leaderboard('weekly', '1') -> 'rows') r) = '[["gus",33,true],["fay",38,false]]',
+  'weekly: only the first finished round counts; rounds before the week, live rooms and private players do not');
+select pg_temp.ok(public.leaderboard('weekly', '1') -> 'week' ->> 'code' = 'WEEKAB', 'weekly board names its course');
+reset role;
+
+-- ---------- Leagues ----------
+set role authenticated;
+select pg_temp.as_user(:F);
+create temp table lg as select public.create_league('  Friday   Film Club ') as l;
+grant select on lg to public;
+select pg_temp.ok((select l ->> 'name' from lg) = 'Friday Film Club' and (select l ->> 'code' from lg) ~ '^[A-HJ-NP-Z2-9]{6}$', 'create a league with a code');
+select pg_temp.refused($$select public.create_league('x')$$, 'league names need 3+ characters');
+select pg_temp.as_user(:G);
+select pg_temp.ok((public.league_preview((select l ->> 'code' from lg)) ->> 'members')::int = 1, 'an invite shows the league before joining');
+select pg_temp.refused($$select public.league_detail((select (l ->> 'id')::uuid from lg))$$, 'non-members cannot open a league');
+select pg_temp.refused($$insert into public.league_members (league_id, user_id) select (l ->> 'id')::uuid, '00000000-0000-0000-0000-000000000090' from lg$$, 'joining only through the code');
+select pg_temp.ok(public.join_league(lower((select l ->> 'code' from lg))) ->> 'name' = 'Friday Film Club', 'G joins by code');
+select pg_temp.ok(public.join_league((select l ->> 'code' from lg)) ->> 'name' = 'Friday Film Club'
+  and (select count(*) from public.league_members) = 2, 'joining twice changes nothing');
+select pg_temp.as_user(:H);
+select public.join_league((select l ->> 'code' from lg));
+select pg_temp.ok(jsonb_array_length(public.my_leagues()) = 1, 'H lists the league');
+select pg_temp.ok((select jsonb_agg(jsonb_build_array(t ->> 'username', (t ->> 'points')::int) order by (t ->> 'points')::int desc, t ->> 'username')
+  from jsonb_array_elements(public.league_detail((select (l ->> 'id')::uuid from lg)) -> 'table') t) = '[["gus",3],["hal",2],["fay",1]]',
+  'league table: a point for each member finished at or below you that week');
+select pg_temp.ok((public.league_detail((select (l ->> 'id')::uuid from lg)) -> 'week' ->> 'total')::int = 3, 'league members see each other, private or not');
+select pg_temp.as_user(:F);
+select pg_temp.ok(exists (select 1 from public.notifications where kind = 'league_join' and user_id = :F), 'the owner hears about new members');
+select pg_temp.as_user(:G);
+select public.leave_league((select (l ->> 'id')::uuid from lg));
+select pg_temp.ok(jsonb_array_length(public.my_leagues()) = 0, 'G leaves');
+reset role;
+
+-- ---------- Weekly settlement: pretend a week has passed ----------
+alter function public.cl_week(timestamptz) rename to cl_week_real;
+create function public.cl_week(t timestamptz default now()) returns integer language sql stable set search_path = '' as $$ select public.cl_week_real(t) + 1 $$;
+set role anon;
+select pg_temp.as_user('');
+select pg_temp.ok(public.weekly_overview() -> 'archive' -> 0 -> 'winners' -> 0 ->> 'username' = 'gus', 'the archive lists last week''s winner');
+select pg_temp.ok(jsonb_array_length(public.weekly_overview() -> 'archive') = 1, 'each week is settled once');
+reset role;
+select pg_temp.ok(exists (select 1 from public.player_achievements where user_id = :G and achievement = 'weekly_champion')
+  and (select count(*) from public.notifications where user_id = :G and kind = 'weekly_win') = 1, 'the winner gets the Weekly Champion trophy and one update');
+
+-- ---------- Friends activity ----------
+set role authenticated;
+select pg_temp.as_user(:F);
+select pg_temp.ok((select jsonb_agg(distinct e ->> 'kind') from jsonb_array_elements(public.friends_activity()) e) @> '["weekly_win","course_record","achievement"]',
+  'F sees G''s weekly win, course record and trophy');
+select pg_temp.ok(not exists (select 1 from jsonb_array_elements(public.friends_activity()) e where e -> 'who' ->> 'username' in ('fay', 'hal')),
+  'only friends appear');
+select pg_temp.ok(not (public.friends_activity()::text ilike '%@example.com%'), 'no e-mail addresses');
+select pg_temp.as_user(:G);
+update public.profiles set stats_visibility = 'private' where id = :G;
+select pg_temp.as_user(:F);
+select pg_temp.ok(jsonb_array_length(public.friends_activity()) = 0, 'a private player''s activity is hidden');
+reset role;
+drop function public.cl_week(timestamptz);
+alter function public.cl_week_real(timestamptz) rename to cl_week;
+
+-- ---------- XP rankings ----------
+set role authenticated;
+select pg_temp.as_user(:F);
+select pg_temp.ok(jsonb_array_length(public.leaderboard('xp', null, 'friends') -> 'rows') = 2, 'friends XP ranking');
+reset role;
+\echo 'All competition tests passed'

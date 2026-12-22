@@ -848,6 +848,7 @@ function revealScreen(v, redraw) {
   recordHole(v);
   checkUnlocks();
   if (!golf && mine && !isDaily(v)) claimResult(v.room.code, n);
+  if (!golf && mine) track("complete", isDaily(v) ? "daily" : v.room.duel ? "duel" : "quick", `${v.room.code}:${n}`);
   if (n === 1 && mine) {
     const src = sharedSource(v.room.code);
     if (src) track("finish", src);
@@ -919,6 +920,12 @@ function finalScreen(v) {
   recordFinish(v);
   checkUnlocks();
   if (isGolf(v) && mine) claimResult(v.room.code);
+  if (isGolf(v) && mine) {
+    // Anonymous count of finished games by mode (once per room per tab); official courses also by code.
+    const code = v.room.course?.code;
+    track("complete", code ? (/^WEEK/.test(code) ? "weekly" : "course") : match ? "match" : solo ? "golf" : "live_golf", v.room.code);
+    if (code && (meta.official ?? []).some((c) => c.code === code)) track("complete", `official:${code}`, `${v.room.code}:o`);
+  }
   if (v.room.course?.code) {
     const src = sharedSource(v.room.course.code);
     if (src) track("finish", src);

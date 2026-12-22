@@ -13,7 +13,7 @@ import { cleanName } from "./engine/route";
 import type { Env } from "./env";
 import { serveStatic, type Preview } from "./static";
 import { accountsConfig, accountsOn, authUser, cleanImport, deleteUser, insertIgnore, rpc, select } from "./accounts";
-import { courseStub, OFFICIAL, OFFICIAL_LIST } from "./official";
+import { courseStub, FAMILIES, isOpen, OFFICIAL, OFFICIAL_LIST, weeklyList } from "./official";
 
 export { GameRoom } from "./room";
 export { Limiter } from "./limiter";
@@ -102,13 +102,26 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   if (parts[1] === "account") return account(req, env, parts[2] ?? "");
 
   // POST /api/event: an anonymous counter (shared link opened, game started or finished
-  // from a shared link, official course played). Nothing about the player is stored.
+  // from a shared link, official course played, game completed by mode, friend
+  // invitation sent, returning visit). Nothing about the player is stored.
   if (parts[1] === "event" && req.method === "POST") {
     const body = await readJson(req, 256);
     const type = String(body.type);
     const src = String(body.src);
-    const okSrc = src === "challenge" || src === "daily" || src === "course" || (src.startsWith("official:") && OFFICIAL.has(src.slice(9)));
-    if (!["open", "start", "finish"].includes(type) || !okSrc) return json({ error: "Unknown event" }, 400);
+    const official = src.startsWith("official:") && OFFICIAL.has(src.slice(9));
+    const okSrc =
+      ["open", "start", "finish"].includes(type)
+        ? src === "challenge" || src === "daily" || src === "course" || official
+        : type === "complete"
+          ? ["quick", "daily", "golf", "duel", "live_golf", "match", "course", "weekly"].includes(src) || official
+          : type === "invite"
+            ? ["quick", "course", "room", "league", "friend", "link"].includes(src)
+            : type === "return"
+              ? ["day", "week", "month"].includes(src)
+              : type === "view"
+                ? ["leaderboards", "official", "clubhouse", "league"].includes(src)
+                : false;
+    if (!okSrc) return json({ error: "Unknown event" }, 400);
     if (!(await allowed(env, req, "event", 120, 3600_000))) return json({ ok: true });
     await env.DIRECTORY.get(env.DIRECTORY.idFromName("directory")).fetch("https://dir/event", { method: "POST", body: JSON.stringify({ type, src }) });
     return json({ ok: true });
@@ -120,7 +133,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   // GET /api/courses/summary?codes=A,B: short summaries for the My Courses list.
   if (parts[1] === "courses" && parts[2] === "summary" && req.method === "GET") {
     const viewer = await playerHash(req);
-    const codes = [...new Set((url.searchParams.get("codes") ?? "").toUpperCase().split(","))].filter((c) => COURSE_RE.test(c)).slice(0, 40);
+    const codes = [...new Set((url.searchParams.get("codes") ?? "").toUpperCase().split(","))].filter((c) => COURSE_RE.test(c) && isOpen(c)).slice(0, 40);
     const out: Record<string, unknown> = {};
     await Promise.all(
       codes.map(async (c) => {
@@ -159,9 +172,12 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   // GET /api/meta: rules and actor names for the browser.
   if (parts[1] === "meta" && req.method === "GET") {
     return json(
-      { rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS, official: OFFICIAL_LIST, accounts: accountsConfig(env) },
+      {
+        rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS,
+        official: OFFICIAL_LIST, families: FAMILIES, weekly: weeklyList(), accounts: accountsConfig(env),
+      },
       200,
-      { "cache-control": "public, max-age=3600" },
+      { "cache-control": "public, max-age=1800" },
     );
   }
 
@@ -230,6 +246,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const courseCode = typeof body.course === "string" ? body.course.toUpperCase() : "";
     if (courseCode && !solo) {
       if (!COURSE_RE.test(courseCode)) return json({ error: "Course codes are 6 letters and numbers" }, 400);
+      if (!isOpen(courseCode)) return json({ error: "This Weekly Challenge hasn't started yet" }, 404);
       const res = await (await courseStub(env, courseCode)).fetch("https://course/def");
       if (!res.ok) return withHeaders(res);
       const c = (await res.json()) as { code: string; name: string; settings: { holes: number; timer: number }; holes: unknown[] };
@@ -298,6 +315,8 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   if (parts[1] === "courses" && parts[2]) {
     const code = parts[2].toUpperCase();
     if (!COURSE_RE.test(code)) return json({ error: "Course codes are 6 letters and numbers" }, 400);
+    // A Weekly Challenge course stays closed (unseen and unplayed) until its week starts.
+    if (!isOpen(code)) return json({ error: "This Weekly Challenge hasn't started yet" }, 404);
     const stub = (await courseStub(env, code));
     const keyHeader = req.headers.get("x-player-key") ?? "";
     const viewer = KEY_RE.test(keyHeader) ? await sha256(keyHeader) : "";
