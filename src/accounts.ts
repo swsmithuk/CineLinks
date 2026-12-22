@@ -16,7 +16,7 @@ export const accountsOn = (env: Env) => Boolean(env.SUPABASE_URL && env.SUPABASE
 export const accountsConfig = (env: Env) =>
   accountsOn(env)
     ? { enabled: true, url: env.SUPABASE_URL, key: env.SUPABASE_PUBLISHABLE_KEY, providers: (env.AUTH_PROVIDERS ?? "").split(",").map((p) => p.trim()).filter((p) => ["google", "apple"].includes(p)) }
-    : { enabled: false };
+    : { enabled: false, missing: (["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY"] as const).filter((k) => !env[k]) };
 
 export interface AuthUser {
   id: string;
