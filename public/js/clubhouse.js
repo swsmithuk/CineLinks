@@ -127,6 +127,9 @@ function challengeRow(c) {
     const r = c.mine.strokes < c.theirs.strokes ? "Won" : c.mine.strokes > c.theirs.strokes ? "Lost" : "Tied";
     act = `<span class="tag ${r === "Won" ? "gold" : ""}">${r} ${c.mine.strokes}–${c.theirs.strokes}</span>`;
   }
+  // A finished challenge with a friend: one tap to play them again.
+  if (c.status === "completed" && c.other?.id)
+    act += `<button class="small-btn" data-cl="rematch" data-ch="${c.id}" aria-label="Rematch ${esc(who)}">${icon("swords")}Rematch</button>`;
   return `<li class="pl-row ch-row"><span class="pl-av">${icon(c.other?.avatar || "clapperboard")}</span>
     <div class="grow pl-info"><b>${c.incoming ? `${esc(who)} challenged you` : `You challenged ${esc(who)}`}</b><span class="small muted">${esc(challengeLabel(c))}</span></div>
     <div class="pl-acts">${act}</div></li>`;
@@ -173,6 +176,8 @@ async function onClubClick(e, people, challenges) {
     if (act === "h2h") return headToHeadModal(p);
     if (act === "invite") return shareInvite();
     if (act === "play" && c) return openChallenge(c);
+    // The server only accepts challenges between friends.
+    if (act === "rematch" && c) return challengeModal(people.get(c.other.id) ?? c.other);
     if (act === "decline-ch" || act === "cancel-ch") return (await call("respond_challenge", { p_id: c.id, p_action: act === "decline-ch" ? "decline" : "cancel" }), again());
   } catch {
     b.disabled = false;

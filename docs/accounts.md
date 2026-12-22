@@ -152,6 +152,23 @@ on easy courses), from 4 to 7. The eight original codes keep their holes,
 records and links. A published course never changes: new holes mean a new
 code.
 
+## Refinements (migrations 20261226100000, 20261226110000, 20261226120000)
+
+- **My Courses library** (`saved_courses`, new columns `favourite`, `plays`, `last_played_at`, `from_username`, role `played`).
+  - Courses join the library when the player creates one, opens one from a friend (a link, a code, a Clubhouse challenge or a private course), or plays one.
+  - Viewing an official or public course doesn't add it.
+  - Registered players' libraries sync on sign-in and whenever My Courses opens; guests' stay on the device.
+  - Removing a course deletes only the library row.
+- **Official Championship leaderboards** rank each player's **best** verified round, one entry per player per course code (`cl_best_counts`, and the course branch of `cl_board_rows`). The course page's own board, in its Durable Object, uses the same rule.
+  - Weekly and Daily boards still count the first eligible round.
+  - Player-made courses still count the first competitive round.
+- **Games in progress** (`active_games`): a registered player's unfinished games, with the seat credentials for each room.
+  - Private to the owner (RLS); at most 30 per player.
+  - Removed when a game finishes or is abandoned.
+  - The game state itself stays on the game server, so a resumed game can't produce a second result.
+  - Unfinished connections are autosaved to the room (`progress`, never scored or shown to others).
+- **Sign-in links**: confirmation and password-reset links are handled on any page, so they still work if Supabase sends them to the Site URL rather than `/auth/callback`.
+
 ## Designed, not yet created
 
 These tables come with the features that need them:

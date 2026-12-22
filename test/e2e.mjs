@@ -1696,7 +1696,12 @@ async function clubhouse() {
   await bob.page.click("#friends [data-cl=h2h]");
   await bob.page.waitForSelector(".h2h-score");
   assert.match(await text(bob, ".h2h-score"), /0\s*Won\s*0\s*Tied\s*1\s*Lost/);
-  step("head to head from the verified result, the same from both sides; challenge completed");
+  await bob.page.click("#modal [data-close]");
+  // The completed challenge offers a rematch, straight into a new challenge to the same friend.
+  await bob.page.click("[data-cl=rematch]");
+  await bob.page.waitForSelector("#modal h2:has-text('Challenge')");
+  await bob.page.click("#modal [data-close]");
+  step("head to head from the verified result, the same from both sides; challenge completed; rematch offered");
 
   // Removing a friend; blocking.
   await ann.page.goto(BASE + "/u/bobby");
