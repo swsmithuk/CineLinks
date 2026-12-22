@@ -67,7 +67,9 @@ export function serveStatic(req: Request, url: URL, preview: Preview | null = nu
   headers.set("cache-control", file.base64 ? "public, max-age=86400" : "no-cache");
   if (path === "/index.html") {
     // The page carries this link's preview, so its ETag depends on the preview too.
-    const tag = preview ? `${file.etag.slice(0, -1)}-${hashOf(preview.title + preview.description)}"` : file.etag;
+    // So do its headers: turning accounts on changes the page's security policy.
+    const extra = (preview ? preview.title + preview.description : "") + connect;
+    const tag = extra ? `${file.etag.slice(0, -1)}-${hashOf(extra)}"` : file.etag;
     headers.set("etag", tag);
     if (req.headers.get("if-none-match") === tag) return new Response(null, { status: 304, headers });
     return new Response(req.method === "HEAD" ? null : withPreview(String(bodyOf(path)), url, preview), { headers });
