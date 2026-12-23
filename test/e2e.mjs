@@ -1232,7 +1232,7 @@ async function homeAndShare() {
   console.log("Home screen, sharing a golf round as a course");
   const p = await player("Share");
   await p.page.goto(BASE + "/");
-  await p.page.waitForSelector(".logo-hero[src=\"/img/logo.webp\"]");
+  await p.page.waitForSelector(".logo-hero[src^=\"/img/logo.webp?v=\"]");
   assert.equal(await count(p, ".home .topbar .brand-mark"), 0, "no small logo on the home header");
   const boxes = await p.page.$$eval(".home .tb-right .icon-btn", (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height, r.top]; }));
   assert.equal(boxes.length, 2);
@@ -1404,7 +1404,7 @@ async function sharing() {
   // Link previews and counters.
   const html = await (await fetch(BASE + link)).text();
   assert.ok(html.includes(`Can you link ${a.replace(/&/g, "&amp;").replace(/'/g, "'")} to`), "challenge preview title");
-  assert.ok(html.includes(`content="${BASE}/img/og.jpg"`) || html.includes("/img/og.jpg\""), "absolute preview image");
+  assert.ok(html.includes(`content="${BASE}/img/og.jpg?v=`), "absolute preview image");
   const evil = await (await fetch(BASE + "/q?s=%3Cscript%3E&t=x&p=5")).text();
   assert.ok(!evil.includes("<script>") && evil.includes("6° to the pin · Connect the stars. Beat the par."), "unknown names never reach the preview");
   assert.match(await (await fetch(BASE + "/c/HLLYWD")).text(), /The Hollywood Open · 6° to the pin/);
