@@ -1,4 +1,4 @@
-/* CineLinks: a cinema lounge meets a golf club. Warm charcoal with a hint
+/* 6° to the pin: a cinema lounge meets a golf club. Warm charcoal with a hint
    of green, green for actions and good things, champagne gold kept for the
    brand, targets, par, trophies and achievements. Red = penalties.
    Icons: Lucide line icons. */
@@ -210,17 +210,16 @@ input:focus { border-color: var(--gold-line); outline: none; }
 
 /* ---------- Home ---------- */
 .hero { text-align: center; padding: 2px 0 0; }
-/* A wide cinema ticket: hairline champagne outline, semicircular side notches,
-   an emerald spotlight behind the logo. The logo artwork itself is untouched. */
-.ticket { position: relative; width: min(94%, 430px); aspect-ratio: 176 / 100; margin: 0 auto; display: grid; place-items: center; isolation: isolate; }
+/* The approved logo artwork, ticket outline included, on a faint emerald glow. */
+.ticket { position: relative; width: min(100%, 460px); aspect-ratio: 820 / 526; margin: 0 auto; display: grid; place-items: center; isolation: isolate; }
 .ticket::before {
   content: ""; position: absolute; inset: 8% 14%; z-index: -1; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(121,198,160,.2), rgba(27,48,39,.55) 55%, transparent 100%);
   filter: blur(6px);
 }
-.ticket-line { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--gold); opacity: .38; z-index: -1; }
-.ticket img { height: 80%; width: auto; max-width: 74%; object-fit: contain; display: block; animation: fadeUp .5s var(--ease) both; }
-.tagline { font-size: 1.08rem; font-weight: 500; margin: 12px 0 20px; color: var(--text-2); letter-spacing: .01em; }
+.ticket img { width: 100%; height: 100%; object-fit: contain; display: block; animation: fadeUp .5s var(--ease) both; }
+.tagline { font-size: 1.08rem; font-weight: 500; margin: 10px 0 0; color: var(--text-2); letter-spacing: .01em; }
+.tagline-sub { font-size: .84rem; line-height: 1.4; color: var(--text-3); margin: 4px auto 18px; max-width: 32ch; text-wrap: balance; }
 .tagline span { color: var(--gold); }
 .nav-bar, .continue-btn {
   display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 10px 4px; border-radius: 0;
@@ -878,6 +877,8 @@ textarea { font: inherit; }
 .benchmarks .small-btn.block { margin-top: 10px; }
 .hole-links { gap: 8px; }
 .loading.small { min-height: 120px; }
+.loading > img { width: 72px; height: 72px; }
+.loading > p { margin: 0; }
 
 /* ---------- Ticket motif: invitations and course cards ---------- */
 .invite, .course-hero {

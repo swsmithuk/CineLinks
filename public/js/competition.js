@@ -328,7 +328,7 @@ function joinLeagueModal() {
 }
 function inviteToLeague(l) {
   track("invite", "league");
-  shareSheet({ title: `Join ${l.name}`, text: `Join my CineLinks league "${l.name}". Code: ${l.code}`, url: `${location.origin}/l/${l.code}`, note: `League code ${l.code}` });
+  shareSheet({ title: `Join ${l.name}`, text: `Join my 6° to the pin league "${l.name}". Code: ${l.code}`, url: `${location.origin}/l/${l.code}`, note: `League code ${l.code}` });
 }
 
 /** /l/CODE: an invitation to a league. */
@@ -342,7 +342,7 @@ export async function leagueInviteScreen(code) {
   if (!el) return;
   if (!p) return (el.innerHTML = `<div class="card center state-card"><h2>League not found</h2><p class="muted">Check the code and try again.</p><a class="btn primary block" href="/clubhouse" data-link>Clubhouse</a></div>`);
   if (p.member) return navigate(`/leagues/${p.id}`, true);
-  el.innerHTML = `<div class="card center state-card">${icon("medal")}<h2>${esc(p.name)}</h2><p class="muted">A private CineLinks league · ${p.members} ${p.members === 1 ? "member" : "members"}</p>
+  el.innerHTML = `<div class="card center state-card">${icon("medal")}<h2>${esc(p.name)}</h2><p class="muted">A private 6° to the pin league · ${p.members} ${p.members === 1 ? "member" : "members"}</p>
     <p class="small muted">Members are ranked on each Weekly Challenge and collect league points across the weeks.</p>
     ${signedIn() ? `<button class="primary block big" id="li-join">Join the league</button>` : `<button class="primary block big" data-auth="create">Create a free account to join</button><button class="block" data-auth="signin">I already have an account</button>`}
     <a class="btn ghost block" href="/" data-link>Not now</a></div>`;

@@ -1,5 +1,5 @@
 {
- "note": "Official CineLinks courses and Weekly Challenges. Frozen: built by scripts/build-official-courses.ts; a published course never changes.",
+ "note": "Official 6° to the pin courses and Weekly Challenges. Frozen: built by scripts/build-official-courses.ts; a published course never changes.",
  "families": [
   {
    "id": "hollywood",
@@ -140,7 +140,7 @@
    "kind": "generated",
    "name": "The Hollywood Open",
    "description": "Modern Hollywood's biggest names. The championship every player starts with.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -215,7 +215,7 @@
    "kind": "generated",
    "name": "The Hollywood Open",
    "description": "Modern Hollywood's biggest names. The championship every player starts with.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 18,
@@ -344,7 +344,7 @@
    "kind": "generated",
    "name": "The English Open",
    "description": "English stars, from Ealing comedies to Bond, Potter and beyond.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -419,7 +419,7 @@
    "kind": "generated",
    "name": "The English Open",
    "description": "English stars, from Ealing comedies to Bond, Potter and beyond.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 18,
@@ -548,7 +548,7 @@
    "kind": "generated",
    "name": "The American Open",
    "description": "American screen legends from every era of the movies.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -623,7 +623,7 @@
    "kind": "generated",
    "name": "The American Open",
    "description": "American screen legends from every era of the movies.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 18,
@@ -752,7 +752,7 @@
    "kind": "generated",
    "name": "The Australian Open",
    "description": "Australia's finest, from Errol Flynn to the Hemsworths. A tough draw.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -827,7 +827,7 @@
    "kind": "generated",
    "name": "The Australian Open",
    "description": "Australia's finest, from Errol Flynn to the Hemsworths. A tough draw.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 18,
@@ -956,7 +956,7 @@
    "kind": "generated",
    "name": "Comedy Masters",
    "description": "Comedy legends. Laughs guaranteed, birdies not.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -1031,7 +1031,7 @@
    "kind": "generated",
    "name": "Comedy Masters",
    "description": "Comedy legends. Laughs guaranteed, birdies not.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 18,
@@ -1160,7 +1160,7 @@
    "kind": "generated",
    "name": "The Action Championship",
    "description": "Explosions, car chases and one-liners.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -1235,7 +1235,7 @@
    "kind": "generated",
    "name": "The Action Championship",
    "description": "Explosions, car chases and one-liners.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 18,
@@ -1364,7 +1364,7 @@
    "kind": "generated",
    "name": "The Golden Era Classic",
    "description": "Hollywood's golden age and the classics that followed. A real test of film history.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -1439,7 +1439,7 @@
    "kind": "generated",
    "name": "The Golden Era Classic",
    "description": "Hollywood's golden age and the classics that followed. A real test of film history.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 18,
@@ -1568,7 +1568,7 @@
    "kind": "generated",
    "name": "The Academy Invitational",
    "description": "Every actor on the card has won an Academy Award.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -1643,7 +1643,7 @@
    "kind": "generated",
    "name": "The Academy Invitational",
    "description": "Every actor on the card has won an Academy Award.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 18,
@@ -1772,7 +1772,7 @@
    "kind": "generated",
    "name": "The Superhero Open",
    "description": "Capes, masks and shared universes.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -1847,7 +1847,7 @@
    "kind": "generated",
    "name": "The Superhero Open",
    "description": "Capes, masks and shared universes.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 18,
@@ -1976,7 +1976,7 @@
    "kind": "generated",
    "name": "The 90s Classic",
    "description": "The stars who filled the video shop shelves in the 1990s.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -2051,7 +2051,7 @@
    "kind": "generated",
    "name": "The 90s Classic",
    "description": "The stars who filled the video shop shelves in the 1990s.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 18,
@@ -2180,7 +2180,7 @@
    "kind": "generated",
    "name": "The Horror Open",
    "description": "Scream queens, monsters and the actors who survived them.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -2255,7 +2255,7 @@
    "kind": "generated",
    "name": "The Horror Open",
    "description": "Scream queens, monsters and the actors who survived them.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 18,
@@ -2384,7 +2384,7 @@
    "kind": "generated",
    "name": "The Festive Invitational",
    "description": "Christmas classics, from It's a Wonderful Life to Elf.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -2459,7 +2459,7 @@
    "kind": "generated",
    "name": "The Festive Invitational",
    "description": "Christmas classics, from It's a Wonderful Life to Elf.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 18,
@@ -2588,7 +2588,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Festive Week",
    "description": "Week 1. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -2664,7 +2664,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Festive Week",
    "description": "Week 2. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -2740,7 +2740,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Hollywood Week",
    "description": "Week 3. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -2816,7 +2816,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Comedy Week",
    "description": "Week 4. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -2892,7 +2892,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Action Week",
    "description": "Week 5. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -2968,7 +2968,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: English Week",
    "description": "Week 6. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3044,7 +3044,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Superhero Week",
    "description": "Week 7. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3120,7 +3120,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Golden Era Week",
    "description": "Week 8. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3196,7 +3196,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: 90s Week",
    "description": "Week 9. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3272,7 +3272,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: American Week",
    "description": "Week 10. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3348,7 +3348,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Academy Week",
    "description": "Week 11. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3424,7 +3424,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Horror Week",
    "description": "Week 12. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3500,7 +3500,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Australian Week",
    "description": "Week 13. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3576,7 +3576,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Hollywood Week",
    "description": "Week 14. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3652,7 +3652,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Comedy Week",
    "description": "Week 15. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3728,7 +3728,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Action Week",
    "description": "Week 16. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3804,7 +3804,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: English Week",
    "description": "Week 17. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3880,7 +3880,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Superhero Week",
    "description": "Week 18. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -3956,7 +3956,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Golden Era Week",
    "description": "Week 19. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4032,7 +4032,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: 90s Week",
    "description": "Week 20. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4108,7 +4108,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: American Week",
    "description": "Week 21. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4184,7 +4184,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Academy Week",
    "description": "Week 22. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4260,7 +4260,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Horror Week",
    "description": "Week 23. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4336,7 +4336,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Australian Week",
    "description": "Week 24. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4412,7 +4412,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Hollywood Week",
    "description": "Week 25. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4488,7 +4488,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Comedy Week",
    "description": "Week 26. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4564,7 +4564,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Action Week",
    "description": "Week 27. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4640,7 +4640,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: English Week",
    "description": "Week 28. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4716,7 +4716,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Superhero Week",
    "description": "Week 29. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4792,7 +4792,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Golden Era Week",
    "description": "Week 30. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4868,7 +4868,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: 90s Week",
    "description": "Week 31. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -4944,7 +4944,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: American Week",
    "description": "Week 32. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5020,7 +5020,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Academy Week",
    "description": "Week 33. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5096,7 +5096,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Horror Week",
    "description": "Week 34. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5172,7 +5172,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Australian Week",
    "description": "Week 35. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5248,7 +5248,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Hollywood Week",
    "description": "Week 36. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5324,7 +5324,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Comedy Week",
    "description": "Week 37. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5400,7 +5400,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Action Week",
    "description": "Week 38. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5476,7 +5476,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: English Week",
    "description": "Week 39. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5552,7 +5552,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Superhero Week",
    "description": "Week 40. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5628,7 +5628,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Golden Era Week",
    "description": "Week 41. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5704,7 +5704,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: 90s Week",
    "description": "Week 42. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5780,7 +5780,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: American Week",
    "description": "Week 43. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5856,7 +5856,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Academy Week",
    "description": "Week 44. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -5932,7 +5932,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Horror Week",
    "description": "Week 45. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -6008,7 +6008,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Australian Week",
    "description": "Week 46. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -6084,7 +6084,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Hollywood Week",
    "description": "Week 47. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -6160,7 +6160,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Comedy Week",
    "description": "Week 48. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -6236,7 +6236,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Action Week",
    "description": "Week 49. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -6312,7 +6312,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: English Week",
    "description": "Week 50. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -6388,7 +6388,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Superhero Week",
    "description": "Week 51. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -6464,7 +6464,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Festive Week",
    "description": "Week 52. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
@@ -6540,7 +6540,7 @@
    "kind": "generated",
    "name": "Weekly Challenge: Festive Week",
    "description": "Week 53. Your first finished round this week counts in the standings.",
-   "creator": "CineLinks",
+   "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,

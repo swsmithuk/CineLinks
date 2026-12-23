@@ -29,6 +29,8 @@ const FONT = '"Outfit", system-ui, sans-serif';
 // ---------- Links (stable, validated on arrival) ----------
 
 const origin = () => location.origin;
+/** The public short link, for general promotion. Games, rooms, courses and sign-in use direct links. */
+export const PROMO_URL = "https://bit.ly/sixtothepin";
 
 /** A Quick Play challenge anyone can replay exactly: actors, par, difficulty and timer. */
 export function challengeUrl({ start, target, par, difficulty = "medium", timer = 0 }, from = null) {
@@ -68,7 +70,7 @@ export const sharedSource = (code) => store.get("via:" + code, null);
  * (a spec for drawCard). Native sharing where the device has it; copy the
  * link, copy the text or save the image everywhere.
  */
-export async function shareSheet({ title, text, url, card = null, file = "cinelinks.png", note = "Shows your score, never your route." }) {
+export async function shareSheet({ title, text, url, card = null, file = "6-to-the-pin.png", note = "Shows your score, never your route." }) {
   const full = url ? `${text}\n${url}` : text;
   modal(`<div class="share-sheet">
     <h2>${esc(title)}</h2>
@@ -217,7 +219,7 @@ async function frame(g) {
   glow.addColorStop(1, "rgba(204,177,122,0)");
   g.fillStyle = glow;
   g.fillRect(0, 0, W, H);
-  // Film-strip edges: the CineLinks signature.
+  // Film-strip edges: the brand signature.
   g.fillStyle = "#0b100e";
   g.fillRect(0, 0, 34, H);
   g.fillRect(W - 34, 0, 34, H);
@@ -228,9 +230,8 @@ async function frame(g) {
     roundRect(g, W - 25, y, 16, 22, 4);
     g.fill();
   }
-  const mark = await loadImage("/img/mark.webp");
-  if (mark) g.drawImage(mark, W / 2 - 150, 58, 64, 64);
-  text(g, "CineLinks", W / 2 + 40, 106, { size: 46, weight: 600, color: C.white });
+  const word = await loadImage("/img/wordmark.webp");
+  if (word) g.drawImage(word, (W - 420) / 2, 54, 420, Math.round((420 * word.height) / word.width));
 }
 
 function footer(g, cta, credits) {
@@ -241,7 +242,7 @@ function footer(g, cta, credits) {
   g.lineTo(W - 90, H - 200);
   g.stroke();
   text(g, cta, W / 2, H - 138, { size: 42, weight: 600, color: C.gold, max: W - 180 });
-  text(g, location.host, W / 2, H - 86, { size: 32, weight: 500, color: C.text2 });
+  text(g, PROMO_URL.replace("https://", ""), W / 2, H - 86, { size: 32, weight: 500, color: C.text2 });
   if (credits.length) {
     const who = [...new Map(credits.map((p) => [p.photographer + p.licence, `${p.photographer} (${p.licence})`])).values()].join(", ");
     text(g, `Photos: ${who}, via Wikimedia Commons`, W / 2, H - 40, { size: 20, color: C.text3, max: W - 120 });

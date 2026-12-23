@@ -189,7 +189,7 @@ export function exploreScreen() {
     ${crumbs(["/golf", "Golf Mode"])}
     <a class="nav-bar" href="/official" data-link id="ex-official-link">${icon("badge-check")}<span>Official Courses<small>12 championships, each with 9 and 18 holes</small></span>${icon("chevron-right", "chev")}</a>
     <h3 class="section-title">${icon("users")} Community courses</h3>
-    <p class="muted small">Public courses made by CineLinks players. The actors stay hidden until you tee off.</p>
+    <p class="muted small">Public courses made by players. The actors stay hidden until you tee off.</p>
     <input id="ex-q" type="search" maxlength="40" autocomplete="off" placeholder="Search by course name" aria-label="Search by course name" value="${esc(explore.q)}">
     <div class="row between ex-filters">
       <div class="chips-scroll" id="ex-holes">${segmented("holes", ["all", "9", "18"], explore.holes, (o) => (o === "all" ? "All" : `${o} holes`))}</div>
@@ -624,7 +624,7 @@ export function shareCourse(code, name, holes, par) {
   const official = officialCourse(code);
   shareSheet({
     title: "Share this course",
-    text: `${official ? "Play" : "Play my"} CineLinks course "${name}"${holes ? ` (${holes} holes, par ${par})` : ""}. Course code: ${code}`,
+    text: `${official ? "Play" : "Play my"} 6° to the pin course "${name}"${holes ? ` (${holes} holes, par ${par})` : ""}. Course code: ${code}`,
     url: courseUrl(code),
     card: { kind: "badge", eyebrow: official ? "OFFICIAL COURSE" : `COURSE ${code}`, icon: official?.icon ?? "flag", title: name, subtitle: holes ? `${holes} holes · par ${par}` : "", chips: [{ text: `Code ${code}` }], cta: "Same holes. One leaderboard." },
     note: "Friends see the name, holes and par. The actors stay hidden until they tee off.",
@@ -1009,7 +1009,7 @@ export async function coursePage(code) {
   } catch (err) {
     if (err.status === 404 || err.status === 400)
       return messageScreen("Course not found", `There's no course with the code ${code}. Check the code or link.`, `<a class="btn block" href="/courses/mine" data-link>My Courses</a><a class="btn block ghost" href="/" data-link>Back to home</a>`, "search");
-    return messageScreen("Can't reach CineLinks", "Check your connection and try again.", `<a class="btn block" href="/c/${esc(code)}" data-link>${icon("rotate-cw")}Try again</a>`, "wifi-off");
+    return messageScreen("Can't reach 6° to the pin", "Check your connection and try again.", `<a class="btn block" href="/c/${esc(code)}" data-link>${icon("rotate-cw")}Try again</a>`, "wifi-off");
   }
   // Only courses that are the player's own, or came from a friend, join My Courses on sight; others when played.
   const via = new URLSearchParams(location.search);
@@ -1050,7 +1050,7 @@ export async function coursePage(code) {
       <span class="course-ico big">${icon(c.icon || "flag")}</span>
       <p class="eyebrow">${weekly ? `${icon("calendar-check")}Weekly Challenge · Week ${weekly.week}` : official ? `${icon("badge-check")}Official course` : "Course challenge"} · ${esc(code)}</p>
       <h2>${esc(c.name)}</h2>
-      <p class="muted">${official ? "Curated by <b>CineLinks</b>" : `by <b>${esc(c.creator)}</b>`}${c.isCreator ? " (you)" : ""}${c.archived ? ' · <span class="tag wait">Archived</span>' : ""}</p>
+      <p class="muted">${official ? "Curated by <b>6° to the pin</b>" : `by <b>${esc(c.creator)}</b>`}${c.isCreator ? " (you)" : ""}${c.archived ? ' · <span class="tag wait">Archived</span>' : ""}</p>
       ${official ? "" : `<p class="hero-vis">${visTag(c.visibility)}</p>`}
       ${c.description ? `<p>${esc(c.description)}</p>` : ""}
       <div class="course-facts">

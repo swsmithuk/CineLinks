@@ -1,10 +1,16 @@
-# CineLinks
+# 6° to the pin (Six Degrees to the Pin)
+
+*Connect the stars. Beat the par.* The addictive game for movie lovers where every connection counts as a stroke. Share: https://bit.ly/sixtothepin
+
+(Formerly 6° to the pin. The repository, Worker name `cinelinks`, Supabase project and the `cinelinks:` browser storage keys keep the old name on purpose, so no data moves.)
 
 **Live:** https://sixtothepin.cinelinks.workers.dev (new address) · https://cinelinks.cinelinks.workers.dev (original; still works and moves players to the new address with their on-device progress)
 
+**Brand assets.** `brand/logo-approved.png` is the approved artwork; `python3 scripts/brand-assets.py` rebuilds every logo, icon, favicon and preview image in `public/img` from it.
+
 **Addresses.** The app is the `cinelinks` Worker, which owns all Durable Object data. The `sixtothepin` Worker (`sixtothepin/`) only forwards every request to it through a service binding, so nothing was moved or copied. `MOVE_TO` and `MOVE_FROM` in `wrangler.jsonc` control the move (see `public/js/move.js`).
 
-Movie trivia meets golf. Players link a starting actor to a target actor through films they appeared in; every link is a stroke, and the lowest total wins. CineLinks runs in a mobile browser: no app download or account is needed. It works for solo play or online multiplayer across separate devices.
+Movie trivia meets golf. Players link a starting actor to a target actor through films they appeared in; every link is a stroke, and the lowest total wins. 6° to the pin runs in a mobile browser: no app download or account is needed. It works for solo play or online multiplayer across separate devices.
 
 It's "Classic mode": players type their own films and co-stars, and the group checks them. No AI and no movie database are used, and nothing in the app claims a link or a par has been verified.
 
@@ -79,7 +85,7 @@ It's "Classic mode": players type their own films and co-stars, and the group ch
 - **One course builder:** Automatic generates every hole (holes, difficulty, actor category) and opens it in the same editor as Custom, where any actor or par can be changed before publishing.
 - **Course drafts:** the custom builder saves every change on the device, restores an unfinished draft automatically, has Save as Draft, a balanced default par mix (mostly par 6, others 4 to 7), Shuffle pars and a running course par.
 - **Share a golf round as a course:** after a random solo 9- or 18-hole round, "Share this course" publishes exactly those actors, pars and settings, with the round as the first leaderboard score.
-- **Community connection database:** every completed route (all modes) is recorded and broken into actor–movie credits, so CineLinks learns as people play. See [Connection database](#connection-database).
+- **Community connection database:** every completed route (all modes) is recorded and broken into actor–movie credits, so 6° to the pin learns as people play. See [Connection database](#connection-database).
 - **Records:** after each hole, your personal best for the pairing, the community record (kept separately for timed rounds) and the shortest known route, with "View shortest known route". Achievements: new community record, record matched, new personal best, first route recorded and new connections discovered, shown one at a time and marked provisional until verified. Statistics has a Records and contributions section.
 - **Reliability:** abandoned rooms are deleted after 6 hours without activity.
 - **Security:** see [Security](#security).

@@ -117,7 +117,7 @@ export function signInModal(reason = "", mode = "create") {
       <p class="au-error" id="au-error" role="alert" hidden></p>
       <button class="primary block big" id="au-go">${create ? "Create account" : "Sign in"}</button>
     </form>
-    ${create ? `<p class="tiny muted center">We'll e-mail you a link to confirm your address. By creating an account you agree to CineLinks storing your profile and results. You can delete your account at any time from My Profile.</p>`
+    ${create ? `<p class="tiny muted center">We'll e-mail you a link to confirm your address. By creating an account you agree to 6° to the pin storing your profile and results. You can delete your account at any time from My Profile.</p>`
       : `<button class="small-btn ghost block" id="au-forgot">Forgotten your password?</button>`}
     <button class="ghost block" data-close>Continue as guest</button>
   </div>`);
@@ -291,7 +291,7 @@ export async function signOut() {
 
 export function deleteAccountModal(after) {
   modal(`<h2>Delete your account?</h2>
-    <p class="muted">This permanently deletes your profile, results, XP and trophies from CineLinks. Your games on this device stay on this device. This can't be undone.</p>
+    <p class="muted">This permanently deletes your profile, results, XP and trophies from 6° to the pin. Your games on this device stay on this device. This can't be undone.</p>
     <div class="row"><button class="grow" data-close>Keep my account</button><button class="grow danger" id="del-ok">Delete account</button></div>`);
   $("#del-ok").addEventListener("click", async (e) => {
     e.currentTarget.disabled = true;
@@ -348,7 +348,7 @@ async function claimUsername() {
     try {
       await saveProfile({ username: want });
       store.set("account:username", want);
-      toast(`Welcome to CineLinks, @${want}!`, "good");
+      toast(`Welcome to 6° to the pin, @${want}!`, "good");
     } catch (e) {
       if (e.code === "23505") toast(`@${want} was taken just before you. Choose another in My Profile.`, "error");
       else throw e;

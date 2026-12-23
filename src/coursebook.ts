@@ -61,11 +61,11 @@ export class CourseBook extends DurableObject<Env> {
   private async init(body: Record<string, unknown>) {
     const existing = await this.course();
     if (existing) {
-      // An official course keeps its holes and results; only its name, description and icon follow the data file.
+      // An official course keeps its holes and results; only its name, description, icon and creator name follow the data file.
       const next = body.course as C.CourseDef;
       if (body.official && JSON.stringify(existing.holes) === JSON.stringify(next.holes)
-          && (existing.name !== next.name || existing.description !== next.description || existing.icon !== next.icon)) {
-        await this.ctx.storage.put("course", { ...existing, name: next.name, description: next.description, icon: next.icon });
+          && (existing.name !== next.name || existing.description !== next.description || existing.icon !== next.icon || existing.creator !== next.creator)) {
+        await this.ctx.storage.put("course", { ...existing, name: next.name, description: next.description, icon: next.icon, creator: next.creator });
       }
       return json({ error: "Course code already in use" }, 409);
     }

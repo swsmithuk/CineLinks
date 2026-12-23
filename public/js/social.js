@@ -7,7 +7,7 @@ import { $, api, esc, icon, matchup, meta, navigate, norm, scoreName, store, toa
 import { signedIn } from "./account.js";
 import { sendToFriend } from "./clubhouse.js";
 import { messageScreen, saveSession } from "./conn.js";
-import { challengeUrl, courseUrl, dailyUrl, markShared, shareSheet, track } from "./share.js";
+import { challengeUrl, courseUrl, dailyUrl, markShared, shareSheet, track, PROMO_URL } from "./share.js";
 import { achievements, currentStreak, getDaily, newAchievements, rank, shareText } from "./stats.js";
 
 const app = $("#app");
@@ -49,7 +49,7 @@ export function shareQuickResult(v) {
   const line = mine.completed ? `${plural(mine.strokes, "stroke")} (par ${spec.par}): ${scoreName(mine.strokes, spec.par)}` : `Didn't finish (par ${spec.par})`;
   shareSheet({
     title: "Share your result",
-    text: `CineLinks: ${spec.start} to ${spec.target}\n${line}\nCan you beat it?`,
+    text: `6° to the pin: ${spec.start} to ${spec.target}\n${line}\nCan you beat it?`,
     url,
     card: { kind: "matchup", eyebrow: "QUICK PLAY", ...spec, ...mine, chips: recordChips(v, v.current.number), cta: "Can you beat it?" },
   });
@@ -57,7 +57,7 @@ export function shareQuickResult(v) {
 
 /** Send the same challenge (same actors, par, difficulty and timer) to a friend, before or after playing. */
 export function challengeFriend(v, spec = specOf(v), asLink = false) {
-  // Signed in: send it to a CineLinks friend, or share a link as before.
+  // Signed in: send it to a friend, or share a link as before.
   if (signedIn() && !asLink) {
     const s = { s: spec.start, t: spec.target, p: spec.par, d: spec.difficulty, tm: spec.timer };
     return sendToFriend("quick", s, () => challengeFriend(v, spec, true));
@@ -67,10 +67,10 @@ export function challengeFriend(v, spec = specOf(v), asLink = false) {
   shareSheet({
     title: "Challenge a friend",
     text: score
-      ? `I linked ${spec.start} to ${spec.target} in ${plural(score.strokes, "stroke")} on CineLinks. Par ${spec.par}. Can you beat me?`
-      : `Can you link ${spec.start} to ${spec.target} on CineLinks? Par ${spec.par}.`,
+      ? `I linked ${spec.start} to ${spec.target} in ${plural(score.strokes, "stroke")} on 6° to the pin. Par ${spec.par}. Can you beat me?`
+      : `Can you link ${spec.start} to ${spec.target} on 6° to the pin? Par ${spec.par}.`,
     url: challengeUrl(spec, score),
-    card: { kind: "matchup", eyebrow: "CINELINKS CHALLENGE", ...spec, strokes: null, headline: "Can you link them?", sub: score ? `${score.name || "Your friend"} did it in ${plural(score.strokes, "stroke")}` : `Par ${spec.par}`, cta: "Accept the challenge" },
+    card: { kind: "matchup", eyebrow: "6° TO THE PIN CHALLENGE", ...spec, strokes: null, headline: "Can you link them?", sub: score ? `${score.name || "Your friend"} did it in ${plural(score.strokes, "stroke")}` : `Par ${spec.par}`, cta: "Accept the challenge" },
     note: "Your friend gets the same actors, par, difficulty and timer.",
   });
 }
@@ -81,9 +81,9 @@ export function parseChallenge(params) {
   const start = names.get(norm(params.get("s")));
   const target = names.get(norm(params.get("t")));
   const par = Number(params.get("p"));
-  if (!start || !target) return { error: "One of the actors in this link isn't in CineLinks." };
+  if (!start || !target) return { error: "One of the actors in this link isn't in 6° to the pin." };
   if (start === target) return { error: "This link has the same actor twice." };
-  if (!PARS.includes(par)) return { error: "This link has a par CineLinks doesn't use." };
+  if (!PARS.includes(par)) return { error: "This link has a par 6° to the pin doesn't use." };
   const difficulty = DIFFS.includes(params.get("d")) ? params.get("d") : "medium";
   const timer = meta.rules.timerOptions.includes(Number(params.get("tm"))) ? Number(params.get("tm")) : 0;
   const sc = Number(params.get("sc"));
@@ -94,7 +94,7 @@ export function parseChallenge(params) {
 /** /q: a challenge someone shared. Shows it first, then plays it as a solo Quick Play game. */
 export function challengeScreen() {
   const params = new URLSearchParams(location.search);
-  const c = meta.actors.length ? parseChallenge(params) : { error: "CineLinks couldn't load its actor list. Check your connection and try again." };
+  const c = meta.actors.length ? parseChallenge(params) : { error: "6° to the pin couldn't load its actor list. Check your connection and try again." };
   if (c.error)
     return messageScreen("This challenge link doesn't work", `${c.error} It may have been cut short when it was copied. Ask your friend to send it again, or play a new challenge.`, `<a class="btn primary block" href="/quick" data-link>${icon("dices")}Play Quick Play</a><a class="btn block ghost field" href="/" data-link>Back to home</a>`, "link");
   if (params.get("via")) track("open", "challenge");
@@ -155,7 +155,7 @@ export function versusLine(v) {
 export function shareDailyChallenge(d) {
   shareSheet({
     title: `Share Daily #${d.number}`,
-    text: `CineLinks Daily #${d.number}: link ${d.start} to ${d.target}. Par ${d.par}.`,
+    text: `6° to the pin Daily #${d.number}: link ${d.start} to ${d.target}. Par ${d.par}.`,
     url: dailyUrl(d.number),
     card: { kind: "matchup", eyebrow: `DAILY CHALLENGE #${d.number}`, start: d.start, target: d.target, par: d.par, strokes: null, headline: "Today's challenge", sub: "Everyone gets the same actors today", cta: "Play today's Daily" },
   });
@@ -181,7 +181,7 @@ export const STREAK_MILESTONES = [3, 7, 14, 30, 50, 100, 200, 365];
 export function shareStreak(streak, n) {
   shareSheet({
     title: `${streak}-day streak`,
-    text: `🔥 ${streak} days in a row on the CineLinks Daily Challenge. Can you keep up?`,
+    text: `🔥 ${streak} days in a row on the 6° to the pin Daily Challenge. Can you keep up?`,
     url: dailyUrl(n),
     card: { kind: "badge", eyebrow: "DAILY STREAK", icon: "flame", title: `${streak}-day streak`, subtitle: `Daily Challenge #${n}`, cta: "Join me on the Daily" },
   });
@@ -203,7 +203,7 @@ export function shareWeek(today) {
   const line = `${w.played} of 7 played${w.done ? ` · ${toPar(w.toPar)} to par` : ""}`;
   shareSheet({
     title: "Share your week",
-    text: `CineLinks Daily, week to #${today}\n${marks}\n${line}`,
+    text: `6° to the pin Daily, week to #${today}\n${marks}\n${line}`,
     url: dailyUrl(today),
     card: { kind: "week", eyebrow: `DAILY WEEK TO #${today}`, title: "My Daily week", days: w.days, lines: [line, `Current streak: ${currentStreak(today)} days`], cta: "Play the Daily with me" },
   });
@@ -227,7 +227,7 @@ export function shareScorecard(v) {
   const url = v.room.course?.code ? courseUrl(v.room.course.code) : v.sharedAs ? courseUrl(v.sharedAs) : `${location.origin}/golf`;
   shareSheet({
     title: "Share your scorecard",
-    text: `CineLinks: ${course}\n${match ? `${match.text}\n` : ""}${mine.strokes} strokes, ${toPar(mine.toPar)} (par ${mine.par})`,
+    text: `6° to the pin: ${course}\n${match ? `${match.text}\n` : ""}${mine.strokes} strokes, ${toPar(mine.toPar)} (par ${mine.par})`,
     url,
     card: {
       kind: "scorecard",
@@ -254,7 +254,7 @@ export function challengeCourse(v, publish) {
   const name = v.room.course?.name ?? "my course";
   shareSheet({
     title: "Challenge a friend",
-    text: `I went round ${name} in ${mine?.strokes ?? "?"} strokes (${toPar(mine?.toPar ?? 0)}) on CineLinks. Same holes, same pars: can you beat it?`,
+    text: `I went round ${name} in ${mine?.strokes ?? "?"} strokes (${toPar(mine?.toPar ?? 0)}) on 6° to the pin. Same holes, same pars: can you beat it?`,
     url: courseUrl(code),
     note: "Same actors, pars and order. Friends can't see the actors until they play.",
   });
@@ -266,9 +266,9 @@ export function shareAchievement(a) {
   const r = rank();
   shareSheet({
     title: "Share achievement",
-    text: `🏆 ${a.name} on CineLinks: ${a.how}.`,
-    url: `${location.origin}/?via=share`,
-    card: { kind: "badge", eyebrow: "ACHIEVEMENT UNLOCKED", icon: a.icon, title: a.name, subtitle: a.how, chips: [{ text: r.name }], cta: "Play CineLinks" },
+    text: `🏆 ${a.name} on 6° to the pin: ${a.how}.`,
+    url: PROMO_URL,
+    card: { kind: "badge", eyebrow: "ACHIEVEMENT UNLOCKED", icon: a.icon, title: a.name, subtitle: a.how, chips: [{ text: r.name }], cta: "Play 6° to the pin" },
     note: a.provisional ? "Provisional: based on routes checked by players." : "",
   });
 }

@@ -35,7 +35,7 @@ export async function clubhouseScreen() {
   if (!signedIn()) {
     app.innerHTML = `<section class="screen clubhouse">
       ${topbar({ center: '<span class="tb-title">Clubhouse</span>' })}
-      <div class="card club-pitch">${icon("users")}<h2>Your CineLinks clubhouse</h2>
+      <div class="card club-pitch">${icon("users")}<h2>Your clubhouse</h2>
         <p class="muted">With a free account you can:</p>
         <ul class="ticks"><li>${icon("user-plus")}Add friends by username</li><li>${icon("swords")}Challenge them to any game or course</li>
           <li>${icon("trophy")}Keep a head-to-head record against each friend</li><li>${icon("shield-check")}Keep your progress on every device</li></ul>
@@ -199,7 +199,7 @@ function openChallenge(c) {
 function shareInvite() {
   const u = store.get("account:username", null);
   if (!u) return navigate("/profile");
-  shareSheet({ title: "Invite a friend", text: "Join me on CineLinks: movie trivia meets golf. Add me as a friend and challenge me!", url: profileUrl(u) + "?invite=1", note: "Opens your CineLinks profile." });
+  shareSheet({ title: "Invite a friend", text: "Join me on 6° to the pin: connect the stars, beat the par. Add me as a friend and challenge me!", url: profileUrl(u) + "?invite=1", note: "Opens your profile." });
 }
 
 // ---------- Challenges ----------
@@ -311,7 +311,7 @@ export async function playerScreen(username) {
   const tile = (n, label) => `<div class="stat"><b>${esc(n ?? "–")}</b>${esc(label)}</div>`;
   const best = (g) => (g ? `${g.strokes} (${toPar(g.strokes - g.par)})` : "–");
   el.innerHTML = `
-    ${invited && p.relation === "guest" ? `<div class="card nudge">${icon("send")}<span><b>${esc(nameOf(p))}</b> invited you to CineLinks. Create a free account to add them as a friend.</span></div>` : ""}
+    ${invited && p.relation === "guest" ? `<div class="card nudge">${icon("send")}<span><b>${esc(nameOf(p))}</b> invited you to 6° to the pin. Create a free account to add them as a friend.</span></div>` : ""}
     <div class="card profile-head"><span class="profile-avatar">${icon(p.avatar || "clapperboard")}</span>
       <div class="grow"><h2 class="profile-name">${esc(nameOf(p))}</h2><p class="small muted">${esc(handle(p))}${p.country ? ` · ${esc(countryName(p.country))}` : ""}</p>
       <p class="rank-line"><b>${esc(r.name)}</b> · ${r.points.toLocaleString()} XP</p>
@@ -357,7 +357,7 @@ async function onPlayerClick(e, p) {
   const act = b.dataset.pl;
   const again = () => playerScreen(p.username);
   try {
-    if (act === "share") return shareSheet({ title: `${nameOf(p)} on CineLinks`, text: `${nameOf(p)} on CineLinks`, url: profileUrl(p.username), note: "Shows only what this player has chosen to share." });
+    if (act === "share") return shareSheet({ title: `${nameOf(p)} on 6° to the pin`, text: `${nameOf(p)} on 6° to the pin`, url: profileUrl(p.username), note: "Shows only what this player has chosen to share." });
     if (act === "add") return (await call("request_friend", { p_user: p.id }), toast(`Friend request sent to ${nameOf(p)}`, "good"), again());
     if (act === "accept" || act === "decline") return (await call("respond_friend", { p_user: p.id, p_accept: act === "accept" }), again());
     if (act === "cancel") return (await call("remove_friend", { p_user: p.id }), again());

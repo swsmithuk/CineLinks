@@ -1,4 +1,4 @@
-// CineLinks front end. Plain JavaScript modules, no build step.
+// 6° to the pin front end. Plain JavaScript modules, no build step.
 // The server is the authority on game state; the screens in js/ render
 // what it sends and forward the player's actions over a WebSocket.
 import { loadMeta, modal, navigate, runHomeGuard, setRouter, settingsModal, store } from "./js/core.js";

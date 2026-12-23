@@ -124,7 +124,7 @@ export function currentStreak(today) {
 
 /** Text to share a daily result, without giving the route away. */
 export function shareText(number, r, url) {
-  const lines = [`CineLinks — Daily Challenge #${number}`];
+  const lines = [`6° to the pin — Daily Challenge #${number}`];
   if (r.completed) {
     const green = "🟩".repeat(Math.min(r.strokes, r.par));
     const extra = r.strokes > r.par ? "🟥".repeat(r.strokes - r.par) : "⬜".repeat(r.par - r.strokes);

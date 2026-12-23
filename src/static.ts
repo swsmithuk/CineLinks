@@ -38,8 +38,8 @@ const escAttr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;").
 
 /** index.html with this link's preview: title, description and an absolute image URL for social apps. */
 function withPreview(html: string, url: URL, p: Preview | null): string {
-  const img = `${url.origin}/img/og.png`;
-  let out = html.replace('content="/img/og.png"', `content="${img}"`);
+  const img = `${url.origin}/img/og.jpg`;
+  let out = html.replace('content="/img/og.jpg"', `content="${img}"`);
   out = out.replace("</head>", `  <meta property="og:url" content="${escAttr(url.origin + url.pathname)}">\n  <meta name="twitter:card" content="summary_large_image">\n</head>`);
   if (!p) return out;
   return out

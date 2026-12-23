@@ -1,13 +1,15 @@
 {
-  "name": "CineLinks",
-  "short_name": "CineLinks",
-  "description": "Movie trivia meets golf.",
+  "name": "6° to the pin",
+  "short_name": "6° to the pin",
+  "description": "Connect the stars. Beat the par. The addictive game for movie lovers where every connection counts as a stroke.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#111816",
+  "theme_color": "#111816",
   "icons": [
-    { "src": "/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
-    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+    { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/img/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
   ]
 }

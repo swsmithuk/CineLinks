@@ -537,7 +537,7 @@ async function account(req: Request, env: Env, action: string): Promise<Response
   return json({ error: "Not found" }, 404);
 }
 
-/** Link previews for shared links. Actor names are only used when they are real CineLinks actors. */
+/** Link previews for shared links. Actor names are only used when they are real 6° to the pin actors. */
 const BY_NAME = new Map(ACTOR_NAMES.map((n) => [normalizeName(n), n]));
 function previewFor(url: URL): Preview | null {
   const p = url.pathname;
@@ -546,22 +546,22 @@ function previewFor(url: URL): Preview | null {
     const t = BY_NAME.get(normalizeName(url.searchParams.get("t") ?? ""));
     const par = Number(url.searchParams.get("p"));
     if (!s || !t || ![4, 5, 6, 7].includes(par)) return null;
-    return { title: `Can you link ${s} to ${t}?`, description: `A CineLinks challenge. Par ${par}: link the two actors through their films in as few strokes as you can.` };
+    return { title: `Can you link ${s} to ${t}?`, description: `A 6° to the pin challenge. Par ${par}: link the two actors through their films in as few strokes as you can.` };
   }
   let m = p.match(/^\/daily(?:\/(\d{1,5}))?\/?$/);
   if (m) {
     const today = dailyNumber(Date.now());
     const n = m[1] ? Number(m[1]) : today;
     if (n < 1 || n > today) return null;
-    return { title: `CineLinks Daily Challenge #${n}`, description: n === today ? "Everyone gets the same two actors today. Can you link them under par?" : "A past Daily Challenge, playable for practice." };
+    return { title: `6° to the pin Daily Challenge #${n}`, description: n === today ? "Everyone gets the same two actors today. Can you link them under par?" : "A past Daily Challenge, playable for practice." };
   }
   if ((m = p.match(/^\/c\/([A-Za-z0-9]{6})\/?$/))) {
     const c = OFFICIAL.get(m[1].toUpperCase());
     return c
-      ? { title: `${c.name} · CineLinks`, description: `An official CineLinks course: ${c.holes.length} holes, par ${c.holes.reduce((n, h) => n + h.par, 0)}. ${c.description}` }
-      : { title: "A CineLinks course challenge", description: "Same holes, same pars, one leaderboard. Can you beat your friends?" };
+      ? { title: `${c.name} · 6° to the pin`, description: `An official 6° to the pin course: ${c.holes.length} holes, par ${c.holes.reduce((n, h) => n + h.par, 0)}. ${c.description}` }
+      : { title: "A 6° to the pin course challenge", description: "Same holes, same pars, one leaderboard. Can you beat your friends?" };
   }
-  if (/^\/join\/[A-Za-z0-9]{5}\/?$/.test(p)) return { title: "Join my CineLinks game", description: "Movie trivia meets golf. Tap to join the room and play together." };
+  if (/^\/join\/[A-Za-z0-9]{5}\/?$/.test(p)) return { title: "Join my 6° to the pin game", description: "Connect the stars. Beat the par. Tap to join the room and play together." };
   return null;
 }
 

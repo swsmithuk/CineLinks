@@ -1,5 +1,5 @@
 /**
- * Official CineLinks courses (data/official-courses.json): curated, frozen,
+ * Official 6° to the pin courses (data/official-courses.json): curated, frozen,
  * with fixed codes. Each is stored in its own CourseBook like any course, so
  * leaderboards, attempts and course pages work unchanged; the Worker saves it
  * there the first time anyone opens it. They are not listed in the community

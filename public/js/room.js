@@ -328,7 +328,7 @@ async function copyText(text, done) {
 }
 async function shareInvite() {
   try {
-    await navigator.share({ title: "Play CineLinks with me", text: `Join my CineLinks game! Room code ${room.code}`, url: inviteUrl() });
+    await navigator.share({ title: "Play 6° to the pin with me", text: `Join my 6° to the pin game! Room code ${room.code}`, url: inviteUrl() });
   } catch {}
 }
 function qrImage(text) {
@@ -452,7 +452,7 @@ function lobbyScreen(v) {
         <button class="grow" data-act="copyLink">${icon("link")}Copy invite link</button>
         ${navigator.share ? `<button class="grow" data-act="share">${icon("share-2")}Share</button>` : ""}
       </div>
-      ${signedIn() ? `<button class="block field" data-act="inviteFriends">${icon("user-plus")}Invite a CineLinks friend</button>` : ""}
+      ${signedIn() ? `<button class="block field" data-act="inviteFriends">${icon("user-plus")}Invite a Clubhouse friend</button>` : ""}
     </div>
     <div class="card">
       <div class="row between"><h3>Players</h3><span class="muted small">${v.players.length} of ${meta.rules.maxPlayers ?? 12}</span></div>
@@ -782,11 +782,11 @@ function showPath(msg) {
   const close = `<div class="field"><button class="block" data-close>Close</button></div>`;
   if (msg.error) return modal(`<h2>Shortest known route</h2><p class="muted">${esc(msg.error)}</p>${close}`);
   if (!msg.route)
-    return modal(`<h2>Shortest known route</h2><p class="muted">CineLinks doesn't know a route between ${esc(msg.start)} and ${esc(msg.target)} yet. Every route players submit adds to what it knows.</p>${close}`);
+    return modal(`<h2>Shortest known route</h2><p class="muted">6° to the pin doesn't know a route between ${esc(msg.start)} and ${esc(msg.target)} yet. Every route players submit adds to what it knows.</p>${close}`);
   const steps = msg.route.steps;
   const weak = steps.filter((s) => s.status !== "verified" && s.status !== "corroborated").length;
   modal(`<div class="row between modal-head"><h2>Shortest known route</h2><button class="icon-btn" data-close aria-label="Close">${icon("x")}</button></div>
-    <p class="small muted">${strokesText(steps.length)}, pieced together from routes players have submitted. It's the shortest CineLinks knows of, not necessarily the shortest possible.</p>
+    <p class="small muted">${strokesText(steps.length)}, pieced together from routes players have submitted. It's the shortest known, not necessarily the shortest possible.</p>
     ${routeList(msg.start, steps, { summary: esc(msg.target), label: "Shortest known route, built from players' submitted connections" })}
     <p class="small ${msg.route.status === "verified" ? "under" : "muted"}">${
       msg.route.status === "verified"
@@ -991,7 +991,7 @@ function shortestPicker(v) {
   const holes = v.holes.filter((h) => v.records?.[h.number]?.shortest);
   if (!holes.length) return "";
   return `<div class="card"><h3>Shortest known routes</h3>
-    <p class="small muted">Built from every route CineLinks players have submitted.</p>
+    <p class="small muted">Built from every route players have submitted.</p>
     <div class="row wrap hole-links">${holes
       .map((h) => `<button class="small-btn ghost" data-act="shortest" data-hole="${h.number}" aria-label="Hole ${h.number}: ${esc(h.start)} to ${esc(h.target)}">${isGolf(v) ? `Hole ${h.number}` : `#${h.number}`} · ${v.records[h.number].shortest.strokes}</button>`)
       .join("")}</div></div>`;

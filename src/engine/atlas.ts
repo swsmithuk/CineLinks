@@ -1,5 +1,5 @@
 /**
- * The CineLinks connection database ("the atlas"). Every completed route a
+ * The 6° to the pin connection database ("the atlas"). Every completed route a
  * player submits is kept, and broken into actor–movie credits, so the game
  * learns which actors share which films as people play.
  *

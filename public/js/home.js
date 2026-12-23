@@ -77,11 +77,6 @@ function forgetGame(code) {
 let homeTick = null;
 let dailyInfo = null;
 
-/** The faint cinema-ticket outline around the main logo (home screen only). */
-const TICKET = `<svg class="ticket-line" viewBox="0 0 176 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-  <path d="M8 .5H168A7.5 7.5 0 0 1 175.5 8V40A10 10 0 0 0 175.5 60V92A7.5 7.5 0 0 1 168 99.5H8A7.5 7.5 0 0 1 .5 92V60A10 10 0 0 0 .5 40V8A7.5 7.5 0 0 1 8 .5Z"
-    fill="none" stroke="currentColor" stroke-width="1" vector-effect="non-scaling-stroke"/></svg>`;
-
 export function homeScreen() {
   const games = inProgressGames();
   // New players see How to Play near the top until they have watched it or finished a challenge.
@@ -94,9 +89,10 @@ export function homeScreen() {
       right: `${accountsEnabled() && !signedIn() ? `<button class="small-btn signin-btn" data-auth="signin">Sign in</button>` : ""}<a class="icon-btn" href="/profile" data-link aria-label="My Profile">${icon("circle-user")}</a>`,
     })}
     <div class="hero">
-      <h1 class="sr-only">CineLinks</h1>
-      <div class="ticket">${TICKET}<img src="/img/logo.webp" alt="CineLinks logo" width="720" height="678"></div>
+      <h1 class="sr-only">6° to the pin (Six Degrees to the Pin)</h1>
+      <div class="ticket"><img src="/img/logo.webp" alt="6° to the pin logo" width="820" height="526"></div>
       <p class="tagline">Connect the stars. <span>Beat the par.</span></p>
+      <p class="tagline-sub">The addictive game for movie lovers where every connection counts as a stroke.</p>
     </div>
     ${
       games.length
@@ -563,7 +559,7 @@ export async function joinRoomScreen(code) {
   } catch (err) {
     if (err.status === 404 || err.status === 400)
       return messageScreen("Room not found", `There's no game with the code ${code}. It may have expired, or the code may be mistyped.`, otherCode + home, "search");
-    return messageScreen("Can't reach CineLinks", "Check your connection and try again.", tryAgain(code) + home, "wifi-off");
+    return messageScreen("Can't reach 6° to the pin", "Check your connection and try again.", tryAgain(code) + home, "wifi-off");
   }
   if (info.solo) return messageScreen("That's a solo game", "This room is someone's solo round, so it can't be joined.", otherCode + home, "user");
   // A shared duel challenge takes players while it is open, until it is full.
@@ -631,7 +627,7 @@ export async function dailyScreen(asked = null) {
     // A shared link to a Daily that doesn't exist (yet) says so; it never jumps to another day.
     if (err.status === 404)
       return messageScreen(`There's no Daily #${asked}`, err.message, `<a class="btn primary block" href="/daily" data-link>${icon("calendar-days")}Play today's Daily</a>${home}`, "calendar-days");
-    return messageScreen("Can't reach CineLinks", "Check your connection and try again.", `<a class="btn block" href="${location.pathname}" data-link>${icon("rotate-cw")}Try again</a>${home}`, "wifi-off");
+    return messageScreen("Can't reach 6° to the pin", "Check your connection and try again.", `<a class="btn block" href="${location.pathname}" data-link>${icon("rotate-cw")}Try again</a>${home}`, "wifi-off");
   }
   if (d.number < d.today) return pastDailyScreen(d);
   dailyInfo = d;
@@ -774,7 +770,7 @@ export function statsScreen() {
       ${s.skips ? tile(s.skips, "Quick Play pairs skipped") : ""}
     </div></div>
     <div class="card" id="records-card"><h3>Records and contributions</h3>
-      <p class="small muted">From the CineLinks connection database, which grows with every route players submit. Records are provisional until connections are verified.</p>
+      <p class="small muted">From the connection database, which grows with every route players submit. Records are provisional until connections are verified.</p>
       <div class="stats" id="records-stats"><p class="muted small">Loading…</p></div></div>
     <div class="card" id="trophies"><div class="row between"><h3>Trophies</h3><span class="small muted">${won} earned</span></div>${achievementList()}</div>
     <p class="small muted center"><a href="/credits" data-link>Actor photo credits</a></p>

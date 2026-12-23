@@ -1040,7 +1040,7 @@ async function daily() {
   await p.page.click("#sh-native");
   await p.page.waitForFunction(() => window.__shared);
   const shared = await p.page.evaluate(() => window.__shared);
-  for (const line of [`CineLinks — Daily Challenge #${api.number}`, "🟩🟩🟩" + "⬜".repeat(api.par - 3), `3 strokes | Par ${api.par}`])
+  for (const line of [`6° to the pin — Daily Challenge #${api.number}`, "🟩🟩🟩" + "⬜".repeat(api.par - 3), `3 strokes | Par ${api.par}`])
     assert.ok(shared.includes(line), `share text has "${line}":\n${shared}`);
   assert.ok(shared.includes("/daily"));
   assert.ok(!shared.includes("D Film"), "share never reveals the route");
@@ -1232,7 +1232,7 @@ async function homeAndShare() {
   console.log("Home screen, sharing a golf round as a course");
   const p = await player("Share");
   await p.page.goto(BASE + "/");
-  await p.page.waitForSelector(".ticket .ticket-line");
+  await p.page.waitForSelector(".ticket img[src=\"/img/logo.webp\"]");
   assert.equal(await count(p, ".home .topbar .brand-mark"), 0, "no small logo on the home header");
   const boxes = await p.page.$$eval(".home .tb-right .icon-btn", (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height, r.top]; }));
   assert.equal(boxes.length, 2);
@@ -1395,7 +1395,7 @@ async function sharing() {
   await shot(p, "74-explore-official", false);
   await p.page.click('.len[href="/c/HLLYWD"]');
   await p.page.waitForSelector(".course-hero");
-  assert.match(await text(p, ".course-hero"), /Official course[\s\S]*The Hollywood Open[\s\S]*CineLinks/i);
+  assert.match(await text(p, ".course-hero"), /Official course[\s\S]*The Hollywood Open[\s\S]*6° to the pin/i);
   const info = await (await fetch(BASE + "/api/courses/HLLYWD")).json();
   assert.equal(info.holeCount, 18);
   assert.equal(info.holes, null, "actors stay hidden");
@@ -1404,10 +1404,10 @@ async function sharing() {
   // Link previews and counters.
   const html = await (await fetch(BASE + link)).text();
   assert.ok(html.includes(`Can you link ${a.replace(/&/g, "&amp;").replace(/'/g, "'")} to`), "challenge preview title");
-  assert.ok(html.includes(`content="${BASE}/img/og.png"`) || html.includes("/img/og.png\""), "absolute preview image");
+  assert.ok(html.includes(`content="${BASE}/img/og.jpg"`) || html.includes("/img/og.jpg\""), "absolute preview image");
   const evil = await (await fetch(BASE + "/q?s=%3Cscript%3E&t=x&p=5")).text();
-  assert.ok(!evil.includes("<script>") && evil.includes("CineLinks · Movie trivia meets golf"), "unknown names never reach the preview");
-  assert.match(await (await fetch(BASE + "/c/HLLYWD")).text(), /The Hollywood Open · CineLinks/);
+  assert.ok(!evil.includes("<script>") && evil.includes("6° to the pin · Connect the stars. Beat the par."), "unknown names never reach the preview");
+  assert.match(await (await fetch(BASE + "/c/HLLYWD")).text(), /The Hollywood Open · 6° to the pin/);
   assert.match(await (await fetch(BASE + "/daily/1")).text(), /Daily Challenge #1/);
   assert.equal((await fetch(BASE + "/api/event", { method: "POST", body: JSON.stringify({ type: "open", src: "challenge" }) })).status, 200);
   assert.equal((await fetch(BASE + "/api/event", { method: "POST", body: JSON.stringify({ type: "open", src: "me@x.com" }) })).status, 400);
@@ -1475,7 +1475,7 @@ async function accounts() {
   await cf.page.waitForSelector("#au-error:has-text('confirm your e-mail')");
   const link = (await (await fetch(`${MOCK}/auth/v1/__confirm_link?email=${encodeURIComponent("cleo+confirm@example.com")}`, { headers: { apikey: "sb_publishable_test" } })).json()).url;
   await cf.page.goto(link);
-  await cf.page.waitForSelector("#toast:has-text('Welcome to CineLinks, @cleofilm')");
+  await cf.page.waitForSelector("#toast:has-text('Welcome to 6° to the pin, @cleofilm')");
   await cf.page.goto(BASE + "/profile");
   await cf.page.waitForSelector(".account-card:has-text('@cleofilm')");
   await cf.ctx.close();

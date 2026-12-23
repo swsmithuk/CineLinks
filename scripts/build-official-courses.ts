@@ -153,7 +153,7 @@ const existing = new Map<string, Stored>(existsSync(out) ? (JSON.parse(readFileS
 const checkOnly = process.argv.includes("--check");
 const createdAt = Date.UTC(2026, 11, 22);
 const course = (code: string, name: string, description: string, icon: string, family: string, diff: Diff, holes: Hole[], extra: object = {}) => ({
-  code, kind: "generated", name, description, creator: "CineLinks", createdAt, settings: { holes: holes.length, timer: 0, difficulty: diff },
+  code, kind: "generated", name, description, creator: "6° to the pin", createdAt, settings: { holes: holes.length, timer: 0, difficulty: diff },
   holes, icon, visibility: "public", publishedAt: createdAt, category: family, official: true, family, ...extra,
 });
 
@@ -205,5 +205,5 @@ const families = SPECS.map(({ id, name, icon, description, difficulty, codes }) 
 console.log(report.join("\n"));
 console.log(`\n${films.length} reference films, ${links.size} linked actors, ${courses.length} courses`);
 if (!checkOnly) {
-  writeFileSync(out, JSON.stringify({ note: "Official CineLinks courses and Weekly Challenges. Frozen: built by scripts/build-official-courses.ts; a published course never changes.", families, courses }, null, 1) + "\n");
+  writeFileSync(out, JSON.stringify({ note: "Official 6° to the pin courses and Weekly Challenges. Frozen: built by scripts/build-official-courses.ts; a published course never changes.", families, courses }, null, 1) + "\n");
 }
