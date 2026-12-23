@@ -33,6 +33,8 @@ function collect(skipOptional) {
 export async function moveIfNeeded() {
   const to = meta?.moveTo;
   if (!to || typeof CompressionStream === "undefined") return false;
+  // A sign-in or password link landed here: finish it first (the next visit moves, signed in).
+  if (/(^|[#&])(access_token|error_description)=/.test(location.hash)) return false;
   let packed = "";
   try {
     for (const skip of [false, true]) {

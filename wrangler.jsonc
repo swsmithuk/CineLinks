@@ -39,7 +39,7 @@
     // New address (served by the "sixtothepin" Worker in sixtothepin/, which forwards
     // everything here). Players opening an old address are moved there with their
     // on-device progress. Leave MOVE_TO empty to switch the move off.
-    "MOVE_TO": "",
+    "MOVE_TO": "https://sixtothepin.cinelinks.workers.dev",
     "MOVE_FROM": "cinelinks.cinelinks.workers.dev"
   },
   "observability": { "enabled": true }
