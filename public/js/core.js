@@ -141,7 +141,7 @@ export const parClass = (n) => (n < 0 ? "under" : n > 0 ? "over" : "even");
 export const DAILY_EPOCH = Date.UTC(2026, 11, 1);
 export const DAY_MS = 86_400_000;
 
-export const MODE_LABEL = { quick: "Quick Play", nine: "9 holes", eighteen: "18 holes" };
+export const MODE_LABEL = { quick: "Practice", nine: "9 holes", eighteen: "18 holes" };
 export const DIFF_LABEL = { easy: "Easy", medium: "Medium", hard: "Hard" };
 export const DIFF_HINT = {
   easy: "Well-known, mostly recent stars.",
@@ -347,7 +347,7 @@ export const setAccountSlot = (fn) => (accountSlot = fn);
 export function topbar({ center = "", right = "", left: leftSlot = "", home = true, mark: showMark = true, compact = false } = {}) {
   // The logo mark sits beside the Home button on every screen but Home itself,
   // where the main logo is right below.
-  const mark = showMark ? `<span class="brand-mark"><img src="/img/mark.webp" alt="6° to the pin" width="30" height="30"></span>` : "";
+  const mark = showMark ? `<span class="brand-mark"><img src="/img/mark.webp" alt="6° to the pin" width="36" height="36"></span>` : "";
   const left = leftSlot || (home ? `${mark}<a href="/" data-link data-home class="home-btn" aria-label="Home">${icon("house")}<span>Home</span></a>` : mark);
   return `<header class="topbar"><div class="tb-left">${left}</div><div class="tb-center">${center}</div><div class="tb-right">${right}${accountSlot(compact)}${gearButton()}</div></header>`;
 }
@@ -419,11 +419,30 @@ export function avatar(name, cls = "", photo = false) {
 }
 
 /** Start and target cards, used in play, results and the tutorial. */
+const PARTICLES = new Set(["de", "da", "del", "della", "der", "di", "du", "dos", "van", "von", "la", "le", "st.", "bin", "al", "ten", "ter"]);
+const SUFFIXES = /^(jr\.?|sr\.?|ii|iii|iv)$/i;
+/**
+ * A name as [given names, surname] for two-line actor cards: "Samuel L." / "Jackson",
+ * "Robert" / "De Niro", "Robert" / "Downey Jr."; a single name ("Zendaya") stays on one line.
+ */
+export function splitName(full) {
+  const t = String(full).trim().split(/\s+/);
+  if (t.length < 2) return [t.join(" "), ""];
+  let end = t.length - 1;
+  while (end > 1 && SUFFIXES.test(t[end].replace(/,$/, ""))) end--; // "Downey Jr." keeps Jr. with the surname
+  let i = end;
+  while (i > 1 && PARTICLES.has(t[i - 1].toLowerCase())) i--; // "De Niro", "van der Beek"
+  return [t.slice(0, i).join(" "), t.slice(i).join(" ")];
+}
+const nameLines = (n) => {
+  const [given, family] = splitName(n);
+  return `<span class="name"><span class="given">${esc(given)}</span>${family ? ` <span class="family">${esc(family)}</span>` : ""}</span>`;
+};
 export function matchup(start, target, par) {
   return `<div class="matchup" id="matchup">
-    <div class="actor-card">${avatar(start, "lg start", true)}<span class="label">Start</span><span class="name">${esc(start)}</span></div>
+    <div class="actor-card start">${avatar(start, "lg start", true)}<span class="label">Start</span>${nameLines(start)}</div>
     <div class="vs"><span class="vs-line" aria-hidden="true"></span>${par ? `<span class="par-chip">Par ${par}</span>` : ""}</div>
-    <div class="actor-card target">${avatar(target, "lg target", true)}<span class="label">${icon("flag")}Target</span><span class="name">${esc(target)}</span></div>
+    <div class="actor-card target">${avatar(target, "lg target", true)}<span class="label">${icon("flag")}Target</span>${nameLines(target)}</div>
   </div>${photoCredit(start, target)}`;
 }
 /** One small line crediting the photos on a matchup, linking to the full credits (empty without photos). */

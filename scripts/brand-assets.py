@@ -42,7 +42,13 @@ square(sym, 192, 0.10, APP_BG).convert("RGB").save(OUT + "icon-192.png", optimiz
 square(sym, 180, 0.10, APP_BG).convert("RGB").save(OUT + "apple-touch-icon.png", optimize=True)
 square(sym, 512, 0.45, APP_BG).convert("RGB").save(OUT + "icon-maskable-512.png", optimize=True)
 square(sym, 48, 0.02, APP_BG).convert("RGB").save(OUT + "favicon-48.png", optimize=True)
-square(sym, 160, 0.02).save(OUT + "mark.webp", quality=90, method=6)
+# Header mark: a touch less bright and saturated, to sit with the app's muted palette.
+def muted(img, sat=0.82, val=0.9):
+    a = np.asarray(img, float); rgb = a[..., :3]
+    grey = rgb.mean(-1, keepdims=True)
+    rgb = (grey + (rgb - grey) * sat) * val
+    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), a[..., 3:]]).astype(np.uint8), "RGBA")
+muted(square(sym, 160, 0.02)).save(OUT + "mark.webp", quality=90, method=6)
 
 # Wordmark in Outfit, all champagne gold, the 6° a little larger.
 f = TTFont("public/fonts/outfit-latin.woff2"); f.flavor = None

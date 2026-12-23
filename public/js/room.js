@@ -409,7 +409,7 @@ const initial = (name) => (String(name).trim()[0] || "?").toUpperCase();
 const matchLine = (v) =>
   v.match ? `<p class="match-line">${icon("swords")}<span>${esc(v.match.result ? v.match.result.text : v.match.status)}</span>${v.match.result ? "" : `<small>${v.match.remaining} to play</small>`}</p>` : "";
 
-const roomModeName = (v) => (v.room.duel ? "Quick Duel" : v.room.course ? v.room.course.name : v.room.settings.format === "match" ? "Match play" : v.room.settings.mode === "quick" ? "Quick Play" : "Golf round");
+const roomModeName = (v) => (v.room.duel ? "Quick Duel" : v.room.course ? v.room.course.name : v.room.settings.format === "match" ? "Match play" : v.room.settings.mode === "quick" ? "Practice" : "Golf round");
 function lobbyScreen(v) {
   const isHost = v.you.isHost;
   const s = v.room.settings;

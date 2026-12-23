@@ -40,8 +40,10 @@ async function player(label, { fresh = false, viewport, desktop = false } = {}) 
 const toParText = (d) => (d === 0 ? "E" : d > 0 ? `+${d}` : `−${-d}`);
 const shot = async (p, name, full = true) => SHOTS && p.page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: full });
 const text = (p, sel) => p.page.locator(sel).first().innerText();
-const target = (p) => text(p, ".matchup .actor-card.target .name");
-const start = (p) => text(p, ".matchup .actor-card:not(.target) .name");
+// Actor cards show given names over surnames; the full name is the text with spaces.
+const cardName = async (p, sel) => (await p.page.locator(sel).first().textContent()).replace(/\s+/g, " ").trim();
+const target = (p) => cardName(p, ".matchup .actor-card.target .name");
+const start = (p) => cardName(p, ".matchup .actor-card:not(.target) .name");
 const step = (msg) => console.log("  ✓", msg);
 const count = (p, sel) => p.page.locator(sel).count();
 const topbarHas = (p, re) => p.page.waitForFunction((src) => new RegExp(src).test(document.querySelector(".topbar")?.innerText || ""), re.source);
@@ -125,6 +127,7 @@ async function onboardingAndQuickPlay() {
   // Quick Play: a short setup (Medium, All actors, untimed for new players), no name needed.
   await p.page.click("[data-home=quick]");
   await p.page.waitForSelector("#start-quick");
+  assert.equal(await text(p, ".tb-title"), "Practice", "shown as Practice; /quick and stored games unchanged");
   await p.page.waitForSelector("[data-seg=difficulty] [data-value=medium][aria-pressed=true]");
   await p.page.waitForSelector("[data-seg=timer] [data-value='0'][aria-pressed=true]");
   assert.equal(await p.page.inputValue("#setup-category"), "all");
@@ -779,7 +782,7 @@ async function continueGames() {
   await p.page.waitForSelector(".game-row");
   assert.equal(await count(p, ".game-row"), 3);
   assert.match(await text(p, ".game-row:nth-child(1)"), new RegExp(`1 player · Room ${multiCode}`));
-  assert.match(await text(p, ".game-row:nth-child(2)"), /Quick Play[\s\S]*Solo/);
+  assert.match(await text(p, ".game-row:nth-child(2)"), /Practice[\s\S]*Solo/);
   assert.match(await text(p, ".game-row:nth-child(3)"), /Golf · 9 holes[\s\S]*Hole 1 of 9/);
   await shot(p, "36-continue-list", false);
   step("Home asks first mid-hole; three games listed, most recent first");

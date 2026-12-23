@@ -96,7 +96,7 @@ export function challengeScreen() {
   const params = new URLSearchParams(location.search);
   const c = meta.actors.length ? parseChallenge(params) : { error: "6° to the pin couldn't load its actor list. Check your connection and try again." };
   if (c.error)
-    return messageScreen("This challenge link doesn't work", `${c.error} It may have been cut short when it was copied. Ask your friend to send it again, or play a new challenge.`, `<a class="btn primary block" href="/quick" data-link>${icon("dices")}Play Quick Play</a><a class="btn block ghost field" href="/" data-link>Back to home</a>`, "link");
+    return messageScreen("This challenge link doesn't work", `${c.error} It may have been cut short when it was copied. Ask your friend to send it again, or play a new challenge.`, `<a class="btn primary block" href="/quick" data-link>${icon("dices")}Practice</a><a class="btn block ghost field" href="/" data-link>Back to home</a>`, "link");
   if (params.get("via")) track("open", "challenge");
   const timer = c.timer ? (c.timer >= 60 ? `${c.timer / 60} min timer` : `${c.timer} s timer`) : "No timer";
   app.innerHTML = `<section class="screen challenge-invite">

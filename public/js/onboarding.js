@@ -93,7 +93,7 @@ const SLIDES = [
     text: "Pick a mode, then set the difficulty, actor categories and an optional timer. In a group, play stroke play (total strokes) or match play (hole by hole).",
     stage: `<div class="demo d5">
       <div class="d5-grid">
-        ${tile("zap", "Quick Play", "One instant challenge")}
+        ${tile("zap", "Practice", "Play a single hole")}
         ${tile("flag", "Golf Mode", "9 or 18 holes")}
         ${tile("trophy", "Official Courses", "Curated championships", "gold")}
         ${tile("calendar-days", "Daily", "Same pair for everyone")}

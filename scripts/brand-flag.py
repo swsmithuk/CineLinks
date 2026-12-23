@@ -1,8 +1,8 @@
 """Makes brand/logo-symbol-film.png from the approved symbol: the 6° comes off the flag,
-which becomes a single frame of film (sprocket holes kept, a recessed frame window added).
+which becomes a plain piece of gold film: its sprocket holes stay, the middle is one even gold finish.
 Run before scripts/brand-assets.py: python3 scripts/brand-flag.py"""
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 src = np.asarray(Image.open("brand/logo-symbol.png").convert("RGB")).astype(float)
 X0, X1 = 1036, 1326
 top = {}; bot = {}
@@ -15,7 +15,8 @@ P, C = [], []
 for x in xs:
     for y in range(top[x] + 31, bot[x] - 30):
         p = src[y, x]
-        if p[0] > 150 and not (1120 <= x <= 1300):
+        # Clean gold anywhere in the band (including round the glyph), away from any edge.
+        if p[0] > 150 and src[y - 4:y + 5, x - 4:x + 5, 0].min() > 150:
             P.append((x, y)); C.append(p)
 P = np.array(P, float); C = np.array(C)
 def basis(x, y):
@@ -23,30 +24,34 @@ def basis(x, y):
     return np.stack([np.ones_like(u), u, v, u*u, u*v, v*v, u**3, u*u*v, u*v*v, v**3], -1)
 coef = np.linalg.lstsq(basis(P[:, 0], P[:, 1]), C, rcond=None)[0]
 out = src.copy()
+# Replace only the glyph (pixels darker than the gold around them, plus a small halo), clear of
+# the hole rows. The fill is the fitted shading corrected by the smoothed difference between the
+# fit and the clean gold nearby, so it meets the surrounding metal without a visible patch.
+from PIL import ImageFilter
+H_, W_ = src.shape[:2]  # full size; blurs below run on the flag crop only
+fit = np.zeros_like(src); band = np.zeros((H_, W_), bool)
 for x in xs:
-    if 1118 <= x <= 1305:
-        ys = np.arange(top[x] + 29, bot[x] - 28)
-        out[ys, x] = np.clip(basis(np.full(len(ys), x, float), ys.astype(float)) @ coef, 0, 255)
-# One film frame: a recessed window between the hole rows, following the flag's wave.
-FX0, FX1, M, R, S = 1074, 1294, 38, 12, 4
-H = 120
-mask = Image.new("L", ((FX1 - FX0) * S, H * S), 0)
-d = ImageDraw.Draw(mask)
-d.rounded_rectangle((0, 0, (FX1 - FX0) * S - 1, H * S - 1), R * S, fill=255)
-inner = Image.new("L", mask.size, 0)
-ImageDraw.Draw(inner).rounded_rectangle((3 * S, 3 * S, (FX1 - FX0 - 3) * S - 1, (H - 3) * S - 1), (R - 3) * S, fill=255)
-mask = np.asarray(mask.resize((FX1 - FX0, H), Image.LANCZOS), float) / 255
-inner = np.asarray(inner.resize((FX1 - FX0, H), Image.LANCZOS), float) / 255
-dark = np.array([0, 11, 13], float)
-for i, x in enumerate(range(FX0, FX1)):
-    y0, y1 = top[x] + M, bot[x] - M
-    for yi in range(int(y0) - 1, int(y1) + 2):
-        j = (yi - y0) / (y1 - y0) * (H - 1)
-        if j < 0 or j > H - 1: continue
-        j0 = int(j); f = j - j0; j1 = min(j0 + 1, H - 1)
-        m = mask[j0, i] * (1 - f) + mask[j1, i] * f
-        n = inner[j0, i] * (1 - f) + inner[j1, i] * f
-        base = out[yi, x]
-        fill = base * np.array([0.74, 0.70, 0.62])
-        out[yi, x] = base * (1 - m) + dark * (m - n) + fill * n
+    if 1100 <= x <= 1315:
+        ys = np.arange(top[x] + 31, bot[x] - 29)
+        fit[ys, x] = np.clip(basis(np.full(len(ys), x, float), ys.astype(float)) @ coef, 0, 255)
+        band[ys, x] = True
+glyph = band & (src.mean(2) < fit.mean(2) - 12)
+grow = lambda m, k: np.asarray(Image.fromarray(m.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(k)), float) > 0
+glyph = grow(glyph, 7) & band
+clean = band & ~grow(glyph, 5)
+def blur(a, r):
+    """Separable Gaussian blur (sigma r) of a float array."""
+    t = np.arange(-3 * int(r), 3 * int(r) + 1); g = np.exp(-t * t / (2 * r * r)); g /= g.sum()
+    a = np.apply_along_axis(lambda v: np.convolve(v, g, "same"), 0, a)
+    return np.apply_along_axis(lambda v: np.convolve(v, g, "same"), 1, a)
+res = np.zeros_like(src)
+Y, X = slice(0, 240), slice(1060, 1340)
+den = blur(clean[Y, X].astype(float), 14)
+for ch in range(3):
+    num = blur(np.where(clean[Y, X], src[Y, X, ch] - fit[Y, X, ch], 0), 14)
+    res[Y, X, ch] = np.where(den > 1e-3, num / np.maximum(den, 1e-3), 0)
+fill = np.clip(fit + res, 0, 255)
+k = np.zeros(glyph.shape); k[Y, X] = blur(glyph[Y, X].astype(float), 1.2)
+k = (k * band)[..., None]
+out = src * (1 - k) + fill * k
 Image.fromarray(out.astype(np.uint8)).save("brand/logo-symbol-film.png")

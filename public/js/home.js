@@ -86,7 +86,7 @@ export function homeScreen() {
   const newcomer = !store.get("howSeen") && !getStats().completed;
   const how = `<a class="nav-bar" href="/how" data-link id="how-to-play">${icon("circle-help")}<span>How to play<small>A one-minute visual guide</small></span>${icon("chevron-right", "chev")}</a>`;
   app.innerHTML = `<section class="screen home">
-    ${topbar({ left: `<a class="icon-btn help-btn" href="/how" data-link aria-label="How to play">${icon("circle-help")}</a>` })}
+    ${topbar({ left: `<a class="help-btn" href="/how" data-link>${icon("circle-help")}<span>How to play</span></a>` })}
     <div class="hero">
       <div class="ticket">
         <img class="logo-hero" src="/img/logo.webp" alt="" width="640" height="469">
@@ -109,20 +109,20 @@ export function homeScreen() {
     ${newcomer ? how : ""}
     <nav class="modes" aria-label="Game modes">
       <button class="mode-tile featured" data-home="quick">
-        <span class="mt-icon">${icon("zap")}</span><b>Quick Play</b><small>One instant challenge</small></button>
+        <span class="mt-icon">${icon("zap")}</span><b>Practice</b><small>Play a single hole</small></button>
       <a class="mode-tile" href="/golf" data-link>
-        <span class="mt-icon">${icon("flag")}</span><b>Golf Mode</b><small>9 or 18 holes, solo</small></a>
+        <span class="mt-icon">${icon("flag")}</span><b>Golf Mode</b><small>Play 9 or 18 holes</small></a>
       <a class="mode-tile" href="/friends" data-link>
-        <span class="mt-icon">${icon("users")}</span><b>Play with Friends</b><small>Live rounds and courses</small></a>
+        <span class="mt-icon">${icon("users")}</span><b>Play with Friends</b><small>Play and compete together</small></a>
       <a class="mode-tile" href="/join" data-link>
-        <span class="mt-icon">${icon("ticket")}</span><b>Join a Game</b><small>Room or course code</small></a>
+        <span class="mt-icon">${icon("ticket")}</span><b>Join a Game</b><small>Enter a game code</small></a>
     </nav>
     <nav class="duo" aria-label="Competition">
-      <a class="duo-tile" href="/official" data-link id="official-link"><span class="mt-icon">${icon("badge-check")}</span><b>Official Courses</b><small>12 championships, 9 or 18 holes</small></a>
-      <a class="duo-tile" href="/leaderboards" data-link id="leaderboards-link"><span class="mt-icon">${icon("list-ordered")}</span><b>Leaderboards</b><small>Daily, Weekly and course records</small></a>
+      <a class="duo-tile" href="/official" data-link id="official-link"><span class="mt-icon">${icon("badge-check")}</span><b>Official Courses</b><small>12 championships</small></a>
+      <a class="duo-tile" href="/leaderboards" data-link id="leaderboards-link"><span class="mt-icon">${icon("list-ordered")}</span><b>Leaderboards</b><small>Rankings and records</small></a>
     </nav>
-    ${accountsEnabled() ? `<a class="nav-bar clubhouse-bar" href="/clubhouse" data-link id="clubhouse-link">${icon("users")}<span>Clubhouse<small>Friends, challenges and head-to-head</small></span><span class="count" id="club-badge" hidden></span>${icon("chevron-right", "chev")}</a>` : ""}
-    <a class="nav-bar my-courses" href="/courses/mine" data-link id="my-courses">${icon("map")}<span>My Courses<small>Create, manage and share courses</small></span>${icon("chevron-right", "chev")}</a>
+    ${accountsEnabled() ? `<a class="nav-bar clubhouse-bar" href="/clubhouse" data-link id="clubhouse-link">${icon("users")}<span>Clubhouse<small>Friends and challenges</small></span><span class="count" id="club-badge" hidden></span>${icon("chevron-right", "chev")}</a>` : ""}
+    <a class="nav-bar my-courses" href="/courses/mine" data-link id="my-courses">${icon("map")}<span>My Courses<small>Create and share courses</small></span>${icon("chevron-right", "chev")}</a>
     ${newcomer ? "" : how}
   </section>`;
   $("[data-home=quick]").addEventListener("click", () => navigate("/quick"));
@@ -171,7 +171,7 @@ export function quickSetupScreen() {
   const prefs = store.get("prefs", {});
   const s = { difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: prefs.qtimer ?? 0 };
   app.innerHTML = `<section class="screen">
-    ${topbar({ center: '<span class="tb-title">Quick Play</span>' })}
+    ${topbar({ center: '<span class="tb-title">Practice</span>' })}
     <p class="muted lead">One challenge: connect two actors through films in as few links as you can.</p>
     <div class="card">${setupFields(s, { per: "challenge" })}</div>
     <div class="cta-bar"><button class="primary block big" id="start-quick">${icon("zap")}Start Challenge</button></div>
@@ -208,7 +208,7 @@ function ago(t) {
 
 function gameRow(s) {
   const g = s.game || {};
-  const title = g.course ? `Course · ${esc(g.course.name)}` : g.daily ? `Daily Challenge #${g.daily}` : g.mode === "quick" ? "Quick Play" : g.mode ? `Golf · ${g.holes} holes` : "Game";
+  const title = g.course ? `Course · ${esc(g.course.name)}` : g.daily ? `Daily Challenge #${g.daily}` : g.mode === "quick" ? "Practice" : g.mode ? `Golf · ${g.holes} holes` : "Game";
   const kind = g.solo === false ? `${g.players} player${g.players === 1 ? "" : "s"} · Room ${esc(s.code)}` : "Solo";
   const progress =
     g.phase === "lobby"
@@ -816,7 +816,7 @@ export function statsScreen() {
       ${tile(s.underPar, "Rounds under par")}
       ${tile(s.bogeyFree, "Bogey-free rounds")}
       ${tile(s.connections, "Connections used")}
-      ${s.skips ? tile(s.skips, "Quick Play pairs skipped") : ""}
+      ${s.skips ? tile(s.skips, "Practice pairs skipped") : ""}
     </div></div>
     <div class="card" id="records-card"><h3>Records and contributions</h3>
       <p class="small muted">From the connection database, which grows with every route players submit. Records are provisional until connections are verified.</p>
@@ -912,7 +912,7 @@ async function showAccount(tile) {
   $("#trophies ul").outerHTML = achievementList();
   const avg = pr.holes_completed ? (pr.strokes_completed / pr.holes_completed).toFixed(1) : "–";
   const round = (g) => (g ? `${g.strokes} (${toPar(g.strokes - g.par)})` : "–");
-  const modeName = { quick: "Quick Play", daily: "Daily", golf: "Golf round", duel: "Quick Duel", live_golf: "Live golf", match: "Match play", course: "Course" };
+  const modeName = { quick: "Practice", daily: "Daily", golf: "Golf round", duel: "Quick Duel", live_golf: "Live golf", match: "Match play", course: "Course" };
   const since = new Date(pf.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" });
   if (pf.username) store.set("account:username", pf.username);
   el.innerHTML = `<div class="card account-card">

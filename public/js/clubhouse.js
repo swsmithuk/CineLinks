@@ -12,7 +12,7 @@ const nameOf = (p) => p?.display_name || p?.username || "A player";
 const handle = (p) => (p?.username ? "@" + p.username : "");
 const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
 const profileUrl = (u) => `${location.origin}/u/${u}`;
-const MODE_NAME = { quick: "Quick Play", daily: "Daily", golf: "Golf round", duel: "Quick Duel", live_golf: "Live golf", match: "Match play", course: "Course" };
+const MODE_NAME = { quick: "Practice", daily: "Daily", golf: "Golf round", duel: "Quick Duel", live_golf: "Live golf", match: "Match play", course: "Course" };
 const GROUP_NAME = { duel: "Quick Duel and challenges", stroke: "Golf stroke play", match: "Match play" };
 const GROUP_SHORT = { duel: "Quick Duel", stroke: "Stroke play", match: "Match play" };
 const call = (fn, args, anon) =>
