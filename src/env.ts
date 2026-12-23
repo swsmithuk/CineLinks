@@ -19,4 +19,8 @@ export interface Env {
   SUPABASE_SECRET_KEY?: string;
   /** Sign-in providers configured in Supabase, besides e-mail: "google", "apple" (comma-separated). */
   AUTH_PROVIDERS?: string;
+  /** The app's new address (e.g. https://sixtothepin.cinelinks.workers.dev). Empty: no move. */
+  MOVE_TO?: string;
+  /** Hosts that send players on to MOVE_TO, carrying their on-device progress (comma-separated). */
+  MOVE_FROM?: string;
 }

@@ -175,6 +175,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       {
         rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS,
         official: OFFICIAL_LIST, families: FAMILIES, weekly: weeklyList(), accounts: accountsConfig(env),
+        moveTo: moveTarget(env, url),
       },
       200,
       { "cache-control": "public, max-age=1800" },
@@ -591,3 +592,12 @@ export default {
     return serveStatic(req, url, previewFor(url), accountsOn(env) ? new URL(env.SUPABASE_URL!).origin : "");
   },
 } satisfies ExportedHandler<Env>;
+
+/** On an old address, where the browser should move to (the app itself still answers on both). */
+function moveTarget(env: Env, url: URL): string | null {
+  const to = (env.MOVE_TO ?? "").trim().replace(/\/$/, "");
+  // https only (plain http just for local testing on localhost).
+  if (!/^(https:\/\/[a-z0-9.-]+|http:\/\/localhost(:\d+)?)$/.test(to) || new URL(to).host === url.host) return null;
+  const from = (env.MOVE_FROM ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+  return from.includes(url.host.toLowerCase()) ? to : null;
+}

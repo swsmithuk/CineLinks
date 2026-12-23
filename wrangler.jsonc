@@ -35,7 +35,12 @@
   "vars": {
     "SUPABASE_URL": "https://mppbzjuodljovejdkbmx.supabase.co",
     "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_vXqryKmpBO4ySooTWmKcgw_aroLB0Er",
-    "AUTH_PROVIDERS": ""
+    "AUTH_PROVIDERS": "",
+    // New address (served by the "sixtothepin" Worker in sixtothepin/, which forwards
+    // everything here). Players opening an old address are moved there with their
+    // on-device progress. Leave MOVE_TO empty to switch the move off.
+    "MOVE_TO": "",
+    "MOVE_FROM": "cinelinks.cinelinks.workers.dev"
   },
   "observability": { "enabled": true }
 }

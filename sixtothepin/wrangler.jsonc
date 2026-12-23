@@ -1,0 +1,11 @@
+{
+  // Deployed as its own Worker (Workers Builds: root directory "sixtothepin").
+  "name": "sixtothepin",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // The real app. Service bindings between Workers on one account are free.
+  "services": [{ "binding": "APP", "service": "cinelinks" }],
+  "observability": { "enabled": true }
+}

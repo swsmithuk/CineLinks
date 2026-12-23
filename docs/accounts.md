@@ -40,8 +40,8 @@ e-mail.
 2. **Confirm RLS.** Open **Table Editor**. Every table in `public` should show
    *RLS enabled*. Also look at **Advisors → Security Advisor**.
 3. **Auth URLs.** Open **Authentication → URL Configuration**:
-   - Site URL: `https://cinelinks.cinelinks.workers.dev`
-   - Redirect URLs: add `https://cinelinks.cinelinks.workers.dev/auth/callback`
+   - Site URL: `https://sixtothepin.cinelinks.workers.dev`
+   - Redirect URLs: `https://sixtothepin.cinelinks.workers.dev/**` and (kept for the old address) `https://cinelinks.cinelinks.workers.dev/**`
 4. **E-mail sign-in** is on by default. Supabase's built-in mailer sends only a
    few e-mails an hour, so add your own SMTP (**Authentication → Emails → SMTP
    Settings**) before launch. Many SMTP providers have a free tier.

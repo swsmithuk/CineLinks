@@ -1,6 +1,8 @@
 # CineLinks
 
-**Live:** https://cinelinks.cinelinks.workers.dev
+**Live:** https://sixtothepin.cinelinks.workers.dev (new address) · https://cinelinks.cinelinks.workers.dev (original; still works and moves players to the new address with their on-device progress)
+
+**Addresses.** The app is the `cinelinks` Worker, which owns all Durable Object data. The `sixtothepin` Worker (`sixtothepin/`) only forwards every request to it through a service binding, so nothing was moved or copied. `MOVE_TO` and `MOVE_FROM` in `wrangler.jsonc` control the move (see `public/js/move.js`).
 
 Movie trivia meets golf. Players link a starting actor to a target actor through films they appeared in; every link is a stroke, and the lowest total wins. CineLinks runs in a mobile browser: no app download or account is needed. It works for solo play or online multiplayer across separate devices.
 

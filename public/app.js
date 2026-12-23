@@ -23,6 +23,7 @@ import { authCallback, onAuthChange } from "./js/account.js";
 import { clubhouseScreen, playerScreen } from "./js/clubhouse.js";
 import { countReturn, leaderboardsScreen, leagueInviteScreen, leagueScreen, officialScreen } from "./js/competition.js";
 import "./js/room.js";
+import { importMove, moveIfNeeded } from "./js/move.js";
 
 function route() {
   modal(null);
@@ -85,6 +86,13 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-ui=settings]")) settingsModal();
 });
 
-loadMeta().finally(() => (route(), countReturn()));
+(async () => {
+  // A new web address: take in progress carried from the old one, or send players on from an old one.
+  if (await importMove()) return;
+  await loadMeta();
+  if (await moveIfNeeded()) return;
+  route();
+  countReturn();
+})();
 // Signing in or out in another tab (or a session ending) redraws the current screen.
 onAuthChange(() => !location.pathname.startsWith("/room/") && route());
