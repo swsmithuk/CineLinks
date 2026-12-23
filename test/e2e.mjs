@@ -88,7 +88,12 @@ async function onboardingAndQuickPlay() {
   await p.page.goto(BASE + "/");
   await p.page.waitForSelector("#carousel");
   await shot(p, "01-onboarding-1", false);
-  assert.equal(await count(p, ".slide"), 6);
+  assert.equal(await count(p, ".slide"), 5);
+  assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Connect the stars", "Build your route", "Beat the par", "Challenge your friends", "Choose your game"]);
+  // One valid worked example throughout: Tom Cruise → A Few Good Men → Kevin Bacon → Apollo 13 → Tom Hanks, 2 strokes on par 4.
+  const demo = await p.page.$eval(".slide:nth-child(2) .P4", (e) => e.textContent);
+  for (const w of ["Tom Cruise", "A Few Good Men", "Kevin Bacon", "Apollo 13", "Tom Hanks", "2 strokes"]) assert.ok(demo.includes(w), w);
+  assert.match(await text(p, ".slide:nth-child(1) .par-chip"), /Par 4/);
   const active = (i) => p.page.waitForFunction((i) => document.querySelectorAll(".slide")[i].classList.contains("active"), i);
   await p.page.click("#ob-next");
   await active(1);
@@ -97,16 +102,16 @@ async function onboardingAndQuickPlay() {
   await active(2);
   await p.page.click("#ob-back");
   await active(1);
-  await p.page.click('.dot-btn[data-go="5"]');
-  await active(5);
+  await p.page.click('.dot-btn[data-go="4"]');
+  await active(4);
   await p.page.waitForSelector("#ob-play");
-  await shot(p, "02-onboarding-6", false);
+  await shot(p, "02-onboarding-5", false);
   await p.page.click("#ob-play");
   await p.page.waitForSelector(".modes");
   await p.page.reload();
   await p.page.waitForSelector(".modes");
   assert.equal(await count(p, "#carousel"), 0);
-  step("six-slide onboarding: Next, swipe, Back, dots, Let's Play; not shown again");
+  step("five-slide How to Play with one worked example: Next, swipe, Back, dots, Let's Play; not shown again");
   await p.page.waitForSelector("#daily-tile");
   await shot(p, "03-home", false);
   assert.match(await text(p, ".tagline"), /Connect the stars\. Beat the par\./);
@@ -1970,6 +1975,47 @@ async function resume() {
   step("both devices share one game state; abandoned games leave every device's list");
 }
 
+// ---------- Header account control ----------
+async function header() {
+  console.log("Header: Sign in for guests, avatar when signed in, everywhere; My Stats in Settings");
+  const g = await player("Hdr");
+  await g.page.goto(BASE + "/");
+  await g.page.waitForSelector(".home .tb-right .signin-btn");
+  assert.equal(await count(g, ".tb-right .acc-avatar"), 0, "no avatar for guests");
+  await g.page.goto(BASE + "/courses");
+  await g.page.waitForSelector(".tb-right .signin-btn");
+  // In a game the header is crowded: Sign in becomes an icon.
+  await g.page.goto(BASE + "/golf");
+  await g.page.click("#tee-off");
+  await g.page.waitForSelector("#d-movie");
+  await g.page.waitForSelector(".tb-right .signin-icon[aria-label='Sign in']");
+  // Guests reach their stats from Settings; leaving a hole in progress asks first.
+  await g.page.click("[data-ui=settings]");
+  await g.page.click(".settings-link");
+  await g.page.waitForSelector("#m-ok:has-text('Leave for now')");
+  await g.page.click("#m-ok");
+  await g.page.waitForSelector(".score-dist");
+  step("guests: Sign in on every header (an icon in games); My Stats in Settings; leaving a game asks first");
+
+  const id = Date.now().toString(36).slice(-5);
+  await signUp(g, `hdr${id}@example.com`, `hdr_${id}`);
+  await g.page.goto(BASE + "/");
+  await g.page.waitForSelector(".tb-right .acc-avatar");
+  assert.equal(await count(g, ".tb-right .signin-btn, .tb-right .signin-icon"), 0, "no Sign in once signed in");
+  // The avatar the player picks is the one in every header.
+  await g.page.goto(BASE + "/profile");
+  await g.page.click("#pf-avatar");
+  await g.page.click("[data-av=rocket]");
+  await g.page.waitForFunction(() => localStorage.getItem("cinelinks:account:avatar")?.includes("rocket"));
+  await g.page.goto(BASE + "/leaderboards");
+  const html = await g.page.$eval(".tb-right .acc-avatar", (e) => e.innerHTML);
+  assert.ok(html.includes('d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"'), "the chosen (rocket) avatar is shown");
+  // Reloading never flashes the guest state: the header is right on first paint.
+  await g.page.reload();
+  await g.page.waitForSelector(".tb-right .acc-avatar");
+  step("signed in: the chosen avatar replaces Sign in on every header, with no guest flash");
+}
+
 async function startCourse(p, code) {
   await p.page.goto(BASE + `/c/${code}`);
   await p.page.waitForSelector("#play-course-btn");
@@ -2111,7 +2157,7 @@ async function competition() {
 const only = process.env.ONLY?.split(",");
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, recovery, library, resume } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, recovery, library, resume, header } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

@@ -8,7 +8,7 @@ import { ICONS } from "./icons.js";
 const W = 1080;
 const H = 1350;
 const C = {
-  bg: "#111816",
+  bg: "#161f1b",
   surface: "#1c2621",
   surface2: "#25312c",
   line: "rgba(245,242,233,0.14)",

@@ -167,7 +167,7 @@ function noteGame(v) {
  * Home during a game: nothing is lost, but say what happens while away.
  * Returns true when it has taken over the navigation.
  */
-setHomeGuard(() => {
+setHomeGuard((to = "/") => {
   const v = room.view;
   if (!v || v.room.phase !== "playing" || v.mine.submitted) return false;
   const notes = [];
@@ -181,10 +181,10 @@ setHomeGuard(() => {
   modal(`<h2>Leave for now?</h2>
     <p>Your progress is saved on this device. Pick it up any time from <b>Continue a game</b> on the home screen.</p>
     ${notes.map((n) => `<p class="muted small">${esc(n)}</p>`).join("")}
-    <div class="row"><button class="grow" data-close>Stay</button><button class="grow primary" id="m-ok">Go home</button></div>`);
+    <div class="row"><button class="grow" data-close>Stay</button><button class="grow primary" id="m-ok">${to === "/" ? "Go home" : "Leave for now"}</button></div>`);
   $("#m-ok").addEventListener("click", () => {
     modal(null);
-    navigate("/");
+    navigate(to);
   });
   return true;
 });
@@ -207,7 +207,7 @@ function roomTopbar(v) {
     v.room.phase !== "lobby" && isGolf(v) && !isDaily(v)
       ? `<button class="small-btn ghost card-btn" data-act="scorecard" aria-label="Scorecard">${icon("clipboard-list")}<span>Card</span></button>`
       : "";
-  return topbar({ center, right: card });
+  return topbar({ center, right: card, compact: true });
 }
 
 // ---------- Actions ----------

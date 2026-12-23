@@ -40,7 +40,7 @@ import { achievements, currentStreak, getDaily, getStats, rank, saveRecordsCache
 import { markShared, track } from "./share.js";
 import { clubBadge } from "./clubhouse.js";
 import { thisWeek } from "./competition.js";
-import { accountsEnabled, bestRounds, currentUser, deleteAccountModal, dropGame, loadAccount, pullGames, saveProfile as saveAccountProfile, signedIn, signInModal, signOut } from "./account.js";
+import { accountsEnabled, bestRounds, currentUser, deleteAccountModal, dropGame, loadAccount, pullGames, rememberAvatar, saveProfile as saveAccountProfile, signedIn, signInModal, signOut } from "./account.js";
 import { achievementList, bindAchievementShares, checkUnlocks, shareDailyChallenge, shareWeek, startChallenge, weekSummary } from "./social.js";
 
 // ---------- Games in progress (kept on this device) ----------
@@ -86,12 +86,13 @@ export function homeScreen() {
     ${topbar({
       home: false,
       mark: false,
-      right: `${accountsEnabled() && !signedIn() ? `<button class="small-btn signin-btn" data-auth="signin">Sign in</button>` : ""}<a class="icon-btn" href="/profile" data-link aria-label="My Profile">${icon("circle-user")}</a>`,
     })}
     <div class="hero">
-      <img class="logo-hero" src="/img/logo.webp" alt="" width="640" height="469">
-      <h1 class="wordmark" aria-label="6° to the pin (Six Degrees to the Pin)"><span>6°</span> to the <span>pin</span></h1>
-      <p class="tagline"><span class="tg-gold">Connect the stars.</span> <span class="tg-green">Beat the par.</span></p>
+      <div class="ticket">
+        <img class="logo-hero" src="/img/logo.webp" alt="" width="640" height="469">
+        <h1 class="wordmark" aria-label="6° to the pin (Six Degrees to the Pin)">6° to the pin</h1>
+      </div>
+      <p class="tagline">Connect the stars. Beat the par.</p>
       <p class="tagline-sub">The addictive game for movie lovers where every connection counts as a stroke.</p>
     </div>
     ${
@@ -722,6 +723,39 @@ export function getProfile() {
 }
 const saveProfile = (p) => (store.set("profile", p), p.nickname && store.set("name", p.nickname));
 
+/**
+ * How finished holes spread across scores. Each finished hole is in exactly one
+ * band (stats.js files it once), so the bands add up to the holes finished;
+ * skipped pairs and unfinished holes are never scored and so never counted.
+ */
+function scoringCard(s) {
+  const bands = [
+    ["ace", "Hole in one", s.aces],
+    ["alb", "Albatross", s.condors + s.albatrosses],
+    ["eagle", "Eagle", s.eagles],
+    ["birdie", "Birdie", s.birdies],
+    ["par", "Par", s.pars],
+    ["bogey", "Bogey or worse", s.bogeys + s.worse],
+  ];
+  const total = bands.reduce((n, b) => n + b[2], 0);
+  if (!total) return `<div class="card score-dist"><h3>Scoring</h3><p class="muted small">Finish a hole to see how your scores spread from hole in one to bogey.</p></div>`;
+  const pct = (n) => (n && n * 100 < total ? "<1%" : `${Math.round((n * 100) / total)}%`);
+  const under = s.aces + s.condors + s.albatrosses + s.eagles + s.birdies;
+  return `<div class="card score-dist"><h3>Scoring</h3>
+    <div class="sd-head">
+      <div><b>${pct(under)}</b><span>Under par</span></div>
+      <div><b>${pct(under + s.pars)}</b><span>Par or better</span></div>
+      <div><b>${(s.strokes / s.completed).toFixed(1)}</b><span>Average strokes</span></div>
+    </div>
+    <div class="sd-bar" role="img" aria-label="${esc(bands.map(([, l, n]) => `${l} ${pct(n)}`).join(", "))}">${bands
+      .filter((b) => b[2])
+      .map(([k, l, n]) => `<i class="sd-${k}" data-n="${n}" title="${esc(l)}: ${n}"></i>`)
+      .join("")}</div>
+    <ul class="sd-legend">${bands.map(([k, l, n]) => `<li class="${n ? "" : "zero"}"><span class="sd-sw sd-${k}"></span><span class="sd-l">${l}</span><b>${n}</b><span class="sd-p">${pct(n)}</span></li>`).join("")}</ul>
+    <p class="small muted">${total} finished ${total === 1 ? "hole" : "holes"} on this device. Skipped and unfinished holes aren't counted.</p>
+  </div>`;
+}
+
 export function statsScreen() {
   const s = getStats();
   const d = getDaily();
@@ -748,7 +782,7 @@ export function statsScreen() {
     <div id="account-card">${accountsEnabled() ? (signedIn() ? '<p class="muted small">Loading your account…</p>' : guestCard()) : '<p class="muted small">Kept on this device only. No account needed.</p>'}</div>
     <div class="card"><h3 class="small-h">${signedIn() ? "On this device" : "Your stats"}</h3><div class="stats">
       ${tile(s.completed, "Challenges finished")}
-      ${tile(avg, "Average strokes")}
+      ${tile(s.holes, "Holes played")}
       ${tile(best("nine"), "Best 9-hole round")}
       ${tile(best("eighteen"), "Best 18-hole round")}
       ${tile(currentStreak(todayNumber()), "Daily streak")}
@@ -757,13 +791,8 @@ export function statsScreen() {
       ${tile(s.games, "Multiplayer games")}
     </div></div>
     ${form.length ? `<div class="card"><h3>Recent form</h3><ul class="form-strip">${form.map(formCell).join("")}</ul><p class="small muted">Your last ${form.length} challenges, against par. Newest on the right.</p></div>` : ""}
-    <div class="card"><h3>Scoring</h3><div class="stats">
-      ${tile(s.aces, "Holes in one")}
-      ${tile(s.condors + s.albatrosses, "Albatrosses")}
-      ${tile(s.eagles, "Eagles")}
-      ${tile(s.birdies, "Birdies")}
-      ${tile(s.pars, "Pars")}
-      ${tile(s.bogeys + s.worse, "Bogeys or worse")}
+    ${scoringCard(s)}
+    <div class="card"><h3>Rounds</h3><div class="stats">
       ${tile(s.underPar, "Rounds under par")}
       ${tile(s.bogeyFree, "Bogey-free rounds")}
       ${tile(s.connections, "Connections used")}
@@ -776,6 +805,7 @@ export function statsScreen() {
     <p class="small muted center"><a href="/credits" data-link>Actor photo credits</a></p>
   </section>`;
   $("#xp-fill").style.width = pct + "%"; // CSSOM, allowed by the CSP (inline style attributes are not)
+  document.querySelectorAll(".sd-bar > i").forEach((el) => (el.style.flexGrow = el.dataset.n));
   bindAchievementShares($("#trophies"));
   $("#pf-name").addEventListener("click", () => {
     modal(`<h2>Nickname</h2><form id="pf-form"><div class="field"><input id="pf-input" maxlength="20" autocomplete="nickname" value="${esc(p.nickname)}" placeholder="Shown on results you share" autofocus></div>
@@ -794,10 +824,16 @@ export function statsScreen() {
     $(".avatar-grid").addEventListener("click", (e) => {
       const b = e.target.closest("[data-av]");
       if (!b) return;
-      saveProfile({ ...p, avatar: b.dataset.av });
-      if (signedIn()) saveAccountProfile({ avatar: b.dataset.av }).catch((err) => toast(err.message, "error"));
+      const av = b.dataset.av;
+      saveProfile({ ...p, avatar: av });
       modal(null);
-      statsScreen();
+      if (!signedIn()) return statsScreen();
+      // The header changes at once; the profile is redrawn once the account has the new
+      // avatar, so reloading the account can't bring back the old one.
+      rememberAvatar(av);
+      saveAccountProfile({ avatar: av })
+        .catch((err) => toast(err.message, "error"))
+        .finally(() => location.pathname === "/profile" && statsScreen());
     });
   });
   loadRecords(tile);
@@ -844,7 +880,7 @@ async function showAccount(tile) {
   const r = rank(pr.xp);
   const pct = r.next ? Math.round(((r.points - r.from) / (r.next.at - r.from)) * 100) : 100;
   $(".profile-name").innerHTML = `${esc(pf.display_name || pf.username || "Add a name")}${icon("pencil")}`;
-  if (pf.avatar) $("#pf-avatar").innerHTML = icon(pf.avatar);
+  if (pf.avatar) ($("#pf-avatar").innerHTML = icon(pf.avatar)), rememberAvatar(pf.avatar);
   $(".rank-line").innerHTML = `<b>${esc(r.name)}</b> · ${r.points.toLocaleString()} XP`;
   $("#xp-fill").style.width = pct + "%";
   $(".profile-head .small").textContent = r.next ? `${(r.next.at - r.points).toLocaleString()} XP to ${r.next.name}` : "Top rank reached";

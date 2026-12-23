@@ -249,6 +249,7 @@ export function settingsModal() {
       <input type="checkbox" id="s-sound" ${prefs.sound ? "checked" : ""}><i aria-hidden="true"></i></label>
     <label class="switch"><span><b>Reduce animations</b><small>Calmer screens, no celebrations</small></span>
       <input type="checkbox" id="s-calm" ${prefs.calm ? "checked" : ""}><i aria-hidden="true"></i></label>
+    <a class="nav-bar settings-link" href="/profile" data-link data-guard>${icon("chart-column")}<span>My Stats<small>Scores, records and trophies</small></span>${icon("chevron-right", "chev")}</a>
     <div class="field"><button class="block" data-close>Done</button></div>`);
   $("#s-sound").addEventListener("change", (e) => {
     prefs.sound = e.target.checked;
@@ -338,14 +339,17 @@ export const gearButton = () => `<button class="icon-btn" data-ui="settings" ari
 /** Set by the room screens: asked before Home leaves a game in progress. */
 let homeGuard = null;
 export const setHomeGuard = (fn) => (homeGuard = fn);
-export const runHomeGuard = () => (homeGuard ? homeGuard() : false);
+export const runHomeGuard = (to = "/") => (homeGuard ? homeGuard(to) : false);
+/** Set by account.js: the account control in every header (Sign in, or the player's avatar). */
+let accountSlot = () => "";
+export const setAccountSlot = (fn) => (accountSlot = fn);
 
-export function topbar({ center = "", right = "", home = true, mark: showMark = true } = {}) {
+export function topbar({ center = "", right = "", home = true, mark: showMark = true, compact = false } = {}) {
   // The logo mark sits beside the Home button on every screen but Home itself,
   // where the main logo is right below.
   const mark = showMark ? `<span class="brand-mark"><img src="/img/mark.webp" alt="6° to the pin" width="30" height="30"></span>` : "";
   const left = home ? `${mark}<a href="/" data-link data-home class="home-btn" aria-label="Home">${icon("house")}<span>Home</span></a>` : mark;
-  return `<header class="topbar"><div class="tb-left">${left}</div><div class="tb-center">${center}</div><div class="tb-right">${right}${gearButton()}</div></header>`;
+  return `<header class="topbar"><div class="tb-left">${left}</div><div class="tb-center">${center}</div><div class="tb-right">${right}${accountSlot(compact)}${gearButton()}</div></header>`;
 }
 
 export function segmented(name, options, value, labels) {

@@ -3,7 +3,7 @@
 // directly (no SDK): Google, or e-mail and password, with password recovery.
 // Results are recorded by the Worker, which reads them from the game room;
 // the browser can only read its own records and edit its own profile.
-import { $, api, esc, icon, meta, modal, navigate, setAuthToken, store, toast } from "./core.js";
+import { $, api, esc, icon, meta, modal, navigate, setAccountSlot, setAuthToken, store, toast } from "./core.js";
 import { achievements, getDaily, getStats, setAccountAchievements } from "./stats.js";
 
 const cfg = () => meta.accounts ?? { enabled: false };
@@ -63,6 +63,28 @@ export async function accessToken() {
   return refreshing;
 }
 setAuthToken(accessToken);
+
+/**
+ * The account control in every header. Guests: Sign in (an icon in a game's
+ * crowded header). Signed in: the player's chosen avatar, linking to their
+ * profile. Decided from the stored session, so it never flashes the wrong state.
+ */
+const AVATAR_ICONS = ["clapperboard", "popcorn", "star", "film", "crown", "flame", "rocket", "ghost", "drama", "trophy", "gem", "music"];
+export const accountAvatar = () => [store.get("account:avatar"), store.get("profile", {}).avatar].find((a) => AVATAR_ICONS.includes(a)) ?? "clapperboard";
+setAccountSlot((compact) => {
+  if (!accountsEnabled()) return `<a class="icon-btn" href="/profile" data-link data-guard aria-label="My Stats">${icon("circle-user")}</a>`;
+  if (!signedIn())
+    return compact
+      ? `<button class="icon-btn signin-icon" data-auth="signin" aria-label="Sign in">${icon("log-in")}</button>`
+      : `<button class="small-btn signin-btn" data-auth="signin">Sign in</button>`;
+  return `<a class="icon-btn acc-avatar" href="/profile" data-link data-guard aria-label="My account">${icon(accountAvatar())}</a>`;
+});
+/** Keeps the header avatar in step with the account (another device may have changed it). */
+export function rememberAvatar(a) {
+  if (!AVATAR_ICONS.includes(a) || store.get("account:avatar") === a) return;
+  store.set("account:avatar", a);
+  document.querySelectorAll(".acc-avatar").forEach((el) => (el.innerHTML = icon(a)));
+}
 const signedOutHandlers = new Set();
 /** Run when this device signs in or out (in this tab or another one), so every screen agrees. */
 export function onAuthChange(f) {
@@ -256,6 +278,7 @@ async function afterSignIn() {
     toast(err.message, "error");
   }
   await claimUsername().catch(() => {});
+  await rest(`profiles?select=avatar&id=eq.${currentUser()?.id}`).then((r) => rememberAvatar(r?.[0]?.avatar)).catch(() => {});
   await syncCourses().catch(() => {});
   // Games in progress on this device become available on the player's others, and vice versa.
   for (const s of store.sessions()) syncGame(s.code);
@@ -277,6 +300,7 @@ function localSummary() {
 }
 
 export async function signOut() {
+  store.del("account:avatar");
   const t = session()?.access_token;
   store.del("auth");
   store.del("account:username");

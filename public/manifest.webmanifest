@@ -4,8 +4,8 @@
   "description": "Connect the stars. Beat the par. The addictive game for movie lovers where every connection counts as a stroke.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#111816",
-  "theme_color": "#111816",
+  "background_color": "#161f1b",
+  "theme_color": "#161f1b",
   "icons": [
     { "src": "/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/img/icon-512.png", "sizes": "512x512", "type": "image/png" },

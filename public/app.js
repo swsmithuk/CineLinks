@@ -77,7 +77,7 @@ document.addEventListener("click", (e) => {
   if (a && !e.metaKey && !e.ctrlKey) {
     e.preventDefault();
     // Home from inside a game explains what happens while away first.
-    if (a.hasAttribute("data-home") && runHomeGuard()) return;
+    if ((a.hasAttribute("data-home") || a.hasAttribute("data-guard")) && runHomeGuard(a.getAttribute("href"))) return;
     const href = a.getAttribute("href");
     // "Check again" re-runs the current screen.
     navigate(href, href === location.pathname + location.search);

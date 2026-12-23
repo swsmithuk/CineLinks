@@ -8,8 +8,8 @@ from fontTools.ttLib import TTFont
 
 SRC = "brand/logo-symbol.png"
 BG = np.array([0, 11, 13], float)       # the artwork's flat background
-APP_BG = (17, 24, 22)                   # --bg in styles.css
-GOLD, MINT = (232, 187, 99), (103, 216, 164)   # the symbol's own gold and green (--brand-gold, --brand-green)
+APP_BG = (22, 31, 27)                   # --bg in styles.css
+GOLD, MINT = (230, 194, 122), (111, 211, 163)   # --brand-gold (wordmark), --brand-green (tagline)
 OUT = "public/img/"
 
 def to_alpha(rgb):
@@ -57,13 +57,13 @@ def runs(parts, size, weight=600):
     for t, c in parts:
         d.text((x, 0), t, font=ft, fill=c); x += ft.getlength(t)
     return im.crop(im.getbbox())
-WORD = [("6°", GOLD), (" to the ", MINT), ("pin", GOLD)]
+WORD = [("6° to the pin", GOLD)]
 runs(WORD, 160).save(OUT + "wordmark.webp", quality=90, alpha_quality=100, method=6)
 
 # Link preview (1200x630): symbol, wordmark, tagline.
 og = Image.new("RGBA", (1200, 630), APP_BG + (255,))
 s, wm = fit(sym, 400), runs(WORD, 84)
-tg = runs([("Connect the stars. ", GOLD), ("Beat the par.", MINT)], 40, 500)
+tg = runs([("Connect the stars. Beat the par.", MINT)], 40, 600)
 y = (630 - (s.height + 26 + wm.height + 24 + tg.height)) // 2
 for im, gap in ((s, 26), (wm, 24), (tg, 0)):
     og.alpha_composite(im, ((1200 - im.width) // 2, y)); y += im.height + gap
