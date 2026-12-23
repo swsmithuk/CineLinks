@@ -54,5 +54,5 @@ it carries the sign-in callback, which already points at the right address.
 
 ## Magic link, Invite user, Reauthentication
 
-Not used by the app (email and password only). If you edit them, only replace
-"CineLinks" or the default wording with "6° to the pin"; keep every `{{ ... }}` tag.
+Not used by the app (email and password only). If you edit them, use the name
+"6° to the pin" in the wording; keep every `{{ ... }}` tag.

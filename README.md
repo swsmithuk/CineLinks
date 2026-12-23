@@ -2,7 +2,7 @@
 
 *Connect the stars. Beat the par.* The addictive game for movie lovers where every connection counts as a stroke. Share: https://bit.ly/sixtothepin
 
-(Formerly 6° to the pin. The repository, Worker name `cinelinks`, Supabase project and the `cinelinks:` browser storage keys keep the old name on purpose, so no data moves.)
+(Internal identifiers, namely the repository, the Worker `cinelinks`, the account subdomain and the `cinelinks:` browser storage keys, keep their original names on purpose so that no data moves. Players never see them except in the web address.)
 
 **Live:** https://sixtothepin.cinelinks.workers.dev (new address) · https://cinelinks.cinelinks.workers.dev (original; still works and moves players to the new address with their on-device progress)
 

@@ -1,4 +1,4 @@
--- CineLinks: permanent players (Phase 2A).
+-- 6° to the pin: permanent players (Phase 2A).
 -- Run once in Supabase: Dashboard > SQL Editor > New query > paste > Run.
 -- Safe to re-run: every object is created only if missing or replaced.
 --

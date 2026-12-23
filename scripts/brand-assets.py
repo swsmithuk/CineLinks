@@ -7,7 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 from fontTools.ttLib import TTFont
 
 SRC = "brand/logo-symbol.png"
-BG = np.array([0, 12, 12], float)       # the artwork's flat background
+BG = np.array([0, 11, 13], float)       # the artwork's flat background
 APP_BG = (17, 24, 22)                   # --bg in styles.css
 GOLD, MINT = (232, 187, 99), (103, 216, 164)   # the symbol's own gold and green (--brand-gold, --brand-green)
 OUT = "public/img/"

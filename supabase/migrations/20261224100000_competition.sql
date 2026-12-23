@@ -1,4 +1,4 @@
--- CineLinks competition: leaderboards, the Weekly Challenge, private leagues
+-- 6° to the pin competition: leaderboards, the Weekly Challenge, private leagues
 -- and the friends activity feed. Run after 20261223100000_clubhouse.sql.
 -- Safe to run more than once.
 --

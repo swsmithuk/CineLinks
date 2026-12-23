@@ -1,7 +1,7 @@
 // End-to-end test: separate browser sessions play real games against a
 // running server (wrangler dev locally, or the deployed site).
 //   BASE=http://127.0.0.1:8787 node test/e2e.mjs
-//   BASE=https://cinelinks.example.workers.dev node test/e2e.mjs
+//   BASE=https://sixtothepin.example.workers.dev node test/e2e.mjs
 // SHOTS=dir saves phone-sized screenshots of each screen.
 // QUICK=1 skips the slow checks (timer, 18 holes, the one-minute away-player close, host claim).
 // ONLY=daily,layouts runs just those suites.

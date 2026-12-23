@@ -1,4 +1,4 @@
--- CineLinks Clubhouse: friends, blocks, reports, notifications, direct
+-- 6° to the pin Clubhouse: friends, blocks, reports, notifications, direct
 -- challenges, public profiles and head-to-head records.
 -- Run in the Supabase SQL Editor after the earlier migrations. Safe to run again.
 --

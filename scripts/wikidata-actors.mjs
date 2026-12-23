@@ -13,7 +13,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const OUT = new URL("../data/actor-wikidata.json", import.meta.url);
-const UA = "CineLinksDataImport/1.0 (https://cinelinks.cinelinks.workers.dev; one-time actor metadata import)";
+const UA = "SixToThePinDataImport/1.0 (https://bit.ly/sixtothepin; one-time actor metadata import)";
 const ACTING = new Set(["Q33999", "Q10800557", "Q10798782", "Q245068", "Q2405480", "Q2259451", "Q4610556", "Q11481802", "Q36180", "Q177220", "Q488111", "Q3282637", "Q2526255", "Q578109"]);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
