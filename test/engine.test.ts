@@ -577,6 +577,26 @@ describe("official courses", () => {
     }
     for (const c of official) expect(c.code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/); // the course code alphabet
   });
+  it("timed versions are new courses: the 9-hole holes with a fixed clock, never a change to a published course", () => {
+    const timed = data.families.filter((f: { timed?: unknown }) => f.timed);
+    expect(timed.length).toBeGreaterThan(0);
+    for (const f of timed) {
+      const t = official.find((x: { code: string }) => x.code === f.timed.code);
+      const nine = official.find((x: { code: string }) => x.code === f.codes["9"]);
+      expect(t.holes).toEqual(nine.holes);
+      expect(t.settings.timer).toBe(f.timed.seconds);
+      expect(RULES.timerOptions).toContain(t.settings.timer);
+      expect(nine.settings.timer).toBe(0);
+    }
+  });
+  it("features a seasonal championship, wrapping the new year, with a weekly fallback", async () => {
+    const { featured, FAMILIES } = await import("../src/official");
+    expect(featured(Date.UTC(2026, 11, 23))?.family).toBe("festive");
+    expect(featured(Date.UTC(2027, 0, 3))?.family).toBe("festive");
+    expect(featured(Date.UTC(2027, 9, 31))?.family).toBe("horror");
+    const ids = FAMILIES.map((f) => f.id);
+    for (let d = 0; d < 366; d += 5) expect(ids).toContain(featured(Date.UTC(2027, 0, 1) + d * 86_400_000)?.family);
+  });
   it("chains every hole from the last target, with real actors and pars from 4 to 7", () => {
     for (const c of official) {
       expect(c.holes).toHaveLength(c.settings.holes);

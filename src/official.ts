@@ -11,6 +11,7 @@
  * on the Monday of their week.
  */
 import data from "../data/official-courses.json";
+import seasons from "../data/featured-seasons.json";
 import type { CourseDef } from "./engine/courses";
 import type { Env } from "./env";
 
@@ -22,6 +23,8 @@ export interface Family {
   description: string;
   difficulty: "easy" | "medium" | "hard";
   codes: { "9": string; "18": string };
+  /** A timed version of the 9-hole course (own code and leaderboard), if any. */
+  timed?: { code: string; seconds: number };
 }
 const json = data as unknown as { families: Family[]; courses: OfficialCourse[] };
 
@@ -58,7 +61,24 @@ export const OFFICIAL_LIST = json.courses
     difficulty: c.settings.difficulty,
     holes: c.holes.length,
     par: par(c),
+    timer: c.settings.timer,
   }));
+
+/** The Featured championship today: the first season in data/featured-seasons.json whose dates
+ *  include today (UTC), else the fallback championships in turn by week. Resolved per request,
+ *  so the calendar needs no scheduled job. */
+export function featured(now = Date.now()) {
+  const d = new Date(now);
+  const md = (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+  const num = (s: string) => Number(s.replace("-", ""));
+  const ids = new Set(FAMILIES.map((f) => f.id));
+  for (const s of seasons.seasons) {
+    const [a, b] = [num(s.from), num(s.to)];
+    if (ids.has(s.family) && (a <= b ? md >= a && md <= b : md >= a || md <= b)) return { family: s.family, label: s.label };
+  }
+  const fb = seasons.fallback.filter((f) => ids.has(f));
+  return fb.length ? { family: fb[((weekNumber(now) % fb.length) + fb.length) % fb.length], label: "This week's pick" } : null;
+}
 
 /** Weekly Challenge courses up to next week (names and themes only, never actors). */
 export function weeklyList(now = Date.now()) {

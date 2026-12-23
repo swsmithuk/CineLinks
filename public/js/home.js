@@ -34,7 +34,7 @@ import {
   toPar,
 } from "./core.js";
 import { messageScreen, saveSession } from "./conn.js";
-import { tidyOldRoutes } from "./builder.js";
+import { filmFrames, tidyOldRoutes } from "./builder.js";
 import { FORMAT_HINT, FORMAT_LABEL, shareDailyResult } from "./room.js";
 import { achievements, currentStreak, getDaily, getStats, rank, saveRecordsCache } from "./stats.js";
 import { markShared, track } from "./share.js";
@@ -107,22 +107,24 @@ export function homeScreen() {
     </a>
     ${weeklyTile()}
     ${newcomer ? how : ""}
-    <nav class="modes" aria-label="Game modes">
+    <nav class="modes" aria-label="Play">
       <button class="mode-tile featured" data-home="quick">
         <span class="mt-icon">${icon("zap")}</span><b>Practice</b><small>Play a single hole</small></button>
       <a class="mode-tile" href="/golf" data-link>
-        <span class="mt-icon">${icon("flag")}</span><b>Golf Mode</b><small>Play 9 or 18 holes</small></a>
+        <span class="mt-icon">${icon("flag")}</span><b>Solo Round</b><small>Play 9 or 18 holes</small></a>
       <a class="mode-tile" href="/friends" data-link>
         <span class="mt-icon">${icon("users")}</span><b>Play with Friends</b><small>Play and compete together</small></a>
       <a class="mode-tile" href="/join" data-link>
         <span class="mt-icon">${icon("ticket")}</span><b>Join a Game</b><small>Enter a game code</small></a>
+      <a class="mode-tile comp" href="/official" data-link id="official-link">
+        <span class="mt-icon">${icon("badge-check")}</span><b>Official Courses</b><small>12 championships</small></a>
+      <a class="mode-tile" href="/courses/mine" data-link id="my-courses">
+        <span class="mt-icon">${icon("map")}</span><b>My Courses</b><small>Create and share courses</small></a>
+      ${accountsEnabled() ? `<a class="mode-tile" href="/clubhouse" data-link id="clubhouse-link">
+        <span class="mt-icon">${icon("circle-user")}</span><b>Clubhouse</b><small>Friends and challenges</small><span class="count tile-badge" id="club-badge" hidden></span></a>` : ""}
+      <a class="mode-tile comp" href="/leaderboards" data-link id="leaderboards-link">
+        <span class="mt-icon">${icon("list-ordered")}</span><b>Leaderboards</b><small>Rankings and records</small></a>
     </nav>
-    <nav class="duo" aria-label="Competition">
-      <a class="duo-tile" href="/official" data-link id="official-link"><span class="mt-icon">${icon("badge-check")}</span><b>Official Courses</b><small>12 championships</small></a>
-      <a class="duo-tile" href="/leaderboards" data-link id="leaderboards-link"><span class="mt-icon">${icon("list-ordered")}</span><b>Leaderboards</b><small>Rankings and records</small></a>
-    </nav>
-    ${accountsEnabled() ? `<a class="nav-bar clubhouse-bar" href="/clubhouse" data-link id="clubhouse-link">${icon("users")}<span>Clubhouse<small>Friends and challenges</small></span><span class="count" id="club-badge" hidden></span>${icon("chevron-right", "chev")}</a>` : ""}
-    <a class="nav-bar my-courses" href="/courses/mine" data-link id="my-courses">${icon("map")}<span>My Courses<small>Create and share courses</small></span>${icon("chevron-right", "chev")}</a>
     ${newcomer ? "" : how}
   </section>`;
   $("[data-home=quick]").addEventListener("click", () => navigate("/quick"));
@@ -311,8 +313,8 @@ export function golfSetupScreen() {
     timer: prefs.timer ?? 0,
   };
   app.innerHTML = `<section class="screen">
-    ${topbar({ center: '<span class="tb-title">Golf Mode</span>' })}
-    <nav class="golf-options" aria-label="Golf Mode options">
+    ${topbar({ center: '<span class="tb-title">Solo Round</span>' })}
+    <nav class="golf-options" aria-label="Solo Round options">
       <a class="go-opt" href="/golf" data-link aria-current="page" id="go-new">${icon("shuffle")}<b>New Round</b><small>Random 9 or 18</small></a>
       <a class="go-opt" href="/courses/explore" data-link id="go-explore">${icon("globe")}<b>Explore Courses</b><small>Public courses</small></a>
       <button type="button" class="go-opt" id="go-code">${icon("ticket")}<b>Enter Course Code</b><small>From a friend</small></button>
@@ -692,7 +694,7 @@ function weekCard(today) {
   const w = weekSummary(today);
   if (w.played < 2) return "";
   const cell = (d) =>
-    !d ? "<li></li>" : `<li class="${!d.result ? "none" : !d.result.completed ? "dnf" : d.result.strokes < d.result.par ? "under" : d.result.strokes === d.result.par ? "even" : "over"}"><small>#${d.n}</small><b>${d.result ? (d.result.completed ? d.result.strokes : "✕") : "–"}</b></li>`;
+    !d ? "<li></li>" : `<li class="${!d.result ? "none" : !d.result.completed ? "dnf" : d.result.strokes < d.result.par ? "under" : d.result.strokes === d.result.par ? "even" : "over"}"><small>#${d.n}</small><b>${d.result ? (d.result.completed ? d.result.strokes : "✕") : "–"}</b><em>${d.result?.completed ? toPar(d.result.strokes - d.result.par) : ""}</em></li>`;
   return `<div class="card week-card"><div class="row between"><h3>This week</h3><span class="small muted">${w.played} of 7 played${w.done ? ` · ${toPar(w.toPar)}` : ""}</span></div>
     <ul class="week">${w.days.map(cell).join("")}</ul>
     <button class="small-btn ghost block" id="share-week">${icon("share-2")}Share your week</button></div>`;
@@ -707,14 +709,19 @@ function pastDailies(today) {
     .sort((a, b) => b[0] - a[0])
     .slice(0, 14);
   if (!rows.length) return "";
+  // Each score as the in-game film strip: par frames, strokes lit green, extra strokes past par
+  // added after the gold par mark. The numbers stay alongside, and the label reads it all out.
   const line = (n, r) => {
     const d = r.strokes - r.par;
+    const cls = d < 0 ? "under" : d > 0 ? "over" : "even";
+    const said = r.completed ? `${r.strokes} ${r.strokes === 1 ? "stroke" : "strokes"}, ${toPar(d)} against par ${r.par}` : `Didn't finish, par ${r.par}`;
     const score = r.completed
-      ? `${r.strokes} ${r.strokes === 1 ? "stroke" : "strokes"} · <b class="${d < 0 ? "under" : d > 0 ? "over" : "even"}">${toPar(d)}</b>`
-      : `<span class="muted">Didn't finish</span>`;
-    return `<li><a href="/daily/${n}" data-link><span>#${n} <small class="muted">Par ${r.par}</small></span><span class="pd-score">${score}</span></a></li>`;
+      ? `<span class="pd-strokes">${r.strokes}</span><b class="${cls}">${toPar(d)}</b>`
+      : `<span class="muted small">Didn't finish</span>`;
+    return `<li><a href="/daily/${n}" data-link aria-label="Daily #${n}: ${said}"><span class="pd-num">#${n}<small class="muted">Par ${r.par}</small></span>
+      <span class="hb-track pd-strip${r.completed ? "" : " dnf"}" aria-hidden="true">${filmFrames(r.completed ? r.strokes : 0, r.par)}</span><span class="pd-score">${score}</span></a></li>`;
   };
-  return `<div class="card"><h3>Your previous Dailies</h3><ul class="history past-dailies">${rows.map(([n, r]) => line(n, r)).join("")}</ul></div>`;
+  return `<div class="card"><h3>Your Previous Scores</h3><ul class="history past-dailies">${rows.map(([n, r]) => line(n, r)).join("")}</ul></div>`;
 }
 
 /** A past Daily, opened from a shared link: that day's actors, playable as practice only. */

@@ -3,7 +3,7 @@
 // opens. Shared results never include routes or intermediate connections,
 // and a score that came with a link is always shown as the sender's own
 // (unverified), never as a record.
-import { $, api, esc, icon, matchup, meta, navigate, norm, scoreName, store, toast, toPar, topbar } from "./core.js";
+import { $, api, esc, icon, matchup, meta, navigate, norm, scoreName, sfx, store, toast, toPar, topbar } from "./core.js";
 import { signedIn } from "./account.js";
 import { sendToFriend } from "./clubhouse.js";
 import { messageScreen, saveSession } from "./conn.js";
@@ -285,6 +285,7 @@ export function checkUnlocks() {
   el.innerHTML = `${icon(a.icon)}<span><small>Achievement unlocked${fresh.length > 1 ? ` (+${fresh.length - 1} more)` : ""}</small><b>${esc(a.name)}</b></span>
     <button class="small-btn" data-share>Share</button><button class="icon-btn" data-x aria-label="Dismiss">${icon("x")}</button>`;
   document.body.append(el);
+  sfx("achievement");
   const close = () => el.remove();
   el.querySelector("[data-x]").addEventListener("click", close);
   el.querySelector("[data-share]").addEventListener("click", () => (close(), shareAchievement(a)));

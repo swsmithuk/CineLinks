@@ -79,6 +79,9 @@ interface Spec {
   /** Course codes by length. Codes that already exist keep their holes (and records). */
   codes: { "9": string; "18": string };
   weekly: string;
+  /** Optional timed version: its own code and leaderboard, the 9-hole course's holes, a fixed
+   *  clock per hole. A timer is never added to an existing course (that would change its records). */
+  timed?: { code: string; seconds: number };
 }
 const SPECS: Spec[] = [
   { id: "hollywood", name: "The Hollywood Open", icon: "star", difficulty: "medium", codes: { "9": "HLLYW9", "18": "HLLYWD" }, weekly: "Hollywood Week",
@@ -89,9 +92,9 @@ const SPECS: Spec[] = [
     description: "American screen legends from every era of the movies.", pool: (a) => has("american")(a) && a.tier !== "D" },
   { id: "australian", name: "The Australian Open", icon: "tree-palm", difficulty: "hard", codes: { "9": "AUSSY9", "18": "AUSSYS" }, weekly: "Australian Week",
     description: "Australia's finest, from Errol Flynn to the Hemsworths. A tough draw.", pool: has("australian") },
-  { id: "comedy", name: "Comedy Masters", icon: "drama", difficulty: "easy", codes: { "9": "LAUGHS", "18": "GAGREL" }, weekly: "Comedy Week",
+  { id: "comedy", name: "Comedy Masters", icon: "drama", difficulty: "easy", codes: { "9": "LAUGHS", "18": "GAGREL" }, weekly: "Comedy Week", timed: { code: "QWKGAG", seconds: 60 },
     description: "Comedy legends. Laughs guaranteed, birdies not.", pool: has("comedy") },
-  { id: "action", name: "The Action Championship", icon: "swords", difficulty: "medium", codes: { "9": "STUNT9", "18": "STUNTS" }, weekly: "Action Week",
+  { id: "action", name: "The Action Championship", icon: "swords", difficulty: "medium", codes: { "9": "STUNT9", "18": "STUNTS" }, weekly: "Action Week", timed: { code: "STNTRS", seconds: 120 },
     description: "Explosions, car chases and one-liners.", pool: has("action") },
   { id: "golden-era", name: "The Golden Era Classic", icon: "clapperboard", difficulty: "hard", codes: { "9": "CLASSC", "18": "GLDERA" }, weekly: "Golden Era Week",
     description: "Hollywood's golden age and the classics that followed. A real test of film history.", pool: (a) => a.era === "classic" },
@@ -180,6 +183,15 @@ SPECS.forEach((s, fi) => {
     courses.push(c);
     check(c);
   }
+  if (s.timed) {
+    const nine = courses.find((c) => c.code === s.codes["9"])!;
+    const kept = existing.get(s.timed.code);
+    const c = course(s.timed.code, `${s.name}: Against the Clock`, `The 9-hole course with ${s.timed.seconds} seconds a hole. Its own leaderboard.`, s.icon, s.id, nine.settings.difficulty, (kept?.holes as Hole[] | undefined) ?? nine.holes);
+    c.settings.timer = kept?.settings.timer ?? s.timed.seconds;
+    if (kept) c.createdAt = kept.createdAt;
+    else c.createdAt = c.publishedAt = Date.UTC(2026, 11, 23);
+    courses.push(c);
+  }
 });
 
 // Weekly Challenge: 9 holes a week for the first year, the themes in turn (festive at Christmas and New Year).
@@ -201,7 +213,7 @@ for (let w = 1; w <= 53; w++) {
   if (w <= 3) check(c);
 }
 
-const families = SPECS.map(({ id, name, icon, description, difficulty, codes }) => ({ id, name, icon, description, difficulty, codes }));
+const families = SPECS.map(({ id, name, icon, description, difficulty, codes, timed }) => ({ id, name, icon, description, difficulty, codes, ...(timed ? { timed } : {}) }));
 console.log(report.join("\n"));
 console.log(`\n${films.length} reference films, ${links.size} linked actors, ${courses.length} courses`);
 if (!checkOnly) {

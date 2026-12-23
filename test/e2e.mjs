@@ -96,7 +96,7 @@ async function onboardingAndQuickPlay() {
   // One valid worked example throughout: Tom Cruise → A Few Good Men → Kevin Bacon → Apollo 13 → Tom Hanks, 2 strokes on par 4.
   const demo = await p.page.$eval(".slide:nth-child(2) .P4", (e) => e.textContent);
   for (const w of ["Tom Cruise", "A Few Good Men", "Kevin Bacon", "Apollo 13", "Tom Hanks", "2 strokes"]) assert.ok(demo.includes(w), w);
-  assert.match(await text(p, ".slide:nth-child(1) .par-chip"), /Par 4/);
+  assert.match(await text(p, ".slide:nth-child(1) .par-chip"), /Par\s*4/i);
   const active = (i) => p.page.waitForFunction((i) => document.querySelectorAll(".slide")[i].classList.contains("active"), i);
   await p.page.click("#ob-next");
   await active(1);
@@ -1088,9 +1088,16 @@ async function daily() {
   await p.page.goto(BASE + "/daily");
   await p.page.waitForSelector(".past-dailies");
   const rows = await p.page.$$eval(".past-dailies li", (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim()));
-  assert.deepEqual(rows, [`#${n - 1} Par 6 4 strokes · −2`, `#${n - 2} Par 6 7 strokes · +1`, `#${n - 3} Par 7 Didn't finish`]);
-  assert.equal(await p.page.getAttribute(".past-dailies li:first-child b", "class"), "under");
-  step("previous Dailies: strokes and score against par, golf colours, unfinished shown as such");
+  assert.deepEqual(rows, [`#${n - 1} Par 6 4 −2`, `#${n - 2} Par 6 +1 7 +1`, `#${n - 3} Par 7 Didn't finish`]);
+  assert.equal(await p.page.getAttribute(".past-dailies li:first-child .pd-score b", "class"), "under");
+  // The film strip: par frames, strokes lit; past par, extra frames after the par mark and a +n tag.
+  const strip = (i) => p.page.$eval(`.past-dailies li:nth-child(${i}) .pd-strip`, (e) => [e.querySelectorAll("i").length, e.querySelectorAll("i.on").length, e.querySelectorAll("i.over").length]);
+  assert.deepEqual(await strip(1), [6, 4, 0]);
+  assert.deepEqual(await strip(2), [7, 7, 1]);
+  assert.deepEqual(await strip(3), [7, 0, 0]);
+  assert.match(await p.page.getAttribute(".past-dailies li:first-child a", "aria-label"), /4 strokes, −2 against par 6/);
+  assert.match(await text(p, ".card h3:text('Your Previous Scores')"), /Your Previous Scores/);
+  step("previous scores: film strip per Daily (par frames, extra strokes past par), strokes and score, unfinished shown as such");
   await p.ctx.close();
 }
 
@@ -1209,8 +1216,8 @@ async function records() {
   const Y = `Rec Other ${id}`;
   const a = await player("RecA");
   await soloCustomChallenge(a, S, T, true);
-  // The play screen shows par once, in the film strip, not between the actor cards.
-  assert.equal(await count(a, ".matchup .par-chip"), 0);
+  // Every mode uses the same matchup: the par pill sits on the connector between the cards.
+  assert.equal(await a.page.getAttribute(".matchup .par-chip", "aria-label"), `Par ${await text(a, ".hb-par b")}`);
   assert.equal(await count(a, ".avatar.start"), 2);
   assert.equal(await count(a, ".matchup .avatar.target"), 1);
   await playSteps(a, [[`Film One ${id}`, X], [`Film Two ${id}`, Y], [`Film Three ${id}`, T]]);
@@ -1277,7 +1284,11 @@ async function homeAndShare() {
   // New player: How to Play sits above the game modes until watched.
   const order = await p.page.$$eval(".home > a, .home > nav", (els) => els.map((e) => e.id || e.className));
   assert.ok(order.indexOf("how-to-play") < order.indexOf("modes"));
-  assert.ok(order.indexOf("my-courses") > order.indexOf("modes"));
+  // One two-column grid of eight cards, in the agreed order, all the same height.
+  const grid = await p.page.$$eval(".modes .mode-tile", (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [e.querySelector("b").textContent, Math.round(r.height), Math.round(r.left)]; }));
+  assert.deepEqual(grid.map((g) => g[0]), ["Practice", "Solo Round", "Play with Friends", "Join a Game", "Official Courses", "My Courses", ...(grid.length === 8 ? ["Clubhouse"] : []), "Leaderboards"]);
+  assert.equal(new Set(grid.map((g) => g[1])).size, 1, "every card the same height");
+  assert.equal(new Set(grid.map((g) => g[2])).size, 2, "two columns");
   await shot(p, "01-home", false);
   await p.page.click("#my-courses");
   await p.page.waitForSelector(".my-courses .empty");
@@ -1430,7 +1441,7 @@ async function sharing() {
   await p.page.click("#ex-official-link");
   await p.page.waitForSelector(".family-card");
   await shot(p, "74-explore-official", false);
-  await p.page.click('.family-card a.fam-head[data-family]');
+  await p.page.click('.family-card a.fam-head[data-family="hollywood"]');
   await p.page.waitForSelector("#leaderboard .len-switch");
   await p.page.click("#leaderboard .len-switch a:has-text('18 holes')");
   await p.page.waitForSelector(".course-hero :text('HLLYWD')");
@@ -1914,26 +1925,32 @@ async function signInAs(p, email, username) {
 async function library() {
   console.log("My Courses library: played, favourites, official, search, sort, sync between devices");
   const l = await player("Lib");
-  // Looking at an official course doesn't add it; playing it does.
+  // Filters in the agreed order; the search field is labelled and has real width beside Sort.
+  await l.page.goto(BASE + "/courses/mine");
+  assert.deepEqual(await l.page.$$eval("#my-filter button", (b) => b.map((x) => x.textContent.trim())), ["All", "Favourites", "My Creations", "From Friends", "Played", "Drafts"]);
+  assert.equal(await text(l, "label[for=mc-q]"), "Search");
+  assert.ok((await l.page.$eval("#mc-q", (e) => e.getBoundingClientRect().width)) > 150, "search field is usable");
+  // Viewing or playing an official course doesn't add it; favouriting it (on its page) does.
   await l.page.goto(BASE + "/c/HLLYW9");
   await l.page.waitForSelector("[data-play-len='9']");
-  await l.page.goto(BASE + "/courses/mine");
-  await l.page.waitForSelector(".empty:has-text('No courses yet')");
   await startCourse(l, "HLLYW9");
   await l.page.waitForURL(/\/room\//);
   await l.page.goto(BASE + "/courses/mine");
+  await l.page.waitForSelector(".empty:has-text('No courses yet')");
+  await l.page.goto(BASE + "/c/HLLYW9");
+  await l.page.click("#fav-course");
+  await l.page.waitForSelector("#fav-course[aria-pressed=true]");
+  await l.page.goto(BASE + "/courses/mine");
   const card = '.course-card[data-code="HLLYW9"]';
   await l.page.waitForSelector(`${card} .tag:has-text('Official')`);
-  for (const f of ["played", "official"]) {
+  // Its history is kept: it counts as played, and Play Again / View Leaderboard are equal.
+  for (const f of ["favourites", "played"]) {
     await l.page.click(`[data-seg=show] [data-value=${f}]`);
     await l.page.waitForSelector(card);
   }
-  await l.page.click("[data-seg=show] [data-value=favourites]");
-  await l.page.waitForSelector(".empty:has-text('No favourites')");
-  await l.page.click("[data-seg=show] [data-value=all]");
-  await l.page.click(`[data-fav="HLLYW9"]`);
-  await l.page.click("[data-seg=show] [data-value=favourites]");
-  await l.page.waitForSelector(`${card} [data-fav][aria-pressed=true]`);
+  const widths = await l.page.$$eval(`${card} .cc-actions > .grow`, (els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
+  assert.equal(widths.length, 2);
+  assert.ok(Math.abs(widths[0] - widths[1]) <= 1, `equal buttons ${widths}`);
   await l.page.click("[data-seg=show] [data-value=all]");
   await l.page.fill("#mc-q", "zzzz");
   await l.page.waitForSelector(".empty:has-text('No matches')");
@@ -1941,7 +1958,7 @@ async function library() {
   await l.page.waitForSelector(card);
   await l.page.selectOption("#mc-sort", "name");
   await shot(l, "70-my-courses-library", false);
-  step("official course added when played (not when viewed); Played, Official and Favourites filters; search; sort");
+  step("official course joins My Courses only when favourited (not viewed or played); filter order; labelled search; sort; equal buttons");
 
   // Registered: the library follows the account to another device, and removals sync too.
   await signUp(l, "lib@example.com", "lib_user");
@@ -2075,13 +2092,27 @@ async function competition() {
   await guest.page.click("#official-link");
   await guest.page.waitForSelector(".family-card");
   assert.equal(await count(guest, ".family-card"), 12);
-  // One card per championship, both lengths with their par; no length buttons on the cards.
+  // One card per championship, both lengths with their par in separate pills; no length buttons.
   const f0 = meta.families[0];
+  const H = `.family-card:has([data-family="${f0.id}"])`;
   const off = (meta.official ?? []).reduce((m, c) => ((m[c.code] = c), m), {});
   assert.equal(await count(guest, ".family-card .len, [data-seg=olen]"), 0);
-  assert.match(await text(guest, ".family-card .fam-lens"), new RegExp(`^9 holes · Par ${off[f0.codes["9"]].par}\\s*18 holes · Par ${off[f0.codes["18"]].par}$`));
+  assert.deepEqual(await guest.page.$$eval(`${H} .len-pill`, (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim())), [`9 HOLES Par ${off[f0.codes["9"]].par}`, `18 HOLES Par ${off[f0.codes["18"]].par}`]);
+  // Featured: today's seasonal pick, shown once above the list (never repeated in it); the rest easiest first.
+  if (meta.featured) {
+    assert.equal(await count(guest, `.featured [data-family="${meta.featured.family}"]`), 1);
+    assert.equal(await count(guest, `#fam-list [data-family="${meta.featured.family}"]`), 0);
+  }
+  assert.equal(await count(guest, ".official #weekly-card, .official .weekly-card"), 0, "the Weekly Challenge stays on Home, not repeated here");
+  const order = await guest.page.$$eval("#fam-list .family-card [data-family]", (els) => els.map((e) => e.dataset.family));
+  const rank = { easy: 0, medium: 1, hard: 2 };
+  const diffs = order.map((id) => rank[meta.families.find((f) => f.id === id).difficulty]);
+  assert.deepEqual(diffs, [...diffs].sort((a, b) => a - b), "sorted Easy, Medium, Hard");
+  // A timed version is shown, with its clock, before starting.
+  const tf = meta.families.find((f) => f.timed);
+  assert.match(await text(guest, `.family-card:has([data-family="${tf.id}"]) .len-pill.timed`), new RegExp(`${tf.timed.seconds}s a hole`));
   await shot(guest, "90-official");
-  await guest.page.click(".family-card:first-child a.fam-head");
+  await guest.page.click(`${H} a.fam-head`);
   // The course page: "Play 9-hole course" and "Play 18-hole course", each with its par.
   await guest.page.waitForSelector("[data-play-len='9']");
   assert.match(await text(guest, "[data-play-len='9']"), new RegExp(`Play 9-hole course\\s*Par ${off[f0.codes["9"]].par}`));
@@ -2091,13 +2122,18 @@ async function competition() {
   await guest.page.waitForSelector(`.course-hero :text('${f0.codes["18"]}')`);
   // The 18-hole choice carries through: Official Courses and its leaderboard links now open 18 holes.
   await guest.page.goto(BASE + "/official");
-  assert.equal(await guest.page.getAttribute(".family-card:first-child a.fam-head", "href"), `/c/${f0.codes["18"]}`);
-  await guest.page.click(".family-card:first-child a:has-text('Leaderboard')");
+  assert.equal(await guest.page.getAttribute(`${H} a.fam-head`, "href"), `/c/${f0.codes["18"]}`);
+  await guest.page.click(`${H} a:has-text('Leaderboard')`);
   await guest.page.waitForSelector("[data-seg=length] [data-value='18'][aria-pressed=true]");
   await guest.page.goto(BASE + `/c/${f0.codes["9"]}`);
   await guest.page.waitForSelector("[data-play-len='9']");
   await guest.page.goto(BASE + "/official");
-  assert.equal(await guest.page.getAttribute(".family-card:first-child a.fam-head", "href"), `/c/${f0.codes["9"]}`);
+  assert.equal(await guest.page.getAttribute(`${H} a.fam-head`, "href"), `/c/${f0.codes["9"]}`);
+  // The timed course page states its clock before starting.
+  await guest.page.goto(BASE + `/c/${tf.timed.code}`);
+  await guest.page.waitForSelector("#timed-note");
+  assert.match(await text(guest, "#timed-note"), /Timed course: .* a hole/);
+  assert.match(await text(guest, "[data-play-len='timed']"), /Play Against the Clock/);
   // Both lengths play from the same page: the 18-hole course starts from the 9-hole page...
   await guest.page.goto(BASE + `/c/${f0.codes["9"]}`);
   if (await guest.page.$("#pc-name")) await guest.page.fill("#pc-name", "Guest");
@@ -2120,10 +2156,9 @@ async function competition() {
   await guest.page.waitForSelector("#weekly-tile");
   assert.match(await text(guest, "#weekly-tile"), /Weekly Challenge\s*\S[\s\S]*Continue/);
   assert.equal(new URL(await guest.page.$eval("#weekly-tile", (a) => a.href)).pathname, new URL(wkRoom).pathname);
-  await guest.page.goto(BASE + "/official");
-  await guest.page.click("#wk-continue");
+  await guest.page.click("#weekly-tile");
   await guest.page.waitForURL(wkRoom);
-  step("Official Courses: one card per championship; Play 9-hole / 18-hole with par; unfinished rounds and the weekly round continue");
+  step("Official Courses: Featured first, then Easy to Hard; par pills; timed version; unfinished rounds and the weekly round continue");
   await guest.page.goto(BASE + "/");
   await guest.page.click("#leaderboards-link");
   await guest.page.waitForSelector("#lb-body .card");

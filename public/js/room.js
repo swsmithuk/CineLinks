@@ -31,6 +31,7 @@ import {
   segmented,
   setHomeGuard,
   sfx,
+  alreadyPlayed,
   store,
   timerLabel,
   toast,
@@ -64,6 +65,8 @@ const unit = (v) => (isGolf(v) ? "hole" : "challenge");
 const seenPlayers = new Set();
 const openRoutes = new Set();
 const played = new Set(); // results already celebrated
+/** The cue for a hole result: under par, par, or over par (and unfinished). */
+const TIER_SOUND = { great: "under", good: "under", par: "par", over: "over", bad: "over" };
 
 // ---------- Rendering entry point ----------
 
@@ -544,7 +547,7 @@ function playScreen(v) {
   app.innerHTML = `<section class="screen play">
     ${roomTopbar(v)}
     <div id="host-live"></div>
-    ${matchup(v.current.start, v.current.target)}
+    ${matchup(v.current.start, v.current.target, v.current.par)}
     ${matchLine(v)}
     ${holeBar(v)}
     <div id="saved-line"></div>
@@ -890,11 +893,12 @@ function revealScreen(v, redraw) {
 
   // Celebrate once per hole.
   const key = `${v.room.code}:${v.room.round}:${n}`;
-  if (!redraw && mine && !played.has(key)) {
+  // Remembered on the device, so a reload or a resumed round doesn't play it again.
+  if (!redraw && mine && !played.has(key) && !alreadyPlayed("hole:" + key)) {
     played.add(key);
     const strokes = mine.override ?? mine.strokes;
     const tier = scoreTier(strokes, v.current.par, mine.status === "completed");
-    sfx({ great: "great", good: "good", par: "meh", over: "meh", bad: "bad" }[tier]);
+    sfx(TIER_SOUND[tier], "hole:" + key);
     if (tier === "great" || tier === "good") celebrate($("#hero"));
   }
 }
@@ -980,10 +984,11 @@ function finalScreen(v) {
     ${v.room.course?.live ? `<a class="btn block ghost field" href="/c/${esc(v.room.course.code)}" data-link id="course-page">${icon("map")}About this course</a>` : ""}
     <div class="field"><a class="btn block ghost" href="/" data-link>Back to home</a></div>
   </section>`;
-  if (match ? match.winner === v.you.id : mine && (mine.rank === 1 || mine.toPar < 0)) {
-    sfx("great");
-    celebrate($("#winner"));
-  }
+  // The round-complete fanfare, once per round on this device.
+  const done = `round:${v.room.code}:${v.room.round}`;
+  const fresh = !alreadyPlayed(done);
+  sfx("round", done);
+  if (fresh && (match ? match.winner === v.you.id : mine && (mine.rank === 1 || mine.toPar < 0))) celebrate($("#winner"));
 }
 
 /** Final screen: look up the shortest known route for any hole of the round. */
@@ -1126,9 +1131,9 @@ function dailyResultScreen(v) {
   };
   tick();
   dailyTick = setInterval(tick, 1000);
-  if (first) {
+  if (first && !alreadyPlayed("daily:" + n)) {
     played.add("daily:" + n);
-    sfx(tier === "great" ? "great" : tier === "good" ? "good" : "meh");
+    sfx(TIER_SOUND[tier], "daily:" + n);
     if (tier === "great" || tier === "good") celebrate($("#hero"));
   }
 }

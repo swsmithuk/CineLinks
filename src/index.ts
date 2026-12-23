@@ -13,7 +13,7 @@ import { cleanName } from "./engine/route";
 import type { Env } from "./env";
 import { serveStatic, type Preview } from "./static";
 import { accountsConfig, accountsOn, authUser, cleanImport, deleteUser, insertIgnore, rpc, select } from "./accounts";
-import { courseStub, FAMILIES, isOpen, OFFICIAL, OFFICIAL_LIST, weeklyList } from "./official";
+import { courseStub, FAMILIES, featured, isOpen, OFFICIAL, OFFICIAL_LIST, weeklyList } from "./official";
 
 export { GameRoom } from "./room";
 export { Limiter } from "./limiter";
@@ -174,7 +174,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     return json(
       {
         rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS,
-        official: OFFICIAL_LIST, families: FAMILIES, weekly: weeklyList(), accounts: accountsConfig(env),
+        official: OFFICIAL_LIST, families: FAMILIES, featured: featured(), weekly: weeklyList(), accounts: accountsConfig(env),
         moveTo: moveTarget(env, url),
       },
       200,

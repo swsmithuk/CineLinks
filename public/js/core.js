@@ -62,8 +62,13 @@ export function applyCalm() {
 }
 applyCalm();
 
-// ---------- Sound: tiny synthesized effects, no audio files ----------
+// ---------- Sound: short original cues (public/sfx, built by scripts/sound-effects.py) ----------
+// Played through Web Audio. Mobile browsers only allow sound after the player touches the page,
+// so the first touch unlocks audio (a silent buffer for iOS) and fetches the cues (~70 KB).
+const SFX = ["connect", "target", "under", "par", "over", "round", "achievement"];
 let audio = null;
+const buffers = {};
+let loading = null;
 function ctx() {
   if (!audio) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -73,37 +78,68 @@ function ctx() {
   if (audio.state === "suspended") audio.resume().catch(() => {});
   return audio;
 }
-// Browsers only allow sound after the player has touched the page.
-document.addEventListener("pointerdown", () => prefs.sound && ctx(), { once: true, capture: true });
-
-function tone(freq, start, dur, type = "sine", gain = 0.08) {
+const decode = (a, data) => new Promise((ok, fail) => a.decodeAudioData(data, ok, fail));
+function loadSfx() {
+  const a = ctx();
+  if (!a) return Promise.resolve();
+  return (loading ??= Promise.all(
+    SFX.map((n) =>
+      fetch(`/sfx/${n}.mp3`)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+        .then((d) => decode(a, d))
+        .then((b) => (buffers[n] = b))
+        .catch(() => {}),
+    ),
+  ));
+}
+function unlockAudio() {
+  if (!prefs.sound) return;
   const a = ctx();
   if (!a) return;
-  const t = a.currentTime + start;
-  const o = a.createOscillator();
-  const g = a.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(freq, t);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(gain, t + 0.015);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination);
-  o.start(t);
-  o.stop(t + dur + 0.02);
+  try {
+    const s = a.createBufferSource();
+    s.buffer = a.createBuffer(1, 1, 22050);
+    s.connect(a.destination);
+    s.start(0);
+  } catch {}
+  loadSfx();
 }
+document.addEventListener("pointerdown", unlockAudio, { once: true, capture: true });
+document.addEventListener("keydown", unlockAudio, { once: true, capture: true });
 
-const SOUNDS = {
-  tick: () => tone(880, 0, 0.08, "triangle", 0.05),
-  complete: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.25, "triangle", 0.06)),
-  great: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.08, 0.35, "triangle", 0.07)),
-  good: () => [659, 988].forEach((f, i) => tone(f, i * 0.1, 0.3, "triangle", 0.06)),
-  meh: () => tone(392, 0, 0.25, "sine", 0.05),
-  bad: () => [330, 262].forEach((f, i) => tone(f, i * 0.14, 0.3, "sine", 0.05)),
-};
-export function sfx(name) {
+function play(name) {
+  const a = audio;
+  const b = buffers[name];
+  if (!a || !b) return false;
+  const src = a.createBufferSource();
+  const g = a.createGain();
+  g.gain.value = 0.8;
+  src.buffer = b;
+  src.connect(g).connect(a.destination);
+  src.start();
+  return true;
+}
+// Keys of sounds already played (a result, a finished round), so a reload or a resumed game
+// never plays them again. The newest 300 are kept.
+const playedKeys = () => store.get("sfx:played", []);
+export function alreadyPlayed(key) {
+  return playedKeys().includes(key);
+}
+function markSoundPlayed(key) {
+  store.set("sfx:played", [...playedKeys().filter((k) => k !== key), key].slice(-300));
+}
+/** Play a cue if sound is on. With a key, it plays once ever for that key on this device. */
+export function sfx(name, once = null) {
+  if (once) {
+    if (alreadyPlayed(once)) return;
+    markSoundPlayed(once);
+  }
   if (!prefs.sound) return;
   try {
-    SOUNDS[name]?.();
+    if (play(name)) return;
+    // Not loaded yet (the first cue after the page opened): play it if it arrives promptly.
+    const asked = Date.now();
+    loadSfx()?.then(() => Date.now() - asked < 1200 && play(name));
   } catch {}
 }
 
@@ -245,7 +281,7 @@ export function confirmModal(title, text, okLabel, onOk, danger = false) {
 
 export function settingsModal() {
   modal(`<div class="row between"><h2>Settings</h2><button class="icon-btn" data-close aria-label="Close">${icon("x")}</button></div>
-    <label class="switch"><span><b>Sound effects</b><small>Chimes for links and great scores</small></span>
+    <label class="switch"><span><b>Sound effects</b><small>Short cues for links, scores and trophies</small></span>
       <input type="checkbox" id="s-sound" ${prefs.sound ? "checked" : ""}><i aria-hidden="true"></i></label>
     <label class="switch"><span><b>Reduce animations</b><small>Calmer screens, no celebrations</small></span>
       <input type="checkbox" id="s-calm" ${prefs.calm ? "checked" : ""}><i aria-hidden="true"></i></label>
@@ -253,7 +289,7 @@ export function settingsModal() {
     <div class="field"><button class="block" data-close>Done</button></div>`);
   $("#s-sound").addEventListener("change", (e) => {
     prefs.sound = e.target.checked;
-    if (e.target.checked) sfx("complete");
+    if (e.target.checked) (unlockAudio(), sfx("connect"));
   });
   $("#s-calm").addEventListener("change", (e) => (prefs.calm = e.target.checked));
 }
@@ -440,8 +476,8 @@ const nameLines = (n) => {
 };
 export function matchup(start, target, par) {
   return `<div class="matchup" id="matchup">
-    <div class="actor-card start">${avatar(start, "lg start", true)}<span class="label">Start</span>${nameLines(start)}</div>
-    <div class="vs"><span class="vs-line" aria-hidden="true"></span>${par ? `<span class="par-chip">Par ${par}</span>` : ""}</div>
+    <div class="actor-card start">${avatar(start, "lg start", true)}<span class="label">${icon("tee")}Start</span>${nameLines(start)}</div>
+    <div class="vs"><span class="vs-line" aria-hidden="true"></span>${par ? `<span class="par-chip" aria-label="Par ${par}"><small>Par</small><b>${par}</b></span>` : ""}</div>
     <div class="actor-card target">${avatar(target, "lg target", true)}<span class="label">${icon("flag")}Target</span>${nameLines(target)}</div>
   </div>${photoCredit(start, target)}`;
 }

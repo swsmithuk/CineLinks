@@ -55,3 +55,39 @@ k = np.zeros(glyph.shape); k[Y, X] = blur(glyph[Y, X].astype(float), 1.2)
 k = (k * band)[..., None]
 out = src * (1 - k) + fill * k
 Image.fromarray(out.astype(np.uint8)).save("brand/logo-symbol-film.png")
+
+# The twelve film perforations on the two links: redrawn as identical rounded rectangles, a
+# little larger than the originals, each at its original centre and angle (so the links'
+# geometry is unchanged). The holes are the artwork's background colour, so they stay clear.
+from scipy import ndimage as nd
+art = np.asarray(Image.open("brand/logo-symbol-film.png").convert("RGB")).astype(float)
+lab, _ = nd.label(art.max(2) < 60)
+holes = []
+for i, sl in enumerate(nd.find_objects(lab), 1):
+    m = lab[sl] == i
+    if not 1500 < m.sum() < 4000 or sl[0].start == 0 or sl[1].start == 0:
+        continue
+    ys, xs = np.nonzero(m)
+    ys = ys + sl[0].start; xs = xs + sl[1].start
+    cy, cx = ys.mean(), xs.mean()
+    cov = np.cov(np.stack([xs - cx, ys - cy]))
+    vals, vecs = np.linalg.eigh(cov)
+    ang = np.degrees(np.arctan2(vecs[1, 1], vecs[0, 1]))  # long axis
+    L, S = 4 * np.sqrt(vals[1]), 4 * np.sqrt(vals[0])     # extents of a uniform rectangle ~ 2*sqrt(3)σ; 4σ errs a touch larger
+    holes.append((cx, cy, ang, L, S))
+assert len(holes) == 12, len(holes)
+L = np.median([h[3] for h in holes]) * 1.06; S = np.median([h[4] for h in holes]) * 1.08
+SS = 4
+pw = int(max(L, S) * 1.6)
+img = Image.fromarray(art.astype(np.uint8))
+for cx, cy, ang, _, _ in holes:
+    tile = Image.new("L", (pw * SS, pw * SS), 0)
+    from PIL import ImageDraw
+    c = pw * SS / 2
+    ImageDraw.Draw(tile).rounded_rectangle((c - L * SS / 2, c - S * SS / 2, c + L * SS / 2, c + S * SS / 2), radius=S * SS * 0.3, fill=255)
+    tile = tile.rotate(-ang, resample=Image.BICUBIC).resize((pw, pw), Image.LANCZOS)
+    x0, y0 = int(round(cx - pw / 2)), int(round(cy - pw / 2))
+    hole = Image.new("RGB", (pw, pw), (0, 11, 13))
+    img.paste(hole, (x0, y0), tile)
+img.save("brand/logo-symbol-film.png")
+print("perforations:", len(holes), "size", round(L), "x", round(S))

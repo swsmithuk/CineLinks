@@ -21,6 +21,7 @@ const TYPES = {
 const BINARY = {
   ".png": "image/png",
   ".webp": "image/webp",
+  ".mp3": "audio/mpeg",
   ".jpg": "image/jpeg",
   ".woff2": "font/woff2",
   ".ico": "image/x-icon",

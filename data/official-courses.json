@@ -54,6 +54,10 @@
    "codes": {
     "9": "LAUGHS",
     "18": "GAGREL"
+   },
+   "timed": {
+    "code": "QWKGAG",
+    "seconds": 60
    }
   },
   {
@@ -65,6 +69,10 @@
    "codes": {
     "9": "STUNT9",
     "18": "STUNTS"
+   },
+   "timed": {
+    "code": "STNTRS",
+    "seconds": 120
    }
   },
   {
@@ -1156,6 +1164,81 @@
    "family": "comedy"
   },
   {
+   "code": "QWKGAG",
+   "kind": "generated",
+   "name": "Comedy Masters: Against the Clock",
+   "description": "The 9-hole course with 60 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1797984000000,
+   "settings": {
+    "holes": 9,
+    "timer": 60,
+    "difficulty": "easy"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Ben Stiller",
+     "target": "Rebel Wilson"
+    },
+    {
+     "number": 2,
+     "par": 4,
+     "start": "Rebel Wilson",
+     "target": "Adam Sandler"
+    },
+    {
+     "number": 3,
+     "par": 6,
+     "start": "Adam Sandler",
+     "target": "Luke Wilson"
+    },
+    {
+     "number": 4,
+     "par": 7,
+     "start": "Luke Wilson",
+     "target": "Amy Poehler"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "Amy Poehler",
+     "target": "Paul Rudd"
+    },
+    {
+     "number": 6,
+     "par": 4,
+     "start": "Paul Rudd",
+     "target": "Owen Wilson"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Owen Wilson",
+     "target": "Chevy Chase"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Chevy Chase",
+     "target": "Steve Carell"
+    },
+    {
+     "number": 9,
+     "par": 6,
+     "start": "Steve Carell",
+     "target": "Jim Carrey"
+    }
+   ],
+   "icon": "drama",
+   "visibility": "public",
+   "publishedAt": 1797984000000,
+   "category": "comedy",
+   "official": true,
+   "family": "comedy"
+  },
+  {
    "code": "STUNT9",
    "kind": "generated",
    "name": "The Action Championship",
@@ -1355,6 +1438,81 @@
    "icon": "swords",
    "visibility": "public",
    "publishedAt": 1797897600000,
+   "category": "action",
+   "official": true,
+   "family": "action"
+  },
+  {
+   "code": "STNTRS",
+   "kind": "generated",
+   "name": "The Action Championship: Against the Clock",
+   "description": "The 9-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1797984000000,
+   "settings": {
+    "holes": 9,
+    "timer": 120,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 5,
+     "start": "Sigourney Weaver",
+     "target": "Keanu Reeves"
+    },
+    {
+     "number": 2,
+     "par": 4,
+     "start": "Keanu Reeves",
+     "target": "Kiefer Sutherland"
+    },
+    {
+     "number": 3,
+     "par": 4,
+     "start": "Kiefer Sutherland",
+     "target": "Karl Urban"
+    },
+    {
+     "number": 4,
+     "par": 5,
+     "start": "Karl Urban",
+     "target": "Nicolas Cage"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "Nicolas Cage",
+     "target": "Chow Yun-fat"
+    },
+    {
+     "number": 6,
+     "par": 6,
+     "start": "Chow Yun-fat",
+     "target": "Laurence Fishburne"
+    },
+    {
+     "number": 7,
+     "par": 5,
+     "start": "Laurence Fishburne",
+     "target": "Jackie Chan"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Jackie Chan",
+     "target": "Ryan Reynolds"
+    },
+    {
+     "number": 9,
+     "par": 5,
+     "start": "Ryan Reynolds",
+     "target": "Tom Hardy"
+    }
+   ],
+   "icon": "swords",
+   "visibility": "public",
+   "publishedAt": 1797984000000,
    "category": "action",
    "official": true,
    "family": "action"

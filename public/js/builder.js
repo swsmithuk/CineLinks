@@ -78,6 +78,18 @@ export const isSavedRoute = (saved) =>
  * per stroke against par (over-par strokes in red), par and the timer.
  * The target's name only appears here once the actor cards scroll away.
  */
+/** Film-strip frames: par frames, strokes lit green, strokes past par added in a warning colour
+ *  after a gold par mark, with a "+n" tag. Used in play and for past scores. */
+export function filmFrames(n, par, lit = -1) {
+  const segs = Math.max(par, n);
+  return (
+    Array.from(
+      { length: segs },
+      (_, i) => `<i class="${i < n ? (i < par ? "on" : "on over") : ""}${i === lit ? " lit" : ""}${i === par - 1 && segs > par ? " par-mark" : ""}"></i>`,
+    ).join("") + (n > par ? `<em class="over-tag">+${n - par}</em>` : "")
+  );
+}
+
 export function holeBar(v) {
   return `<div class="holebar" id="holebar">
     <div class="hb-target" aria-hidden="true">${icon("flag")}<span>${esc(v.current.target)}</span></div>
@@ -234,12 +246,7 @@ export function refreshBuilder() {
     const lit = n > (Number(pips.dataset.n) || 0) ? n - 1 : -1;
     pips.dataset.n = String(n);
     pips.setAttribute("aria-label", `${n} of par ${par}`);
-    pips.innerHTML =
-      Array.from(
-        { length: segs },
-        (_, i) => `<i class="${i < n ? (i < par ? "on" : "on over") : ""}${i === lit ? " lit" : ""}${i === par - 1 && segs > par ? " par-mark" : ""}"></i>`,
-      ).join("") +
-      (n > par ? `<em class="over-tag">+${n - par}</em>` : "");
+    pips.innerHTML = filmFrames(n, par, lit);
   }
 
   const swap = $(".swap-btn");
@@ -288,7 +295,7 @@ function finishRoute() {
   build.draft = blankDraft();
   build.editing = -1;
   commit();
-  sfx("complete");
+  sfx("target");
   $("#r-end")?.classList.add("pop");
   document.activeElement?.blur?.(); // put the keyboard away
   $("#r-end")?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -321,8 +328,8 @@ export function addDraft() {
   const reaches = norm(actor) === norm(target());
   build.links.push({ movie, actor: reaches ? target() : actor });
   build.draft = blankDraft();
-  sfx("tick");
   if (reaches) return finishRoute();
+  sfx("connect");
   commit();
   focusField("#d-movie");
 }

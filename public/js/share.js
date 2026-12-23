@@ -140,11 +140,16 @@ async function copy(text, done) {
 }
 
 /** A row of share buttons for a result screen: Share result and Challenge a friend. */
-export const shareButtons = (resultAct = "shareResult", challengeAct = "challengeFriend", resultLabel = "Share result") =>
-  `<div class="share-row">
-    <button class="primary grow" data-act="${challengeAct}">${icon("swords")}Challenge a friend</button>
-    <button class="grow" data-act="${resultAct}">${icon("share-2")}${esc(resultLabel)}</button>
+// Two equal buttons with two-line labels ("Challenge a / Friend", "Share / Result").
+const twoLines = (a, b) => `<span class="two-line"><span>${esc(a)}</span> <span>${esc(b)}</span></span>`;
+export const shareButtons = (resultAct = "shareResult", challengeAct = "challengeFriend", resultLabel = "Share result") => {
+  const [verb, ...rest] = resultLabel.split(" ");
+  const what = rest.join(" ");
+  return `<div class="share-row">
+    <button class="primary" data-act="${challengeAct}" aria-label="Challenge a friend">${icon("swords")}${twoLines("Challenge a", "Friend")}</button>
+    <button data-act="${resultAct}" aria-label="${esc(resultLabel)}">${icon("share-2")}${twoLines(verb, what.charAt(0).toUpperCase() + what.slice(1))}</button>
   </div>`;
+};
 
 // ---------- Drawing ----------
 

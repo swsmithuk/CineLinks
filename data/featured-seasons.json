@@ -1,0 +1,15 @@
+{
+  "note": "Featured Course calendar for Official Courses (UTC dates, month-day; a season may wrap the new year). The first matching season wins; outside every season the fallback championships take turns by week. Edit this file to reschedule: no code change needed.",
+  "seasons": [
+    { "family": "festive", "from": "12-01", "to": "01-06", "label": "Christmas and New Year" },
+    { "family": "australian", "from": "01-19", "to": "01-31", "label": "Australia Day" },
+    { "family": "academy", "from": "02-01", "to": "03-15", "label": "Awards season" },
+    { "family": "comedy", "from": "03-25", "to": "04-05", "label": "April Fools'" },
+    { "family": "english", "from": "04-16", "to": "04-30", "label": "St George's Day" },
+    { "family": "superhero", "from": "05-01", "to": "06-20", "label": "Blockbuster season" },
+    { "family": "american", "from": "06-24", "to": "07-10", "label": "Independence Day" },
+    { "family": "action", "from": "07-11", "to": "08-31", "label": "Summer blockbusters" },
+    { "family": "horror", "from": "10-01", "to": "11-02", "label": "Halloween" }
+  ],
+  "fallback": ["hollywood", "golden-era", "nineties"]
+}
