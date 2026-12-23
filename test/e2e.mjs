@@ -37,6 +37,7 @@ async function player(label, { fresh = false, viewport, desktop = false } = {}) 
   page.on("console", (m) => m.type() === "error" && !/WebSocket|Failed to load resource/.test(m.text()) && errors.push(`${label}: ${m.text()}`));
   return { ctx, page, label };
 }
+const toParText = (d) => (d === 0 ? "E" : d > 0 ? `+${d}` : `−${-d}`);
 const shot = async (p, name, full = true) => SHOTS && p.page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: full });
 const text = (p, sel) => p.page.locator(sel).first().innerText();
 const target = (p) => text(p, ".matchup .actor-card.target .name");
@@ -294,6 +295,19 @@ async function soloGolf(holes) {
       await addLink(p, "Mid Film", "Mid Costar");
       await p.page.click("[data-act=scorecard]");
       await p.page.waitForSelector("#modal .scorecard tr.cur");
+      // Every hole's par from the start; unplayed scores blank; course par apart from the played-so-far line.
+      const card = await p.page.$eval("#modal .sc-table", (t) => ({
+        pars: [...t.querySelectorAll("tbody tr:not(.sub) .c-par")].map((td) => Number(td.textContent)),
+        later: [...t.querySelectorAll("tbody tr:not(.sub)")].slice(2).map((tr) => tr.querySelector(".c-st").textContent).join(""),
+        played: [...t.querySelectorAll("tfoot tr.played td")].map((td) => td.textContent.trim()),
+        total: [...t.querySelectorAll("tfoot tr.tot td")].map((td) => td.textContent.trim()),
+      }));
+      assert.equal(card.pars.length, holes);
+      assert.ok(card.pars.every((n) => n >= 3), "par shown for every hole");
+      assert.equal(card.pars.reduce((a, b) => a + b, 0), holes === 9 ? 50 : 100);
+      assert.equal(card.later, "", "unplayed holes have no score");
+      assert.deepEqual(card.played, [String(card.pars[0]), "1", toParText(1 - card.pars[0])]);
+      assert.deepEqual(card.total, [String(holes === 9 ? 50 : 100), "", ""], "total is the course par; no total score until the round is done");
       await shot(p, `10-golf${holes}-card-midhole`, false);
       await p.page.keyboard.press("Escape");
       await p.page.waitForSelector("#modal", { state: "hidden" });
@@ -1059,6 +1073,21 @@ async function daily() {
   await p.page.goto(BASE + "/");
   await p.page.waitForSelector("#daily-tile.done");
   step(`daily #${api.number}: same pair as the API, share text in the brief's format, countdown, one attempt, streak`);
+  // Earlier Dailies list strokes and score against par, newest first; a practice replay never changes them.
+  const n = api.number;
+  await p.page.evaluate((n) => {
+    const d = JSON.parse(localStorage.getItem("cinelinks:daily"));
+    d.results[n - 1] = { strokes: 4, par: 6, completed: true, route: null };
+    d.results[n - 2] = { strokes: 7, par: 6, completed: true, route: null };
+    d.results[n - 3] = { strokes: 9, par: 7, completed: false, route: null };
+    localStorage.setItem("cinelinks:daily", JSON.stringify(d));
+  }, n);
+  await p.page.goto(BASE + "/daily");
+  await p.page.waitForSelector(".past-dailies");
+  const rows = await p.page.$$eval(".past-dailies li", (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim()));
+  assert.deepEqual(rows, [`#${n - 1} Par 6 4 strokes · −2`, `#${n - 2} Par 6 7 strokes · +1`, `#${n - 3} Par 7 Didn't finish`]);
+  assert.equal(await p.page.getAttribute(".past-dailies li:first-child b", "class"), "under");
+  step("previous Dailies: strokes and score against par, golf colours, unfinished shown as such");
   await p.ctx.close();
 }
 
@@ -1398,8 +1427,10 @@ async function sharing() {
   await p.page.click("#ex-official-link");
   await p.page.waitForSelector(".family-card");
   await shot(p, "74-explore-official", false);
-  await p.page.click('.len[href="/c/HLLYWD"]');
-  await p.page.waitForSelector(".course-hero");
+  await p.page.click('.family-card a.fam-head[data-family]');
+  await p.page.waitForSelector("#leaderboard .len-switch");
+  await p.page.click("#leaderboard .len-switch a:has-text('18 holes')");
+  await p.page.waitForSelector(".course-hero :text('HLLYWD')");
   assert.match(await text(p, ".course-hero"), /Official course[\s\S]*The Hollywood Open[\s\S]*6° to the pin/i);
   const info = await (await fetch(BASE + "/api/courses/HLLYWD")).json();
   assert.equal(info.holeCount, 18);
@@ -1882,7 +1913,7 @@ async function library() {
   const l = await player("Lib");
   // Looking at an official course doesn't add it; playing it does.
   await l.page.goto(BASE + "/c/HLLYW9");
-  await l.page.waitForSelector("#play-course-btn");
+  await l.page.waitForSelector("[data-play-len='9']");
   await l.page.goto(BASE + "/courses/mine");
   await l.page.waitForSelector(".empty:has-text('No courses yet')");
   await startCourse(l, "HLLYW9");
@@ -1924,7 +1955,7 @@ async function library() {
   await l.page.waitForSelector(".empty:has-text('No courses yet')");
   // Removing it deleted nothing else: the course and its page are still there.
   await l.page.goto(BASE + "/c/HLLYW9");
-  await l.page.waitForSelector("#play-course-btn, .course-hero");
+  await l.page.waitForSelector(".course-hero");
   step("library synced to a second device (favourite kept); removal synced back; course untouched");
 }
 
@@ -2016,11 +2047,13 @@ async function header() {
   step("signed in: the chosen avatar replaces Sign in on every header, with no guest flash");
 }
 
+// Official courses have a button per length; other courses one Play button.
+const playSel = (code) => `#play-course-btn, [data-play-len][data-code="${code}"]`;
 async function startCourse(p, code) {
   await p.page.goto(BASE + `/c/${code}`);
-  await p.page.waitForSelector("#play-course-btn");
+  await p.page.waitForSelector(playSel(code));
   if (await p.page.$("#pc-name")) await p.page.fill("#pc-name", p.label);
-  await p.page.click("#play-course-btn");
+  await p.page.click(playSel(code));
 }
 async function competition() {
   console.log("Competition: Official Courses, leaderboards, Weekly Challenge, leagues, activity");
@@ -2033,26 +2066,61 @@ async function competition() {
   const guest = await player("Guest");
   await guest.page.goto(BASE + "/");
   // The Weekly Challenge sits right under the Daily Challenge.
-  assert.match(await text(guest, "#weekly-tile"), new RegExp(`Weekly Challenge[\\s\\S]*Week ${week.week}`, "i"));
+  // Title and competition name on separate lines; week, length and time left kept.
+  assert.match(await text(guest, "#weekly-tile"), new RegExp(`Week ${week.week}[\\s\\S]*left[\\s\\S]*Weekly Challenge\\n${week.name.replace(/^Weekly Challenge:\s*/i, "")}\\n${week.holes} holes`, "i"));
   assert.equal(await guest.page.$eval("#daily-tile", (d) => d.nextElementSibling?.id), "weekly-tile");
   await guest.page.click("#official-link");
   await guest.page.waitForSelector(".family-card");
   assert.equal(await count(guest, ".family-card"), 12);
-  assert.equal(await count(guest, ".family-card .len"), 24);
+  // One card per championship, both lengths with their par; no length buttons on the cards.
+  const f0 = meta.families[0];
+  const off = (meta.official ?? []).reduce((m, c) => ((m[c.code] = c), m), {});
+  assert.equal(await count(guest, ".family-card .len, [data-seg=olen]"), 0);
+  assert.match(await text(guest, ".family-card .fam-lens"), new RegExp(`^9 holes · Par ${off[f0.codes["9"]].par}\\s*18 holes · Par ${off[f0.codes["18"]].par}$`));
   await shot(guest, "90-official");
-  await guest.page.click(`.len[href='/c/${meta.families[0].codes["9"]}']`);
-  await guest.page.waitForSelector(".len-switch");
-  await guest.page.click(".len-switch a:has-text('18 holes')");
-  await guest.page.waitForSelector(`.course-hero :text('${meta.families[0].codes["18"]}')`);
+  await guest.page.click(".family-card:first-child a.fam-head");
+  // The course page: "Play 9-hole course" and "Play 18-hole course", each with its par.
+  await guest.page.waitForSelector("[data-play-len='9']");
+  assert.match(await text(guest, "[data-play-len='9']"), new RegExp(`Play 9-hole course\\s*Par ${off[f0.codes["9"]].par}`));
+  assert.match(await text(guest, "[data-play-len='18']"), new RegExp(`Play 18-hole course\\s*Par ${off[f0.codes["18"]].par}`));
+  assert.equal(await count(guest, "#play-course-btn"), 0);
+  await guest.page.click("#leaderboard .len-switch a:has-text('18 holes')");
+  await guest.page.waitForSelector(`.course-hero :text('${f0.codes["18"]}')`);
   // The 18-hole choice carries through: Official Courses and its leaderboard links now open 18 holes.
   await guest.page.goto(BASE + "/official");
-  await guest.page.waitForSelector("[data-seg=olen] [data-value='18'][aria-pressed=true]");
-  assert.equal(await guest.page.getAttribute(".family-card .len.on", "href"), `/c/${meta.families[0].codes["18"]}`);
+  assert.equal(await guest.page.getAttribute(".family-card:first-child a.fam-head", "href"), `/c/${f0.codes["18"]}`);
   await guest.page.click(".family-card:first-child a:has-text('Leaderboard')");
   await guest.page.waitForSelector("[data-seg=length] [data-value='18'][aria-pressed=true]");
+  await guest.page.goto(BASE + `/c/${f0.codes["9"]}`);
+  await guest.page.waitForSelector("[data-play-len='9']");
   await guest.page.goto(BASE + "/official");
-  await guest.page.click("[data-seg=olen] [data-value='9']");
-  await guest.page.waitForSelector(`.family-card .len.on[href='/c/${meta.families[0].codes["9"]}']`);
+  assert.equal(await guest.page.getAttribute(".family-card:first-child a.fam-head", "href"), `/c/${f0.codes["9"]}`);
+  // Both lengths play from the same page: the 18-hole course starts from the 9-hole page...
+  await guest.page.goto(BASE + `/c/${f0.codes["9"]}`);
+  if (await guest.page.$("#pc-name")) await guest.page.fill("#pc-name", "Guest");
+  await guest.page.click("[data-play-len='18']");
+  await guest.page.waitForURL(/\/room\//);
+  await topbarHas(guest, /Hole 1\b[\s\S]*of 18/);
+  const room18 = guest.page.url();
+  // ...and the unfinished round is offered as Continue on that length, never lost.
+  await guest.page.goto(BASE + `/c/${f0.codes["9"]}`);
+  await guest.page.waitForSelector("[data-resume-len='18']");
+  assert.match(await text(guest, "[data-resume-len='18']"), /Continue 18-hole round/);
+  await guest.page.click("[data-resume-len='18']");
+  await guest.page.waitForURL(room18);
+  // A weekly round in progress: Home and the weekly card both offer Continue, back to the same round.
+  await startCourse(guest, week.code);
+  await guest.page.waitForURL(/\/room\//);
+  const wkRoom = guest.page.url();
+  await guest.page.waitForSelector("#d-movie");
+  await guest.page.goto(BASE + "/");
+  await guest.page.waitForSelector("#weekly-tile");
+  assert.match(await text(guest, "#weekly-tile"), /Weekly Challenge\s*\S[\s\S]*Continue/);
+  assert.equal(new URL(await guest.page.$eval("#weekly-tile", (a) => a.href)).pathname, new URL(wkRoom).pathname);
+  await guest.page.goto(BASE + "/official");
+  await guest.page.click("#wk-continue");
+  await guest.page.waitForURL(wkRoom);
+  step("Official Courses: one card per championship; Play 9-hole / 18-hole with par; unfinished rounds and the weekly round continue");
   await guest.page.goto(BASE + "/");
   await guest.page.click("#leaderboards-link");
   await guest.page.waitForSelector("#lb-body .card");

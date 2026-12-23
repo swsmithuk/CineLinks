@@ -683,6 +683,8 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
         s.hostLostAt !== null && !connected.has(s.hostId) ? s.hostLostAt + HOST_CLAIM_DELAY_MS : null,
       totalHoles,
       coursePar: s.course.reduce((n, h) => n + h.par, 0),
+      // Every hole's par from the start (pars are set with the course; the actors stay hidden).
+      pars: s.course.map((h) => h.par),
       rules: { maxConnections: RULES.maxConnections, incompletePenalty: RULES.incompletePenalty },
     },
     players: activePlayers(s).map((p) => ({

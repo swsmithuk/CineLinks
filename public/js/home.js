@@ -65,6 +65,9 @@ export function inProgressGames() {
   return out;
 }
 
+/** This device's unfinished round on a course, if any (the session that Continue resumes). */
+export const openCourseRound = (code) => inProgressGames().find((s) => s.game?.course?.code === code) ?? null;
+
 function forgetGame(code) {
   store.del("session:" + code);
   dropGame(code);
@@ -83,14 +86,11 @@ export function homeScreen() {
   const newcomer = !store.get("howSeen") && !getStats().completed;
   const how = `<a class="nav-bar" href="/how" data-link id="how-to-play">${icon("circle-help")}<span>How to play<small>A one-minute visual guide</small></span>${icon("chevron-right", "chev")}</a>`;
   app.innerHTML = `<section class="screen home">
-    ${topbar({
-      home: false,
-      mark: false,
-    })}
+    ${topbar({ left: `<a class="icon-btn help-btn" href="/how" data-link aria-label="How to play">${icon("circle-help")}</a>` })}
     <div class="hero">
       <div class="ticket">
         <img class="logo-hero" src="/img/logo.webp" alt="" width="640" height="469">
-        <h1 class="wordmark" aria-label="6° to the pin (Six Degrees to the Pin)">6° to the pin</h1>
+        <h1 class="wordmark" aria-label="6° to the pin (Six Degrees to the Pin)"><span class="wm-deg">6°</span> TO THE PIN</h1>
       </div>
       <p class="tagline">Connect the stars. Beat the par.</p>
       <p class="tagline-sub">The addictive game for movie lovers where every connection counts as a stroke.</p>
@@ -100,8 +100,8 @@ export function homeScreen() {
         ? `<a class="nav-bar" href="/games" data-link id="continue">${icon("history")}<span>Continue a game</span><span class="count" aria-label="${games.length} in progress">${games.length}</span>${icon("chevron-right", "chev")}</a>`
         : ""
     }
-    <a class="daily-tile" href="/daily" data-link id="daily-tile">
-      <span class="dt-icon">${icon("calendar-days")}</span>
+    <a class="daily-tile comp-tile" href="/daily" data-link id="daily-tile">
+      <span class="dt-icon">${icon("calendar-days")}Today</span>
       <span class="dt-text"><b>Daily Challenge</b><small id="daily-sub">Same actors for everyone, every day</small></span>
       <span class="dt-go" id="daily-go">Play</span>
     </a>
@@ -245,7 +245,7 @@ export function gamesScreen(pulled = false) {
       "history",
     );
   app.innerHTML = `<section class="screen games">
-    ${topbar({ center: '<span class="tb-title">Continue a game</span>' })}
+    ${topbar({ center: '<span class="tb-title">Continue</span>' })}
     <p class="muted small">Most recent first. ${signedIn() ? "Your games follow your account to your other devices." : "Progress is kept on this device. Sign in to carry on from any device."}</p>
     <ul class="game-list" id="game-list">${games.map(gameRow).join("")}</ul>
   </section>`;
@@ -657,6 +657,7 @@ export async function dailyScreen(asked = null) {
       <div><b id="next-daily">–</b><span>next challenge</span></div>
     </div>
     ${weekCard(d.number)}
+    ${pastDailies(d.number)}
     ${mine ? "" : `<div class="cta-bar"><button class="primary block big" id="play-daily">${icon("play")}Play today's challenge</button></div>`}
   </section>`;
   const tick = () => {
@@ -695,6 +696,25 @@ function weekCard(today) {
   return `<div class="card week-card"><div class="row between"><h3>This week</h3><span class="small muted">${w.played} of 7 played${w.done ? ` · ${toPar(w.toPar)}` : ""}</span></div>
     <ul class="week">${w.days.map(cell).join("")}</ul>
     <button class="small-btn ghost block" id="share-week">${icon("share-2")}Share your week</button></div>`;
+}
+
+/** Earlier Dailies this player finished on this device: strokes and score against par, newest first.
+ *  These are the counted (first) attempts as recorded; practice rounds of past Dailies never change them. */
+function pastDailies(today) {
+  const rows = Object.entries(getDaily().results)
+    .map(([n, r]) => [Number(n), r])
+    .filter(([n]) => n < today)
+    .sort((a, b) => b[0] - a[0])
+    .slice(0, 14);
+  if (!rows.length) return "";
+  const line = (n, r) => {
+    const d = r.strokes - r.par;
+    const score = r.completed
+      ? `${r.strokes} ${r.strokes === 1 ? "stroke" : "strokes"} · <b class="${d < 0 ? "under" : d > 0 ? "over" : "even"}">${toPar(d)}</b>`
+      : `<span class="muted">Didn't finish</span>`;
+    return `<li><a href="/daily/${n}" data-link><span>#${n} <small class="muted">Par ${r.par}</small></span><span class="pd-score">${score}</span></a></li>`;
+  };
+  return `<div class="card"><h3>Your previous Dailies</h3><ul class="history past-dailies">${rows.map(([n, r]) => line(n, r)).join("")}</ul></div>`;
 }
 
 /** A past Daily, opened from a shared link: that day's actors, playable as practice only. */
@@ -847,11 +867,13 @@ function weeklyTile() {
   const w = thisWeek();
   if (!w) return "";
   const left = Math.max(1, Math.ceil((w.startsAt + 7 * 864e5 - Date.now()) / 864e5));
-  return `<a class="weekly-tile" href="/c/${esc(w.code)}" data-link id="weekly-tile">
-      <span class="wt-icon">${icon("trophy")}</span>
-      <span class="wt-text"><b>Weekly Challenge <span class="wt-week">Week ${w.week}</span></b>
-        <small>${esc(w.name.replace(/^Weekly Challenge:\s*/i, ""))} · ${w.holes} holes · ${left === 1 ? "last day" : `${left} days left`}</small></span>
-      <span class="wt-go">Play</span></a>`;
+  // An unfinished weekly round on this device: Continue takes the player straight back to it.
+  const open = openCourseRound(w.code);
+  return `<a class="weekly-tile comp-tile" href="${open ? `/room/${esc(open.code)}` : `/c/${esc(w.code)}`}" data-link id="weekly-tile">
+      <span class="dt-icon">${icon("trophy")}Week ${w.week} · ${left === 1 ? "last day" : `${left} days left`}</span>
+      <span class="dt-text"><b>Weekly Challenge</b><small class="wt-name">${esc(w.name.replace(/^Weekly Challenge:\s*/i, ""))}</small>
+        <small>${open?.game?.hole ? `Hole ${open.game.hole} of ${w.holes} · in progress` : `${w.holes} holes · Par ${w.par}`}</small></span>
+      <span class="dt-go">${open ? "Continue" : "Play"}</span></a>`;
 }
 const guestCard = () => `<div class="card account-cta">${icon("shield-check")}<div class="grow"><b>Playing as a guest</b>
   <p class="small muted">Your progress is kept on this device. Create a free account to keep it safe and use it on any device. Guest play stays exactly the same.</p></div>

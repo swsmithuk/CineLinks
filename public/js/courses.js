@@ -5,7 +5,8 @@
 // ones it has created or opened, and its private player key.
 import { courseUrl, markShared, shareSheet, track } from "./share.js";
 import { accountsEnabled, removeCourseFromAccount, saveCourseToAccount, signedIn, syncCourses } from "./account.js";
-import { familyOf, setLen } from "./competition.js";
+import { courseByCode, familyOf, setLen } from "./competition.js";
+import { openCourseRound } from "./home.js";
 import { sendToFriend } from "./clubhouse.js";
 import {
   $,
@@ -1030,7 +1031,25 @@ export async function coursePage(code) {
 
   let play;
   if (open) {
-    play = `<a class="btn primary block big" href="/room/${esc(open.roomCode)}" data-link id="resume-course">${icon("circle-play")}Continue your round · ${open.holesDone} of ${c.holeCount} played</a>`;
+    play = `<a class="btn primary block big" href="/room/${esc(open.roomCode)}" data-link id="resume-course">${icon("circle-play")}Continue your round · ${open.holesDone} of ${c.holeCount} played</a>
+      <p class="muted small center">Carries on exactly where you left off.</p>`;
+  } else if (fam && !weekly) {
+    // An official championship: one clear action per length, each with its par. An unfinished
+    // round on either length on this device is offered first, so it is never lost.
+    const lenAction = (n) => {
+      const cc = fam.codes[n];
+      const info = cc === code ? { par: c.par } : courseByCode(cc);
+      if (!info) return "";
+      const round = cc === code && open ? { code: open.roomCode } : openCourseRound(cc);
+      if (round)
+        return `<a class="btn primary block big len-play" href="/room/${esc(round.code)}" data-link data-resume-len="${n}">${icon("circle-play")}<span>Continue ${n}-hole round</span><small>Par ${info.par}</small></a>`;
+      return `<button class="${n === "9" ? "primary " : ""}block big len-play" type="submit" data-play-len="${n}" data-code="${esc(cc)}">${icon("flag")}<span>Play ${n}-hole course</span><small>Par ${info.par}</small></button>`;
+    };
+    play = `<form id="play-course" class="stack len-actions">
+      ${store.get("name") ? "" : `<div><label for="pc-name">Your name</label><input id="pc-name" maxlength="20" autocomplete="nickname" placeholder="Shown on the leaderboard"></div>`}
+      ${lenAction("9")}${lenAction("18")}
+      <p class="muted small center">Your best round on each length counts on its own leaderboard.</p>
+    </form>`;
   } else if (c.archived) {
     play = `<p class="notice small">${esc(c.creator)} has stopped sharing this course. The leaderboard stays.</p>`;
   } else {
@@ -1061,7 +1080,6 @@ export async function coursePage(code) {
       </div>
       <p class="muted small center">${s.difficulty ? `${DIFF_LABEL[s.difficulty]} · generated` : "Custom course"} · created ${ago(c.createdAt)}${c.basedOn ? ` · new version of ${esc(c.basedOn)}` : ""}</p>
     </div>
-    ${fam ? `<div class="segmented len-switch" role="group" aria-label="Course length">${["9", "18"].map((n) => `<a class="btn" href="/c/${fam.codes[n]}" data-link aria-pressed="${fam.codes[n] === code}">${n} holes</a>`).join("")}</div>` : ""}
     ${weekly ? `<p class="notice small">${icon("info")}Your first finished round this week counts in the Weekly Challenge. The week closes on Monday at 00:00 UTC.</p>` : ""}
     ${play}
     ${c.archived ? "" : `<a class="btn block field" href="/create?course=${esc(code)}" data-link id="live-course">${icon("radio")}Play it live with friends</a>`}
@@ -1082,7 +1100,9 @@ export async function coursePage(code) {
       <p class="muted small">Friends see the name, creator, holes, par and settings. The actors stay hidden until they tee off.</p>
     </div>
     ${c.isCreator ? creatorPanel(c, code) : ""}
-    <div class="card" id="leaderboard"><h3>${icon("trophy", "gold")} Leaderboard</h3>${boardTable(c)}
+    <div class="card" id="leaderboard"><h3>${icon("trophy", "gold")} Leaderboard${fam && !weekly ? ` <span class="muted small">· ${c.holeCount} holes</span>` : ""}</h3>
+      ${fam && !weekly ? `<div class="segmented len-switch" role="group" aria-label="Leaderboard length">${["9", "18"].map((n) => `<a class="btn" href="/c/${fam.codes[n]}#leaderboard" data-link aria-pressed="${fam.codes[n] === code}">${n} holes</a>`).join("")}</div>` : ""}
+      ${boardTable(c)}
       ${(official || weekly) && accountsEnabled() ? `<a class="btn block field" href="/leaderboards?${weekly ? `board=weekly` : `board=course&code=${esc(code)}`}" data-link>${icon("list-ordered")}Verified rankings: everyone and friends</a>` : ""}</div>
     ${c.finished ? compareSection(c) : `<p class="muted small center">${played ? "Finish the course" : "Play the course"} to compare scorecards and see everyone's routes.</p>`}
   </section>`;
@@ -1098,7 +1118,9 @@ export async function coursePage(code) {
     const name = nameInput ? nameInput.value.trim() : store.get("name");
     if (!name) return toast("Add your name for the leaderboard", "error");
     store.set("name", name);
-    startCourseAttempt(code, name, $("#play-course-btn"));
+    // Official pages have a button per length; other courses have one.
+    const btn = e.submitter?.dataset.playLen ? e.submitter : $("#play-course-btn");
+    startCourseAttempt(btn?.dataset.code || code, name, btn);
   });
   $("#archive-course")?.addEventListener("click", () => archiveCourse(code, !c.archived, () => coursePage(code)));
   $("#challenge-course")?.addEventListener("click", () => sendToFriend("course", { code, name: c.name }));
@@ -1188,6 +1210,7 @@ function compareSection(c) {
     total: c.holeCount,
     coursePar: c.par,
     holes: c.holes.map((h) => ({ number: h.number, par: h.par })),
+    pars: c.holes.map((h) => h.par),
     current: null,
     showPositions: true,
     players: ranked.map((r) => ({

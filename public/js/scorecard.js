@@ -22,10 +22,11 @@ export function golfMark(n, par) {
 
 /**
  * players: [{ name, rank, holes: [strokes|null…], strokes, toPar, me }]
- * holes:   [{ number, par }] for the holes played or in play (later pars stay secret)
+ * holes:   [{ number, par }] for the holes played or in play
+ * pars:    every hole's par, when known, so the whole card shows par from the first hole
  */
-export function scorecard({ total, coursePar, holes, players, current = null, showPositions = true }) {
-  const par = new Map(holes.map((h) => [h.number, h.par]));
+export function scorecard({ total, coursePar, holes, pars = null, players, current = null, showPositions = true }) {
+  const par = new Map(pars ? pars.map((p, i) => [i + 1, p]) : holes.map((h) => [h.number, h.par]));
   const solo = players.length === 1;
   const id = `sc${++uid}`;
   const split = total > 9;
@@ -52,9 +53,10 @@ export function scorecard({ total, coursePar, holes, players, current = null, sh
   const rows = (a, b) =>
     range(a, b)
       .map((n) => {
-        const known = par.has(n);
         const hp = par.get(n);
-        return `<tr class="${n === current ? "cur" : ""}${known ? "" : " future"}">
+        // Holes nobody has reached are dimmed: par shown, score cells blank.
+        const reached = n === current || players.some((p) => has(p.holes[n - 1]));
+        return `<tr class="${n === current ? "cur" : ""}${reached ? "" : " future"}">
           <th scope="row" class="c-hole">${n}${n === current ? '<span class="sr-only"> (current hole)</span>' : ""}</th>
           <td class="c-par">${hp ?? ""}</td>
           ${players
@@ -84,12 +86,20 @@ export function scorecard({ total, coursePar, holes, players, current = null, sh
     ? `<tbody class="nine front">${rows(1, 9)}${subtotal(1, 9, "Out")}</tbody><tbody class="nine back">${rows(10, total)}${subtotal(10, total, "In")}</tbody>`
     : `<tbody>${rows(1, total)}</tbody>`;
 
-  const foot = `<tfoot>
+  // Total: the whole course's par, and a player's total only once they've played every hole.
+  // Until then a "Played" row gives strokes and score against the par of the holes completed.
+  const complete = (p) => range(1, total).every((n) => has(p.holes[n - 1]));
+  const allDone = players.every(complete);
+  const anyPlayed = players.some((p) => p.holes.some(has));
+  const me = players.find((p) => p.me) ?? players[0];
+  const playedPar = range(1, total).filter((n) => has(me?.holes[n - 1])).reduce((t, n) => t + (par.get(n) || 0), 0);
+  const playedRow =
+    !allDone && anyPlayed
+      ? `<tr class="played"><th scope="row" class="c-hole">Played</th><td class="c-par">${playedPar || ""}</td>${players.map((p) => cells(p, ...sums(p, 1, total))).join("")}</tr>`
+      : "";
+  const foot = `<tfoot>${playedRow}
     <tr class="tot"><th scope="row" class="c-hole">Total</th><td class="c-par">${coursePar}</td>${players
-      .map((p) => {
-        const [st, vs] = sums(p, 1, total);
-        return cells(p, st, vs);
-      })
+      .map((p) => (complete(p) ? cells(p, ...sums(p, 1, total)) : cells(p, null, null)))
       .join("")}</tr></tfoot>`;
 
   const tabs = split
@@ -112,6 +122,7 @@ export function roomScorecard(v) {
     total: v.room.totalHoles,
     coursePar: v.room.coursePar,
     holes: v.holes,
+    pars: v.room.pars ?? null,
     current: v.room.phase === "finished" ? null : v.current?.number,
     showPositions: !v.room.solo,
     players: v.leaderboard.map((r) => ({ ...r, me: r.id === v.you.id })),

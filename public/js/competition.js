@@ -7,7 +7,7 @@ import { $, api, app, esc, icon, meta, modal, navigate, segmented, bindSegmented
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { rank } from "./stats.js";
 import { shareSheet, track } from "./share.js";
-import { todayNumber } from "./home.js";
+import { openCourseRound, todayNumber } from "./home.js";
 
 const DIFF = { easy: ["Easy", 1], medium: ["Medium", 2], hard: ["Hard", 3] };
 const diffDots = (d) => {
@@ -15,7 +15,7 @@ const diffDots = (d) => {
   return `<span class="diff" aria-label="Difficulty: ${label}">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}<span>${label}</span></span>`;
 };
 const families = () => meta.families ?? [];
-const courseByCode = (code) => (meta.official ?? []).find((c) => c.code === code) ?? null;
+export const courseByCode = (code) => (meta.official ?? []).find((c) => c.code === code) ?? null;
 export const familyOf = (code) => families().find((f) => f.codes["9"] === code || f.codes["18"] === code) ?? null;
 const nameOf = (r) => r.display_name || r.username || "Player";
 
@@ -50,6 +50,7 @@ export function weeklyCard({ compact = false } = {}) {
   const w = thisWeek();
   if (!w) return "";
   const fam = families().find((f) => f.id === w.family);
+  const open = openCourseRound(w.code);
   return `<div class="card weekly-card" id="weekly-card">
     <div class="row between"><p class="eyebrow">${icon("calendar-check")}Week ${w.week}</p>
       <span class="tag gold">${icon("timer")}<span data-ends="${weekEnds(w.week)}">${countdown(weekEnds(w.week))}</span> left</span></div>
@@ -57,7 +58,8 @@ export function weeklyCard({ compact = false } = {}) {
       <p class="small muted">${w.holes} holes · par ${w.par}${fam ? ` · ${esc(fam.name)} theme` : ""}</p></div></div>
     ${compact ? "" : `<p class="small muted">New holes every Monday. Your first finished round counts. The winner earns the Weekly Champion trophy.</p>`}
     <p class="small" id="wk-standing"></p>
-    <div class="row"><a class="btn primary grow" href="/c/${esc(w.code)}" data-link>${icon("play")}Play</a>
+    ${open ? `<a class="btn primary block big" href="/room/${esc(open.code)}" data-link id="wk-continue">${icon("circle-play")}Continue your round${open.game?.hole ? ` · Hole ${open.game.hole} of ${w.holes}` : ""}</a>` : ""}
+    <div class="row"><a class="btn ${open ? "" : "primary "}grow" href="/c/${esc(w.code)}" data-link>${icon(open ? "info" : "play")}${open ? "Course" : "Play"}</a>
       <a class="btn grow" href="/leaderboards?board=weekly" data-link>${icon("list-ordered")}Standings</a></div>
   </div>`;
 }
@@ -86,20 +88,9 @@ export async function officialScreen() {
     ${topbar({ center: '<span class="tb-title">Official Courses</span>' })}
     <p class="muted small intro">Twelve curated championships. Each has a 9-hole and an 18-hole course with its own records and leaderboard. Everyone plays the same holes.</p>
     ${weeklyCard({ compact: true })}
-    <div class="row between off-len"><span class="small muted">Course length</span>${segmented("olen", ["9", "18"], lenNow(), (o) => `${o} holes`)}</div>
     <ul class="family-list" id="fam-list">${families().map(familyCard).join("")}</ul>
   </section>`;
   loadWeeklyStanding();
-  bindSegmented(app.querySelector(".off-len"), (_, v) => {
-    setLen(v);
-    $("#fam-list").innerHTML = families().map(familyCard).join("");
-    loadOfficialStats();
-  });
-  // Tapping a length opens that course and makes it the length shown next time.
-  $("#fam-list").addEventListener("click", (e) => {
-    const a = e.target.closest("[data-len]");
-    if (a) setLen(a.dataset.len);
-  });
   loadOfficialStats();
 }
 async function loadOfficialStats() {
@@ -113,23 +104,24 @@ async function loadOfficialStats() {
       if (s.leader) bits.push(`${icon("trophy")}Record ${toPar(s.leader.toPar)}`);
       if (s.mine?.finished) bits.push(`${icon("user")}Best ${toPar(s.mine.toPar)}${s.mine.rounds > 1 ? ` · ${s.mine.rounds} rounds` : ""}`);
       else if (s.completed) bits.push(`${s.completed} finished`);
-      el.innerHTML = bits.join(" ");
+      el.innerHTML = bits.length ? `<b>${el.dataset.label}</b> ${bits.join(" · ")}` : "";
     }
   } catch {}
 }
 /** The course length the player last chose (9 or 18): carried from Official Courses to the course page and leaderboards. */
 export const lenNow = () => (store.get("officialLength") === "18" ? "18" : "9");
 export const setLen = (n) => store.set("officialLength", n === "18" ? "18" : "9");
+/** One card per championship; its page offers the 9-hole and 18-hole courses. */
 function familyCard(f) {
   const c9 = courseByCode(f.codes["9"]);
   const c18 = courseByCode(f.codes["18"]);
   const sel = lenNow();
-  const len = (c, n) =>
-    c ? `<a class="len${String(n) === sel ? " on" : ""}" href="/c/${esc(c.code)}" data-link data-len="${n}" aria-current="${String(n) === sel}"><b>${n} holes</b><small>Par ${c.par}</small><small class="len-stat" data-stat="${esc(c.code)}"></small></a>` : "";
-  return `<li class="family-card"><div class="row fam-head"><span class="course-ico">${icon(f.icon)}</span>
-    <div class="grow"><h3>${esc(f.name)}</h3><p class="small muted">${esc(f.description)}</p></div></div>
-    <div class="row between fam-meta">${diffDots(f.difficulty)}<a class="small-btn ghost" href="/leaderboards?board=course&code=${esc(f.codes[sel])}" data-link>${icon("list-ordered")}Leaderboard</a></div>
-    <div class="lens">${len(c9, 9)}${len(c18, 18)}</div></li>`;
+  const stat = (c, n) => (c ? `<span class="len-stat" data-stat="${esc(c.code)}" data-label="${n} holes"></span>` : "");
+  return `<li class="family-card"><a class="row fam-head" href="/c/${esc(f.codes[sel])}" data-link data-family="${esc(f.id)}"><span class="course-ico">${icon(f.icon)}</span>
+    <div class="grow"><h3>${esc(f.name)}</h3><p class="small muted">${esc(f.description)}</p>
+      <p class="small fam-lens">${[c9 && `9 holes · Par ${c9.par}`, c18 && `18 holes · Par ${c18.par}`].filter(Boolean).map((t) => `<span>${t}</span>`).join("")}</p></div>${icon("chevron-right", "chev")}</a>
+    <div class="fam-stats">${stat(c9, 9)}${stat(c18, 18)}</div>
+    <div class="row between fam-meta">${diffDots(f.difficulty)}<a class="small-btn ghost" href="/leaderboards?board=course&code=${esc(f.codes[sel])}" data-link>${icon("list-ordered")}Leaderboard</a></div></li>`;
 }
 
 // ---------- Leaderboards ----------

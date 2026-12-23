@@ -344,11 +344,11 @@ export const runHomeGuard = (to = "/") => (homeGuard ? homeGuard(to) : false);
 let accountSlot = () => "";
 export const setAccountSlot = (fn) => (accountSlot = fn);
 
-export function topbar({ center = "", right = "", home = true, mark: showMark = true, compact = false } = {}) {
+export function topbar({ center = "", right = "", left: leftSlot = "", home = true, mark: showMark = true, compact = false } = {}) {
   // The logo mark sits beside the Home button on every screen but Home itself,
   // where the main logo is right below.
   const mark = showMark ? `<span class="brand-mark"><img src="/img/mark.webp" alt="6° to the pin" width="30" height="30"></span>` : "";
-  const left = home ? `${mark}<a href="/" data-link data-home class="home-btn" aria-label="Home">${icon("house")}<span>Home</span></a>` : mark;
+  const left = leftSlot || (home ? `${mark}<a href="/" data-link data-home class="home-btn" aria-label="Home">${icon("house")}<span>Home</span></a>` : mark);
   return `<header class="topbar"><div class="tb-left">${left}</div><div class="tb-center">${center}</div><div class="tb-right">${right}${accountSlot(compact)}${gearButton()}</div></header>`;
 }
 

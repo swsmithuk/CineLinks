@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from fontTools.ttLib import TTFont
 
-SRC = "brand/logo-symbol.png"
+SRC = "brand/logo-symbol-film.png"   # made by scripts/brand-flag.py
 BG = np.array([0, 11, 13], float)       # the artwork's flat background
 APP_BG = (22, 31, 27)                   # --bg in styles.css
 GOLD, MINT = (230, 194, 122), (111, 211, 163)   # --brand-gold (wordmark), --brand-green (tagline)
@@ -44,20 +44,22 @@ square(sym, 512, 0.45, APP_BG).convert("RGB").save(OUT + "icon-maskable-512.png"
 square(sym, 48, 0.02, APP_BG).convert("RGB").save(OUT + "favicon-48.png", optimize=True)
 square(sym, 160, 0.02).save(OUT + "mark.webp", quality=90, method=6)
 
-# Wordmark in Outfit: "6°" and "pin" gold, "to the" mint (as on the home screen).
+# Wordmark in Outfit, all champagne gold, the 6° a little larger.
 f = TTFont("public/fonts/outfit-latin.woff2"); f.flavor = None
 ttf = io.BytesIO(); f.save(ttf)
 def font(size, weight):
     ttf.seek(0); ft = ImageFont.truetype(io.BytesIO(ttf.getvalue()), size)
     ft.set_variation_by_axes([weight]); return ft
 def runs(parts, size, weight=600):
-    ft = font(size, weight)
-    w = sum(ft.getlength(t) for t, _ in parts); asc, desc = ft.getmetrics()
+    """Text runs on one baseline; a part may carry a size scale: (text, colour[, scale])."""
+    fts = [font(round(size * (p[2] if len(p) > 2 else 1)), weight) for p in parts]
+    asc = max(f.getmetrics()[0] for f in fts); desc = max(f.getmetrics()[1] for f in fts)
+    w = sum(f.getlength(p[0]) for f, p in zip(fts, parts))
     im = Image.new("RGBA", (int(w) + 4, asc + desc), (0, 0, 0, 0)); d = ImageDraw.Draw(im); x = 2
-    for t, c in parts:
-        d.text((x, 0), t, font=ft, fill=c); x += ft.getlength(t)
+    for f, p in zip(fts, parts):
+        d.text((x, asc), p[0], font=f, fill=p[1], anchor="ls"); x += f.getlength(p[0])
     return im.crop(im.getbbox())
-WORD = [("6° to the pin", GOLD)]
+WORD = [("6°", GOLD, 1.16), (" TO THE PIN", GOLD)]   # as on the home screen
 runs(WORD, 160).save(OUT + "wordmark.webp", quality=90, alpha_quality=100, method=6)
 
 # Link preview (1200x630): symbol, wordmark, tagline.

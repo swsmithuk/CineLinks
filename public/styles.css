@@ -95,7 +95,8 @@ a { color: var(--mint); }
 html.calm *, html.calm *::before, html.calm *::after { animation-duration: 0s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
 
 /* ---------- Header: Home · context · settings ---------- */
-.topbar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; min-height: 52px; margin-bottom: 10px; }
+/* The sides never squeeze (Home, Sign in, settings); a long title gives way with an ellipsis. */
+.topbar { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr); align-items: center; gap: 8px; min-height: 52px; margin-bottom: 10px; }
 .tb-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tb-center { text-align: center; min-width: 0; }
 .tb-right { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
@@ -111,7 +112,7 @@ html.calm *, html.calm *::before, html.calm *::after { animation-duration: 0s !i
 .brand-mark img { display: block; width: 30px; height: 30px; }
 .card-btn { min-height: 38px; padding: 0 10px; border-color: var(--line-strong); }
 .card-btn .i { color: var(--mint); }
-.tb-title { font-weight: 600; font-size: .98rem; white-space: nowrap; }
+.tb-title { display: block; font-weight: 600; font-size: .98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-title small { color: var(--text-3); font-weight: 500; font-size: .85em; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: .85rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pill .i { width: 15px; height: 15px; }
@@ -219,16 +220,19 @@ input:focus { border-color: var(--gold-line); outline: none; }
 /* ---------- Home ---------- */
 .hero { text-align: center; padding: 2px 0 0; }
 /* The infinity film-strip symbol, the wordmark in the logo's colours, then the tagline. */
-/* A movie ticket around the logo and wordmark: gold hairline, side notches cut
-   from the page colour, and a slightly lighter fill than the page. */
-.ticket { --notch: 13px; position: relative; width: min(100%, 420px); margin: 2px auto 0; padding: 14px 18px 16px; border: 1px solid var(--gold-line); border-radius: 18px;
-  background: linear-gradient(180deg, rgba(230,194,122,.06), rgba(230,194,122,.02)), var(--bg); }
+/* A movie ticket around the logo and wordmark: one continuous gold border that
+   curves inward at two semicircular side notches; a barely lighter fill than the page. */
+.ticket { --notch: 17px; --bw: 1.5px; --tl: #8f7c53; /* opaque, so the border and notches join without seams */ position: relative; width: min(100%, 400px); margin: 4px auto 0; padding: 18px 26px 18px; border: var(--bw) solid var(--tl); border-radius: 16px;
+  background: rgba(230,194,122,.035); }
 .ticket::before, .ticket::after { content: ""; position: absolute; top: 50%; width: calc(var(--notch) * 2); height: calc(var(--notch) * 2); margin-top: calc(var(--notch) * -1);
-  border-radius: 50%; border: 1px solid var(--gold-line); background: var(--bg); }
-.ticket::before { left: calc(var(--notch) * -1 - 1px); clip-path: inset(-2px -2px -2px 50%); }
-.ticket::after { right: calc(var(--notch) * -1 - 1px); clip-path: inset(-2px 50% -2px -2px); }
-.logo-hero { display: block; width: min(64%, 230px); height: auto; aspect-ratio: 640 / 469; margin: 0 auto; animation: fadeUp .5s var(--ease) both; }
-.wordmark { margin: 6px 0 0; font-size: clamp(1.9rem, 8.6vw, 2.5rem); font-weight: 600; line-height: 1.05; letter-spacing: -.01em; color: var(--brand-gold); }
+  border-radius: 50%; border: var(--bw) solid var(--tl); background: var(--bg); }
+.ticket::before { left: calc(var(--notch) * -1 - var(--bw)); clip-path: inset(-3px -3px -3px 50%); }
+.ticket::after { right: calc(var(--notch) * -1 - var(--bw)); clip-path: inset(-3px 50% -3px -3px); }
+.logo-hero { display: block; width: min(62%, 220px); height: auto; aspect-ratio: 640 / 469; margin: 0 auto; animation: fadeUp .5s var(--ease) both; }
+.wordmark { margin: 10px 0 0; font-size: clamp(1.55rem, 7.4vw, 2.05rem); font-weight: 600; line-height: 1; letter-spacing: .045em; color: var(--brand-gold); white-space: nowrap; }
+.wm-deg { font-size: 1.16em; letter-spacing: 0; }
+.help-btn { color: var(--mint); }
+.help-btn:hover { color: var(--mint-hi); background: var(--mint-soft); }
 .tagline { font-size: 1.2rem; font-weight: 700; margin: 12px 0 0; letter-spacing: .01em; text-wrap: balance; color: var(--brand-green); }
 .tagline-sub { font-size: .95rem; line-height: 1.4; color: var(--white); margin: 6px auto 18px; max-width: 34ch; text-wrap: balance; }
 .nav-bar, .continue-btn {
@@ -252,22 +256,23 @@ input:focus { border-color: var(--gold-line); outline: none; }
 #continue { min-height: 48px; margin-bottom: 12px; padding: 6px 12px; border: 0; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); font-size: .95rem; }
 #continue > .i { width: 20px; height: 20px; }
 /* Daily Challenge: the featured, editorial card. */
-.daily-tile {
+.comp-tile {
   position: relative; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 4px 14px; overflow: hidden;
   text-decoration: none; color: var(--white); padding: 18px 18px 18px 20px; margin-bottom: 14px; border-radius: 20px;
   background: radial-gradient(120% 140% at 100% 0%, rgba(121,198,160,.16), transparent 55%), linear-gradient(160deg, var(--emerald-hi), var(--emerald));
   box-shadow: 0 1px 0 rgba(245,242,233,.06) inset;
   transition: transform .12s ease;
 }
-.daily-tile:active { transform: scale(.99); }
-.dt-icon { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; color: var(--mint); font-size: .72rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
-.dt-icon::after { content: "Today"; color: var(--text-3); }
+.comp-tile:active { transform: scale(.99); }
+.daily-tile { background: radial-gradient(120% 140% at 100% 0%, rgba(121,198,160,.16), transparent 55%), linear-gradient(160deg, var(--emerald-hi), var(--emerald)); }
+.dt-icon { grid-column: 1 / -1; display: flex; color: var(--mint); align-items: center; gap: 8px; color: var(--mint); font-size: .72rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
 .dt-icon .i { width: 18px; height: 18px; }
 .dt-text { display: grid; gap: 2px; }
-.dt-text b { font-size: 1.6rem; font-weight: 650; line-height: 1.1; letter-spacing: -.015em; }
+.dt-text b { font-size: 1.4rem; font-weight: 650; line-height: 1.1; letter-spacing: -.015em; }
 .dt-text small { color: var(--text-2); font-size: .92rem; font-variant-numeric: tabular-nums; }
+.dt-text .wt-name { color: var(--white); font-size: 1rem; font-weight: 600; }
 /* Daily and Weekly Play: one size, type and radius; mint and gold; same right edge. */
-.dt-go, .wt-go { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 92px; padding: 0 20px; border-radius: 999px; font-weight: 650; font-size: .98rem; justify-self: end; border: 1px solid transparent; }
+.dt-go { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 92px; padding: 0 20px; border-radius: 999px; font-weight: 650; font-size: .98rem; justify-self: end; border: 1px solid transparent; }
 .dt-go { background: var(--mint); color: var(--mint-ink); }
 .daily-tile.done .dt-go { background: transparent; color: var(--mint); border-color: rgba(121,198,160,.5); }
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -544,6 +549,7 @@ td.name, th.name { text-align: left; }
 .sc-table tr.sub th, .sc-table tr.sub td { background: #f1ecdf; font-weight: 600; }
 .sc-table tfoot th, .sc-table tfoot td { background: #efe9db; font-weight: 700; }
 .sc-table tfoot .topar td { font-size: .9rem; }
+.sc-table tfoot tr.played th, .sc-table tfoot tr.played td { background: #f6f1e5; font-weight: 600; }
 .sc-table .under { color: var(--mint-deep); } .sc-table .over { color: #b23a2c; } .sc-table .even { color: #8a6a24; }
 .gm { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; font-weight: 600; line-height: 1; font-size: .92rem; }
 .gm.birdie { border: 1.5px solid #b23a2c; border-radius: 50%; color: #b23a2c; }
@@ -1117,13 +1123,16 @@ select.select { width: 100%; min-height: 48px; appearance: none; padding-right: 
 .history b.under { color: var(--gold); }
 .history b.even { color: var(--mint); }
 .history b.over { color: var(--text-2); }
+.past-dailies li { padding: 0; }
+.past-dailies a { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 10px; color: inherit; text-decoration: none; }
+.pd-score { font-variant-numeric: tabular-nums; }
 .nudge { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-color: var(--gold-line); }
 .nudge > .i { width: 22px; height: 22px; color: var(--gold); flex: none; }
 .nudge span { flex: 1; font-size: .88rem; color: var(--text-2); }
 label.check { display: flex; gap: 10px; align-items: center; font-size: .9rem; }
 label.check input { width: 20px; height: 20px; accent-color: var(--mint); }
 .danger-text { color: var(--red); }
-.signin-btn { margin-right: 6px; border-color: var(--gold-line); color: var(--gold); }
+.signin-btn { margin-right: 6px; white-space: nowrap; flex: none; border-color: var(--gold-line); color: var(--gold); }
 
 /* ---------- Clubhouse ---------- */
 .clubhouse .card h3 .i, .clubhouse .card h2 .i { width: 18px; height: 18px; vertical-align: -3px; color: var(--gold); }
@@ -1187,6 +1196,17 @@ label.check input { width: 20px; height: 20px; accent-color: var(--mint); }
 .fam-head { gap: 12px; align-items: flex-start; }
 .fam-head h3 { margin: 0 0 2px; font-size: 1.05rem; }
 .fam-head p { margin: 0; }
+a.fam-head { color: inherit; text-decoration: none; align-items: center; }
+a.fam-head .chev { width: 20px; height: 20px; color: var(--text-3); flex: none; }
+.fam-lens { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px !important; color: var(--gold); font-weight: 600; font-variant-numeric: tabular-nums; }
+.fam-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8rem; color: var(--text-2); }
+.fam-stats:not(:has(b)) { display: none; }
+.fam-stats b { color: var(--text-3); font-weight: 600; margin-right: 2px; }
+/* Course page: one action per length, par on the right. */
+.len-actions .len-play { display: flex; align-items: center; gap: 10px; text-align: left; }
+.len-play > span { flex: 1; }
+.len-play small { font-size: .85rem; font-weight: 600; opacity: .8; font-variant-numeric: tabular-nums; }
+#leaderboard .len-switch { margin: 0 0 10px; }
 .course-ico { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 12px; background: var(--gold-soft); color: var(--gold); }
 .course-ico .i { width: 22px; height: 22px; }
 .diff { display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; color: var(--text-2); }
@@ -1236,16 +1256,11 @@ ol.lb.mine { margin-top: 10px; border-top: 1px dashed var(--line-strong); paddin
 .icon-btn.fav-on .i { fill: currentColor; }
 .off-len { margin: 12px 0 4px; align-items: center; }
 .len.on { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
-/* Weekly Challenge: a compact companion to the Daily card. */
-.daily-tile:has(+ .weekly-tile) { margin-bottom: 8px; }
-.weekly-tile { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; margin-bottom: 14px; padding: 10px 18px 10px 14px; border-radius: 16px;
-  text-decoration: none; color: var(--white); background: var(--surface); box-shadow: var(--shadow); border: 1px solid rgba(230,186,92,.25); }
-.wt-icon { color: var(--gold); display: grid; place-items: center; }
-.wt-text { display: grid; gap: 1px; min-width: 0; }
-.wt-text b { font-size: 1rem; font-weight: 650; }
-.wt-week { color: var(--gold); font-size: .72rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; margin-left: 4px; }
-.wt-text small { color: var(--text-2); font-size: .85rem; }
-.wt-go { background: var(--gold); color: #1b1408; }
+/* Weekly Challenge: the Daily card's twin, told apart by gold and by coming second. */
+.daily-tile:has(+ .weekly-tile) { margin-bottom: 10px; }
+.weekly-tile { background: radial-gradient(120% 140% at 100% 0%, rgba(230,194,122,.13), transparent 55%), var(--surface); border: 1px solid var(--gold-line); }
+.weekly-tile .dt-icon { color: var(--gold); }
+.weekly-tile .dt-go { background: var(--gold); color: #1b1408; }
 .swap-btn { display: inline-flex; align-items: center; gap: 6px; }
 .swap-btn .i { width: 18px; height: 18px; }
 
