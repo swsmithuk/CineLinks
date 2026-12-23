@@ -132,9 +132,28 @@ paid features and stores nothing new about players except league membership.
   21 December 2026, 00:00 UTC), opened only when its week starts. Weeks are
   settled when anyone next loads the standings (`cl_settle_weeks()`); everyone
   tied for the best completed score earns the Weekly Champion trophy.
-- **Leagues**: private, joined by code or `/l/CODE` link; up to 50 members,
-  20 leagues a player, 10 created. Points per week since the league started:
-  one for each member who finished at or below you.
+- **Groups** (private leagues grew into these; same `leagues` and
+  `league_members` rows, so every league, member and `/l/CODE` link carried
+  over; `/g/CODE` and `/groups/:id` are the new names, `/leagues/:id` still
+  works). Up to 50 members, 20 groups a player, 10 created. A name and an icon;
+  owner, admins (`league_members.role`) and members. Members invite friends
+  (`group_invites`) or share the link; admins remove members, optionally
+  banning them (`group_bans`), cancel invitations and replace the link
+  (`reset_group_link`: the old code stops working). The owner chooses admins;
+  an owner who leaves hands over to an admin, or the longest-standing member.
+  Dashboard: the existing Daily and Weekly boards scoped to the group
+  (`leaderboard(…, 'league:<id>')`, so results appear without separate
+  attempts), weekly points (one for each member who finished at or below you),
+  group challenges (`group_challenges` / `group_challenge_entries`: a
+  practice pair, a course or a live room, the same payload checks as friend
+  challenges; each member's first verified result after the challenge fills
+  their entry, and the last one completes it and notifies everyone), shared
+  results (`group_shares`: the server attaches the player's own verified game;
+  score only, never a route), records and an activity feed that follows each
+  player's stats privacy and leaves out players you blocked. Everything is
+  readable by members only (RLS) and written only through the functions, which
+  check membership and admin rights. `report_group` files a private report. No
+  messaging or chat.
 - **Activity**: friends' trophies, weekly wins, course records and finished
   challenges from the last 30 days. Never routes; players whose stats are
   private don't appear.
@@ -173,7 +192,7 @@ code.
 
 These tables come with the features that need them:
 
-- `leagues`, `league_members`, `seasons`
+- `seasons`
 - `handicaps` (derived from verified 9/18-hole rounds)
 - `tournaments`, `entitlements` (premium)
 

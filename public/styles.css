@@ -1374,3 +1374,32 @@ ol.lb.mine { margin-top: 10px; border-top: 1px dashed var(--line-strong); paddin
 .sd-legend b { font-variant-numeric: tabular-nums; }
 .sd-p { color: var(--text-3); font-size: .8rem; min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) { .sd-legend { grid-template-columns: 1fr; gap: 2px; } }
+
+/* ---------- Groups ---------- */
+.pl-av.group-av { border-radius: 12px; background: var(--emerald, var(--surface-2)); }
+.pl-av.lg { width: 56px; height: 56px; }
+.pl-av.lg .i { width: 28px; height: 28px; }
+.group-head { display: flex; gap: 14px; align-items: center; }
+.group-head h2 { margin: 2px 0; }
+.groups-list .pl-row > .i { color: var(--text-3); flex: none; }
+.icon-pick label { position: relative; }
+.icon-pick input { position: absolute; opacity: 0; inset: 0; margin: 0; }
+.icon-pick label span { display: grid; place-items: center; min-height: 44px; border-radius: 12px; background: var(--surface-2); color: var(--text-2); cursor: pointer; }
+.icon-pick input:checked + span { background: var(--emerald); color: var(--gold); box-shadow: inset 0 0 0 1.5px var(--gold); }
+.icon-pick input:focus-visible + span { outline: 2px solid var(--mint); outline-offset: 2px; }
+.label-like { display: block; font-size: .85rem; color: var(--text-2); margin-bottom: 6px; }
+.waiting-for { display: flex; gap: 6px; align-items: center; margin: 6px 4px 10px; }
+.waiting-for .i { width: 15px; height: 15px; flex: none; }
+.gch h3 { margin: 6px 0 8px; }
+.gch-entries { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
+.gch-entries li { display: flex; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 10px; background: var(--surface-2); }
+.gch-entries li.me { box-shadow: inset 0 0 0 1px var(--gold-line); }
+.gch-entries .lb-score { display: grid; justify-items: end; line-height: 1.1; }
+.g-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.g-records > div { display: grid; gap: 2px; padding: 10px; border-radius: 12px; background: var(--surface-2); }
+.g-records b { font-size: 1.25rem; color: var(--gold-hi); }
+.g-records b small { font-size: .75rem; color: var(--text-3); }
+.group #g-tabs .segmented { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; }
+.group #g-tabs .segmented button { padding-inline: 4px; white-space: nowrap; }
+.group .notice { display: flex; gap: 8px; align-items: flex-start; }
+.group .notice .i { flex: none; margin-top: 2px; }

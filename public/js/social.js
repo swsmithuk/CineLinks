@@ -52,6 +52,7 @@ export function shareQuickResult(v) {
     text: `6° to the pin: ${spec.start} to ${spec.target}\n${line}\nCan you beat it?`,
     url,
     card: { kind: "matchup", eyebrow: "QUICK PLAY", ...spec, ...mine, chips: recordChips(v, v.current.number), cta: "Can you beat it?" },
+    group: signedIn() ? { kind: "quick", ref: `${spec.start}|${spec.target}|${spec.par}` } : null,
   });
 }
 
@@ -173,6 +174,7 @@ export function shareDailyResult(n, d = null) {
     text: shareText(n, r, "").trim() + (streak > 1 ? `\n🔥 ${streak}-day streak` : ""),
     url: dailyUrl(n),
     card: d && { kind: "matchup", eyebrow: `DAILY CHALLENGE #${n}`, start: d.start, target: d.target, par: r.par, strokes: r.strokes, completed: r.completed, squares: true, chips, cta: "Can you beat it?" },
+    group: signedIn() ? { kind: "daily", ref: n } : null,
   });
 }
 
@@ -227,6 +229,7 @@ export function shareScorecard(v) {
   const url = v.room.course?.code ? courseUrl(v.room.course.code) : v.sharedAs ? courseUrl(v.sharedAs) : `${location.origin}/golf`;
   shareSheet({
     title: "Share your scorecard",
+    group: signedIn() ? (v.room.course?.code ? { kind: "course", ref: v.room.course.code } : { kind: "room", ref: v.room.code }) : null,
     text: `6° to the pin: ${course}\n${match ? `${match.text}\n` : ""}${mine.strokes} strokes, ${toPar(mine.toPar)} (par ${mine.par})`,
     url,
     card: {

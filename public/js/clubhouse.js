@@ -6,7 +6,8 @@ import { $, app, esc, icon, modal, navigate, store, toast, topbar, toPar, meta }
 import { accountsEnabled, myUsername, rpcCall, signedIn } from "./account.js";
 import { achievements, rank } from "./stats.js";
 import { challengeUrl, shareSheet, track } from "./share.js";
-import { activityCard, leaguesCard, loadWeeklyStanding, weeklyCard } from "./competition.js";
+import { activityCard, loadWeeklyStanding, weeklyCard } from "./competition.js";
+import { bindGroupPick, groupPickHtml, groupsCard } from "./groups.js";
 
 const nameOf = (p) => p?.display_name || p?.username || "A player";
 const handle = (p) => (p?.username ? "@" + p.username : "");
@@ -65,6 +66,7 @@ export async function clubhouseScreen() {
     ${myName ? "" : `<div class="card nudge">${icon("info")}<span>Choose a username in My Profile so friends can find you.</span><a class="small-btn primary" href="/profile" data-link>Choose</a></div>`}
     ${notes.length ? `<div class="card"><div class="row between"><h3>${icon("bell")} Updates</h3>${unread.length ? `<span class="tag gold">${unread.length} new</span>` : ""}</div>
       <ul class="notes">${notes.slice(0, 6).map(noteRow).join("")}</ul></div>` : ""}
+    <div class="card" id="groups"></div>
     ${weeklyCard({ compact: true })}
     ${yourMove.length || waiting.length || done.length ? `<div class="card" id="inbox"><h3>${icon("swords")} Challenges</h3>
       ${group(`Pending · your move (${yourMove.length})`, yourMove)}${group(`Active · waiting for your friend (${waiting.length})`, waiting)}${group("Completed", done)}</div>` : ""}
@@ -76,7 +78,6 @@ export async function clubhouseScreen() {
         ? `<ul class="pl-list">${social.friends.map((p) => playerRow(p, `<button class="icon-btn small" data-cl="challenge" data-id="${p.id}" aria-label="Challenge ${esc(nameOf(p))}">${icon("swords")}</button><button class="icon-btn small" data-cl="h2h" data-id="${p.id}" aria-label="Head to head with ${esc(nameOf(p))}">${icon("chart-column")}</button>`)).join("")}</ul>`
         : `<p class="muted small">No friends yet. Find players by username below, or send your invite link.</p>`}</div>
     <div class="card" id="activity"></div>
-    <div class="card" id="leagues"></div>
     <div class="card" id="find"><h3>${icon("search")} Find players</h3>
       <input id="find-q" type="search" placeholder="Search by username" autocapitalize="off" autocomplete="off" maxlength="21">
       <ul class="pl-list" id="find-results"></ul></div>
@@ -92,7 +93,7 @@ export async function clubhouseScreen() {
   if (unread.length) rpcCall("read_notifications").catch(() => {});
   track("view", "clubhouse");
   loadWeeklyStanding();
-  leaguesCard($("#leagues"));
+  groupsCard($("#groups"));
   activityCard($("#activity"), new Map(achievements().map((a) => [a.key, a])));
 }
 
@@ -103,9 +104,15 @@ const NOTE = {
   challenge_done: (n) => `Your challenge with <b>${esc(nameOf(n))}</b> is complete`,
   weekly_win: (_, n) => `You won Weekly Challenge ${esc(n.ref)}! The Weekly Champion trophy is yours`,
   league_join: (a, n) => `<b>${esc(nameOf(a))}</b> joined <b>${esc(n.ref)}</b>`,
+  group_invite: (a, n) => `<b>${esc(nameOf(a))}</b> invited you to <b>${esc(n.ref)}</b>`,
+  group_challenge: (a, n) => `<b>${esc(nameOf(a))}</b> challenged <b>${esc(n.ref)}</b>`,
+  group_done: (_, n) => `A group challenge in <b>${esc(n.ref)}</b> is complete`,
+  group_removed: (_, n) => `You're no longer in <b>${esc(n.ref)}</b>`,
 };
+// Group updates open the group (invitations open the Clubhouse, where they're answered).
+const noteHref = (n) => (n.group && n.kind !== "group_invite" ? `/groups/${n.group}` : n.kind === "group_invite" ? "/clubhouse#groups" : n.actor?.username ? `/u/${n.actor.username}` : null);
 const noteRow = (n) =>
-  `<li class="${n.read ? "" : "unread"}">${n.actor?.username ? `<a href="/u/${esc(n.actor.username)}" data-link>` : "<span>"}${NOTE[n.kind]?.(n.actor, n) ?? ""}${n.actor?.username ? "</a>" : "</span>"}
+  `<li class="${n.read ? "" : "unread"}">${noteHref(n) ? `<a href="${esc(noteHref(n))}" data-link>` : "<span>"}${NOTE[n.kind]?.(n.actor, n) ?? ""}${noteHref(n) ? "</a>" : "</span>"}
    <span class="tiny muted">${esc(ago(n.at))}</span></li>`;
 function ago(at) {
   const m = Math.round((Date.now() - Date.parse(at)) / 60000);
@@ -240,14 +247,17 @@ export async function sendToFriend(kind, payload, fallback) {
   } catch {
     return fallback?.();
   }
+  const groups = await groupPickHtml().catch(() => "");
   modal(`<h2>Challenge a friend</h2>
-    ${social.friends.length ? `<ul class="pl-list">${social.friends.map((p) => playerRow(p, `<button class="small-btn primary" data-to="${p.id}">Send</button>`)).join("")}</ul>` : `<p class="muted">Add friends in the Clubhouse to challenge them here.</p>`}
+    ${social.friends.length ? `<ul class="pl-list">${social.friends.map((p) => playerRow(p, `<button class="small-btn primary" data-to="${p.id}">Send</button>`)).join("")}</ul>` : groups ? "" : `<p class="muted">Add friends in the Clubhouse to challenge them here.</p>`}
+    ${groups}
     ${fallback ? `<button class="block field" id="as-link">${icon("share-2")}Share a link instead</button>` : ""}
     <button class="ghost block" data-close>Cancel</button>`);
   $("#as-link")?.addEventListener("click", () => (modal(null), fallback()));
   document.querySelectorAll("[data-to]").forEach((b) =>
     b.addEventListener("click", () => sendChallenge(social.friends.find((f) => f.id === b.dataset.to), kind, payload)),
   );
+  bindGroupPick(kind, payload);
 }
 
 /** In a lobby I host: send the invite I set up from the Clubhouse, and offer more. */
@@ -256,6 +266,11 @@ export function lobbyInvites(code, mode) {
   const pending = store.get("inviteTo", null);
   if (pending && Date.now() - pending.at < 30 * 60_000) {
     store.del("inviteTo");
+    // A whole group: one group challenge to the live room (members are notified).
+    if (pending.group)
+      return rpcCall("challenge_group", { p_id: pending.group, p_kind: "room", p_payload: { code, mode } })
+        .then(() => (toast(`${pending.name} has been invited`, "good"), track("invite", "room")))
+        .catch((e) => toast(e.message, "error"));
     rpcCall("send_challenge", { p_user: pending.id, p_kind: "room", p_payload: { code, mode } })
       .then(() => (toast(`${pending.name} has been invited`, "good"), track("invite", "room")))
       .catch((e) => toast(e.message, "error"));

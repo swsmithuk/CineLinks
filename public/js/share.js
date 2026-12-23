@@ -70,7 +70,8 @@ export const sharedSource = (code) => store.get("via:" + code, null);
  * (a spec for drawCard). Native sharing where the device has it; copy the
  * link, copy the text or save the image everywhere.
  */
-export async function shareSheet({ title, text, url, card = null, file = "6-to-the-pin.png", note = "Shows your score, never your route." }) {
+// group: { kind, ref } offers "Share with a group" (signed-in players): the server attaches the player's verified result.
+export async function shareSheet({ title, text, url, card = null, file = "6-to-the-pin.png", note = "Shows your score, never your route.", group = null }) {
   const full = url ? `${text}\n${url}` : text;
   modal(`<div class="share-sheet">
     <h2>${esc(title)}</h2>
@@ -82,6 +83,7 @@ export async function shareSheet({ title, text, url, card = null, file = "6-to-t
         <button class="grow" id="sh-text">${icon("copy")}Copy text</button>
       </div>
       ${card ? `<button class="block ghost" id="sh-image" disabled>${icon("download")}Save image</button>` : ""}
+      ${group ? `<button class="block" id="sh-group">${icon("users")}Share with a group</button>` : ""}
     </div>
     ${note ? `<p class="small muted center">${esc(note)}</p>` : ""}
     <button class="ghost block" data-close>Close</button>
@@ -101,6 +103,7 @@ export async function shareSheet({ title, text, url, card = null, file = "6-to-t
           if (prev) prev.remove();
         })
     : Promise.resolve();
+  $("#sh-group")?.addEventListener("click", () => import("./groups.js").then((m) => m.shareToGroup(group.kind, group.ref)));
   $("#sh-native")?.addEventListener("click", async () => {
     await ready;
     const data = { title, text, url };

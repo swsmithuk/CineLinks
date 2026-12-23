@@ -284,7 +284,9 @@ async function afterSignIn() {
   for (const s of store.sessions()) syncGame(s.code);
   await pullGames().catch(() => {});
   flushClaims();
-  const to = store.get("auth:back", "/profile");
+  // Signed up from a group invitation: go back to it, where the join completes.
+  const join = store.get("groupJoin", null);
+  const to = join && /^[A-Z0-9]{6}$/.test(join) ? `/l/${join}` : store.get("auth:back", "/profile");
   store.del("auth:back");
   navigate(to.startsWith("/auth") ? "/profile" : to, true);
 }

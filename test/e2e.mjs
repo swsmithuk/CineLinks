@@ -2076,7 +2076,7 @@ async function startCourse(p, code) {
   await p.page.click(playSel(code));
 }
 async function competition() {
-  console.log("Competition: Official Courses, leaderboards, Weekly Challenge, leagues, activity");
+  console.log("Competition: Official Courses, leaderboards, Weekly Challenge, groups, activity");
   const meta = await (await fetch(BASE + "/api/meta")).json();
   assert.equal(meta.families.length, 12);
   const week = meta.weekly.find((w) => w.startsAt <= Date.now() && w.startsAt + 7 * 864e5 > Date.now());
@@ -2179,23 +2179,62 @@ async function competition() {
   await gus.page.waitForSelector("#friends :text('fay')");
   step("two accounts become friends; the Weekly Challenge leads the Clubhouse");
 
-  // Fay starts a league; Gus joins from the invite link.
-  await fay.page.click("#lg-new");
-  await fay.page.fill("#lg-name", "Friday Film Club");
-  await fay.page.click("#lg-f button.primary");
-  await fay.page.waitForURL(/\/leagues\//);
-  await fay.page.waitForSelector(".league-table");
-  await fay.page.waitForSelector(".sheet, .modal", { timeout: 3000 }).catch(() => {});
-  await fay.page.keyboard.press("Escape");
+  // Groups: Fay creates one (name and icon) and invites Gus, a friend; Gus accepts in the Clubhouse.
+  await fay.page.click("#gr-new");
+  await fay.page.fill("#gr-name", "Friday Film Club");
+  await fay.page.click(".icon-pick label:has(input[value=popcorn])");
+  await fay.page.click("#gr-f button.primary");
+  await fay.page.waitForURL(/\/groups\//);
+  const gid = new URL(fay.page.url()).pathname.split("/")[2];
+  await fay.page.click("[data-inv]");
+  await fay.page.waitForSelector("[data-inv]:has-text('Invited')");
+  await fay.page.click(".modal [data-close]:has-text('Done')");
+  await fay.page.waitForSelector(".group-head :text('Friday Film Club')");
+  assert.match(await text(fay, ".group .notice"), /work with two/, "a hint while the group is small");
+  await gus.page.goto(BASE + "/clubhouse");
+  await gus.page.waitForSelector(".notes :text('invited you to Friday Film Club')");
+  await gus.page.click("#groups [data-gi=accept]");
+  await gus.page.waitForURL(new RegExp(`/groups/${gid}`));
+  await gus.page.click("[data-seg=gtab] [data-value=members]");
+  await gus.page.waitForSelector("#g-body .pl-row:has-text('fay') .tag:has-text('Owner')");
+  assert.equal(await count(gus, "[data-g=member], [data-g=reset], #g-edit"), 0, "members can't manage the group");
+  await shot(gus, "92-group-members");
+  step("groups: create with name and icon, invite a friend, accept from the Clubhouse; members can't manage it");
+
+  // Invitation link: a visitor with no account signs up from the link and lands in the group.
+  await fay.page.click("[data-seg=gtab] [data-value=members]");
   const code = (await text(fay, ".league-code")).trim();
   assert.match(code, /^[A-HJ-NP-Z2-9]{6}$/);
-  await gus.page.goto(BASE + `/l/${code}`);
-  await gus.page.click("#li-join");
-  await gus.page.waitForURL(/\/leagues\//);
-  await gus.page.waitForSelector(".league-table :text('fay')");
-  await gus.page.waitForSelector(".league-table :text('gus')");
-  await shot(gus, "92-league");
-  step("league: create, invite code and link, join, both members on the table");
+  const hal = await player("Hal");
+  await hal.page.goto(BASE + `/l/${code}`);
+  await hal.page.waitForSelector("#gi :text('Friday Film Club')");
+  await hal.page.click("#gi-create");
+  await hal.page.fill("#au-user", "hal");
+  await hal.page.fill("#au-email", "hal@example.com");
+  await hal.page.fill("#au-pass", "correct-horse-1");
+  await hal.page.fill("#au-pass2", "correct-horse-1");
+  await hal.page.click("#au-go");
+  await hal.page.waitForURL(new RegExp(`/groups/${gid}`));
+  step("invitation link: a new player signs up and joins in one go");
+
+  // Admin controls: Fay removes Hal and blocks him from rejoining, then replaces the link.
+  await fay.page.goto(BASE + `/groups/${gid}`);
+  await fay.page.click("[data-seg=gtab] [data-value=members]");
+  await fay.page.click("#g-body .pl-row:has-text('hal') [data-g=member]");
+  await fay.page.click("#mm-ban");
+  await fay.page.waitForSelector("#g-body :text('Removed and blocked from rejoining')");
+  await hal.page.goto(BASE + `/groups/${gid}`);
+  await hal.page.waitForSelector("#grp :text('private to its members')");
+  await hal.page.goto(BASE + `/g/${code}`);
+  await hal.page.click("#gi-join");
+  await hal.page.waitForSelector("#toast:has-text(\"can't join\")");
+  await fay.page.click("[data-g=reset]");
+  await fay.page.click("#cf-ok");
+  await fay.page.waitForFunction((old) => document.querySelector(".league-code")?.textContent.trim() !== old, code);
+  const anon = await player("Anon");
+  await anon.page.goto(BASE + `/l/${code}`);
+  await anon.page.waitForSelector("#gi :text('Invitation not found')");
+  step("admins remove and ban members, replace the link (the old one stops working); removed players lose access");
 
   // Fay plays this week's course: 9 holes, 2 strokes each; later rounds are practice.
   await startCourse(fay, week.code);
@@ -2220,6 +2259,15 @@ async function competition() {
   await gus.page.waitForSelector(".lb li:has-text('fay')");
   assert.match(await text(gus, ".lb li:first-child .lb-score"), /\b18\b/);
   step("weekly: first finished round counts; global and friends standings agree; practice ignored");
+  // The group's boards show members' existing results without separate attempts.
+  await gus.page.goto(BASE + `/groups/${gid}`);
+  await gus.page.click("[data-seg=gtab] [data-value=board]");
+  await gus.page.waitForSelector("#g-body .lb li:has-text('fay')");
+  assert.match(await text(gus, "#g-body"), /No one in the group has played today's Daily yet[\s\S]*Still to play: fay, you/);
+  const wk = await gus.page.$$eval("#g-body .lb-card:nth-of-type(2) .lb li, #g-body .lb-card .lb li", (els) => els.map((e) => e.innerText.replace(/\s+/g, " ")));
+  assert.ok(wk.some((r) => /^1 .*fay/.test(r)) && wk.some((r) => /^2 .*gus/.test(r)), "group weekly board matches the global one");
+  await shot(gus, "93-group-boards");
+  step("group dashboard: Daily and Weekly boards from existing results, with who is still to play");
 
   // An official 9-hole course: ranked once, the 18-hole course has its own board.
   const nine = meta.families[1].codes["9"];
@@ -2242,11 +2290,54 @@ async function competition() {
   await gus.page.waitForSelector("#lb-body .empty-card");
   step("official course boards: best verified round, one entry per player; 9 and 18 holes separate");
 
+  // Group challenge: Fay challenges the group to a course; entries come from verified rounds after it.
+  await fay.page.goto(BASE + `/groups/${gid}`);
+  await fay.page.click("#g-challenge");
+  await fay.page.click(`.pick-list [data-code="${nine}"]`);
+  await fay.page.waitForSelector("#g-body .gch :text('0 of 2 played')");
+  await gus.page.goto(BASE + "/clubhouse");
+  await gus.page.waitForSelector(".notes :text('fay challenged Friday Film Club')");
+  await gus.page.waitForSelector("#groups :text('1 to play')");
+  await startCourse(gus, nine);
+  await playCourse(gus, Array(9).fill(2));
+  await fay.page.goto(BASE + `/groups/${gid}`);
+  await fay.page.waitForSelector("#g-body .gch :text('1 of 2 played')");
+  await startCourse(fay, nine);
+  await playCourse(fay, Array(9).fill(3));
+  // Fay shares her verified scorecard with the group (score only, never the route).
+  await fay.page.click("[data-act=shareCard]");
+  await fay.page.click("#sh-group");
+  await fay.page.click("[data-share-group]");
+  await fay.page.waitForSelector("[data-share-group]:has-text('Shared')");
+  await gus.page.goto(BASE + "/clubhouse");
+  await gus.page.waitForSelector(".notes :text('group challenge in Friday Film Club is complete')");
+  await gus.page.goto(BASE + `/groups/${gid}`);
+  await gus.page.click("[data-seg=gtab] [data-value=challenges]");
+  await gus.page.waitForSelector("#g-body .gch .tag:has-text('Complete')");
+  const entries = await gus.page.$$eval("#g-body .gch-entries li", (els) => els.map((e) => e.innerText.replace(/\s+/g, " ")));
+  assert.match(entries[0], /gus.*18/);
+  assert.match(entries[1], /fay.*27/);
+  await gus.page.click("[data-seg=gtab] [data-value=activity]");
+  await gus.page.waitForSelector("#g-activity :text('shared a result')");
+  assert.match(await text(gus, "#g-activity"), /27/);
+  assert.match(await text(gus, ".g-records"), /Most challenge wins\s*1\s*gus/i);
+  await shot(gus, "94-group-activity");
+  // The existing "Challenge a friend" flow on a course page offers the whole group too.
+  await fay.page.goto(BASE + `/c/${nine}`);
+  await fay.page.click("#challenge-course");
+  await fay.page.click("[data-to-group]");
+  await fay.page.waitForSelector("#toast:has-text('Challenge sent to Friday Film Club')");
+  await gus.page.goto(BASE + `/groups/${gid}`);
+  await gus.page.click("[data-seg=gtab] [data-value=challenges]");
+  await gus.page.waitForSelector("#g-body .gch :text('1 of 2 played') >> nth=0"); // the sender's existing verified round counts
+  assert.equal(await count(gus, "#g-body .gch [data-g=play]"), 1, "an open challenge offers Play");
+  step("group challenge: members notified, entries from verified rounds, completion notice; shared result, records; groups in the challenge picker");
+
   // Activity: Fay sees Gus's course record; the feed never shows routes.
   await fay.page.goto(BASE + "/clubhouse");
   await fay.page.waitForSelector("#activity :text('gus')");
   await shot(fay, "94-clubhouse");
-  // Persistence: Gus on a second device sees his league and his standing.
+  // Persistence: Gus on a second device sees his group and its challenge.
   const gus2 = await player("Gus2");
   await gus2.page.goto(BASE + "/profile");
   await gus2.page.click("[data-act-acc=signin]");
@@ -2256,8 +2347,10 @@ async function competition() {
   await gus2.page.click("#au-go");
   await gus2.page.waitForSelector(".account-card:has-text('@gus')");
   await gus2.page.goto(BASE + "/clubhouse");
-  await gus2.page.waitForSelector("#leagues :text('Friday Film Club')");
-  step("activity feed; a second device sees the same league and standings");
+  await gus2.page.waitForSelector("#groups :text('Friday Film Club')");
+  await gus2.page.goto(BASE + `/leagues/${gid}`);
+  await gus2.page.waitForSelector(".group-head :text('Friday Film Club')");
+  step("activity feed; a second device sees the same group (old /leagues/ links still open it)");
 }
 
 const only = process.env.ONLY?.split(",");
