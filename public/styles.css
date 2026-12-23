@@ -24,6 +24,8 @@
   --mint-ink: #0f2419;
   --mint-deep: #2f7d55;
   --mint-soft: rgba(121, 198, 160, 0.12);
+  --brand-gold: #e8bb63; /* the logo's own gold and green, for the wordmark and tagline */
+  --brand-green: #67d8a4;
   --gold: #ccb17a;
   --gold-hi: #e0c895;
   --gold-soft: rgba(204, 177, 122, 0.1);
@@ -210,17 +212,14 @@ input:focus { border-color: var(--gold-line); outline: none; }
 
 /* ---------- Home ---------- */
 .hero { text-align: center; padding: 2px 0 0; }
-/* The approved logo artwork, ticket outline included, on a faint emerald glow. */
-.ticket { position: relative; width: min(100%, 460px); aspect-ratio: 820 / 526; margin: 0 auto; display: grid; place-items: center; isolation: isolate; }
-.ticket::before {
-  content: ""; position: absolute; inset: 8% 14%; z-index: -1; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(121,198,160,.2), rgba(27,48,39,.55) 55%, transparent 100%);
-  filter: blur(6px);
-}
-.ticket img { width: 100%; height: 100%; object-fit: contain; display: block; animation: fadeUp .5s var(--ease) both; }
-.tagline { font-size: 1.08rem; font-weight: 500; margin: 10px 0 0; color: var(--text-2); letter-spacing: .01em; }
-.tagline-sub { font-size: .84rem; line-height: 1.4; color: var(--text-3); margin: 4px auto 18px; max-width: 32ch; text-wrap: balance; }
-.tagline span { color: var(--gold); }
+/* The infinity film-strip symbol, the wordmark in the logo's colours, then the tagline. */
+.logo-hero { display: block; width: min(62%, 270px); height: auto; aspect-ratio: 640 / 469; margin: 4px auto 0; animation: fadeUp .5s var(--ease) both; }
+.wordmark { margin: 8px 0 0; font-size: clamp(2rem, 9vw, 2.6rem); font-weight: 600; line-height: 1.05; letter-spacing: -.01em; color: var(--brand-green); }
+.wordmark span { color: var(--brand-gold); }
+.tagline { font-size: 1.08rem; font-weight: 500; margin: 8px 0 0; letter-spacing: .01em; }
+.tg-gold { color: var(--brand-gold); }
+.tg-green { color: var(--brand-green); }
+.tagline-sub { font-size: .86rem; line-height: 1.4; color: var(--white); margin: 6px auto 18px; max-width: 34ch; text-wrap: balance; }
 .nav-bar, .continue-btn {
   display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 10px 4px; border-radius: 0;
   border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--white); text-decoration: none; font-weight: 600;
@@ -893,7 +892,7 @@ textarea { font: inherit; }
 .sc-table, .rh-line, .bm-row b, .count, .hole-pick b, .stat b { font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ach, .ach > .i, .ticket img { animation: none; }
+  .ach, .ach > .i, .logo-hero { animation: none; }
 }
 
 /* ---------- Course visibility, codes and Explore ---------- */

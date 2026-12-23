@@ -89,9 +89,9 @@ export function homeScreen() {
       right: `${accountsEnabled() && !signedIn() ? `<button class="small-btn signin-btn" data-auth="signin">Sign in</button>` : ""}<a class="icon-btn" href="/profile" data-link aria-label="My Profile">${icon("circle-user")}</a>`,
     })}
     <div class="hero">
-      <h1 class="sr-only">6° to the pin (Six Degrees to the Pin)</h1>
-      <div class="ticket"><img src="/img/logo.webp" alt="6° to the pin logo" width="820" height="526"></div>
-      <p class="tagline">Connect the stars. <span>Beat the par.</span></p>
+      <img class="logo-hero" src="/img/logo.webp" alt="" width="640" height="469">
+      <h1 class="wordmark" aria-label="6° to the pin (Six Degrees to the Pin)"><span>6°</span> to the <span>pin</span></h1>
+      <p class="tagline"><span class="tg-gold">Connect the stars.</span> <span class="tg-green">Beat the par.</span></p>
       <p class="tagline-sub">The addictive game for movie lovers where every connection counts as a stroke.</p>
     </div>
     ${

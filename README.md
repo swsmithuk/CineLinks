@@ -6,7 +6,7 @@
 
 **Live:** https://sixtothepin.cinelinks.workers.dev (new address) · https://cinelinks.cinelinks.workers.dev (original; still works and moves players to the new address with their on-device progress)
 
-**Brand assets.** `brand/logo-approved.png` is the approved artwork; `python3 scripts/brand-assets.py` rebuilds every logo, icon, favicon and preview image in `public/img` from it.
+**Brand assets.** `brand/logo-symbol.png` is the approved infinity film-strip symbol (`brand/logo-approved.png` is the earlier ticket logo, kept for reference); `python3 scripts/brand-assets.py` rebuilds every logo, icon, favicon, wordmark and preview image in `public/img` from it and the Outfit font.
 
 **Addresses.** The app is the `cinelinks` Worker, which owns all Durable Object data. The `sixtothepin` Worker (`sixtothepin/`) only forwards every request to it through a service binding, so nothing was moved or copied. `MOVE_TO` and `MOVE_FROM` in `wrangler.jsonc` control the move (see `public/js/move.js`).
 

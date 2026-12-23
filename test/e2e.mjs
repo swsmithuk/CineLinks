@@ -1232,7 +1232,7 @@ async function homeAndShare() {
   console.log("Home screen, sharing a golf round as a course");
   const p = await player("Share");
   await p.page.goto(BASE + "/");
-  await p.page.waitForSelector(".ticket img[src=\"/img/logo.webp\"]");
+  await p.page.waitForSelector(".logo-hero[src=\"/img/logo.webp\"]");
   assert.equal(await count(p, ".home .topbar .brand-mark"), 0, "no small logo on the home header");
   const boxes = await p.page.$$eval(".home .tb-right .icon-btn", (els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height, r.top]; }));
   assert.equal(boxes.length, 2);
