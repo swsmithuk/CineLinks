@@ -2419,7 +2419,8 @@ async function legal() {
     assert.equal(await p.page.$eval("#site-footer", (f) => f.hidden), true, "no footer during play");
     await p.page.click("[data-ui=settings]");
     await p.page.click(".settings-legal a[href='/privacy']");
-    await p.page.waitForSelector("#legal-doc :text('Draft for review')");
+    await p.page.waitForSelector("#legal-doc h2:text('Privacy Policy')");
+    assert.equal(await count(p, ".draft-note"), 0, "approved policies carry no draft notice");
     await p.ctx.close();
   }
   step("footer on browsing pages only; every page readable signed out on mobile and desktop; settings link the policies");

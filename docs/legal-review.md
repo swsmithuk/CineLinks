@@ -1,8 +1,9 @@
 # Legal, privacy and licensing review (public beta)
 
 The drafts are in `public/legal/*.md` and shown at /privacy, /terms, /guidelines,
-/about, /support and /credits, marked "Draft for review" until `POLICY.draft` is
-set to `false` in `public/js/legal.js`. When a policy changes, change
+/about, /support and /credits. Approved on 24 December 2026 (`POLICY.draft` is
+`false` in `public/js/legal.js`; set it to `true` to show a "Draft for review"
+notice on a future revision). When a policy changes, change
 `POLICY.version` (and `updated`). Signed-in players who haven't accepted that
 version are then asked once, and sign-up records it (`policy_acceptances`).
 

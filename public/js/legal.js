@@ -7,7 +7,7 @@ import { $, app, avatar, allPhotoCredits, esc, icon, meta, modal, photosReady, t
 import { rest, rpcCall, signedIn } from "./account.js";
 
 /** The current policy versions. Change them when a policy changes; players accept again. */
-export const POLICY = { version: "2026-12-beta", updated: "24 December 2026", draft: true };
+export const POLICY = { version: "2026-12-beta", updated: "24 December 2026", draft: false };
 
 export const PAGES = {
   about: "About",
