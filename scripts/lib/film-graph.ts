@@ -64,7 +64,8 @@ export function pick<T>(list: T[], w: (t: T) => number, rng: Rng): T | undefined
   return list[list.length - 1];
 }
 
-export function generate(pool: Actor[], holes: number, diff: Diff, rng: Rng, avoid = new Set<string>()): Hole[] | null {
+/** `allow` (optional) can rule out a pairing, e.g. one already used elsewhere. */
+export function generate(pool: Actor[], holes: number, diff: Diff, rng: Rng, avoid = new Set<string>(), allow: (from: string, to: string) => boolean = () => true): Hole[] | null {
   const linked = pool.filter((a) => links.has(a.name));
   for (let attempt = 0; attempt < 400; attempt++) {
     const used = new Set<string>();
@@ -76,7 +77,7 @@ export function generate(pool: Actor[], holes: number, diff: Diff, rng: Rng, avo
     for (let i = 0; i < holes; i++) {
       const aim = AIM[diff][Math.floor(rng() * AIM[diff].length)];
       const from = distances(current!.name);
-      const open = linked.filter((a) => !used.has(a.name) && (from.get(a.name) ?? 99) >= 1 && (from.get(a.name) ?? 99) <= 5);
+      const open = linked.filter((a) => !used.has(a.name) && (from.get(a.name) ?? 99) >= 1 && (from.get(a.name) ?? 99) <= 5 && allow(current!.name, a.name));
       const exact = open.filter((a) => from.get(a.name) === aim);
       const near = open.filter((a) => Math.abs(from.get(a.name)! - aim) <= 1);
       const next = pick(exact.length ? exact : near.length ? near : open, (a) => weight(a) * (avoid.has(a.name) ? 0.2 : 1), rng);

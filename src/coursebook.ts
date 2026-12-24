@@ -10,9 +10,15 @@ import * as C from "./engine/courses";
 import type { HoleStatus, Step } from "./engine/route";
 import { OFFICIAL } from "./official";
 import { TOUR_COURSES } from "./tour";
+import { parseEdition } from "./editions";
 
-/** Official Championship courses rank each player's best round; Weekly Challenges and player courses the first. */
-const bestCounts = (code: string) => Boolean(OFFICIAL.get(code) && !OFFICIAL.get(code)?.week && !TOUR_COURSES.has(code));
+/** Official courses rank each player's best round (a monthly edition: best Ranked round, an Untimed
+ *  edition none); Weekly Challenges and player courses the first. */
+const bestCounts = (code: string): boolean | "competitive" => {
+  const e = parseEdition(code);
+  if (e) return e.kind === "R" ? "competitive" : false;
+  return Boolean(OFFICIAL.get(code) && !OFFICIAL.get(code)?.week && !TOUR_COURSES.has(code));
+};
 import type { Env } from "./env";
 
 const json = (data: unknown, status = 200) =>
@@ -129,7 +135,8 @@ export class CourseBook extends DurableObject<Env> {
       name: String(body.name),
       roomCode: String(body.roomCode),
       // The Worker may rule a round unranked (a Tour round that isn't the player's ranked entry).
-      competitive: body.allowCompetitive !== false && !attempts.some((a) => a.playerHash === playerHash),
+      // A monthly edition: the Worker decides (Ranked, this month), and every ranked round counts toward the best.
+      competitive: parseEdition(course.code) ? body.allowCompetitive === true : body.allowCompetitive !== false && !attempts.some((a) => a.playerHash === playerHash),
       startedAt: now,
       updatedAt: now,
       finishedAt: null,

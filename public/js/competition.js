@@ -16,16 +16,58 @@ const diffDots = (d) => {
 };
 const families = () => meta.families ?? [];
 export const courseByCode = (code) => (meta.official ?? []).find((c) => c.code === code) ?? null;
-export const familyOf = (code) => families().find((f) => f.codes["9"] === code || f.codes["18"] === code || f.timed?.codes?.["9"] === code || f.timed?.codes?.["18"] === code) ?? null;
-/** An Official Course's code for a length, untimed or timed (each its own course and leaderboard). */
-export const famCode = (f, len, timed) => (timed && f.timed?.codes?.[len]) || f.codes[len];
-export const isTimedCode = (f, code) => !!f?.timed?.codes && Object.values(f.timed.codes).includes(code);
+// Monthly editions: U (Untimed) or R (Ranked) + the course's two letters + month (2) + length (9 or X).
+const ED_RE = /^([UR])([A-Z]{2})([A-HJ-NP-Z2-9]{2})([9X])$/;
+const prefixOf = (f) => f.edition?.untimed["9"].slice(1, 3);
+/** A monthly edition code: its kind, month code and length, if it is one. */
+export const editionOf = (f, code) => {
+  const m = ED_RE.exec(code ?? "");
+  return f && m && m[2] === prefixOf(f) ? { ranked: m[1] === "R", month: m[3], len: m[4] === "9" ? "9" : "18", current: m[3] === f.edition.untimed["9"].slice(3, 5) } : null;
+};
+export const familyOf = (code) =>
+  families().find((f) => f.codes["9"] === code || f.codes["18"] === code || f.timed?.codes?.["9"] === code || f.timed?.codes?.["18"] === code || editionOf(f, code)) ?? null;
+/** The code to play now for a length: this month's Untimed or Ranked edition (the launch courses if no edition). */
+export const famCode = (f, len, ranked) => (f.edition ? f.edition[ranked ? "ranked" : "untimed"][len] : (ranked && f.timed?.codes?.[len]) || f.codes[len]);
+export const isTimedCode = (f, code) => (!!f?.timed?.codes && Object.values(f.timed.codes).includes(code)) || !!editionOf(f, code)?.ranked;
+/** The label of the month an edition code belongs to ("December 2026"), from the live edition and the archive. */
+export const editionLabel = (f, code) => {
+  const e = editionOf(f, code);
+  if (!e) return null;
+  if (e.current) return f.edition.label;
+  return f.edition.past.find((p) => p.ranked["9"].slice(3, 5) === e.month)?.label ?? null;
+};
+const dateWords = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+/** "1 January 2027 (in 8 days)": when the next monthly editions go live. */
+export const nextRefreshWords = () => {
+  if (!meta.nextRefresh) return "";
+  const days = Math.max(0, Math.ceil((meta.nextRefresh - Date.now()) / 86_400_000));
+  return `${dateWords(meta.nextRefresh)} (${days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`})`;
+};
 const DIFF_ORDER = { easy: 0, medium: 1, hard: 2 };
 /** Official Courses easiest first (the curated order within each level). */
 const byDifficulty = () => families().map((f, i) => [f, i]).sort((a, b) => (DIFF_ORDER[a[0].difficulty] ?? 1) - (DIFF_ORDER[b[0].difficulty] ?? 1) || a[1] - b[1]).map(([f]) => f);
 /** A clock length in words: "60 seconds", "2 minutes". */
 export const clockWords = (sec) => (sec % 60 ? `${sec} seconds` : `${sec / 60} minute${sec === 60 ? "" : "s"}`);
 const nameOf = (r) => r.display_name || r.username || "Player";
+// The Leaderboards course picker: this month's Ranked board, earlier months, and the launch boards (kept as they were).
+const edOptions = (f) => [
+  ["cur", `${f.edition.label} (this month)`],
+  ...f.edition.past.map((p) => [String(p.index), p.label]),
+  ["launch", "Launch edition"],
+  ...(f.timed ? [["launch-timed", "Launch edition, timed"]] : []),
+];
+const edBoardCode = (f, len, ed) => {
+  if (!f.edition) return famCode(f, len, ed === "launch-timed");
+  if (ed === "launch") return f.codes[len];
+  if (ed === "launch-timed") return f.timed?.codes?.[len] ?? f.codes[len];
+  const p = f.edition.past.find((x) => String(x.index) === ed);
+  return p ? p.ranked[len] : f.edition.ranked[len];
+};
+const edKey = (f, code) => {
+  const e = editionOf(f, code);
+  if (!e) return f.timed && Object.values(f.timed.codes).includes(code) ? "launch-timed" : f.codes["9"] === code || f.codes["18"] === code ? "launch" : "cur";
+  return e.current ? "cur" : String(f.edition.past.find((p) => p.ranked["9"].slice(3, 5) === e.month)?.index ?? "cur");
+};
 
 // ---------- The Weekly Challenge ----------
 const WEEK_EPOCH = Date.UTC(2026, 11, 21);
@@ -95,7 +137,8 @@ export async function officialScreen() {
   // Permanent courses, in mint: always open, unlike the limited-time Tour championships.
   app.innerHTML = `<section class="screen official">
     ${topbar({ center: '<span class="tb-title">Official Courses</span>' })}
-    <p class="muted small intro">Twelve permanent courses, easiest first. Play them whenever you like, untimed or against the clock: each has a 9-hole and an 18-hole course with its own records and leaderboards, and everyone plays the same holes. Limited-time championships are on <a href="/tour" data-link>The 6° Tour</a>.</p>
+    <p class="muted small intro">Twelve permanent courses, easiest first, with a fresh edition every month: new pairings at 9 and 18 holes, the same for everyone. Play untimed for fun, or Ranked against the clock for the monthly leaderboards. Limited-time championships are on <a href="/tour" data-link>The 6° Tour</a>.</p>
+    ${families()[0]?.edition ? `<p class="notice small refresh-note">${icon("calendar-days")}<span><b>${esc(families()[0].edition.label)} editions.</b> Next refresh: ${esc(nextRefreshWords())}.</span></p>` : ""}
     <div class="off-filters">
       <div>${segmented("ostatus", ["all", "played", "new"], offFilter.status, (o) => ({ all: "All courses", played: "Previously played", new: "Not yet played" })[o])}</div>
       <div>${segmented("odiff", ["any", "easy", "medium", "hard"], offFilter.diff, (o) => ({ any: "All levels", easy: "Easy", medium: "Medium", hard: "Hard" })[o])}</div>
@@ -109,7 +152,12 @@ export async function officialScreen() {
 }
 // Filters: played status and difficulty combine; the order stays easiest first.
 const offFilter = { status: "all", diff: "any" };
-const famCodes = (f) => [f.codes["9"], f.codes["18"], ...Object.values(f.timed?.codes ?? {})];
+/** Every code a course has had: the launch courses and each monthly edition (Untimed and Ranked). */
+const famCodes = (f) => [
+  f.codes["9"], f.codes["18"], ...Object.values(f.timed?.codes ?? {}),
+  ...(f.edition ? [f.edition.untimed, f.edition.ranked, ...f.edition.past.map((p) => p.ranked)].flatMap((c) => [c["9"], c["18"]]) : []),
+  ...(f.edition?.past ?? []).flatMap((p) => [p.ranked["9"], p.ranked["18"]].map((c) => "U" + c.slice(1))),
+];
 const playedCodes = new Set();
 /** Played on this device or account: the library, plus the course summaries once they load. */
 function hasPlayed(f) {
@@ -133,9 +181,10 @@ function drawFamilies() {
 }
 let officialStats = {};
 async function loadOfficialStats() {
-  const codes = families().flatMap(famCodes);
+  // This month's editions (records and your best) and the launch courses (played before).
+  const codes = families().flatMap((f) => [f.codes["9"], f.codes["18"], ...["9", "18"].flatMap((n) => [famCode(f, n), famCode(f, n, true)])]);
   try {
-    const parts = await Promise.all([codes.slice(0, 24), codes.slice(24)].filter((x) => x.length).map((cs) => api(`/api/courses/summary?codes=${cs.join(",")}`)));
+    const parts = await Promise.all([0, 1, 2].map((i) => codes.slice(i * 24, i * 24 + 24)).filter((x) => x.length).map((cs) => api(`/api/courses/summary?codes=${[...new Set(cs)].join(",")}`)));
     officialStats = Object.assign({}, ...parts.map((r) => r.courses ?? {}));
     for (const [code, s] of Object.entries(officialStats)) if (s.mine) playedCodes.add(code);
     if (offFilter.status !== "all") drawFamilies();
@@ -158,18 +207,20 @@ export const lenNow = () => (store.get("officialLength") === "18" ? "18" : "9");
 export const setLen = (n) => store.set("officialLength", n === "18" ? "18" : "9");
 /** One card per permanent course; its page offers the 9-hole and 18-hole courses. */
 function familyCard(f, isFeatured = false) {
-  const c9 = courseByCode(f.codes["9"]);
-  const c18 = courseByCode(f.codes["18"]);
+  const c9 = courseByCode(famCode(f, "9"));
+  const c18 = courseByCode(famCode(f, "18"));
   const sel = lenNow();
-  const stat = (c, n) => (c ? `<span class="len-stat" data-stat="${esc(c.code)}" data-label="${n} holes"></span>` : "");
-  // Each length in its own labelled pill; a timed version gets one too, with its clock.
+  // Records and your best are from this month's Ranked leaderboards.
+  const stat = (n) => (f.edition || f.timed ? `<span class="len-stat" data-stat="${esc(famCode(f, n, true))}" data-label="${n} holes"></span>` : "");
+  // Each length in its own labelled pill, then the Ranked option with its clock.
   const pill = (label, value, cls = "") => `<span class="len-pill${cls}"><small>${label}</small><b>${value}</b></span>`;
-  const pills = [c9 && pill("9 holes", `Par ${c9.par}`), c18 && pill("18 holes", `Par ${c18.par}`), f.timed && pill(`${icon("timer")}Timed option`, `${f.timed.seconds}s a hole`, " timed")].filter(Boolean).join("");
-  return `<li class="family-card${isFeatured ? " is-featured" : ""}"><a class="row fam-head" href="/c/${esc(f.codes[sel])}" data-link data-family="${esc(f.id)}"><span class="course-ico">${icon(f.icon)}</span>
-    <div class="grow"><h3>${esc(f.name)}</h3><span class="anytime">${icon("infinity")}Play anytime</span><p class="small muted">${esc(f.description)}</p></div>${icon("chevron-right", "chev")}</a>
+  const secs = f.edition?.seconds ?? f.timed?.seconds;
+  const pills = [c9 && pill("9 holes", `Par ${c9.par}`), c18 && pill("18 holes", `Par ${c18.par}`), secs && pill(`${icon("timer")}Ranked`, `${secs}s a hole`, " timed")].filter(Boolean).join("");
+  return `<li class="family-card${isFeatured ? " is-featured" : ""}"><a class="row fam-head" href="/c/${esc(famCode(f, sel))}" data-link data-family="${esc(f.id)}"><span class="course-ico">${icon(f.icon)}</span>
+    <div class="grow"><h3>${esc(f.name)}</h3><span class="anytime">${icon("calendar-days")}${f.edition ? `${esc(f.edition.label)} edition` : "Play anytime"}</span><p class="small muted">${esc(f.description)}</p></div>${icon("chevron-right", "chev")}</a>
     <div class="fam-lens">${pills}</div>
-    <div class="fam-stats">${stat(c9, 9)}${stat(c18, 18)}</div>
-    <div class="row between fam-meta">${diffDots(f.difficulty)}<a class="small-btn ghost" href="/leaderboards?board=course&code=${esc(f.codes[sel])}" data-link>${icon("list-ordered")}Leaderboard</a></div></li>`;
+    <div class="fam-stats">${stat("9")}${stat("18")}</div>
+    <div class="row between fam-meta">${diffDots(f.difficulty)}<a class="small-btn ghost" href="/leaderboards?board=course&code=${esc(famCode(f, sel, true))}" data-link>${icon("list-ordered")}Leaderboard</a></div></li>`;
 }
 
 // ---------- Leaderboards ----------
@@ -181,11 +232,11 @@ export function leaderboardsScreen() {
   if (q.get("board")) lb.board = q.get("board");
   if (q.get("family")) lb.family = q.get("family");
   lb.length = lenNow();
-  lb.clock = "off";
+  lb.ed = "cur";
   if (q.get("code")) {
     const f = familyOf(q.get("code").toUpperCase());
     const qc = q.get("code").toUpperCase();
-    if (f) (lb.family = f.id), (lb.length = f.codes["18"] === qc || f.timed?.codes?.["18"] === qc ? "18" : "9"), (lb.clock = isTimedCode(f, qc) ? "on" : "off"), setLen(lb.length);
+    if (f) (lb.family = f.id), (lb.length = f.codes["18"] === qc || f.timed?.codes?.["18"] === qc || editionOf(f, qc)?.len === "18" ? "18" : "9"), (lb.ed = edKey(f, qc)), setLen(lb.length);
   }
   if (!["daily", "weekly", "course", "xp"].includes(lb.board)) lb.board = "weekly";
   lb.family ??= families()[0]?.id ?? null;
@@ -196,7 +247,7 @@ export function leaderboardsScreen() {
     <div id="lb-filters"></div>
     <div id="lb-body"><p class="muted center">Loading…</p></div>
     ${signedIn() ? "" : `<div class="card nudge">${icon("trophy")}<span>Sign in to be ranked and to see how your friends are doing.</span><button class="small-btn primary" data-auth="create">Join</button></div>`}
-    <p class="tiny muted center lb-rules">Only verified results count. Daily and Weekly: your first round. Official courses: your best round on each course, one place per player; 9 and 18 holes are ranked separately. Ties share a place.</p>
+    <p class="tiny muted center lb-rules">Only verified results count. Daily and Weekly: your first round. Official Courses: each month's Ranked edition ranks your best Ranked round, one place per player; 9 and 18 holes separately. Untimed rounds don't rank. Ties share a place.</p>
   </section>`;
   bindSegmented(app.querySelector(".chips-scroll"), (k, v) => {
     lb[k] = v;
@@ -216,13 +267,14 @@ function filters() {
     ${signedIn() ? `<div class="chips-scroll">${segmented("scope", ["global", "friends"], lb.scope, (o) => (o === "global" ? "Everyone" : "Friends"))}</div>` : ""}
     ${lb.board === "course" ? `<div class="row lb-course"><select id="lb-family" class="select grow" aria-label="Course">${families().map((x) => `<option value="${esc(x.id)}" ${x.id === lb.family ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
       ${segmented("length", ["9", "18"], lb.length, (o) => `${o} holes`)}</div>
-      ${f?.timed ? `<div class="chips-scroll">${segmented("clock", ["off", "on"], lb.clock, (o) => (o === "off" ? "Untimed" : `Timed · ${f.timed.seconds}s a hole`))}</div>` : ""}` : ""}
+      ${f?.edition ? `<select id="lb-edition" class="select" aria-label="Edition">${edOptions(f).map(([v, label]) => `<option value="${esc(v)}" ${v === lb.ed ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>` : ""}` : ""}
     ${lb.board === "course" || lb.board === "xp" ? `<div class="chips-scroll">${segmented("period", ["all", "month", "week"], lb.period, (o) => ({ all: "All time", month: "30 days", week: "7 days" })[o])}</div>` : ""}
     ${lb.board === "daily" ? dayPicker() : ""}
     ${lb.board === "weekly" ? weekPicker() : ""}
-    ${lb.board === "course" && f ? `<a class="small-btn ghost" href="/c/${esc(famCode(f, lb.length, lb.clock === "on"))}" data-link>${icon("play")}Play ${esc(f.name)} (${lb.length} holes${lb.clock === "on" ? ", timed" : ""})</a>` : ""}`;
+    ${lb.board === "course" && f ? `<a class="small-btn ghost" href="/c/${esc(famCode(f, lb.length, true))}" data-link>${icon("play")}Play ${esc(f.name)} (${lb.length} holes, Ranked)</a>` : ""}`;
   bindSegmented(el, (k, v) => ((lb[k] = v), k === "length" && setLen(v), filters(), load()));
-  $("#lb-family")?.addEventListener("change", (e) => ((lb.family = e.target.value), filters(), load()));
+  $("#lb-family")?.addEventListener("change", (e) => ((lb.family = e.target.value), (lb.ed = "cur"), filters(), load()));
+  $("#lb-edition")?.addEventListener("change", (e) => ((lb.ed = e.target.value), filters(), load()));
   el.querySelectorAll("[data-step]").forEach((b) =>
     b.addEventListener("click", () => {
       const k = lb.board === "daily" ? "day" : "week";
@@ -256,7 +308,7 @@ async function load() {
   if (!body) return;
   body.innerHTML = `<p class="muted center">Loading…</p>`;
   const f = families().find((x) => x.id === lb.family);
-  const key = lb.board === "daily" ? String(lb.day ?? todayNumber()) : lb.board === "weekly" ? String(lb.week ?? weekNumber()) : lb.board === "course" ? f && famCode(f, lb.length, lb.clock === "on") : null;
+  const key = lb.board === "daily" ? String(lb.day ?? todayNumber()) : lb.board === "weekly" ? String(lb.week ?? weekNumber()) : lb.board === "course" ? f && edBoardCode(f, lb.length, lb.ed) : null;
   let b;
   try {
     b = await rpcCall("leaderboard", { p_board: lb.board, p_key: key, p_scope: lb.scope, p_period: lb.board === "course" || lb.board === "xp" ? lb.period : "all", p_limit: 50 }, true);

@@ -148,3 +148,22 @@ select pg_temp.as_user(:F);
 select pg_temp.ok(jsonb_array_length(public.leaderboard('xp', null, 'friends') -> 'rows') = 2, 'friends XP ranking');
 reset role;
 \echo 'All competition tests passed'
+
+-- Monthly editions: Ranked codes rank the best ranked round only; Untimed codes never rank; families resolve.
+do $$
+declare u1 uuid := gen_random_uuid(); u2 uuid := gen_random_uuid(); n integer; best integer;
+begin
+  assert public.cl_monthly_ranked('RHWAA9') and public.cl_monthly_ranked('rcmabx') and not public.cl_monthly_ranked('UHWAA9') and not public.cl_monthly_ranked('HLLYW9'), 'ranked pattern';
+  assert public.cl_official_family('UAUAB9') = 'australian' and public.cl_official_family('HLLYWD') = 'hollywood' and public.cl_official_family('ABCDEF') is null, 'families';
+  insert into auth.users (id, email) values (u1, u1 || '@example.com'), (u2, u2 || '@example.com');
+  insert into public.games (user_id, attempt_key, hole_count, mode, course_code, strokes, par, completed, competitive, verification, finished_at)
+  values (u1, 'me1', 9, 'course', 'RHWAA9', 50, 45, true, true, 'server', now()),
+         (u1, 'me2', 9, 'course', 'RHWAA9', 44, 45, true, true, 'server', now()),
+         (u1, 'me3', 9, 'course', 'RHWAA9', 40, 45, true, false, 'server', now()), -- started after the month: not ranked
+         (u2, 'me4', 9, 'course', 'UHWAA9', 41, 45, true, false, 'server', now());
+  select count(*), min(score) into n, best from public.cl_board_rows('course', 'RHWAA9');
+  assert n = 1 and best = 44, 'ranked board: best ranked round only, got ' || n || '/' || best;
+  select count(*) into n from public.cl_board_rows('course', 'UHWAA9');
+  assert n = 0, 'untimed edition never ranks';
+  raise notice 'monthly editions: passed';
+end $$;

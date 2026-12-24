@@ -1456,9 +1456,11 @@ async function sharing() {
   await p.page.click('.family-card a.fam-head[data-family="hollywood"]');
   await p.page.waitForSelector("#leaderboard .len-switch");
   await p.page.click("#leaderboard .len-switch a:has-text('18 holes')");
-  await p.page.waitForSelector(".course-hero :text('HLLYWD')");
-  assert.match(await text(p, ".course-hero"), /Official course[\s\S]*Hollywood Hills[\s\S]*Play anytime[\s\S]*6° to the pin/i);
-  const info = await (await fetch(BASE + "/api/courses/HLLYWD")).json();
+  // The card opens this month's edition (Untimed by default).
+  const hw = (await (await fetch(BASE + "/api/meta")).json()).families.find((f) => f.id === "hollywood").edition;
+  await p.page.waitForSelector(`.course-hero :text('${hw.untimed["18"]}')`);
+  assert.match(await text(p, ".course-hero"), new RegExp(`Official course[\\s\\S]*Hollywood Hills[\\s\\S]*${hw.label} · Untimed[\\s\\S]*6° to the pin`, "i"));
+  const info = await (await fetch(BASE + `/api/courses/${hw.untimed["18"]}`)).json();
   assert.equal(info.holeCount, 18);
   assert.equal(info.holes, null, "actors stay hidden");
   step("Explore links to Official Courses, apart from community courses; official course page works and hides the actors");
@@ -1983,7 +1985,10 @@ async function library() {
   // Viewing or playing an official course doesn't add it; favouriting it (on its page) does.
   await l.page.goto(BASE + "/c/HLLYW9");
   await l.page.waitForSelector("[data-play-len='9']");
-  await startCourse(l, "HLLYW9");
+  // The launch course's page plays this month's edition; the library keeps it under the permanent code.
+  if (await l.page.$("#pc-name")) await l.page.fill("#pc-name", l.label);
+  assert.match(await l.page.getAttribute("[data-play-len='9']", "data-code"), /^UHW[A-HJ-NP-Z2-9]{2}9$/);
+  await l.page.click("[data-play-len='9']");
   await l.page.waitForURL(/\/room\//);
   await l.page.goto(BASE + "/courses/mine");
   await l.page.waitForSelector(".empty:has-text('No courses yet')");
@@ -2143,11 +2148,16 @@ async function competition() {
   await guest.page.waitForSelector(".family-card");
   assert.equal(await count(guest, ".family-card"), 12);
   // One card per championship, both lengths with their par in separate pills; no length buttons.
+  // Each shows this month's edition: Untimed codes to play, Ranked codes for the leaderboards.
   const f0 = meta.families[0];
+  const E0 = f0.edition;
+  assert.ok(E0 && /\d{4}$/.test(E0.label), "a monthly edition is live");
   const H = `.family-card:has([data-family="${f0.id}"])`;
   const off = (meta.official ?? []).reduce((m, c) => ((m[c.code] = c), m), {});
   assert.equal(await count(guest, ".family-card .len, [data-seg=olen]"), 0);
-  assert.deepEqual(await guest.page.$$eval(`${H} .len-pill`, (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim())), [`9 HOLES Par ${off[f0.codes["9"]].par}`, `18 HOLES Par ${off[f0.codes["18"]].par}`, `TIMED OPTION ${f0.timed.seconds}s a hole`]);
+  assert.deepEqual(await guest.page.$$eval(`${H} .len-pill`, (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim())), [`9 HOLES Par ${off[E0.untimed["9"]].par}`, `18 HOLES Par ${off[E0.untimed["18"]].par}`, `RANKED 120s a hole`]);
+  assert.match(await text(guest, `${H} .anytime`), new RegExp(`${E0.label} edition`));
+  assert.match(await text(guest, ".refresh-note"), new RegExp(`${E0.label} editions\\. Next refresh: 1 \\w+ \\d{4} \\((in \\d+ days|tomorrow|today)\\)`));
   // No Featured section: every permanent course is listed once, under "All courses", each marked "Play anytime".
   assert.equal(await count(guest, ".official .featured"), 0);
   assert.equal(await count(guest, "#fam-list .family-card"), meta.families.length);
@@ -2159,10 +2169,9 @@ async function competition() {
   const rank = { easy: 0, medium: 1, hard: 2 };
   const diffs = order.map((id) => rank[meta.families.find((f) => f.id === id).difficulty]);
   assert.deepEqual(diffs, [...diffs].sort((a, b) => a - b), "sorted Easy, Medium, Hard");
-  // Every course has a timed option, with its clock.
+  // Every course has a Ranked option, with its clock.
   assert.equal(await count(guest, ".family-card .len-pill.timed"), 12);
   const tf = meta.families.find((f) => f.id === "comedy");
-  assert.match(await text(guest, `.family-card:has([data-family="comedy"]) .len-pill.timed`), /60s a hole/);
   // Filters: played status and difficulty combine, easiest first throughout.
   const fams = async () => guest.page.$$eval("#fam-list .family-card [data-family]", (els) => els.map((e) => e.dataset.family));
   await guest.page.click("[data-seg=odiff] [data-value='hard']");
@@ -2180,47 +2189,61 @@ async function competition() {
   await guest.page.click(`${H} a.fam-head`);
   // The course page: "Play 9-hole course" and "Play 18-hole course", each with its par.
   await guest.page.waitForSelector("[data-play-len='9']");
-  assert.match(await text(guest, "[data-play-len='9']"), new RegExp(`Play 9-hole course\\s*Par ${off[f0.codes["9"]].par}`));
-  assert.match(await text(guest, "[data-play-len='18']"), new RegExp(`Play 18-hole course\\s*Par ${off[f0.codes["18"]].par}`));
+  assert.match(await text(guest, "[data-play-len='9']"), new RegExp(`Play 9-hole course\\s*Par ${off[E0.untimed["9"]].par}`));
+  assert.match(await text(guest, "[data-play-len='18']"), new RegExp(`Play 18-hole course\\s*Par ${off[E0.untimed["18"]].par}`));
   assert.equal(await count(guest, "#play-course-btn"), 0);
   await guest.page.click("#leaderboard .len-switch a:has-text('18 holes')");
-  await guest.page.waitForSelector(`.course-hero :text('${f0.codes["18"]}')`);
+  await guest.page.waitForSelector(`.course-hero :text('${E0.untimed["18"]}')`);
   // The 18-hole choice carries through: Official Courses and its leaderboard links now open 18 holes.
   await guest.page.goto(BASE + "/official");
-  assert.equal(await guest.page.getAttribute(`${H} a.fam-head`, "href"), `/c/${f0.codes["18"]}`);
+  assert.equal(await guest.page.getAttribute(`${H} a.fam-head`, "href"), `/c/${E0.untimed["18"]}`);
   await guest.page.click(`${H} a:has-text('Leaderboard')`);
   await guest.page.waitForSelector("[data-seg=length] [data-value='18'][aria-pressed=true]");
-  await guest.page.goto(BASE + `/c/${f0.codes["9"]}`);
+  await guest.page.goto(BASE + `/c/${E0.untimed["9"]}`);
   await guest.page.waitForSelector("[data-play-len='9']");
   await guest.page.goto(BASE + "/official");
-  assert.equal(await guest.page.getAttribute(`${H} a.fam-head`, "href"), `/c/${f0.codes["9"]}`);
-  // Untimed by default; one Clock control switches both lengths to the timed courses (their own codes and leaderboards).
-  await guest.page.goto(BASE + `/c/${tf.codes["9"]}`);
+  assert.equal(await guest.page.getAttribute(`${H} a.fam-head`, "href"), `/c/${E0.untimed["9"]}`);
+  // Untimed by default, explained before starting; Ranked switches both lengths to this month's Ranked courses.
+  const TE = tf.edition;
+  await guest.page.goto(BASE + `/c/${TE.untimed["9"]}`);
   await guest.page.waitForSelector("[data-seg=clock] [data-value='off'][aria-pressed=true]");
-  assert.equal(await guest.page.getAttribute("[data-play-len='18']", "data-code"), tf.codes["18"]);
+  assert.match(await text(guest, "#mode-note"), /Untimed: no clock\.\s*Counts towards your stats, XP and trophies, but not the leaderboard/);
+  assert.match(await text(guest, ".edition-line"), new RegExp(`${TE.label} edition\\.\\s*Next refresh`));
+  assert.equal(await guest.page.getAttribute("[data-play-len='18']", "data-code"), TE.untimed["18"]);
   await guest.page.click("[data-seg=clock] [data-value='on']");
-  assert.equal(await guest.page.getAttribute("[data-play-len='9']", "data-code"), tf.timed.codes["9"]);
-  assert.equal(await guest.page.getAttribute("[data-play-len='18']", "data-code"), tf.timed.codes["18"]);
-  assert.match(await text(guest, "[data-play-len='18']"), /Play 18-hole course\s*1 minute a hole/);
-  // A timed course page states its clock, opens on Timed, and its leaderboard is its own.
-  await guest.page.goto(BASE + `/c/${tf.timed.codes["18"]}`);
+  assert.match(await text(guest, "#mode-note"), /Ranked: 2 minutes a hole\.[\s\S]*best verified round this month[\s\S]*Replay to improve it/);
+  assert.equal(await guest.page.getAttribute("[data-play-len='9']", "data-code"), TE.ranked["9"]);
+  assert.equal(await guest.page.getAttribute("[data-play-len='18']", "data-code"), TE.ranked["18"]);
+  assert.match(await text(guest, "[data-play-len='18']"), /Play 18-hole course\s*Ranked · 2 minutes a hole/);
+  // The Untimed page has no leaderboard of its own; the Ranked page has this month's, by length, with the archive.
+  assert.match(await text(guest, "#leaderboard"), /Untimed rounds count towards your stats, XP and trophies, not the leaderboard/);
+  await guest.page.goto(BASE + `/c/${TE.ranked["18"]}`);
   await guest.page.waitForSelector("#timed-note");
-  assert.match(await text(guest, "#timed-note"), /Timed course: .* a hole/);
+  assert.match(await text(guest, "#timed-note"), /Timed course: 2 minutes a hole/);
   await guest.page.waitForSelector("[data-seg=clock] [data-value='on'][aria-pressed=true]");
-  assert.equal(await count(guest, "#leaderboard .len-switch a[aria-pressed=true]"), 2, "18 holes and Timed selected");
-  assert.equal(await guest.page.getAttribute("#leaderboard .len-switch a:has-text('Untimed')", "href"), `/c/${tf.codes["18"]}#leaderboard`);
-  await guest.page.goto(BASE + `/leaderboards?board=course&code=${tf.timed.codes["18"]}`);
-  await guest.page.waitForSelector("[data-seg=clock] [data-value='on'][aria-pressed=true]");
+  assert.match(await text(guest, "#leaderboard h3"), new RegExp(`${TE.label} · 18 holes`));
+  assert.equal(await guest.page.$eval("#ed-pick", (s) => s.value), TE.ranked["18"]);
+  assert.deepEqual(await guest.page.$$eval("#ed-pick option", (o) => o.map((x) => x.textContent)).then((l) => [l[0], l[l.length - 1]]), [`${TE.label} (this month)`, "Launch edition"]);
+  // The launch courses keep their own boards and say where new rounds are played.
+  await guest.page.goto(BASE + `/c/${tf.timed.codes["9"]}`);
+  await guest.page.waitForSelector("#timed-note");
+  assert.match(await text(guest, ".len-actions"), new RegExp(`viewing the launch edition\\. Its results are kept; new rounds are played on the ${TE.label} edition`));
+  assert.equal(await guest.page.getAttribute("#leaderboard .len-switch a:has-text('Untimed')", "href"), `/c/${tf.codes["9"]}#leaderboard`);
+  await guest.page.goto(BASE + `/leaderboards?board=course&code=${TE.ranked["18"]}`);
   await guest.page.waitForSelector("[data-seg=length] [data-value='18'][aria-pressed=true]");
+  assert.equal(await guest.page.$eval("#lb-edition", (s) => s.value), "cur");
+  await guest.page.goto(BASE + `/leaderboards?board=course&code=${tf.timed.codes["9"]}`);
+  await guest.page.waitForSelector("#lb-edition");
+  assert.equal(await guest.page.$eval("#lb-edition", (s) => s.value), "launch-timed");
   // Both lengths play from the same page: the 18-hole course starts from the 9-hole page...
-  await guest.page.goto(BASE + `/c/${f0.codes["9"]}`);
+  await guest.page.goto(BASE + `/c/${E0.untimed["9"]}`);
   if (await guest.page.$("#pc-name")) await guest.page.fill("#pc-name", "Guest");
   await guest.page.click("[data-play-len='18']");
   await guest.page.waitForURL(/\/room\//);
   await topbarHas(guest, /Hole 1\b[\s\S]*of 18/);
   const room18 = guest.page.url();
   // ...and the unfinished round is offered as Continue on that length, never lost.
-  await guest.page.goto(BASE + `/c/${f0.codes["9"]}`);
+  await guest.page.goto(BASE + `/c/${E0.untimed["9"]}`);
   await guest.page.waitForSelector("[data-resume-len='18']");
   assert.match(await text(guest, "[data-resume-len='18']"), /Continue 18-hole round/);
   await guest.page.click("[data-resume-len='18']");
@@ -2236,7 +2259,7 @@ async function competition() {
   assert.equal(new URL(await guest.page.$eval("#weekly-tile", (a) => a.href)).pathname, new URL(wkRoom).pathname);
   await guest.page.click("#weekly-tile");
   await guest.page.waitForURL(wkRoom);
-  step("Official Courses: all courses, Easy to Hard, Play anytime; combinable filters; par pills; untimed by default, timed 9 and 18 with their own boards; unfinished rounds and the weekly round continue");
+  step("Official Courses: all courses, Easy to Hard, this month's edition and next refresh; combinable filters; par pills; untimed by default and Ranked explained before starting; monthly Ranked boards with the archive; launch boards kept; unfinished rounds and the weekly round continue");
   await guest.page.goto(BASE + "/");
   await guest.page.click("#leaderboards-link");
   await guest.page.waitForSelector("#lb-body .card");
@@ -2348,14 +2371,19 @@ async function competition() {
   await shot(gus, "93-group-boards");
   step("group dashboard: Daily and Weekly boards from existing results, with who is still to play");
 
-  // An official 9-hole course: ranked once, the 18-hole course has its own board.
-  const nine = meta.families[1].codes["9"];
+  // This month's edition of an Official Course: an Untimed round never ranks.
+  const ed1 = meta.families[1].edition;
+  await startCourse(gus, ed1.untimed["9"]);
+  await playCourse(gus, Array(9).fill(1));
+  await gus.page.goto(BASE + `/leaderboards?board=course&code=${ed1.ranked["9"]}`);
+  await gus.page.waitForSelector("#lb-body .empty-card");
+  // Ranked (120s a hole): the best Ranked round counts, a better replay moves Gus up, a worse one changes nothing.
+  const nine = ed1.ranked["9"];
   await startCourse(gus, nine);
   await playCourse(gus, Array(9).fill(2));
   await gus.page.goto(BASE + `/leaderboards?board=course&code=${nine}`);
   await gus.page.waitForSelector(".lb li:has-text('gus')");
   assert.match(await text(gus, ".lb li:has-text('gus') .lb-score"), /\b18\b/);
-  // Official courses rank the best round: a better replay moves Gus up; a worse one changes nothing.
   for (const n of [1, 3]) {
     await startCourse(gus, nine);
     await playCourse(gus, Array(9).fill(n));
@@ -2364,10 +2392,17 @@ async function competition() {
   await gus.page.waitForSelector(".lb li:has-text('gus')");
   assert.equal(await count(gus, ".lb li:has-text('gus')"), 1, "one entry per player");
   assert.match(await text(gus, ".lb li:has-text('gus') .lb-score"), /\b9\b/);
-  assert.match(await text(gus, ".lb-rules"), /best round/);
-  await gus.page.goto(BASE + `/leaderboards?board=course&code=${meta.families[1].codes["18"]}`);
+  assert.match(await text(gus, ".lb-rules"), /best Ranked round[\s\S]*Untimed rounds don't rank/);
+  await gus.page.goto(BASE + `/c/${nine}#leaderboard`);
+  await gus.page.waitForSelector("#leaderboard table.board");
+  assert.match(await text(gus, "#leaderboard table.board"), /gus[\s\S]*\b9\b/i);
+  await gus.page.goto(BASE + `/leaderboards?board=course&code=${ed1.ranked["18"]}`);
   await gus.page.waitForSelector("#lb-body .empty-card");
-  step("official course boards: best verified round, one entry per player; 9 and 18 holes separate");
+  // The launch courses keep their boards, now in the archive.
+  await gus.page.goto(BASE + `/leaderboards?board=course&code=${meta.families[1].codes["9"]}`);
+  await gus.page.waitForSelector("#lb-edition");
+  assert.equal(await gus.page.$eval("#lb-edition", (s) => s.value), "launch");
+  step("monthly editions: Untimed never ranks; Ranked keeps each player's best Ranked round; 9 and 18 separate; launch boards kept");
 
   // Group challenge: Fay challenges the group to a course; entries come from verified rounds after it.
   await fay.page.goto(BASE + `/groups/${gid}`);

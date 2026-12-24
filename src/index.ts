@@ -13,7 +13,8 @@ import { cleanName } from "./engine/route";
 import type { Env } from "./env";
 import { serveStatic, type Preview } from "./static";
 import { accountsConfig, accountsOn, authUser, cleanImport, deleteUser, insertIgnore, reauthenticated, rpc, select } from "./accounts";
-import { courseStub, FAMILIES, featured, isOpen, OFFICIAL, OFFICIAL_LIST, weeklyList } from "./official";
+import { courseStub, familiesNow, featured, isOpen, nextRefresh, OFFICIAL, officialList, weeklyList } from "./official";
+import { parseEdition, rankedNow } from "./editions";
 import { editionOf, syncTour, tourCalendar, tourLive } from "./tour";
 
 export { GameRoom } from "./room";
@@ -182,7 +183,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     return json(
       {
         rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS,
-        official: OFFICIAL_LIST, families: FAMILIES, featured: featured(), weekly: weeklyList(), accounts: accountsConfig(env),
+        official: officialList(), families: familiesNow(), nextRefresh: nextRefresh(), featured: featured(), weekly: weeklyList(), accounts: accountsConfig(env),
         legal: { operator: env.LEGAL_OPERATOR || null, support: env.SUPPORT_EMAIL || null, privacy: env.PRIVACY_EMAIL || env.SUPPORT_EMAIL || null, region: env.DATA_REGION || null, jurisdiction: env.LEGAL_JURISDICTION || null },
         moveTo: moveTarget(env, url),
       },
@@ -256,7 +257,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const courseCode = typeof body.course === "string" ? body.course.toUpperCase() : "";
     if (courseCode && !solo) {
       if (!COURSE_RE.test(courseCode)) return json({ error: "Course codes are 6 letters and numbers" }, 400);
-      if (!isOpen(courseCode)) return json({ error: "This Weekly Challenge hasn't started yet" }, 404);
+      if (!isOpen(courseCode)) return json({ error: "This course isn't open yet" }, 404);
       // A live championship is played solo, so nobody sees its holes before their own ranked round.
       if (tourLive(courseCode)) return json({ error: "Championships on The 6° Tour are played solo while they're live" }, 403);
       const res = await (await courseStub(env, courseCode)).fetch("https://course/def");
@@ -328,7 +329,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const code = parts[2].toUpperCase();
     if (!COURSE_RE.test(code)) return json({ error: "Course codes are 6 letters and numbers" }, 400);
     // A Weekly Challenge course stays closed (unseen and unplayed) until its week starts.
-    if (!isOpen(code)) return json({ error: "This Weekly Challenge hasn't started yet" }, 404);
+    if (!isOpen(code)) return json({ error: "This course isn't open yet" }, 404);
     const stub = (await courseStub(env, code));
     const keyHeader = req.headers.get("x-player-key") ?? "";
     const viewer = KEY_RE.test(keyHeader) ? await sha256(keyHeader) : "";
@@ -354,6 +355,8 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         // ranked entry, registered before the round starts. Guests, replays and rounds after this
         // device has already played the course are unranked.
         let ranked: { ranked: boolean; reason?: string; room?: string } | null = null;
+        // A monthly edition: only a Ranked round of the edition live now counts on its leaderboard.
+        const edition = parseEdition(code);
         if (tour) {
           ranked = { ranked: false, reason: tourLive(code) ? "guest" : "closed" };
           const user = tourLive(code) && accountsOn(env) ? await authUser(env, req).catch(() => null) : null;
@@ -367,7 +370,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         }
         const started = await stub.fetch("https://course/attempt", {
           method: "POST",
-          body: JSON.stringify({ playerHash: viewer, name, roomCode, ...(ranked ? { allowCompetitive: ranked.ranked } : {}) }),
+          body: JSON.stringify({ playerHash: viewer, name, roomCode, ...(ranked ? { allowCompetitive: ranked.ranked } : edition ? { allowCompetitive: rankedNow(edition) } : {}) }),
         });
         if (!started.ok) return withHeaders(started);
         const { attemptId, competitive, course } = (await started.json()) as {

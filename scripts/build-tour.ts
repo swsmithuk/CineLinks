@@ -189,6 +189,11 @@ let recent: string[][] = [];
 const pairOf = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 const officialCourses = (JSON.parse(readFileSync(root + "data/official-courses.json", "utf8")) as { courses: { holes: Hole[] }[] }).courses;
 const permanentPairs = new Set(officialCourses.flatMap((c) => c.holes.map((h) => pairOf(h.start, h.target))));
+// Monthly editions of the Official Courses too, so a new championship is never rehearsed on one.
+const editionsFile = root + "data/official-editions.json";
+if (existsSync(editionsFile))
+  for (const m of JSON.parse(readFileSync(editionsFile, "utf8")).months as { courses: Record<string, Record<string, [string, string, number][]>> }[])
+    for (const c of Object.values(m.courses)) for (const holes of Object.values(c)) for (const [a, b] of holes) permanentPairs.add(pairOf(a, b));
 const tourPairs = new Set<string>();
 function validate(holes: Hole[], ok: Set<string>, n: number): string | null {
   if (holes.length !== n) return `${holes.length} holes`;

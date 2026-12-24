@@ -106,7 +106,7 @@ SPECS.forEach((s, fi) => {
     const kept = existing.get(code);
     const c = course(code, `${s.name}: Against the Clock`, `The ${len}-hole course with ${s.timed.seconds} seconds a hole. Its own leaderboard.`, s.icon, s.id, base.settings.difficulty, (kept?.holes as Hole[] | undefined) ?? base.holes);
     c.settings.timer = kept?.settings.timer ?? s.timed.seconds;
-    if (kept) c.createdAt = kept.createdAt;
+    if (kept) (c.createdAt = kept.createdAt), (c.publishedAt = (kept as { publishedAt?: number }).publishedAt ?? c.publishedAt);
     else c.createdAt = c.publishedAt = Date.UTC(2026, 11, 24);
     courses.push(c);
   }
@@ -132,6 +132,73 @@ for (let w = 1; w <= 53; w++) {
 }
 
 const families = SPECS.map(({ id, name, icon, description, difficulty, codes, timed }) => ({ id, name, icon, description, difficulty, codes, timed }));
+// ---------- Monthly editions (data/official-editions.json) ----------
+// Every Official Course gets a fresh edition each calendar month (UTC): new pairings, both lengths,
+// pars from the reference film list, built ahead like the Tour calendar and switched on by date in
+// the Worker (src/editions.ts), so there is no scheduled job. Frozen once written. A pairing is
+// never taken from a permanent or weekly course or any Tour championship (past or future, so no
+// championship can be rehearsed), nor from the editions of the past 12 months (6 or 3 for a theme too small for that); last month's actors
+// are avoided too. If a
+// course cannot be built after several tries it is left out, and the Worker keeps that course's
+// previous edition live (the validated fallback).
+const editionsOut = root + "data/official-editions.json";
+const LAST_MONTH = process.env.EDITIONS_UNTIL ?? "2030-12";
+const FAIL = new Set((process.env.EDITIONS_FAIL ?? "").split(",").filter(Boolean)); // for tests: "2027-02:comedy"
+type Compact = [string, string, number][];
+type EditionMonth = { month: string; courses: Record<string, { "9": Compact; "18": Compact }> };
+const keptEditions: EditionMonth[] = existsSync(editionsOut) ? JSON.parse(readFileSync(editionsOut, "utf8")).months : [];
+const pairOf = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+const fixedPairs = new Set(courses.flatMap((c) => c.holes.map((h) => pairOf(h.start, h.target))));
+const tourFile = root + "data/tour.json";
+if (existsSync(tourFile)) for (const c of JSON.parse(readFileSync(tourFile, "utf8")).courses as { holes: Hole[] }[]) c.holes.forEach((h) => fixedPairs.add(pairOf(h.start, h.target)));
+const recent: Set<string>[] = []; // pairings by month, newest last
+const toHoles = (x: Compact): Hole[] => x.map(([start, target, par], i) => ({ number: i + 1, par, start, target }));
+const months: string[] = [];
+for (let y = 2026, m = 11; `${y}-${String(m + 1).padStart(2, "0")}` <= LAST_MONTH; m === 11 ? ((y += 1), (m = 0)) : (m += 1)) months.push(`${y}-${String(m + 1).padStart(2, "0")}`);
+const editions: EditionMonth[] = [];
+const lastActors = new Map<string, Set<string>>();
+let fallbacks = 0;
+months.forEach((month, mi) => {
+  const kept = keptEditions.find((e) => e.month === month);
+  const ed: EditionMonth = { month, courses: {} };
+  let window = 12; // months before an edition pairing may return: shortened only for a small theme
+  const banned = (p: string) => fixedPairs.has(p) || recent.slice(-window).some((m) => m.has(p));
+  const mine = new Set<string>();
+  SPECS.forEach((s, fi) => {
+    const prev = lastActors.get(s.id) ?? new Set<string>();
+    const keep = kept?.courses[s.id];
+    let made: { "9": Hole[]; "18": Hole[] } | null = keep ? { "9": toHoles(keep["9"]), "18": toHoles(keep["18"]) } : null;
+    if (!made && !FAIL.has(`${month}:${s.id}`)) {
+      const pool = actors.filter(s.pool);
+      for (let t = 0; t < 45 && !made; t++) {
+        window = t < 15 ? 12 : t < 30 ? 6 : 3;
+        const rng = seededRng(7_000_003 + mi * 104_729 + fi * 7919 + t * 15_485_863);
+        const ok = (a: string, b: string) => !banned(pairOf(a, b)) && !mine.has(pairOf(a, b));
+        const nine = generate(pool, 9, s.difficulty, rng, prev, ok);
+        const nineP = new Set(nine?.map((h) => pairOf(h.start, h.target)));
+        const eighteen = nine && generate(pool, 18, s.difficulty, rng, new Set([...prev, ...nine.flatMap((h) => [h.start, h.target])]), (a, b) => ok(a, b) && !nineP.has(pairOf(a, b)));
+        if (!nine || !eighteen) continue;
+        const all = [...nine, ...eighteen];
+        const pairs = all.map((h) => pairOf(h.start, h.target));
+        const valid = all.every((h) => dist(h.start, h.target) <= h.par) && new Set(pairs).size === pairs.length && pairs.every((p) => !banned(p) && !mine.has(p));
+        if (valid) made = { "9": nine, "18": eighteen };
+      }
+    }
+    if (!made) {
+      fallbacks++;
+      report.push(`EDITION ${month} ${s.id}: not built, the previous edition stays live`);
+      return;
+    }
+    for (const len of ["9", "18"] as const) made[len].forEach((h) => mine.add(pairOf(h.start, h.target)));
+    lastActors.set(s.id, new Set([...made["9"], ...made["18"]].flatMap((h) => [h.start, h.target])));
+    ed.courses[s.id] = { "9": made["9"].map((h) => [h.start, h.target, h.par]), "18": made["18"].map((h) => [h.start, h.target, h.par]) };
+  });
+  editions.push(ed);
+  recent.push(mine);
+});
+report.push(`\nMonthly editions: ${months[0]} to ${months[months.length - 1]}, ${editions.reduce((n, e) => n + Object.keys(e.courses).length, 0)} courses x 2 lengths, ${fallbacks} left to the fallback`);
+if (!checkOnly) writeFileSync(editionsOut, JSON.stringify({ note: "Monthly editions of the Official Courses: [start, target, par] per hole. Frozen: built by scripts/build-official-courses.ts.", months: editions }) + "\n");
+
 console.log(report.join("\n"));
 console.log(`\n${films.length} reference films, ${links.size} linked actors, ${courses.length} courses`);
 if (!checkOnly) {

@@ -8,24 +8,37 @@ run and no cost. The first season whose dates include today (UTC, may wrap the n
 otherwise the fallback championships take turns by week. Official Courses shows the pick once,
 above the list, and leaves it out of the list below. Edit the JSON and push to reschedule.
 
-## Timed courses (live now)
+## Monthly editions, Untimed and Ranked (live now)
 
-Every Official Course can be played untimed (the default) or timed, at 9 and 18 holes. The
-course page has one Clock control (Untimed / Timed) that switches both Play buttons; the
-Leaderboards page and the course leaderboard have the same switch.
+Every Official Course gets a fresh edition on the 1st of each month (00:00 UTC): the same name,
+theme, icon, description and difficulty, with new pairings at 9 and 18 holes. Editions are built
+ahead (to December 2030, like the Tour calendar) by `scripts/build-official-courses.ts` into
+`data/official-editions.json`, and the Worker switches them on by date (`src/editions.ts`): no
+scheduled job, no paid service, no AI.
 
-A timer is never added to an existing course: that would change the conditions its records were
-set under. Each timed length is a separate course with its own code and leaderboard
-(`timed: { seconds, codes: { "9", "18" } }` on a championship in
-`scripts/build-official-courses.ts`), reusing that length's holes with a fixed clock per hole,
-enforced by the server (the room's alarm closes the hole). Timed and untimed results therefore
-never mix. `cl_best_counts` (migration `20261230100000_timed_courses.sql`) lists every permanent
-code, so each board ranks players' best verified rounds.
-
-The two timed courses published first keep their codes, clocks and records: Comedy Greens 9 holes
-`QWKGAG` (60 seconds a hole, so Comedy's 18-hole timed course `CMDYCX` uses 60 too) and Action
-Ridge 9 holes `STNTRS` (2 minutes). The others use 2 minutes a hole, codes `<4 letters>C9` and
-`<4 letters>CX` (for example `HLWDC9`, `HLWDCX`).
+- **Validation.** Holes come from the same generator as the permanent courses: chained, pars from
+  the shortest route in the reference film list. A pairing is never taken from a permanent, weekly
+  or Tour course (so no championship can be rehearsed; `build-tour.ts` also avoids every edition's
+  pairings), and not from the previous 12 months of editions (6 or 3 for a theme too small for
+  that); last month's actors are avoided.
+- **Fallback.** A course that cannot be built is left out with a report line, and the Worker keeps
+  that course's previous edition live; past the end of the built calendar the last edition stays
+  live. To extend: `EDITIONS_UNTIL=2032-12 npx vite-node scripts/build-official-courses.ts`
+  (existing editions are frozen and never rebuilt).
+- **Codes.** `U`/`R` + two-letter course prefix + month (2 characters, December 2026 = `AA`) +
+  `9`/`X` (18 holes), e.g. `RHWAB9`. Each is its own course and leaderboard.
+- **Untimed** (`U…`, default): no clock; counts towards stats, XP and trophies (Grand tour counts
+  any edition); never on a leaderboard.
+- **Ranked** (`R…`): 120 seconds a hole; the month's leaderboard ranks each player's best ranked
+  round (replays can improve it). Only a round started during its month is ranked: the Worker
+  decides when the round starts (`rankedNow`), so a round finished after the rollover still counts
+  for its own month, and a new round on an old edition is practice.
+- **Archive.** Past editions stay open (unfinished rounds finish on their own course), with their
+  boards, winners and personal bests; the course page and Leaderboards list them by month.
+- **Launch courses** (`HLLYW9`, the timed `QWKGAG`, …) keep their boards and results exactly as they
+  were, listed as "Launch edition"; their pages play the live edition. The library keeps each
+  Official Course under its permanent code, so favourites carry over every month.
+- Database: `20261231100000_monthly_editions.sql` (`cl_monthly_ranked`, `cl_official_family`).
 
 ## Recommended next step: generated topical courses (not built yet)
 

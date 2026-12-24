@@ -272,7 +272,7 @@ export interface BoardRow {
  * ones are practice. With bestOf (Official Championship courses) each player's best
  * finished round is ranked instead: one row per player, the rest listed as practice.
  */
-export function courseBoard(c: CourseDef, attempts: Attempt[], creatorHash: string, viewerHash: string | null, bestOf = false) {
+export function courseBoard(c: CourseDef, attempts: Attempt[], creatorHash: string, viewerHash: string | null, bestOf: boolean | "competitive" = false) {
   const row = (a: Attempt): BoardRow => {
     let strokes = 0;
     let par = 0;
@@ -305,7 +305,8 @@ export function courseBoard(c: CourseDef, attempts: Attempt[], creatorHash: stri
     playing.sort((x, y) => y.holesDone - x.holesDone || x.toPar - y.toPar);
     return { finished, playing };
   };
-  const counts = bestOf ? bestAttempts(attempts) : new Set(attempts.filter((a) => a.competitive).map((a) => a.id));
+  // bestOf "competitive": the best of each player's ranked rounds only (monthly Ranked editions).
+  const counts = bestOf ? bestAttempts(bestOf === "competitive" ? attempts.filter((a) => a.competitive) : attempts) : new Set(attempts.filter((a) => a.competitive).map((a) => a.id));
   const main = ranked(attempts.filter((a) => counts.has(a.id)));
   for (const r of main.finished) r.leader = r.rank === 1;
   const practice = attempts

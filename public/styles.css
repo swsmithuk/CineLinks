@@ -1560,3 +1560,19 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
 .clock-pick .segmented { display: grid; grid-template-columns: 1fr 1fr; }
 .clock-pick .segmented button { padding-inline: 6px; }
 .len-play.timed em, .len-play em { display: block; font-style: normal; font-size: .8rem; font-weight: 500; opacity: .8; }
+.mode-note { margin: 6px 2px 0; color: var(--muted); }
+.mode-note b { color: var(--white); }
+.edition-line, .refresh-note { display: flex; gap: 8px; align-items: flex-start; }
+.edition-line { margin: 0; color: var(--muted); }
+.edition-line .i { color: var(--mint, #7fcba5); flex: none; }
+.monthly-winner b { color: var(--gold); }
+
+/* Majors: the same two-line titles on every featured card, and the premium look in the calendar list too. */
+.tm-cal .tm-title span { display: block; }
+.tm-cal .tm-title { min-height: 2.5em; }
+.tc-row.major {
+  border: 1px solid rgba(230, 194, 122, .55); border-left: 3px solid #e6c27a;
+  background: linear-gradient(135deg, rgba(230, 194, 122, .16), rgba(230, 194, 122, .05) 60%), var(--surface);
+}
+.tc-row.major b { color: #ecd39b; font-weight: 700; letter-spacing: .01em; }
+.tc-row.major small { color: var(--text-2); }

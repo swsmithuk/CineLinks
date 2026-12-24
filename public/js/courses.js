@@ -6,7 +6,7 @@
 import { courseUrl, markShared, shareSheet, track } from "./share.js";
 import { isTourCode, tourData } from "./tour.js";
 import { accountsEnabled, removeCourseFromAccount, saveCourseToAccount, signedIn, syncCourses } from "./account.js";
-import { clockWords, courseByCode, famCode, familyOf, isTimedCode, setLen } from "./competition.js";
+import { clockWords, courseByCode, editionLabel, editionOf, famCode, familyOf, isTimedCode, nextRefreshWords, setLen } from "./competition.js";
 import { openCourseRound } from "./home.js";
 import { sendToFriend } from "./clubhouse.js";
 import {
@@ -67,8 +67,16 @@ export function rememberCourse(code, name, role, extra = {}) {
   saveCourseToAccount(all[code]);
   return all[code];
 }
+/** The library keeps an Official Course under its permanent code (one per length), so a favourite and
+ *  "played" carry over from month to month; every monthly edition maps to it. */
+const libCode = (code) => {
+  const f = familyOf(code);
+  const e = editionOf(f, code);
+  return e ? f.codes[e.len] : code;
+};
 /** A round started on a course: it joins the library as played. */
 export function markPlayed(code, name) {
+  code = libCode(code);
   const prev = myCourses()[code];
   rememberCourse(code, name, "played", { last: Date.now(), plays: (prev?.plays ?? 0) + 1 });
 }
@@ -78,10 +86,11 @@ function toggleFavourite(code) {
 }
 /** Favourite (or not) any course by code, e.g. an Official Course from its page: this is how they join My Courses. */
 export function setFavourite(code, name, on) {
+  code = libCode(code);
   const c = myCourses()[code];
   rememberCourse(code, name, c?.role ?? "played", { fav: on, favChanged: true });
 }
-export const isFavourite = (code) => Boolean(myCourses()[code]?.fav);
+export const isFavourite = (code) => Boolean(myCourses()[libCode(code)]?.fav);
 function forgetCourse(code) {
   const all = myCourses();
   delete all[code];
@@ -493,7 +502,10 @@ export async function startCourseAttempt(code, name, btn) {
     markPlayed(code, r.courseName ?? summaries.get(code)?.name ?? officialCourse(code)?.name ?? myCourses()[code]?.name ?? code);
     const src = courseSource(code);
     if (src) (markShared(code, src), track("start", src));
-    if (!r.competitive) toast(officialCourse(code) && !code.startsWith("WEEK") ? "Your best round on this course counts on the leaderboard" : "Practice round: your first result stays on the leaderboard");
+    const ed = editionOf(familyOf(code), code);
+    if (ed && !ed.ranked) toast("Untimed round: it counts towards your stats, XP and trophies, not the leaderboard");
+    else if (ed && !r.competitive) toast("This edition has ended: a practice round, off its leaderboard");
+    else if (!r.competitive && !ed) toast(officialCourse(code) && !code.startsWith("WEEK") ? "Your best round on this course counts on the leaderboard" : "Practice round: your first result stays on the leaderboard");
     navigate(`/room/${r.code}`);
   } catch (err) {
     toast(err.message, "error");
@@ -1039,7 +1051,8 @@ export async function coursePage(code) {
   const official = officialCourse(code) ?? weekly;
   const fam = familyOf(code);
   const timedPage = isTimedCode(fam, code);
-  if (fam && !weekly) setLen(fam.codes["18"] === code || fam.timed?.codes?.["18"] === code ? "18" : "9");
+  const ed = editionOf(fam, code); // a monthly edition of an Official Course
+  if (fam && !weekly) setLen(c.holeCount === 18 ? "18" : "9");
   const bestCounts = Boolean(c.bestCounts);
   const open = c.mine.find((a) => !a.finishedAt && store.get("session:" + a.roomCode));
   const played = c.mine.length > 0;
@@ -1056,9 +1069,10 @@ export async function coursePage(code) {
     // different clocks never mix. An unfinished round of either is offered first, so it is never lost.
     play = `<form id="play-course" class="stack len-actions">
       ${store.get("name") ? "" : `<div><label for="pc-name">Your name</label><input id="pc-name" maxlength="20" autocomplete="nickname" placeholder="Shown on the leaderboard"></div>`}
-      ${fam.timed ? `<div class="clock-pick"><span class="small muted">Clock</span>${segmented("clock", ["off", "on"], timedPage ? "on" : "off", (o) => (o === "off" ? "Untimed" : `Timed · ${fam.timed.seconds}s a hole`))}</div>` : ""}
-      <div id="len-btns">${lenButtons(fam, timedPage, code, c, open)}</div>
-      <p class="muted small center">Your best round counts on its own leaderboard, for each length and clock.</p>
+      ${editionIntro(fam, code, ed)}
+      <div class="clock-pick"><span class="small muted">How to play</span>${segmented("clock", ["off", "on"], timedPage && (!ed || ed.current) ? "on" : "off", (o) => (o === "off" ? "Untimed" : `Ranked · ${secsOf(fam)}s a hole`))}
+        <p class="small mode-note" id="mode-note">${modeNote(fam, timedPage && (!ed || ed.current))}</p></div>
+      <div id="len-btns">${lenButtons(fam, timedPage && (!ed || ed.current), code, c, open)}</div>
     </form>`;
   } else if (c.archived) {
     play = `<p class="notice small">${esc(c.creator)} has stopped sharing this course. The leaderboard stays.</p>`;
@@ -1080,7 +1094,7 @@ export async function coursePage(code) {
       <span class="course-ico big">${icon(c.icon || "flag")}</span>
       <p class="eyebrow">${weekly ? `${icon("calendar-check")}Weekly Challenge · Week ${weekly.week}` : official ? `${icon("badge-check")}Official course` : "Course challenge"} · ${esc(code)}</p>
       <h2>${esc(c.name)}</h2>
-      ${official && !weekly ? `<p><span class="anytime">${icon("infinity")}Play anytime</span></p>` : ""}
+      ${official && !weekly ? `<p><span class="anytime">${icon(ed ? (ed.ranked ? "timer" : "calendar-days") : "infinity")}${ed ? `${esc(editionLabel(fam, code) ?? "")} · ${ed.ranked ? "Ranked" : "Untimed"}` : fam?.edition ? "Launch edition" : "Play anytime"}</span></p>` : ""}
       <p class="muted">${official ? "Curated by <b>6° to the pin</b>" : `by <b>${esc(c.creator)}</b>`}${c.isCreator ? " (you)" : ""}${c.archived ? ' · <span class="tag wait">Archived</span>' : ""}</p>
       ${official ? "" : `<p class="hero-vis">${visTag(c.visibility)}</p>`}
       ${c.description ? `<p>${esc(c.description)}</p>` : ""}
@@ -1113,10 +1127,9 @@ export async function coursePage(code) {
       <p class="muted small">Friends see the name, creator, holes, par and settings. The actors stay hidden until they tee off.</p>
     </div>
     ${c.isCreator ? creatorPanel(c, code) : ""}
-    <div class="card" id="leaderboard"><h3>${icon("trophy", "gold")} Leaderboard${fam && !weekly ? ` <span class="muted small">· ${c.holeCount} holes</span>` : ""}</h3>
-      ${fam && !weekly ? `<div class="segmented len-switch" role="group" aria-label="Leaderboard length">${["9", "18"].map((n) => [famCode(fam, n, timedPage), `${n} holes`]).map(([cc, label]) => `<a class="btn" href="/c/${cc}#leaderboard" data-link aria-pressed="${cc === code}">${label}</a>`).join("")}</div>
-        ${fam.timed ? `<div class="segmented len-switch" role="group" aria-label="Leaderboard clock">${[[false, "Untimed"], [true, `Timed · ${fam.timed.seconds}s`]].map(([t, label]) => { const cc = famCode(fam, c.holeCount === 18 ? "18" : "9", t); return `<a class="btn" href="/c/${cc}#leaderboard" data-link aria-pressed="${cc === code}">${label}</a>`; }).join("")}</div>` : ""}` : ""}
-      ${boardTable(c)}
+    <div class="card" id="leaderboard"><h3>${icon("trophy", "gold")} Leaderboard${fam && !weekly ? ` <span class="muted small">· ${esc(ed ? editionLabel(fam, code) ?? "" : "Launch edition")} · ${c.holeCount} holes</span>` : ""}</h3>
+      ${fam && !weekly ? officialBoardNav(fam, code, c, ed, timedPage) : ""}
+      ${ed && !ed.ranked ? `<p class="muted small">Untimed rounds count towards your stats, XP and trophies, not the leaderboard.</p><a class="btn block" href="/c/R${esc(code.slice(1))}#leaderboard" data-link>${icon("list-ordered")}${esc(editionLabel(fam, code) ?? "")} Ranked leaderboard</a>` : boardTable(c)}
       ${(official || weekly) && accountsEnabled() ? `<a class="btn block field" href="/leaderboards?${weekly ? `board=weekly` : `board=course&code=${esc(code)}`}" data-link>${icon("list-ordered")}Verified rankings: everyone and friends</a>` : ""}</div>
     ${c.finished ? compareSection(c) : `<p class="muted small center">${played ? "Finish the course" : "Play the course"} to compare scorecards and see everyone's routes.</p>`}
   </section>`;
@@ -1135,7 +1148,13 @@ export async function coursePage(code) {
   $("#change-vis")?.addEventListener("click", () => visibilityModal(code, c.visibility, () => coursePage(code)));
   $("#share-course")?.addEventListener("click", () => shareCourse(code, c.name, c.holeCount, c.par));
   $("#rename-course")?.addEventListener("click", () => renameModal(c, code));
-  if (fam && !weekly) bindSegmented($("#play-course") ?? document.createElement("div"), (k, v) => k === "clock" && ($("#len-btns").innerHTML = lenButtons(fam, v === "on", code, c, open)));
+  if (fam && !weekly)
+    bindSegmented($("#play-course") ?? document.createElement("div"), (k, v) => {
+      if (k !== "clock") return;
+      $("#len-btns").innerHTML = lenButtons(fam, v === "on", code, c, open);
+      $("#mode-note").innerHTML = modeNote(fam, v === "on");
+    });
+  $("#ed-pick")?.addEventListener("change", (e) => navigate(`/c/${e.target.value}#leaderboard`));
   $("#play-course")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const nameInput = $("#pc-name");
@@ -1152,6 +1171,38 @@ export async function coursePage(code) {
   $("#route-hole")?.addEventListener("change", (e) => ($("#route-list").innerHTML = holeRoutes(c, Number(e.target.value))));
 }
 
+const secsOf = (fam) => fam.edition?.seconds ?? fam.timed?.seconds ?? 120;
+/** Untimed or Ranked, said before the player starts. */
+function modeNote(fam, ranked) {
+  return ranked
+    ? `<b>Ranked: ${clockWords(secsOf(fam))} a hole.</b> Your best verified round${fam.edition ? ` this month` : ""} goes on the ${esc(fam.edition?.label ?? "")} leaderboard (9 and 18 holes separately). Replay to improve it.`
+    : `<b>Untimed: no clock.</b> Counts towards your stats, XP and trophies, but not the leaderboard.`;
+}
+/** Which edition is live, when the next one comes, and (on an earlier edition) that new rounds use the live one. */
+function editionIntro(fam, code, ed) {
+  if (!fam.edition) return "";
+  const live = `<p class="small edition-line">${icon("calendar-days")}<span><b>${esc(fam.edition.label)} edition.</b> Next refresh ${esc(nextRefreshWords())}.</span></p>`;
+  if (ed?.current) return live;
+  return `${live}<p class="notice small">${icon("archive")}<span>You're viewing the ${esc(ed ? editionLabel(fam, code) ?? "earlier" : "launch")} edition. Its results are kept; new rounds are played on the ${esc(fam.edition.label)} edition.</span></p>`;
+}
+/** Leaderboard navigation for an Official Course: length, then edition (monthly winners in the archive). */
+function officialBoardNav(fam, code, c, ed, timedPage) {
+  const link = (cc, label) => `<a class="btn" href="/c/${cc}#leaderboard" data-link aria-pressed="${cc === code}">${label}</a>`;
+  if (!ed) {
+    // The launch courses keep their boards as they were: 9 or 18 holes, untimed or timed.
+    const legacy = (n, t) => (t && fam.timed?.codes?.[n]) || fam.codes[n];
+    return `<div class="segmented len-switch" role="group" aria-label="Leaderboard length">${["9", "18"].map((n) => link(legacy(n, timedPage), `${n} holes`)).join("")}</div>
+      ${fam.timed ? `<div class="segmented len-switch" role="group" aria-label="Leaderboard clock">${[[false, "Untimed"], [true, `Timed · ${fam.timed.seconds}s`]].map(([t, label]) => link(legacy(c.holeCount === 18 ? "18" : "9", t), label)).join("")}</div>` : ""}
+      ${fam.edition ? `<a class="small-btn ghost" href="/c/${esc(fam.edition.ranked[c.holeCount === 18 ? "18" : "9"])}#leaderboard" data-link>${icon("list-ordered")}${esc(fam.edition.label)} leaderboard</a>` : ""}`;
+  }
+  const base = code.slice(0, 5);
+  const len = c.holeCount === 18 ? "18" : "9";
+  const months = [{ label: `${fam.edition.label} (this month)`, code: fam.edition.ranked[len] }, ...fam.edition.past.map((p) => ({ label: p.label, code: p.ranked[len] })), { label: "Launch edition", code: fam.codes[len] }];
+  const winner = ed.ranked && !ed.current && c.board.ranked[0];
+  return `<div class="segmented len-switch" role="group" aria-label="Leaderboard length">${link(base + "9", "9 holes")}${link(base + "X", "18 holes")}</div>
+    ${ed.ranked ? `<select id="ed-pick" class="select field" aria-label="Edition">${months.map((m) => `<option value="${esc(m.code)}" ${m.code === code ? "selected" : ""}>${esc(m.label)}</option>`).join("")}</select>` : ""}
+    ${winner ? `<p class="notice small monthly-winner">${icon("trophy", "gold")}<span>Monthly winner: <b>${esc(winner.name)}</b> · ${winner.strokes} strokes</span></p>` : ""}`;
+}
 /** The two length buttons of an Official Course for one clock (Continue first when a round is unfinished). */
 function lenButtons(fam, timed, code, c, open) {
   return ["9", "18"].map((n) => {
@@ -1159,9 +1210,9 @@ function lenButtons(fam, timed, code, c, open) {
     const info = cc === code ? { par: c.par } : courseByCode(cc);
     if (!info) return "";
     const round = cc === code && open ? { code: open.roomCode } : openCourseRound(cc);
-    const clock = timed && fam.timed ? `<em>${clockWords(fam.timed.seconds)} a hole</em>` : "";
+    const clock = timed ? `<em>Ranked · ${clockWords(secsOf(fam))} a hole</em>` : "";
     if (round)
-      return `<a class="btn primary block big len-play" href="/room/${esc(round.code)}" data-link data-resume-len="${n}">${icon("circle-play")}<span>Continue ${n}-hole${timed ? " timed" : ""} round${clock}</span><small>Par ${info.par}</small></a>`;
+      return `<a class="btn primary block big len-play" href="/room/${esc(round.code)}" data-link data-resume-len="${n}">${icon("circle-play")}<span>Continue ${n}-hole${timed ? " ranked" : ""} round${clock}</span><small>Par ${info.par}</small></a>`;
     return `<button class="${n === "9" ? "primary " : ""}block big len-play${timed ? " timed" : ""}" type="submit" data-play-len="${n}" data-code="${esc(cc)}">${icon(timed ? "timer" : "flag")}<span>Play ${n}-hole course${clock}</span><small>Par ${info.par}</small></button>`;
   }).join("");
 }
