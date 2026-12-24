@@ -196,7 +196,7 @@ export const categoryLabel = (c) => categories().find((x) => x.id === c)?.label 
  * in place as the player chooses; categories only affect the random starting
  * and target actors.
  */
-export function setupFields(s, { timer = true, per = "hole" } = {}) {
+export function setupFields(s, { timer = true, per = "hole", timers = meta.rules.timerOptions } = {}) {
   return `<div class="field"><label>Difficulty</label>${segmented("difficulty", ["easy", "medium", "hard"], s.difficulty, (o) => DIFF_LABEL[o])}
       <p class="small muted hint-line" id="diff-hint">${DIFF_HINT[s.difficulty]}</p></div>
     <div class="field"><label for="setup-category">Actors</label>
@@ -204,7 +204,8 @@ export function setupFields(s, { timer = true, per = "hole" } = {}) {
         .map((c) => `<option value="${esc(c.id)}" ${c.id === s.category ? "selected" : ""}>${esc(c.label)}</option>`)
         .join("")}</select>
       <p class="small muted hint-line">Chooses the starting and target actors. Anyone can be used in between.</p></div>
-    ${timer ? `<div class="field"><label>Timer per ${per}</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>` : ""}`;
+    ${timer ? `<div class="field"><label>Timer per ${per}</label>${segmented("timer", timers, s.timer, timerLabel)}
+      ${s.timer ? `<p class="small muted hint-line">The clock resets every hole.</p>` : ""}</div>` : ""}`;
 }
 export function bindSetupFields(root, s, onChange = () => {}) {
   bindSegmented(root, (k, v) => {
@@ -222,7 +223,7 @@ export function bindSetupFields(root, s, onChange = () => {}) {
   });
 }
 
-export const timerLabel = (s) => (s === 0 ? "Off" : s < 60 ? `${s}s` : `${s / 60} min`);
+export const timerLabel = (s) => (s === 0 ? "Off" : s % 60 ? `${s}s` : `${s / 60} min`);
 export const fmtClock = (ms) => {
   const t = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
@@ -338,7 +339,7 @@ export async function api(path, body, method) {
 }
 
 export let meta = {
-  rules: { maxConnections: 10, incompletePenalty: 11, timerOptions: [0, 30, 60, 120, 180, 300], maxPlayers: 12 },
+  rules: { maxConnections: 10, incompletePenalty: 11, timerOptions: [0, 30, 60, 120, 180, 300], practiceTimers: [0, 60, 120, 180, 300], standardTimer: 180, maxPlayers: 12 },
   actors: [],
 };
 /** A course's display name: an Official Course always shows its current name, whatever name was saved with it. */

@@ -717,7 +717,8 @@ function updateTimers() {
       el.dataset.shown = text;
       el.innerHTML = `${icon("timer")}<span>${text}</span>`;
     }
-    el.classList.toggle("low", left <= 10_000);
+    el.classList.toggle("warn", left < 60_000 && left >= 15_000);
+    el.classList.toggle("low", left < 15_000);
   });
 }
 setInterval(updateTimers, 250);

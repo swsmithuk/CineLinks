@@ -4,8 +4,8 @@
  * the same name, theme, icon, description and difficulty, with new pairings at 9 and 18 holes.
  *
  * Each edition and length has two codes, each its own CourseBook and leaderboard:
- *   U…  Untimed: no clock; counts for stats, XP and trophies, never on a leaderboard.
- *   R…  Ranked: 120 seconds a hole; rounds started during the month count on that month's
+ *   U…  Casual: no clock; counts for stats, XP and trophies, never on a leaderboard.
+ *   R…  Competitive (shown as such; "Ranked" in code): 3 minutes a hole (December 2026: 2); rounds started during the month count on that month's
  *       leaderboard, best verified score per player (replays may improve it).
  * Code: kind + course prefix (2) + month number (2, from December 2026) + length (9 or X).
  * Past editions stay as they are (boards, winners, personal bests) and unfinished rounds can be
@@ -15,7 +15,10 @@
 import data from "../data/official-editions.json";
 import type { CourseDef } from "./engine/courses";
 
-export const RANKED_SECONDS = 120;
+/** Competitive clock per hole: 3 minutes (the standard) from January 2027; December 2026, already
+ *  live, keeps the 2 minutes it opened with. */
+export const RANKED_SECONDS = 180;
+export const secondsFor = (i: number) => (i === 0 ? 120 : RANKED_SECONDS);
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 /** Two-letter code prefixes, mirrored in cl_official_family() in the database. */
 export const PREFIX: Record<string, string> = {
@@ -75,7 +78,7 @@ export function editionInfo(family: string, now = Date.now()) {
     fallback: i !== monthIndex(now),
     untimed: codes("U"),
     ranked: codes("R"),
-    seconds: RANKED_SECONDS,
+    seconds: secondsFor(i),
     past: [...BUILT.get(family)!.keys()].filter((k) => k < i).sort((a, b) => b - a).map((k) => ({ index: k, label: monthLabel(k), ranked: { "9": editionCode("R", family, k, "9"), "18": editionCode("R", family, k, "18") } })),
   };
 }
@@ -101,7 +104,7 @@ export function editionCourses(families: { id: string; name: string; description
             description: f.description,
             creator: "6° to the pin",
             createdAt: monthStart(i),
-            settings: { holes: holes.length, timer: kind === "R" ? RANKED_SECONDS : 0, difficulty: f.difficulty },
+            settings: { holes: holes.length, timer: kind === "R" ? secondsFor(i) : 0, difficulty: f.difficulty },
             holes,
             icon: f.icon,
             visibility: "public",

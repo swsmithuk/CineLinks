@@ -48,6 +48,10 @@ const DIFF_ORDER = { easy: 0, medium: 1, hard: 2 };
 const byDifficulty = () => families().map((f, i) => [f, i]).sort((a, b) => (DIFF_ORDER[a[0].difficulty] ?? 1) - (DIFF_ORDER[b[0].difficulty] ?? 1) || a[1] - b[1]).map(([f]) => f);
 /** A clock length in words: "60 seconds", "2 minutes". */
 export const clockWords = (sec) => (sec % 60 ? `${sec} seconds` : `${sec / 60} minute${sec === 60 ? "" : "s"}`);
+/** Short form: "90s", "3 min". */
+export const clockShort = (sec) => (sec % 60 ? `${sec}s` : `${sec / 60} min`);
+/** The longest a timed round can take: every hole's clock run out (the clock resets each hole). */
+export const maxPlayWords = (sec) => (sec ? `Up to ${Math.round((9 * sec) / 60)} minutes for 9 holes, ${Math.round((18 * sec) / 60)} for 18.` : "");
 const nameOf = (r) => r.display_name || r.username || "Player";
 // The Leaderboards course picker: this month's Ranked board, earlier months, and the launch boards (kept as they were).
 const edOptions = (f) => [
@@ -137,7 +141,7 @@ export async function officialScreen() {
   // Permanent courses, in mint: always open, unlike the limited-time Tour championships.
   app.innerHTML = `<section class="screen official">
     ${topbar({ center: '<span class="tb-title">Official Courses</span>' })}
-    <p class="muted small intro">Twelve permanent courses, easiest first, with a fresh edition every month: new pairings at 9 and 18 holes, the same for everyone. Play untimed for fun, or Ranked against the clock for the monthly leaderboards. Limited-time championships are on <a href="/tour" data-link>The 6° Tour</a>.</p>
+    <p class="muted small intro">Twelve permanent courses, easiest first, with a fresh edition every month: new pairings at 9 and 18 holes, the same for everyone. Play Casual (untimed) for fun, or Competitive against the clock for the monthly leaderboards. Limited-time championships are on <a href="/tour" data-link>The 6° Tour</a>.</p>
     ${families()[0]?.edition ? `<p class="notice small refresh-note">${icon("calendar-days")}<span><b>${esc(families()[0].edition.label)} editions.</b> Next refresh: ${esc(nextRefreshWords())}.</span></p>` : ""}
     <div class="off-filters">
       <div>${segmented("ostatus", ["all", "played", "new"], offFilter.status, (o) => ({ all: "All courses", played: "Previously played", new: "Not yet played" })[o])}</div>
@@ -215,7 +219,7 @@ function familyCard(f, isFeatured = false) {
   // Each length in its own labelled pill, then the Ranked option with its clock.
   const pill = (label, value, cls = "") => `<span class="len-pill${cls}"><small>${label}</small><b>${value}</b></span>`;
   const secs = f.edition?.seconds ?? f.timed?.seconds;
-  const pills = [c9 && pill("9 holes", `Par ${c9.par}`), c18 && pill("18 holes", `Par ${c18.par}`), secs && pill(`${icon("timer")}Ranked`, `${secs}s a hole`, " timed")].filter(Boolean).join("");
+  const pills = [c9 && pill("9 holes", `Par ${c9.par}`), c18 && pill("18 holes", `Par ${c18.par}`), secs && pill(`${icon("timer")}Competitive`, `${clockShort(secs)} a hole`, " timed")].filter(Boolean).join("");
   return `<li class="family-card${isFeatured ? " is-featured" : ""}"><a class="row fam-head" href="/c/${esc(famCode(f, sel))}" data-link data-family="${esc(f.id)}"><span class="course-ico">${icon(f.icon)}</span>
     <div class="grow"><h3>${esc(f.name)}</h3><span class="anytime">${icon("calendar-days")}${f.edition ? `${esc(f.edition.label)} edition` : "Play anytime"}</span><p class="small muted">${esc(f.description)}</p></div>${icon("chevron-right", "chev")}</a>
     <div class="fam-lens">${pills}</div>
@@ -247,7 +251,7 @@ export function leaderboardsScreen() {
     <div id="lb-filters"></div>
     <div id="lb-body"><p class="muted center">Loading…</p></div>
     ${signedIn() ? "" : `<div class="card nudge">${icon("trophy")}<span>Sign in to be ranked and to see how your friends are doing.</span><button class="small-btn primary" data-auth="create">Join</button></div>`}
-    <p class="tiny muted center lb-rules">Only verified results count. Daily and Weekly: your first round. Official Courses: each month's Ranked edition ranks your best Ranked round, one place per player; 9 and 18 holes separately. Untimed rounds don't rank. Ties share a place.</p>
+    <p class="tiny muted center lb-rules">Only verified results count. Daily and Weekly: your first round. Official Courses: each month's Competitive edition ranks your best Competitive round, one place per player; 9 and 18 holes separately. Casual rounds don't rank. Ties share a place.</p>
   </section>`;
   bindSegmented(app.querySelector(".chips-scroll"), (k, v) => {
     lb[k] = v;
@@ -271,7 +275,7 @@ function filters() {
     ${lb.board === "course" || lb.board === "xp" ? `<div class="chips-scroll">${segmented("period", ["all", "month", "week"], lb.period, (o) => ({ all: "All time", month: "30 days", week: "7 days" })[o])}</div>` : ""}
     ${lb.board === "daily" ? dayPicker() : ""}
     ${lb.board === "weekly" ? weekPicker() : ""}
-    ${lb.board === "course" && f ? `<a class="small-btn ghost" href="/c/${esc(famCode(f, lb.length, true))}" data-link>${icon("play")}Play ${esc(f.name)} (${lb.length} holes, Ranked)</a>` : ""}`;
+    ${lb.board === "course" && f ? `<a class="small-btn ghost" href="/c/${esc(famCode(f, lb.length, true))}" data-link>${icon("play")}Play ${esc(f.name)} (${lb.length} holes, Competitive)</a>` : ""}`;
   bindSegmented(el, (k, v) => ((lb[k] = v), k === "length" && setLen(v), filters(), load()));
   $("#lb-family")?.addEventListener("change", (e) => ((lb.family = e.target.value), (lb.ed = "cur"), filters(), load()));
   $("#lb-edition")?.addEventListener("change", (e) => ((lb.ed = e.target.value), filters(), load()));

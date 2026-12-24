@@ -125,8 +125,11 @@ for (let w = 1; w <= 53; w++) {
   const avoid = new Set(courses.filter((c) => c.family === id).flatMap((c) => c.holes.flatMap((h) => [h.start, h.target])));
   const holes = (kept?.holes as Hole[] | undefined) ?? generate(actors.filter(theme.pool), 9, "medium", seededRng(5_000_011 + w * 7907), avoid);
   if (!holes) throw new Error(`Could not build week ${w}`);
-  const c = course(code, `Weekly Challenge: ${theme.weekly}`, `Week ${w}. Your first finished round this week counts in the standings.`, theme.icon, id, "medium", holes, { week: w });
+  const c = course(code, `Weekly Challenge: ${theme.weekly}`, `Week ${w}. ${w >= 2 ? "3 minutes a hole. " : ""}Your first finished round this week counts in the standings.`, theme.icon, id, "medium", holes, { week: w });
   if (kept) c.createdAt = kept.createdAt;
+  // Weekly Challenges are timed at the standard 3 minutes a hole from week 2 (28 December 2026);
+  // week 1, already live, keeps the untimed rules it opened with.
+  if (w >= 2) c.settings.timer = 180;
   courses.push(c);
   if (w <= 3) check(c);
 }

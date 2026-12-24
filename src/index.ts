@@ -15,6 +15,10 @@ import { serveStatic, type Preview } from "./static";
 import { accountsConfig, accountsOn, authUser, cleanImport, deleteUser, insertIgnore, reauthenticated, rpc, select } from "./accounts";
 import { courseStub, familiesNow, featured, isOpen, nextRefresh, OFFICIAL, officialList, weeklyList } from "./official";
 import { parseEdition, rankedNow } from "./editions";
+/** The Daily Challenge is timed at the standard 3 minutes from 25 December 2026; earlier days keep
+ *  the rules they were played under (untimed). Set by the server, so it can't be changed. */
+const DAILY_TIMED_FROM = dailyNumber(Date.UTC(2026, 11, 25));
+const dailyTimer = (n: number) => (n >= DAILY_TIMED_FROM ? RULES.standardTimer : 0);
 import { editionOf, syncTour, tourCalendar, tourLive } from "./tour";
 
 export { GameRoom } from "./room";
@@ -203,7 +207,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     return json({ name: actor.name }, 200, { "cache-control": "no-store" });
   }
 
-  // GET /api/daily: today's Daily Challenge (the same for everyone).
+  // GET /api/daily: today's Daily Challenge (the same for everyone), with its clock.
   if (parts[1] === "daily" && req.method === "GET") {
     const now = Date.now();
     const today = dailyNumber(now);
@@ -214,7 +218,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       return json({ error: number > today ? `Daily #${number} hasn't happened yet. Today is #${today}.` : "Daily Challenges are numbered from #1." }, 404);
     const hole = dailyHole(ACTORS, number);
     return json(
-      { number, today, par: hole.par, start: hole.start, target: hole.target, nextAt: nextDailyAt(now) },
+      { number, today, par: hole.par, start: hole.start, target: hole.target, nextAt: nextDailyAt(now), timer: dailyTimer(number) },
       200,
       { "cache-control": "public, max-age=60" },
     );
@@ -235,7 +239,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const name = cleanName(body.name) || (solo ? "You" : "") || firstPassName;
     if (!name) return json({ error: "Please enter your name" }, 400);
     let settings = daily
-      ? sanitizeSettings({ mode: "quick", difficulty: "medium", timer: 0 })
+      ? sanitizeSettings({ mode: "quick", difficulty: "medium", timer: dailyTimer(daily) })
       : sanitizeSettings(body.settings);
     // Quick Duel: one pairing. Pass & Play names every player up front (one device).
     const duelRaw = (body.duel && typeof body.duel === "object" ? body.duel : null) as { style?: unknown; players?: unknown; names?: unknown } | null;

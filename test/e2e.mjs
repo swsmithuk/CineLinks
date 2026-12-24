@@ -124,12 +124,15 @@ async function onboardingAndQuickPlay() {
   await p.page.waitForSelector(".modes");
   step("How to play reopens the carousel any time");
 
-  // Quick Play: a short setup (Medium, All actors, untimed for new players), no name needed.
+  // Quick Play (Practice): a short setup (Medium, All actors, 3 minutes a hole for new players), no name needed.
   await p.page.click("[data-home=quick]");
   await p.page.waitForSelector("#start-quick");
   assert.equal(await text(p, ".tb-title"), "Practice", "shown as Practice; /quick and stored games unchanged");
   await p.page.waitForSelector("[data-seg=difficulty] [data-value=medium][aria-pressed=true]");
-  await p.page.waitForSelector("[data-seg=timer] [data-value='0'][aria-pressed=true]");
+  await p.page.waitForSelector("[data-seg=timer] [data-value='180'][aria-pressed=true]");
+  assert.deepEqual(await p.page.$$eval("[data-seg=timer] [data-value]", (b) => b.map((x) => x.dataset.value)), ["0", "60", "120", "180", "300"], "Practice: untimed, 1, 2, 3 or 5 minutes");
+  // Untimed from here on (remembered), so the rest of this walk-through is unchanged.
+  await p.page.click("[data-seg=timer] [data-value='0']");
   assert.equal(await p.page.inputValue("#setup-category"), "all");
   const cats = await p.page.$$eval("#setup-category option", (o) => o.map((x) => x.value));
   assert.ok(cats.includes("classic") && cats.includes("modern"), "categories with enough actors are offered");
@@ -762,8 +765,9 @@ async function continueGames() {
   await p.page.click("#m-ok");
   await p.page.waitForSelector("#continue .count");
   assert.equal(await text(p, "#continue .count"), "1");
-  // A Quick Play game too, then Home (Quick Play is untimed: same guard, no timer note).
+  // A Quick Play game too, untimed, then Home (same guard, no timer note).
   await p.page.click("[data-home=quick]");
+  await p.page.click("[data-seg=timer] [data-value='0']");
   await p.page.click("#start-quick");
   await p.page.waitForSelector("#d-movie");
   const quickCode = p.page.url().split("/").pop();
@@ -1224,7 +1228,7 @@ async function records() {
   await playSteps(a, [[`Film One ${id}`, X], [`Film Two ${id}`, Y], [`Film Three ${id}`, T]]);
   await a.page.waitForSelector("#benchmarks .ach:has-text('First route recorded')");
   // Made-up films are recorded, but never shown as a route to anyone: the shortest route uses genuine credits only.
-  assert.match(await text(a, "#benchmarks"), /Personal best\s*3 strokes[\s\S]*Community record\s*3 strokes[\s\S]*Shortest known route\s*None known yet/);
+  assert.match(await text(a, "#benchmarks"), /Personal best\s*3 strokes[\s\S]*Community record(?: \(timed\))?\s*3 strokes[\s\S]*Shortest known route\s*None known yet/);
   await shot(a, "70-records-first");
   step("first route recorded; personal best and community record shown; an unvalidated route is never shown as the shortest");
 
@@ -1234,7 +1238,7 @@ async function records() {
   await a.page.waitForSelector("#benchmarks .ach.gold:has-text('New community record')");
   assert.match(await text(a, "#benchmarks"), /Provisional/);
   assert.match(await text(a, ".ach-more"), /New personal best/);
-  assert.match(await text(a, "#benchmarks"), /Community record\s*2 strokes/);
+  assert.match(await text(a, "#benchmarks"), /Community record(?: \(timed\))?\s*2 strokes/);
   step("shorter route: new community record (provisional) and new personal best; 'The Film One' matched 'Film One'");
 
   // Another player, other direction of the same pairing: the record is matched.
@@ -1459,7 +1463,7 @@ async function sharing() {
   // The card opens this month's edition (Untimed by default).
   const hw = (await (await fetch(BASE + "/api/meta")).json()).families.find((f) => f.id === "hollywood").edition;
   await p.page.waitForSelector(`.course-hero :text('${hw.untimed["18"]}')`);
-  assert.match(await text(p, ".course-hero"), new RegExp(`Official course[\\s\\S]*Hollywood Hills[\\s\\S]*${hw.label} · Untimed[\\s\\S]*6° to the pin`, "i"));
+  assert.match(await text(p, ".course-hero"), new RegExp(`Official course[\\s\\S]*Hollywood Hills[\\s\\S]*${hw.label} · Casual[\\s\\S]*6° to the pin`, "i"));
   const info = await (await fetch(BASE + `/api/courses/${hw.untimed["18"]}`)).json();
   assert.equal(info.holeCount, 18);
   assert.equal(info.holes, null, "actors stay hidden");
@@ -2155,7 +2159,7 @@ async function competition() {
   const H = `.family-card:has([data-family="${f0.id}"])`;
   const off = (meta.official ?? []).reduce((m, c) => ((m[c.code] = c), m), {});
   assert.equal(await count(guest, ".family-card .len, [data-seg=olen]"), 0);
-  assert.deepEqual(await guest.page.$$eval(`${H} .len-pill`, (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim())), [`9 HOLES Par ${off[E0.untimed["9"]].par}`, `18 HOLES Par ${off[E0.untimed["18"]].par}`, `RANKED 120s a hole`]);
+  assert.deepEqual(await guest.page.$$eval(`${H} .len-pill`, (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim())), [`9 HOLES Par ${off[E0.untimed["9"]].par}`, `18 HOLES Par ${off[E0.untimed["18"]].par}`, `COMPETITIVE 2 min a hole`]);
   assert.match(await text(guest, `${H} .anytime`), new RegExp(`${E0.label} edition`));
   assert.match(await text(guest, ".refresh-note"), new RegExp(`${E0.label} editions\\. Next refresh: 1 \\w+ \\d{4} \\((in \\d+ days|tomorrow|today)\\)`));
   // No Featured section: every permanent course is listed once, under "All courses", each marked "Play anytime".
@@ -2207,16 +2211,16 @@ async function competition() {
   const TE = tf.edition;
   await guest.page.goto(BASE + `/c/${TE.untimed["9"]}`);
   await guest.page.waitForSelector("[data-seg=clock] [data-value='off'][aria-pressed=true]");
-  assert.match(await text(guest, "#mode-note"), /Untimed: no clock\.\s*Counts towards your stats, XP and trophies, but not the leaderboard/);
+  assert.match(await text(guest, "#mode-note"), /Casual: no clock\.\s*Counts towards your stats, XP and trophies, but not the leaderboard/);
   assert.match(await text(guest, ".edition-line"), new RegExp(`${TE.label} edition\\.\\s*Next refresh`));
   assert.equal(await guest.page.getAttribute("[data-play-len='18']", "data-code"), TE.untimed["18"]);
   await guest.page.click("[data-seg=clock] [data-value='on']");
-  assert.match(await text(guest, "#mode-note"), /Ranked: 2 minutes a hole\.[\s\S]*best verified round this month[\s\S]*Replay to improve it/);
+  assert.match(await text(guest, "#mode-note"), /Competitive: 2 minutes a hole\.\s*Up to 18 minutes for 9 holes, 36 for 18\.[\s\S]*best verified round this month[\s\S]*Replay to improve it/);
   assert.equal(await guest.page.getAttribute("[data-play-len='9']", "data-code"), TE.ranked["9"]);
   assert.equal(await guest.page.getAttribute("[data-play-len='18']", "data-code"), TE.ranked["18"]);
-  assert.match(await text(guest, "[data-play-len='18']"), /Play 18-hole course\s*Ranked · 2 minutes a hole/);
+  assert.match(await text(guest, "[data-play-len='18']"), /Play 18-hole course\s*Competitive · 2 minutes a hole/);
   // The Untimed page has no leaderboard of its own; the Ranked page has this month's, by length, with the archive.
-  assert.match(await text(guest, "#leaderboard"), /Untimed rounds count towards your stats, XP and trophies, not the leaderboard/);
+  assert.match(await text(guest, "#leaderboard"), /Casual rounds count towards your stats, XP and trophies, not the leaderboard/);
   await guest.page.goto(BASE + `/c/${TE.ranked["18"]}`);
   await guest.page.waitForSelector("#timed-note");
   assert.match(await text(guest, "#timed-note"), /Timed course: 2 minutes a hole/);
@@ -2392,7 +2396,7 @@ async function competition() {
   await gus.page.waitForSelector(".lb li:has-text('gus')");
   assert.equal(await count(gus, ".lb li:has-text('gus')"), 1, "one entry per player");
   assert.match(await text(gus, ".lb li:has-text('gus') .lb-score"), /\b9\b/);
-  assert.match(await text(gus, ".lb-rules"), /best Ranked round[\s\S]*Untimed rounds don't rank/);
+  assert.match(await text(gus, ".lb-rules"), /best Competitive round[\s\S]*Casual rounds don't rank/);
   await gus.page.goto(BASE + `/c/${nine}#leaderboard`);
   await gus.page.waitForSelector("#leaderboard table.board");
   assert.match(await text(gus, "#leaderboard table.board"), /gus[\s\S]*\b9\b/i);
@@ -2656,7 +2660,7 @@ try {
   assert.deepEqual(errors, [], "browser errors:\n" + errors.join("\n"));
   console.log("All end-to-end checks passed");
 } catch (e) {
-  console.error("FAILED:", e.message);
+  console.error("FAILED:", e.message, process.env.STACK ? e.stack : "");
   if (SHOTS)
     for (const o of open)
       await o.page.screenshot({ path: `${SHOTS}/fail-${o.label}.png`, fullPage: true }).catch(() => {});

@@ -27,8 +27,11 @@ describe("monthly Official Course editions", () => {
     const fams = officialData.families.map((f) => f.id);
     for (const m of months) expect(Object.keys(m.courses).sort()).toEqual([...fams].sort());
     const c = OFFICIAL.get("RHWAB9")!;
-    expect(c).toMatchObject({ name: "Hollywood Hills", icon: "star", family: "hollywood", settings: { holes: 9, timer: 120, difficulty: "medium" } });
+    expect(c).toMatchObject({ name: "Hollywood Hills", icon: "star", family: "hollywood", settings: { holes: 9, timer: 180, difficulty: "medium" } });
     expect(OFFICIAL.get("UHWABX")!.settings).toMatchObject({ holes: 18, timer: 0 });
+    // December 2026 keeps the 2 minutes it opened with; from January the standard 3 minutes.
+    expect(OFFICIAL.get("RHWAA9")!.settings.timer).toBe(120);
+    expect(editionInfo("hollywood", DEC_2026).seconds).toBe(120);
     expect(OFFICIAL.get("UHWAB9")!.holes).toEqual(c.holes);
     // Chained holes, each pairing once per edition, and nothing shared with the month before.
     for (const [i, m] of months.entries())

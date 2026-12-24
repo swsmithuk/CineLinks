@@ -6,7 +6,7 @@
 import { courseUrl, markShared, shareSheet, track } from "./share.js";
 import { isTourCode, tourData } from "./tour.js";
 import { accountsEnabled, removeCourseFromAccount, saveCourseToAccount, signedIn, syncCourses } from "./account.js";
-import { clockWords, courseByCode, editionLabel, editionOf, famCode, familyOf, isTimedCode, nextRefreshWords, setLen } from "./competition.js";
+import { clockWords, courseByCode, editionLabel, editionOf, famCode, familyOf, isTimedCode, nextRefreshWords, setLen, clockShort, maxPlayWords } from "./competition.js";
 import { openCourseRound } from "./home.js";
 import { sendToFriend } from "./clubhouse.js";
 import {
@@ -503,7 +503,7 @@ export async function startCourseAttempt(code, name, btn) {
     const src = courseSource(code);
     if (src) (markShared(code, src), track("start", src));
     const ed = editionOf(familyOf(code), code);
-    if (ed && !ed.ranked) toast("Untimed round: it counts towards your stats, XP and trophies, not the leaderboard");
+    if (ed && !ed.ranked) toast("Casual round: it counts towards your stats, XP and trophies, not the leaderboard");
     else if (ed && !r.competitive) toast("This edition has ended: a practice round, off its leaderboard");
     else if (!r.competitive && !ed) toast(officialCourse(code) && !code.startsWith("WEEK") ? "Your best round on this course counts on the leaderboard" : "Practice round: your first result stays on the leaderboard");
     navigate(`/room/${r.code}`);
@@ -1070,7 +1070,7 @@ export async function coursePage(code) {
     play = `<form id="play-course" class="stack len-actions">
       ${store.get("name") ? "" : `<div><label for="pc-name">Your name</label><input id="pc-name" maxlength="20" autocomplete="nickname" placeholder="Shown on the leaderboard"></div>`}
       ${editionIntro(fam, code, ed)}
-      <div class="clock-pick"><span class="small muted">How to play</span>${segmented("clock", ["off", "on"], timedPage && (!ed || ed.current) ? "on" : "off", (o) => (o === "off" ? "Untimed" : `Ranked · ${secsOf(fam)}s a hole`))}
+      <div class="clock-pick"><span class="small muted">How to play</span>${segmented("clock", ["off", "on"], timedPage && (!ed || ed.current) ? "on" : "off", (o) => (o === "off" ? "Casual · untimed" : `Competitive · ${clockShort(secsOf(fam))} a hole`))}
         <p class="small mode-note" id="mode-note">${modeNote(fam, timedPage && (!ed || ed.current))}</p></div>
       <div id="len-btns">${lenButtons(fam, timedPage && (!ed || ed.current), code, c, open)}</div>
     </form>`;
@@ -1094,7 +1094,7 @@ export async function coursePage(code) {
       <span class="course-ico big">${icon(c.icon || "flag")}</span>
       <p class="eyebrow">${weekly ? `${icon("calendar-check")}Weekly Challenge · Week ${weekly.week}` : official ? `${icon("badge-check")}Official course` : "Course challenge"} · ${esc(code)}</p>
       <h2>${esc(c.name)}</h2>
-      ${official && !weekly ? `<p><span class="anytime">${icon(ed ? (ed.ranked ? "timer" : "calendar-days") : "infinity")}${ed ? `${esc(editionLabel(fam, code) ?? "")} · ${ed.ranked ? "Ranked" : "Untimed"}` : fam?.edition ? "Launch edition" : "Play anytime"}</span></p>` : ""}
+      ${official && !weekly ? `<p><span class="anytime">${icon(ed ? (ed.ranked ? "timer" : "calendar-days") : "infinity")}${ed ? `${esc(editionLabel(fam, code) ?? "")} · ${ed.ranked ? "Competitive" : "Casual"}` : fam?.edition ? "Launch edition" : "Play anytime"}</span></p>` : ""}
       <p class="muted">${official ? "Curated by <b>6° to the pin</b>" : `by <b>${esc(c.creator)}</b>`}${c.isCreator ? " (you)" : ""}${c.archived ? ' · <span class="tag wait">Archived</span>' : ""}</p>
       ${official ? "" : `<p class="hero-vis">${visTag(c.visibility)}</p>`}
       ${c.description ? `<p>${esc(c.description)}</p>` : ""}
@@ -1129,7 +1129,7 @@ export async function coursePage(code) {
     ${c.isCreator ? creatorPanel(c, code) : ""}
     <div class="card" id="leaderboard"><h3>${icon("trophy", "gold")} Leaderboard${fam && !weekly ? ` <span class="muted small">· ${esc(ed ? editionLabel(fam, code) ?? "" : "Launch edition")} · ${c.holeCount} holes</span>` : ""}</h3>
       ${fam && !weekly ? officialBoardNav(fam, code, c, ed, timedPage) : ""}
-      ${ed && !ed.ranked ? `<p class="muted small">Untimed rounds count towards your stats, XP and trophies, not the leaderboard.</p><a class="btn block" href="/c/R${esc(code.slice(1))}#leaderboard" data-link>${icon("list-ordered")}${esc(editionLabel(fam, code) ?? "")} Ranked leaderboard</a>` : boardTable(c)}
+      ${ed && !ed.ranked ? `<p class="muted small">Casual rounds count towards your stats, XP and trophies, not the leaderboard.</p><a class="btn block" href="/c/R${esc(code.slice(1))}#leaderboard" data-link>${icon("list-ordered")}${esc(editionLabel(fam, code) ?? "")} Ranked leaderboard</a>` : boardTable(c)}
       ${(official || weekly) && accountsEnabled() ? `<a class="btn block field" href="/leaderboards?${weekly ? `board=weekly` : `board=course&code=${esc(code)}`}" data-link>${icon("list-ordered")}Verified rankings: everyone and friends</a>` : ""}</div>
     ${c.finished ? compareSection(c) : `<p class="muted small center">${played ? "Finish the course" : "Play the course"} to compare scorecards and see everyone's routes.</p>`}
   </section>`;
@@ -1171,12 +1171,12 @@ export async function coursePage(code) {
   $("#route-hole")?.addEventListener("change", (e) => ($("#route-list").innerHTML = holeRoutes(c, Number(e.target.value))));
 }
 
-const secsOf = (fam) => fam.edition?.seconds ?? fam.timed?.seconds ?? 120;
+const secsOf = (fam) => fam.edition?.seconds ?? fam.timed?.seconds ?? 180;
 /** Untimed or Ranked, said before the player starts. */
 function modeNote(fam, ranked) {
   return ranked
-    ? `<b>Ranked: ${clockWords(secsOf(fam))} a hole.</b> Your best verified round${fam.edition ? ` this month` : ""} goes on the ${esc(fam.edition?.label ?? "")} leaderboard (9 and 18 holes separately). Replay to improve it.`
-    : `<b>Untimed: no clock.</b> Counts towards your stats, XP and trophies, but not the leaderboard.`;
+    ? `<b>Competitive: ${clockWords(secsOf(fam))} a hole.</b> ${maxPlayWords(secsOf(fam))} Your best verified round${fam.edition ? ` this month` : ""} goes on the ${esc(fam.edition?.label ?? "")} leaderboard (9 and 18 holes separately). Replay to improve it.`
+    : `<b>Casual: no clock.</b> Counts towards your stats, XP and trophies, but not the leaderboard.`;
 }
 /** Which edition is live, when the next one comes, and (on an earlier edition) that new rounds use the live one. */
 function editionIntro(fam, code, ed) {
@@ -1210,7 +1210,7 @@ function lenButtons(fam, timed, code, c, open) {
     const info = cc === code ? { par: c.par } : courseByCode(cc);
     if (!info) return "";
     const round = cc === code && open ? { code: open.roomCode } : openCourseRound(cc);
-    const clock = timed ? `<em>Ranked · ${clockWords(secsOf(fam))} a hole</em>` : "";
+    const clock = timed ? `<em>Competitive · ${clockWords(secsOf(fam))} a hole</em>` : "";
     if (round)
       return `<a class="btn primary block big len-play" href="/room/${esc(round.code)}" data-link data-resume-len="${n}">${icon("circle-play")}<span>Continue ${n}-hole${timed ? " ranked" : ""} round${clock}</span><small>Par ${info.par}</small></a>`;
     return `<button class="${n === "9" ? "primary " : ""}block big len-play${timed ? " timed" : ""}" type="submit" data-play-len="${n}" data-code="${esc(cc)}">${icon(timed ? "timer" : "flag")}<span>Play ${n}-hole course${clock}</span><small>Par ${info.par}</small></button>`;

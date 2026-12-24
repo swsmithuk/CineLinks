@@ -3,7 +3,7 @@
 // actors); rankings, standings, history and trophies from Supabase. A player's
 // first round of each course is their ranked round (registered by the server);
 // guests and replays play unranked.
-import { $, api, app, bindSegmented, esc, icon, meta, modal, navigate, segmented, store, toast, toPar, topbar } from "./core.js";
+import { $, api, app, bindSegmented, esc, icon, meta, modal, navigate, segmented, store, toast, timerLabel, toPar, topbar } from "./core.js";
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { boardHtml, clockWords } from "./competition.js";
 import { openCourseRound } from "./home.js";
@@ -106,7 +106,7 @@ export async function loadTourTile() {
       <div class="grow"><p class="tt-eyebrow">The 6° Tour · <span class="tt-tier">${TIER[e.tier]}</span></p>
         <h2 class="tt-name">${esc(e.name)}</h2>
         <p class="tt-desc">${esc(e.description)}</p></div></div>
-    <p class="tt-meta"><span>${icon("flag")}9 or 18 holes</span><span>${icon("timer")}${e.timer}s a hole</span>
+    <p class="tt-meta"><span>${icon("flag")}9 or 18 holes</span><span>${icon("timer")}${timerLabel(e.timer)} a hole</span><span>${icon("hourglass")}Up to ${Math.round((9 * e.timer) / 60)} min (9) · ${Math.round((18 * e.timer) / 60)} min (18)</span>
       <span>${icon("hourglass")}${e.ranked ? `<b data-tour-ends="${e.endsAt}">${left(e.endsAt - now(d))}</b> left` : "Replay"}</span></p>
     <div class="tt-actions">
       ${open ? `<a class="btn primary grow" href="/room/${esc(open.code)}" data-link>${icon("circle-play")}Continue Championship</a>`
@@ -343,7 +343,7 @@ function drawCalendar(body, d) {
   const next = d.next;
   const badge = (e) => ({ completed: `<span class="tc-state done">Completed</span>`, live: `<span class="tc-state live">Live</span>`, upcoming: `<span class="tc-state">${startsIn(e.startsAt - t)}</span>` })[status(e, t)];
   const row = (e) => `<li><a class="tc-row ${TIER_CLASS[e.tier]} ${status(e, t) === "live" ? "is-live" : ""}" href="/tour/${esc(e.id)}" data-link>
-    ${tourEmblem(e.tier, "sm")}<div class="grow"><b>${esc(e.name)}</b><small>${dates(e)} · ${TIER[e.tier]} · ${e.timer}s a hole</small></div>${badge(e)}</a></li>`;
+    ${tourEmblem(e.tier, "sm")}<div class="grow"><b>${esc(e.name)}</b><small>${dates(e)} · ${TIER[e.tier]} · ${timerLabel(e.timer)} a hole</small></div>${badge(e)}</a></li>`;
   const months = new Map();
   for (const e of d.editions.filter((x) => x.year === d.year)) {
     const m = new Date(e.startsAt).getUTCMonth();
@@ -457,7 +457,7 @@ async function onClick(ev) {
   const e = d.live;
   if (b.dataset.tourPlay && e) return confirmEntry(e, b.dataset.len, !!b.dataset.unranked);
   if (b.dataset.tourShare && e)
-    return shareSheet({ title: "Invite friends", text: `Join me in ${e.name} on The 6° Tour: ${e.timer} seconds a hole, ${left(e.endsAt - now(d))} left. 🏆🎬`, url: `${location.origin}/tour` });
+    return shareSheet({ title: "Invite friends", text: `Join me in ${e.name} on The 6° Tour: ${timerLabel(e.timer)} a hole, ${left(e.endsAt - now(d))} left. 🏆🎬`, url: `${location.origin}/tour` });
   if (b.dataset.tourResult && e) {
     const info = JSON.parse($("#tour-body").dataset.edition || "{}");
     const best = (info.entries ?? []).filter((x) => x.finished).map((x) => `${x.code === e.codes["18"] ? 18 : 9} holes: ${x.strokes} (${toPar(x.strokes - x.par)})`);

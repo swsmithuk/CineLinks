@@ -122,7 +122,13 @@ main:has(> .screen > .topbar) { padding-top: 0; }
 .tb-title small { color: var(--text-3); font-weight: 500; font-size: .85em; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: .85rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pill .i { width: 15px; height: 15px; }
-.timer.low { color: var(--red); border-color: rgba(255,138,124,.5); animation: pulse 1s ease infinite; }
+/* Hole countdown: prominent; mint, gold under a minute, muted red under 15 seconds. */
+.pill.timer { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; padding: 6px 14px; gap: 6px;
+  color: var(--mint); border-color: rgba(121,198,160,.45); background: rgba(121,198,160,.08); transition: color .3s, border-color .3s, background .3s; }
+.pill.timer .i { width: 18px; height: 18px; }
+.timer.warn { color: var(--gold); border-color: var(--gold-line); background: rgba(230,194,122,.1); }
+.timer.low { color: #d9877c; border-color: rgba(217,135,124,.5); background: rgba(217,135,124,.1); animation: pulse 1s ease infinite; }
+@media (prefers-reduced-motion: reduce) { .timer.low { animation: none; } }
 @keyframes pulse { 50% { opacity: .55; } }
 
 /* ---------- Buttons ---------- */

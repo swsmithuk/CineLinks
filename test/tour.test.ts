@@ -36,7 +36,7 @@ describe("Tour calendar", () => {
     const codes = EDITIONS.flatMap((e) => [e.codes["9"], e.codes["18"]]);
     expect(new Set(codes).size).toBe(codes.length);
     for (const c of codes) expect(c).toMatch(/^T[A-HJ-NP-Z2-9]{5}$/);
-    for (const e of EDITIONS) expect([30, 60, 90, 120]).toContain(e.timer);
+    for (const e of EDITIONS) expect([30, 60, 90, 120, 180]).toContain(e.timer);
   });
 });
 
@@ -120,5 +120,18 @@ describe("Which championship is live", () => {
 describe("Tour lifetime", () => {
   it("is generated at least a year ahead (add the next year to data/tour-calendar.json and run npm run tour:build)", () => {
     expect(EDITIONS.at(-1)!.endsAt).toBeGreaterThan(Date.now() + 365 * DAY);
+  });
+});
+
+describe("standard timing", () => {
+  it("is 3 minutes a hole for every Tour championship not yet started; the live one keeps its clock", async () => {
+    const tour = (await import("../data/tour.json")).default as { editions: { startsAt: number; timer: number; name: string }[] };
+    const NOW = Date.UTC(2026, 11, 24);
+    for (const e of tour.editions) if (e.startsAt > NOW) expect(e.timer, e.name).toBe(180);
+    expect(tour.editions.find((e) => e.name === "The Festive Opener")?.timer).toBe(90);
+  });
+  it("times Weekly Challenges from week 2 at 3 minutes a hole; week 1 stays untimed", async () => {
+    const o = (await import("../data/official-courses.json")).default as { courses: { week?: number; settings: { timer: number } }[] };
+    for (const c of o.courses.filter((c) => c.week)) expect(c.settings.timer).toBe(c.week === 1 ? 0 : 180);
   });
 });

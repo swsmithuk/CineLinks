@@ -160,7 +160,7 @@ async function loadDailyTile() {
     tick();
     homeTick = setInterval(tick, 1000);
   } else {
-    sub.textContent = `#${dailyInfo.number} · Par ${dailyInfo.par}${streakText}`;
+    sub.textContent = `#${dailyInfo.number} · Par ${dailyInfo.par}${dailyInfo.timer ? ` · ${timerLabel(dailyInfo.timer)}` : ""}${streakText}`;
   }
 }
 
@@ -169,14 +169,16 @@ export const todayNumber = () => Math.floor((Date.now() - DAILY_EPOCH) / 8640000
 const playerName = () => store.get("name", "") || "You";
 
 /** Quick Play: no name, no setup. One tap and the first challenge appears. */
+/** Practice clock: untimed or 1, 2, 3 or 5 minutes a hole; 3 minutes unless the player chose otherwise. */
+const practiceTimer = (t) => ((meta.rules.practiceTimers ?? [0, 60, 120, 180, 300]).includes(t) ? t : 180);
 /** Quick Play setup: difficulty, actors and an optional timer, remembered for next time. */
 export function quickSetupScreen() {
   const prefs = store.get("prefs", {});
-  const s = { difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: prefs.qtimer ?? 0 };
+  const s = { difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: practiceTimer(prefs.qtimer) };
   app.innerHTML = `<section class="screen">
     ${topbar({ center: '<span class="tb-title">Practice</span>' })}
     <p class="muted lead">One challenge: connect two actors through films in as few links as you can.</p>
-    <div class="card">${setupFields(s, { per: "challenge" })}</div>
+    <div class="card">${setupFields(s, { per: "hole", timers: meta.rules.practiceTimers })}</div>
     <div class="cta-bar"><button class="primary block big" id="start-quick">${icon("zap")}Start Challenge</button></div>
   </section>`;
   bindSetupFields(app, s);
@@ -189,7 +191,7 @@ export function quickSetupScreen() {
 export async function quickStart(btn, s) {
   if (btn) btn.disabled = true;
   const prefs = store.get("prefs", {});
-  const settings = s ?? { difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: prefs.qtimer ?? 0 };
+  const settings = s ?? { difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: practiceTimer(prefs.qtimer) };
   try {
     const r = await api("/api/rooms", { name: playerName(), solo: true, settings: { ...settings, mode: "quick" } });
     saveSession(r.code, r);
@@ -652,7 +654,7 @@ export async function dailyScreen(asked = null) {
             <button class="primary block big field" id="share-daily">${icon("share-2")}Share result</button>
             <p class="small muted">Your share shows your score, not your route.</p></div>
           ${mine.route ? `<div class="card"><h3>Your route</h3>${routeList(d.start, mine.route)}</div>` : ""}`
-        : `<p class="small muted center">One attempt counts. Everyone gets the same actors today.</p>`
+        : `<p class="small muted center">${d.timer ? `${icon("timer")} ${timerLabel(d.timer)} on the clock. ` : ""}One attempt counts. Everyone gets the same actors today.</p>`
     }
     <div class="card daily-meta">
       <div><b>${icon("flame")}${streak}</b><span>day streak</span></div>

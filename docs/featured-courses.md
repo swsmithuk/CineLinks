@@ -65,3 +65,14 @@ Seven original cues in `public/sfx/` (about 70 KB in total), synthesised by
 player's first touch (mobile rule), honour the Sound effects switch in Settings (saved on the
 device), and result, round and Daily sounds are remembered per game so a reload or resumed game
 never plays them twice.
+
+## Timing and leaderboard eligibility
+
+- **Standard competitive timing:** 3 minutes (180 seconds) **per hole**. The clock resets every hole; unused time never carries over. A timed round takes at most 27 minutes for 9 holes and 54 for 18.
+- **Official Courses:** Competitive (3 minutes a hole, leaderboard eligible: the `R…` edition codes) or Casual (untimed, `U…` codes, no leaderboard entry; still counts for stats, XP and achievements). The December 2026 edition keeps the 2 minutes it opened with; January 2027 onwards use 3 minutes.
+- **Daily Challenge:** 3 minutes from Daily of 25 December 2026; earlier Dailies keep their untimed rules.
+- **Weekly Challenge:** 3 minutes a hole from week 2 (28 December 2026); week 1 keeps its untimed rules.
+- **The 6° Tour:** every championship not yet started is 3 minutes a hole; the live Festive Opener keeps 90 seconds (frozen once started).
+- **Practice (Quick Play):** untimed, 1, 2, 3 or 5 minutes a hole, 3 by default. Golf Mode, live rounds, duels and custom courses keep their configurable timers.
+- **Enforcement:** the clock comes from the course or the server (never the browser): Daily rooms are created with the server's timer, course rooms with the stored course's timer, and only a Competitive round of the live edition can rank (`rankedNow`). Deadlines are server timestamps, so a returning player sees the true time left.
+- **Countdown:** mint green, gold below 60 seconds, muted red below 15 seconds.

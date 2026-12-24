@@ -16,6 +16,10 @@ export const RULES = {
   incompletePenalty: 11,
   /** Timer choices offered to the host, in seconds. 0 means untimed. */
   timerOptions: [0, 30, 60, 120, 180, 300] as const,
+  /** Practice (solo Quick Play) timers: untimed or 1, 2, 3 or 5 minutes, 3 by default. */
+  practiceTimers: [0, 60, 120, 180, 300] as const,
+  /** Standard competitive timing, per hole (Daily, Weekly, Tour, Competitive Official Courses). */
+  standardTimer: 180,
   /** Largest number of players in one room. */
   maxPlayers: 12,
   /** Longest player name, in characters. */

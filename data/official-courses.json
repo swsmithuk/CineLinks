@@ -5195,12 +5195,12 @@
    "code": "WEEKAC",
    "kind": "generated",
    "name": "Weekly Challenge: Festive Week",
-   "description": "Week 2. Your first finished round this week counts in the standings.",
+   "description": "Week 2. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -5271,12 +5271,12 @@
    "code": "WEEKAD",
    "kind": "generated",
    "name": "Weekly Challenge: Hollywood Week",
-   "description": "Week 3. Your first finished round this week counts in the standings.",
+   "description": "Week 3. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -5347,12 +5347,12 @@
    "code": "WEEKAE",
    "kind": "generated",
    "name": "Weekly Challenge: Comedy Week",
-   "description": "Week 4. Your first finished round this week counts in the standings.",
+   "description": "Week 4. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -5423,12 +5423,12 @@
    "code": "WEEKAF",
    "kind": "generated",
    "name": "Weekly Challenge: Action Week",
-   "description": "Week 5. Your first finished round this week counts in the standings.",
+   "description": "Week 5. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -5499,12 +5499,12 @@
    "code": "WEEKAG",
    "kind": "generated",
    "name": "Weekly Challenge: English Week",
-   "description": "Week 6. Your first finished round this week counts in the standings.",
+   "description": "Week 6. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -5575,12 +5575,12 @@
    "code": "WEEKAH",
    "kind": "generated",
    "name": "Weekly Challenge: Superhero Week",
-   "description": "Week 7. Your first finished round this week counts in the standings.",
+   "description": "Week 7. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -5651,12 +5651,12 @@
    "code": "WEEKAJ",
    "kind": "generated",
    "name": "Weekly Challenge: Golden Era Week",
-   "description": "Week 8. Your first finished round this week counts in the standings.",
+   "description": "Week 8. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -5727,12 +5727,12 @@
    "code": "WEEKAK",
    "kind": "generated",
    "name": "Weekly Challenge: 90s Week",
-   "description": "Week 9. Your first finished round this week counts in the standings.",
+   "description": "Week 9. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -5803,12 +5803,12 @@
    "code": "WEEKAL",
    "kind": "generated",
    "name": "Weekly Challenge: American Week",
-   "description": "Week 10. Your first finished round this week counts in the standings.",
+   "description": "Week 10. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -5879,12 +5879,12 @@
    "code": "WEEKAM",
    "kind": "generated",
    "name": "Weekly Challenge: Academy Week",
-   "description": "Week 11. Your first finished round this week counts in the standings.",
+   "description": "Week 11. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -5955,12 +5955,12 @@
    "code": "WEEKAN",
    "kind": "generated",
    "name": "Weekly Challenge: Horror Week",
-   "description": "Week 12. Your first finished round this week counts in the standings.",
+   "description": "Week 12. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6031,12 +6031,12 @@
    "code": "WEEKAP",
    "kind": "generated",
    "name": "Weekly Challenge: Australian Week",
-   "description": "Week 13. Your first finished round this week counts in the standings.",
+   "description": "Week 13. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6107,12 +6107,12 @@
    "code": "WEEKAQ",
    "kind": "generated",
    "name": "Weekly Challenge: Hollywood Week",
-   "description": "Week 14. Your first finished round this week counts in the standings.",
+   "description": "Week 14. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6183,12 +6183,12 @@
    "code": "WEEKAR",
    "kind": "generated",
    "name": "Weekly Challenge: Comedy Week",
-   "description": "Week 15. Your first finished round this week counts in the standings.",
+   "description": "Week 15. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6259,12 +6259,12 @@
    "code": "WEEKAS",
    "kind": "generated",
    "name": "Weekly Challenge: Action Week",
-   "description": "Week 16. Your first finished round this week counts in the standings.",
+   "description": "Week 16. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6335,12 +6335,12 @@
    "code": "WEEKAT",
    "kind": "generated",
    "name": "Weekly Challenge: English Week",
-   "description": "Week 17. Your first finished round this week counts in the standings.",
+   "description": "Week 17. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6411,12 +6411,12 @@
    "code": "WEEKAU",
    "kind": "generated",
    "name": "Weekly Challenge: Superhero Week",
-   "description": "Week 18. Your first finished round this week counts in the standings.",
+   "description": "Week 18. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6487,12 +6487,12 @@
    "code": "WEEKAV",
    "kind": "generated",
    "name": "Weekly Challenge: Golden Era Week",
-   "description": "Week 19. Your first finished round this week counts in the standings.",
+   "description": "Week 19. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6563,12 +6563,12 @@
    "code": "WEEKAW",
    "kind": "generated",
    "name": "Weekly Challenge: 90s Week",
-   "description": "Week 20. Your first finished round this week counts in the standings.",
+   "description": "Week 20. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6639,12 +6639,12 @@
    "code": "WEEKAX",
    "kind": "generated",
    "name": "Weekly Challenge: American Week",
-   "description": "Week 21. Your first finished round this week counts in the standings.",
+   "description": "Week 21. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6715,12 +6715,12 @@
    "code": "WEEKAY",
    "kind": "generated",
    "name": "Weekly Challenge: Academy Week",
-   "description": "Week 22. Your first finished round this week counts in the standings.",
+   "description": "Week 22. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6791,12 +6791,12 @@
    "code": "WEEKAZ",
    "kind": "generated",
    "name": "Weekly Challenge: Horror Week",
-   "description": "Week 23. Your first finished round this week counts in the standings.",
+   "description": "Week 23. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6867,12 +6867,12 @@
    "code": "WEEKA2",
    "kind": "generated",
    "name": "Weekly Challenge: Australian Week",
-   "description": "Week 24. Your first finished round this week counts in the standings.",
+   "description": "Week 24. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -6943,12 +6943,12 @@
    "code": "WEEKA3",
    "kind": "generated",
    "name": "Weekly Challenge: Hollywood Week",
-   "description": "Week 25. Your first finished round this week counts in the standings.",
+   "description": "Week 25. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7019,12 +7019,12 @@
    "code": "WEEKA4",
    "kind": "generated",
    "name": "Weekly Challenge: Comedy Week",
-   "description": "Week 26. Your first finished round this week counts in the standings.",
+   "description": "Week 26. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7095,12 +7095,12 @@
    "code": "WEEKA5",
    "kind": "generated",
    "name": "Weekly Challenge: Action Week",
-   "description": "Week 27. Your first finished round this week counts in the standings.",
+   "description": "Week 27. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7171,12 +7171,12 @@
    "code": "WEEKA6",
    "kind": "generated",
    "name": "Weekly Challenge: English Week",
-   "description": "Week 28. Your first finished round this week counts in the standings.",
+   "description": "Week 28. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7247,12 +7247,12 @@
    "code": "WEEKA7",
    "kind": "generated",
    "name": "Weekly Challenge: Superhero Week",
-   "description": "Week 29. Your first finished round this week counts in the standings.",
+   "description": "Week 29. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7323,12 +7323,12 @@
    "code": "WEEKA8",
    "kind": "generated",
    "name": "Weekly Challenge: Golden Era Week",
-   "description": "Week 30. Your first finished round this week counts in the standings.",
+   "description": "Week 30. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7399,12 +7399,12 @@
    "code": "WEEKA9",
    "kind": "generated",
    "name": "Weekly Challenge: 90s Week",
-   "description": "Week 31. Your first finished round this week counts in the standings.",
+   "description": "Week 31. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7475,12 +7475,12 @@
    "code": "WEEKBA",
    "kind": "generated",
    "name": "Weekly Challenge: American Week",
-   "description": "Week 32. Your first finished round this week counts in the standings.",
+   "description": "Week 32. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7551,12 +7551,12 @@
    "code": "WEEKBB",
    "kind": "generated",
    "name": "Weekly Challenge: Academy Week",
-   "description": "Week 33. Your first finished round this week counts in the standings.",
+   "description": "Week 33. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7627,12 +7627,12 @@
    "code": "WEEKBC",
    "kind": "generated",
    "name": "Weekly Challenge: Horror Week",
-   "description": "Week 34. Your first finished round this week counts in the standings.",
+   "description": "Week 34. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7703,12 +7703,12 @@
    "code": "WEEKBD",
    "kind": "generated",
    "name": "Weekly Challenge: Australian Week",
-   "description": "Week 35. Your first finished round this week counts in the standings.",
+   "description": "Week 35. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7779,12 +7779,12 @@
    "code": "WEEKBE",
    "kind": "generated",
    "name": "Weekly Challenge: Hollywood Week",
-   "description": "Week 36. Your first finished round this week counts in the standings.",
+   "description": "Week 36. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7855,12 +7855,12 @@
    "code": "WEEKBF",
    "kind": "generated",
    "name": "Weekly Challenge: Comedy Week",
-   "description": "Week 37. Your first finished round this week counts in the standings.",
+   "description": "Week 37. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -7931,12 +7931,12 @@
    "code": "WEEKBG",
    "kind": "generated",
    "name": "Weekly Challenge: Action Week",
-   "description": "Week 38. Your first finished round this week counts in the standings.",
+   "description": "Week 38. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8007,12 +8007,12 @@
    "code": "WEEKBH",
    "kind": "generated",
    "name": "Weekly Challenge: English Week",
-   "description": "Week 39. Your first finished round this week counts in the standings.",
+   "description": "Week 39. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8083,12 +8083,12 @@
    "code": "WEEKBJ",
    "kind": "generated",
    "name": "Weekly Challenge: Superhero Week",
-   "description": "Week 40. Your first finished round this week counts in the standings.",
+   "description": "Week 40. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8159,12 +8159,12 @@
    "code": "WEEKBK",
    "kind": "generated",
    "name": "Weekly Challenge: Golden Era Week",
-   "description": "Week 41. Your first finished round this week counts in the standings.",
+   "description": "Week 41. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8235,12 +8235,12 @@
    "code": "WEEKBL",
    "kind": "generated",
    "name": "Weekly Challenge: 90s Week",
-   "description": "Week 42. Your first finished round this week counts in the standings.",
+   "description": "Week 42. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8311,12 +8311,12 @@
    "code": "WEEKBM",
    "kind": "generated",
    "name": "Weekly Challenge: American Week",
-   "description": "Week 43. Your first finished round this week counts in the standings.",
+   "description": "Week 43. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8387,12 +8387,12 @@
    "code": "WEEKBN",
    "kind": "generated",
    "name": "Weekly Challenge: Academy Week",
-   "description": "Week 44. Your first finished round this week counts in the standings.",
+   "description": "Week 44. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8463,12 +8463,12 @@
    "code": "WEEKBP",
    "kind": "generated",
    "name": "Weekly Challenge: Horror Week",
-   "description": "Week 45. Your first finished round this week counts in the standings.",
+   "description": "Week 45. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8539,12 +8539,12 @@
    "code": "WEEKBQ",
    "kind": "generated",
    "name": "Weekly Challenge: Australian Week",
-   "description": "Week 46. Your first finished round this week counts in the standings.",
+   "description": "Week 46. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8615,12 +8615,12 @@
    "code": "WEEKBR",
    "kind": "generated",
    "name": "Weekly Challenge: Hollywood Week",
-   "description": "Week 47. Your first finished round this week counts in the standings.",
+   "description": "Week 47. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8691,12 +8691,12 @@
    "code": "WEEKBS",
    "kind": "generated",
    "name": "Weekly Challenge: Comedy Week",
-   "description": "Week 48. Your first finished round this week counts in the standings.",
+   "description": "Week 48. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8767,12 +8767,12 @@
    "code": "WEEKBT",
    "kind": "generated",
    "name": "Weekly Challenge: Action Week",
-   "description": "Week 49. Your first finished round this week counts in the standings.",
+   "description": "Week 49. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8843,12 +8843,12 @@
    "code": "WEEKBU",
    "kind": "generated",
    "name": "Weekly Challenge: English Week",
-   "description": "Week 50. Your first finished round this week counts in the standings.",
+   "description": "Week 50. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8919,12 +8919,12 @@
    "code": "WEEKBV",
    "kind": "generated",
    "name": "Weekly Challenge: Superhero Week",
-   "description": "Week 51. Your first finished round this week counts in the standings.",
+   "description": "Week 51. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -8995,12 +8995,12 @@
    "code": "WEEKBW",
    "kind": "generated",
    "name": "Weekly Challenge: Festive Week",
-   "description": "Week 52. Your first finished round this week counts in the standings.",
+   "description": "Week 52. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
@@ -9071,12 +9071,12 @@
    "code": "WEEKBX",
    "kind": "generated",
    "name": "Weekly Challenge: Festive Week",
-   "description": "Week 53. Your first finished round this week counts in the standings.",
+   "description": "Week 53. 3 minutes a hole. Your first finished round this week counts in the standings.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
     "holes": 9,
-    "timer": 0,
+    "timer": 180,
     "difficulty": "medium"
    },
    "holes": [
