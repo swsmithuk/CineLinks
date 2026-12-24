@@ -71,7 +71,7 @@ Operator and contact details are Worker variables in `wrangler.jsonc`
 ## Confirmed (24 December 2026)
 
 - Operator: Stephen Smith. Governing law: Queensland, Australia.
-- Database region: the European Union for now, moving to Asia Pacific (Sydney). Update `DATA_REGION` when the move is done.
+- Database region: the European Union, kept there deliberately for European players (decided 24 December 2026). If it ever moves, update `DATA_REGION`.
 - Support and privacy e-mail addresses: still to come (`SUPPORT_EMAIL`, `PRIVACY_EMAIL`).
 
 ## Open legal questions for you
