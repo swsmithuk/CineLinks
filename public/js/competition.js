@@ -235,6 +235,8 @@ export function leaderboardsScreen() {
   const q = new URLSearchParams(location.search);
   if (q.get("board")) lb.board = q.get("board");
   if (q.get("family")) lb.family = q.get("family");
+  if (/^\d{1,5}$/.test(q.get("day") ?? "")) lb.day = Number(q.get("day"));
+  if (/^\d{1,5}$/.test(q.get("week") ?? "")) lb.week = Number(q.get("week"));
   lb.length = lenNow();
   lb.ed = "cur";
   if (q.get("code")) {
@@ -245,6 +247,7 @@ export function leaderboardsScreen() {
   if (!["daily", "weekly", "course", "xp"].includes(lb.board)) lb.board = "weekly";
   lb.family ??= families()[0]?.id ?? null;
   if (!signedIn()) lb.scope = "global";
+  if (signedIn() && !myGroups) loadGroups().then((g) => g.length && $("#lb-filters") && filters());
   app.innerHTML = `<section class="screen leaderboards">
     ${topbar({ center: '<span class="tb-title">Leaderboards</span>' })}
     <div class="chips-scroll">${segmented("board", ["weekly", "daily", "course", "xp"], lb.board, (o) => ({ weekly: "Weekly", daily: "Daily", course: "Courses", xp: "Rankings" })[o])}</div>
@@ -268,7 +271,7 @@ function filters() {
   const f = families().find((x) => x.id === lb.family);
   const el = $("#lb-filters");
   el.innerHTML = `
-    ${signedIn() ? `<div class="chips-scroll">${segmented("scope", ["global", "friends"], lb.scope, (o) => (o === "global" ? "Everyone" : "Friends"))}</div>` : ""}
+    ${scopeHtml(lb.scope)}
     ${lb.board === "course" ? `<div class="row lb-course"><select id="lb-family" class="select grow" aria-label="Course">${families().map((x) => `<option value="${esc(x.id)}" ${x.id === lb.family ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
       ${segmented("length", ["9", "18"], lb.length, (o) => `${o} holes`)}</div>
       ${f?.edition ? `<select id="lb-edition" class="select" aria-label="Edition">${edOptions(f).map(([v, label]) => `<option value="${esc(v)}" ${v === lb.ed ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>` : ""}` : ""}
@@ -276,7 +279,8 @@ function filters() {
     ${lb.board === "daily" ? dayPicker() : ""}
     ${lb.board === "weekly" ? weekPicker() : ""}
     ${lb.board === "course" && f ? `<a class="small-btn ghost" href="/c/${esc(famCode(f, lb.length, true))}" data-link>${icon("play")}Play ${esc(f.name)} (${lb.length} holes, Competitive)</a>` : ""}`;
-  bindSegmented(el, (k, v) => ((lb[k] = v), k === "length" && setLen(v), filters(), load()));
+  bindSegmented(el, (k, v) => (k === "scope" ? (lb.scope = scopeFrom(v, lb.scope)) : (lb[k] = v), k === "length" && setLen(v), filters(), load()));
+  bindScope(el, (v) => ((lb.scope = v), filters(), load()));
   $("#lb-family")?.addEventListener("change", (e) => ((lb.family = e.target.value), (lb.ed = "cur"), filters(), load()));
   $("#lb-edition")?.addEventListener("change", (e) => ((lb.ed = e.target.value), filters(), load()));
   el.querySelectorAll("[data-step]").forEach((b) =>
@@ -303,6 +307,71 @@ function weekPicker() {
     <div class="center"><b>Week ${lb.week}${lb.week === cur ? " (now)" : ""}</b>${w ? `<small class="muted block">${esc(w.name)}</small>` : ""}
       ${lb.week === cur ? `<small class="muted block">Closes in <span data-ends="${weekEnds(cur)}">${countdown(weekEnds(cur))}</span></small>` : ""}</div>
     <button class="icon-btn" data-step="1" ${lb.week >= cur ? "disabled" : ""} aria-label="Next week">${icon("chevron-right")}</button></div>`;
+}
+
+// ---------- Who to compare with: Everyone, Friends or one of your Groups (the same on every board) ----------
+let myGroups = null;
+/** Your groups, loaded once (signed-in players only); boards re-render when they arrive. */
+export async function loadGroups() {
+  if (!signedIn()) return [];
+  myGroups ??= await rpcCall("my_groups").then((g) => g.groups ?? []).catch(() => []);
+  return myGroups;
+}
+const groupsNow = () => (signedIn() ? myGroups ?? [] : []);
+/** Choosing "Groups" picks your first group; a group is kept while it's still yours. */
+const scopeFrom = (v, cur) => (v === "groups" ? (cur.startsWith("league:") ? cur : `league:${groupsNow()[0]?.id}`) : v);
+export function scopeHtml(scope) {
+  if (!signedIn()) return "";
+  const gs = groupsNow();
+  const seg = scope.startsWith("league:") ? "groups" : scope;
+  return `<div class="chips-scroll lb-scope">${segmented("scope", gs.length ? ["global", "friends", "groups"] : ["global", "friends"], seg, (o) => ({ global: "Everyone", friends: "Friends", groups: "Groups" })[o])}</div>
+    ${seg === "groups" && gs.length ? `<select class="select" data-scope-group aria-label="Group">${gs.map((g) => `<option value="league:${esc(g.id)}" ${scope === `league:${g.id}` ? "selected" : ""}>${esc(g.name)}</option>`).join("")}</select>` : ""}`;
+}
+export const bindScope = (root, f) => root.querySelector("[data-scope-group]")?.addEventListener("change", (e) => f(e.target.value));
+
+/**
+ * A board with its scope control, for any competition: Daily, Weekly, Official Courses or Tour.
+ * onLoad receives the global board's answer (your rank, the total, the best score).
+ */
+export function boardPanel(el, { board, key, empty = "No results yet.", onLoad }) {
+  if (!el) return;
+  if (!accountsEnabled()) return (el.innerHTML = "");
+  let scope = "global";
+  let seq = 0;
+  const draw = async () => {
+    const n = ++seq;
+    el.innerHTML = `${scopeHtml(scope)}<div class="bp-body"><p class="muted center small">Loading…</p></div>`;
+    bindSegmented(el, (k, v) => k === "scope" && ((scope = scopeFrom(v, scope)), draw()));
+    bindScope(el, (v) => ((scope = v), draw()));
+    try {
+      const b = await rpcCall("leaderboard", { p_board: board, p_key: key, p_scope: scope, p_period: "all", p_limit: 50 }, true);
+      if (n !== seq || !el.isConnected) return;
+      el.querySelector(".bp-body").innerHTML = boardHtml(b, { empty: scope === "global" ? empty : "Nobody here has played this one yet." });
+      if (scope === "global") onLoad?.(b);
+    } catch (e) {
+      if (n === seq && el.isConnected) el.querySelector(".bp-body").innerHTML = `<p class="notice">${esc(e.message || "Couldn't load this leaderboard.")}</p>`;
+    }
+  };
+  draw();
+  if (signedIn() && !myGroups) loadGroups().then((g) => g.length && el.isConnected && draw());
+}
+
+/** What happened to a challenge you shared: each player's verified score (privacy permitting). Never routes. */
+export async function sharedResults(el, kind, ref) {
+  if (!el || !signedIn()) return;
+  const all = await rpcCall("my_shared_results", { p_kind: kind, p_ref: ref }).catch(() => []);
+  const s = all[0];
+  if (!s || !el.isConnected) return;
+  el.innerHTML = sharedCard(s);
+}
+export function sharedCard(s, title = "Players you sent this to") {
+  const row = (p) => `<li><a class="lb-who" href="/u/${esc(p.player.username)}" data-link><span class="pl-av sm">${icon(p.player.avatar || "clapperboard")}</span>
+      <span class="grow"><b>${esc(p.player.display_name || p.player.username)}</b><small class="muted">@${esc(p.player.username)}</small></span></a>
+      <span class="lb-score">${p.finished ? `<b class="${p.strokes < p.par ? "under" : p.strokes === p.par ? "even" : "over"}">${p.completed ? toPar(p.strokes - p.par) : "DNF"}</b><small>${p.completed ? p.strokes : "gave up"}${s.mine?.completed && p.completed && p.strokes < s.mine.strokes ? " · beat you" : ""}</small>` : `<small class="muted">Not finished yet</small>`}</span></li>`;
+  return `<div class="card shared-results"><h3>${icon("send")}${esc(title)}</h3>
+    <p class="small muted">${s.opened} opened your link · ${s.finished} finished${s.mine ? ` · you: ${s.mine.completed ? `${s.mine.strokes} (${toPar(s.mine.strokes - s.mine.par)})` : "didn't finish"}` : ""}</p>
+    ${s.players.length ? `<ol class="lb">${s.players.map(row).join("")}</ol>` : ""}
+    ${s.hidden ? `<p class="tiny muted">${s.hidden} more ${s.hidden === 1 ? "player keeps" : "players keep"} their results private.</p>` : ""}</div>`;
 }
 
 let loadSeq = 0;

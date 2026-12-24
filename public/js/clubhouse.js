@@ -7,7 +7,7 @@ import { $, app, esc, icon, modal, navigate, store, toast, topbar, toPar, meta ,
 import { accountsEnabled, myUsername, rpcCall, signedIn } from "./account.js";
 import { achievements, rank } from "./stats.js";
 import { challengeUrl, shareSheet, track } from "./share.js";
-import { activityCard, loadWeeklyStanding, weeklyCard } from "./competition.js";
+import { activityCard, loadWeeklyStanding, weeklyCard, sharedCard } from "./competition.js";
 import { bindGroupPick, groupPickHtml, groupsCard } from "./groups.js";
 
 const nameOf = (p) => p?.display_name || p?.username || "A player";
@@ -78,6 +78,7 @@ export async function clubhouseScreen() {
       ${social.friends.length
         ? `<ul class="pl-list">${social.friends.map((p) => playerRow(p, `<button class="icon-btn small" data-cl="challenge" data-id="${p.id}" aria-label="Challenge ${esc(nameOf(p))}">${icon("swords")}</button><button class="icon-btn small" data-cl="h2h" data-id="${p.id}" aria-label="Head to head with ${esc(nameOf(p))}">${icon("chart-column")}</button>`)).join("")}</ul>`
         : `<p class="muted small">No friends yet. Find players by username below, or send your invite link.</p>`}</div>
+    <div id="shared"></div>
     <div class="card" id="activity"></div>
     <div class="card" id="find"><h3>${icon("search")} Find players</h3>
       <input id="find-q" type="search" placeholder="Search by username" autocapitalize="off" autocomplete="off" maxlength="21">
@@ -95,7 +96,17 @@ export async function clubhouseScreen() {
   track("view", "clubhouse");
   loadWeeklyStanding();
   groupsCard($("#groups"));
+  sharedCards($("#shared"));
   activityCard($("#activity"), new Map(achievements().map((a) => [a.key, a])));
+}
+
+/** Challenges you shared by link (Daily, course or Quick Play) and how those players did: scores only. */
+async function sharedCards(el) {
+  const list = await rpcCall("my_shared_results").catch(() => []);
+  if (!el?.isConnected || !list.length) return;
+  const title = (s) => (s.kind === "daily" ? `Daily #${s.ref}` : s.kind === "course" ? `Course ${s.ref}` : `${s.ref.split("|")[0]} to ${s.ref.split("|")[1]}`);
+  const href = (s) => (s.kind === "daily" ? `/daily/${s.ref}` : s.kind === "course" ? `/c/${s.ref}` : null);
+  el.innerHTML = list.slice(0, 5).map((s) => sharedCard(s, title(s)).replace("</h3>", `</h3>${href(s) ? `<a class="small-btn ghost" href="${href(s)}" data-link>Open</a>` : ""}`)).join("");
 }
 
 const NOTE = {
@@ -113,9 +124,17 @@ const NOTE = {
   tour_major: (_, n) => `A Major starts soon on The 6° Tour: <b>${esc(tourName(n.ref).replace(/ \(18 holes\)$/, ""))}</b>`,
   tour_win: (_, n) => `You won <b>${esc(tourName(n.ref))}</b> on The 6° Tour!`,
   tour_award: (_, n) => `New Tour trophy: <b>${esc(tourTrophyName(n.ref))}</b>`,
+  share_done: (a, n) => `<b>${esc(nameOf(a))}</b> finished the ${esc(sharedName(n.ref))} you sent`,
+  share_beat: (a, n) => `<b>${esc(nameOf(a))}</b> beat your score on the ${esc(sharedName(n.ref))} you sent`,
 };
+// What a shared challenge was: "Daily #24", "course HLLYW9", "challenge".
+const sharedName = (ref = "") => {
+  const [k, v] = [ref.slice(0, ref.indexOf(":")), ref.slice(ref.indexOf(":") + 1)];
+  return k === "daily" ? `Daily #${v}` : k === "course" ? `course ${v}` : "challenge";
+};
+const sharedHref = (ref = "") => (ref.startsWith("daily:") ? `/daily/${ref.slice(6)}` : ref.startsWith("course:") ? `/c/${ref.slice(7)}` : "/clubhouse#shared");
 // Group updates open the group (invitations open the Clubhouse, where they're answered).
-const noteHref = (n) => (n.kind.startsWith("tour_") ? (n.kind === "tour_award" || n.kind === "tour_win" ? "/tour?tab=history" : "/tour") : n.group && n.kind !== "group_invite" ? `/groups/${n.group}` : n.kind === "group_invite" ? "/clubhouse#groups" : n.actor?.username ? `/u/${n.actor.username}` : null);
+const noteHref = (n) => (n.kind.startsWith("share_") ? sharedHref(n.ref) : n.kind.startsWith("tour_") ? (n.kind === "tour_award" || n.kind === "tour_win" ? "/tour?tab=history" : "/tour") : n.group && n.kind !== "group_invite" ? `/groups/${n.group}` : n.kind === "group_invite" ? "/clubhouse#groups" : n.actor?.username ? `/u/${n.actor.username}` : null);
 const noteRow = (n) =>
   `<li class="${n.read ? "" : "unread"}">${noteHref(n) ? `<a href="${esc(noteHref(n))}" data-link>` : "<span>"}${NOTE[n.kind]?.(n.actor, n) ?? ""}${noteHref(n) ? "</a>" : "</span>"}
    <span class="tiny muted">${esc(ago(n.at))}</span></li>`;

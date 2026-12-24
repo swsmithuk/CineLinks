@@ -76,3 +76,11 @@ never plays them twice.
 - **Practice (Quick Play):** untimed, 1, 2, 3 or 5 minutes a hole, 3 by default. Golf Mode, live rounds, duels and custom courses keep their configurable timers.
 - **Enforcement:** the clock comes from the course or the server (never the browser): Daily rooms are created with the server's timer, course rooms with the stored course's timer, and only a Competitive round of the live edition can rank (`rankedNow`). Deadlines are server timestamps, so a returning player sees the true time left.
 - **Countdown:** mint green, gold below 60 seconds, muted red below 15 seconds.
+
+## Daily leaderboards and shared challenge links
+
+- **Every Daily** (today's and any earlier one, from past results or `/leaderboards?board=daily&day=N`) shows its board with Everyone, Friends and Groups (for members of a group). After playing: score, to par, the best score, your rank and how many are ranked. Only verified first attempts rank, as before.
+- **The same scope control** (Everyone / Friends / Groups) is used on the Leaderboards page for Daily, Weekly and Official Courses; the Tour's board already offered groups.
+- **Shared links** carry the sender's opaque share token (`inv=`), never an id, username or e-mail. A signed-in recipient who opens one is recorded (`claim_share`); their first verified result is attached when the Worker records it, also if they played before opening the link. The sender sees scores (never routes) on that Daily's page and in the Clubhouse, for recipients whose "Who can see my stats" setting allows it; others are only counted. Notifications: `share_done`, or `share_beat` when the recipient beat the sender's score.
+- **Why shared Daily results weren't visible before:** the link (`/daily/24?via=share`) said nothing about who shared it, and one-to-one challenges only covered Quick Play, courses and rooms, so nothing tied a recipient's Daily back to the sender.
+- Migration: `supabase/migrations/20270101100000_shared_challenges.sql`. Guests can still play shared links; their results can't be attributed until they sign in.

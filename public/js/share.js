@@ -4,6 +4,7 @@
 // the device until the player chooses to share it.
 import { $, actorPhoto, esc, icon, initials, modal, scoreName, store, toast, toPar } from "./core.js";
 import { ICONS } from "./icons.js";
+import { currentUser, rpcCall, signedIn } from "./account.js";
 
 const W = 1080;
 const H = 1350;
@@ -42,10 +43,61 @@ export function challengeUrl({ start, target, par, difficulty = "medium", timer 
     if (from.name && from.name !== "You") q.set("by", from.name.slice(0, 24));
   }
   q.set("via", "share");
-  return `${origin()}/q?${q}`;
+  return withInvite(`${origin()}/q?${q}`);
 }
-export const dailyUrl = (n) => `${origin()}/daily/${n}?via=share`;
-export const courseUrl = (code) => `${origin()}/c/${code}?via=share`;
+export const dailyUrl = (n) => withInvite(`${origin()}/daily/${n}?via=share`);
+export const courseUrl = (code) => withInvite(`${origin()}/c/${code}?via=share`);
+
+// ---------- Who shared it (signed-in senders only) ----------
+// A shared Daily, course or Quick Play challenge carries the sender's opaque share token (inv=…),
+// never their id or username. A signed-in recipient who opens it is recorded against the sender,
+// whose page then shows their verified score once they finish (scores only, never routes).
+const myToken = () => {
+  const t = store.get("share:token", null);
+  return signedIn() && t?.u === currentUser()?.id ? t.t : null;
+};
+function withInvite(url) {
+  const t = myToken();
+  if (!t) return url;
+  const u = new URL(url);
+  u.searchParams.set("inv", t);
+  return String(u);
+}
+/** Fetch this player's share token once, so links can be shared instantly (share sheets need the tap). */
+export async function loadShareToken() {
+  if (!signedIn() || myToken()) return;
+  try {
+    store.set("share:token", { u: currentUser()?.id, t: await rpcCall("my_share_token") });
+  } catch {}
+}
+/** The challenge a shared link is for: a Daily, a course or a Quick Play pairing. */
+function inviteTarget(loc) {
+  const q = new URLSearchParams(loc.search);
+  let m;
+  if ((m = loc.pathname.match(/^\/daily\/(\d{1,6})\/?$/))) return { kind: "daily", ref: m[1] };
+  if ((m = loc.pathname.match(/^\/c\/([A-Za-z0-9]{6})\/?$/))) return { kind: "course", ref: m[1].toUpperCase() };
+  if (loc.pathname === "/q" && q.get("s") && q.get("t") && /^[3-8]$/.test(q.get("p") ?? "")) return { kind: "quick", ref: `${q.get("s")}|${q.get("t")}|${q.get("p")}` };
+  return null;
+}
+/** Note a shared link on arrival, and record any waiting ones once signed in (kept until then). */
+export async function noteInvite(loc = location) {
+  const token = new URLSearchParams(loc.search).get("inv");
+  const target = token && /^[a-z0-9]{10}$/.test(token) ? inviteTarget(loc) : null;
+  loadShareToken();
+  let pending = store.get("share:pending", []);
+  if (target && token !== myToken() && !pending.some((x) => x.token === token && x.kind === target.kind && x.ref === target.ref))
+    store.set("share:pending", (pending = [...pending, { token, ...target }].slice(-20)));
+  if (!signedIn() || !pending.length) return;
+  const left = [];
+  for (const x of pending) {
+    try {
+      await rpcCall("claim_share", { p_token: x.token, p_kind: x.kind, p_ref: x.ref });
+    } catch (e) {
+      if (!/valid/i.test(e.message)) left.push(x); // a network problem: try again later
+    }
+  }
+  store.set("share:pending", left);
+}
 export const roomUrl = (code) => `${origin()}/join/${code}`;
 
 // ---------- Privacy-conscious counters (no ids, no personal data) ----------

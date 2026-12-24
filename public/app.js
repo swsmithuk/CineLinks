@@ -4,6 +4,7 @@
 import { loadMeta, modal, navigate, runHomeGuard, setRouter, settingsModal, store } from "./js/core.js";
 import { enterRoom, leaveRoom } from "./js/conn.js";
 import { initDropdowns } from "./js/dropdown.js";
+import { loadShareToken, noteInvite } from "./js/share.js";
 import {
   dailyScreen,
   duelSetupScreen,
@@ -30,6 +31,7 @@ import { tourData, tourScreen } from "./js/tour.js";
 
 function route() {
   modal(null);
+  noteInvite();
   // Supabase sends confirmation and password links to the Site URL when the
   // callback address isn't on its allow list: finish signing in wherever they land.
   if (/(^|[#&])(access_token|error_description)=/.test(location.hash)) return authCallback();
@@ -78,6 +80,7 @@ function route() {
 }
 setRouter(route);
 initDropdowns();
+loadShareToken();
 window.addEventListener("popstate", route);
 
 document.addEventListener("click", (e) => {

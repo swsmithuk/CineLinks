@@ -37,7 +37,7 @@ import { FORMAT_HINT, FORMAT_LABEL, shareDailyResult } from "./room.js";
 import { achievements, currentStreak, getDaily, getStats, rank, saveRecordsCache } from "./stats.js";
 import { markShared, track } from "./share.js";
 import { clubBadge } from "./clubhouse.js";
-import { thisWeek } from "./competition.js";
+import { boardPanel, sharedResults, thisWeek } from "./competition.js";
 import { accountsEnabled, rpcCall, bestRounds, currentUser, deleteAccountModal, dropGame, loadAccount, pullGames, rememberAvatar, saveProfile as saveAccountProfile, signedIn, signInModal, signOut } from "./account.js";
 import { achievementList, bindAchievementShares, checkUnlocks, shareDailyChallenge, shareWeek, startChallenge, weekSummary } from "./social.js";
 import { loadTourTile, majorsStrip, tourTile } from "./tour.js";
@@ -661,6 +661,7 @@ export async function dailyScreen(asked = null) {
       <div><b>${getDaily().maxStreak}</b><span>best streak</span></div>
       <div><b id="next-daily">–</b><span>next challenge</span></div>
     </div>
+    ${dailyBoards(d.number, mine)}
     ${weekCard(d.number)}
     ${pastDailies(d.number)}
     ${mine ? "" : `<div class="cta-bar"><button class="primary block big" id="play-daily">${icon("play")}Play today's challenge</button></div>`}
@@ -673,6 +674,7 @@ export async function dailyScreen(asked = null) {
   clearInterval(homeTick);
   tick();
   homeTick = setInterval(tick, 1000);
+  bindDailyBoards(d.number, mine);
   $("#share-daily")?.addEventListener("click", () => shareDailyResult(d.number, d));
   $("#share-challenge")?.addEventListener("click", () => shareDailyChallenge(d));
   $("#share-week")?.addEventListener("click", () => shareWeek(d.number));
@@ -728,6 +730,41 @@ function pastDailies(today) {
 }
 
 /** A past Daily, opened from a shared link: that day's actors, playable as practice only. */
+/**
+ * Every Daily's leaderboard (Everyone, Friends or a Group), with your result against it once
+ * you've played: score, to par, the best score, your place and how many are ranked. Only
+ * verified first attempts rank, as on the Leaderboards page. Scores only: never anyone's route.
+ */
+function dailyBoards(n, mine) {
+  return `${mine ? `<div class="card daily-standing" id="daily-standing" hidden></div>` : ""}
+    <div class="card daily-board"><div class="row between"><h3>${icon("trophy")}Leaderboard</h3><a class="small-btn ghost" href="/leaderboards?board=daily&day=${n}" data-link>All boards</a></div>
+      <div id="daily-board"></div></div>
+    <div id="daily-shared"></div>`;
+}
+function bindDailyBoards(n, mine) {
+  boardPanel($("#daily-board"), {
+    board: "daily",
+    key: String(n),
+    empty: "No verified results for this Daily yet.",
+    onLoad: (b) => {
+      const el = $("#daily-standing");
+      if (!el || !mine) return;
+      const best = b.rows[0];
+      const cell = (v, label) => `<div><b>${v}</b><span>${label}</span></div>`;
+      el.innerHTML = `<div class="daily-meta">${[
+        cell(mine.strokes, "your score"),
+        cell(mine.completed ? toPar(mine.strokes - mine.par) : "DNF", "vs par"),
+        cell(best ? best.score : "–", "best score"),
+        cell(b.me ? `${b.me.rank}` : "–", "your rank"),
+        cell(b.total, b.total === 1 ? "player ranked" : "players ranked"),
+      ].join("")}</div>
+        ${b.me ? "" : `<p class="tiny muted center">${signedIn() ? "Only your first verified attempt ranks." : "Sign in before you play to be ranked."}</p>`}`;
+      el.hidden = false;
+    },
+  });
+  sharedResults($("#daily-shared"), "daily", String(n));
+}
+
 function pastDailyScreen(d) {
   const mine = getDaily().results[d.number];
   app.innerHTML = `<section class="screen daily">
@@ -736,11 +773,13 @@ function pastDailyScreen(d) {
     ${matchup(d.start, d.target, d.par)}
     ${mine ? `<div class="card center"><p class="eyebrow">Your result</p><p class="big-score">${mine.strokes}</p><p>${mine.completed ? `${esc(scoreName(mine.strokes, mine.par))} · ${toPar(mine.strokes - mine.par)}` : "Didn't finish"}</p></div>` : ""}
     <p class="small muted center">This Daily has finished. Play it for practice: it won't count towards your streak or Daily results.</p>
+    ${dailyBoards(d.number, mine)}
     <div class="cta-bar">
       <button class="primary block big" id="practise">${icon("play")}Practise Daily #${d.number}</button>
       <a class="btn block field" href="/daily" data-link>${icon("calendar-days")}Today's Daily (#${d.today})</a>
     </div>
   </section>`;
+  bindDailyBoards(d.number, mine);
   $("#practise").addEventListener("click", (e) => startChallenge(e.currentTarget, { start: d.start, target: d.target, par: d.par, difficulty: "medium", timer: 0 }));
 }
 

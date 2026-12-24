@@ -1616,3 +1616,13 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
 @keyframes dd-up { from { transform: translateY(100%); } }
 @keyframes dd-fade { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .dd-panel, .dd-backdrop.sheet { animation: none; } }
+
+/* ---------- Daily leaderboards and shared challenges ---------- */
+.daily-standing .daily-meta { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.daily-standing .daily-meta b { font-size: 1.25rem; }
+.daily-standing .daily-meta span { font-size: .7rem; }
+.daily-board h3, .shared-results h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.daily-board .lb-scope, .daily-board [data-scope-group] { margin-top: 10px; }
+.shared-results h3 { justify-content: flex-start; }
+.shared-results h3 .small-btn { margin-left: auto; }
+.shared-results .lb { margin-top: 8px; }

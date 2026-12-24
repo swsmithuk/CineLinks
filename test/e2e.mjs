@@ -2645,10 +2645,76 @@ async function tour() {
   step("standings and history with the four-Major progress");
 }
 
+// ---------- Daily leaderboards and shared challenge links (two accounts) ----------
+async function sharedDaily() {
+  console.log("Daily leaderboards and shared challenge links");
+  const id = Math.random().toString(36).slice(2, 7);
+  const sal = await player("Sal");
+  await signUp(sal, `sal_${id}@example.com`, `sal_${id}`);
+  await sal.page.goto(BASE + "/daily");
+  await sal.page.click("#play-daily");
+  await submitRoute(sal, 4);
+  await sal.page.waitForSelector("[data-act=shareDaily]");
+  await sal.page.waitForTimeout(800);
+  // After finishing: score, to par, the best score, rank and how many are ranked, then the board.
+  await sal.page.goto(BASE + "/daily");
+  await sal.page.waitForSelector("#daily-standing:not([hidden])");
+  assert.match(await text(sal, "#daily-standing"), /4\s*your score[\s\S]*vs par[\s\S]*\d+\s*best score[\s\S]*\d+\s*your rank[\s\S]*\d+\s*players? ranked/);
+  await sal.page.waitForSelector(`#daily-board .lb li.me:has-text('@sal_${id}')`);
+  assert.deepEqual(await sal.page.$$eval("#daily-board [data-seg=scope] [data-value]", (b) => b.map((x) => x.textContent.trim())), ["Everyone", "Friends"], "Groups only offered to members of a group");
+  await sal.page.click("#daily-board [data-seg=scope] [data-value=friends]");
+  await sal.page.waitForSelector("#daily-board .lb li.me");
+  const n = Number((await text(sal, ".tb-title")).match(/#(\d+)/)[1]);
+  // The shared link carries Sal's opaque token, never an id, username or e-mail.
+  const url = await inPage(sal, async () => {
+    const m = await import("/js/share.js");
+    await m.loadShareToken();
+    return m.dailyUrl(Number(document.querySelector(".tb-title").textContent.match(/#(\d+)/)[1]));
+  });
+  assert.match(url, /\/daily\/\d+\?via=share&inv=[a-z0-9]{10}$/);
+  assert.ok(!url.includes(`sal_${id}`), "no username in the link");
+
+  // Rob opens it signed in, sees the board (scores only, never Sal's route) and beats Sal.
+  const rob = await player("Rob");
+  await signUp(rob, `rob_${id}@example.com`, `rob_${id}`);
+  await rob.page.goto(url);
+  await rob.page.waitForSelector("#play-daily");
+  await rob.page.waitForSelector(`#daily-board .lb li:has-text('@sal_${id}')`);
+  assert.ok(!(await text(rob, "main, .screen")).includes("Sal Film"), "Sal's route is never shown to Rob before he plays");
+  await rob.page.click("#play-daily");
+  await submitRoute(rob, 3);
+  await rob.page.waitForSelector("[data-act=shareDaily]");
+  await rob.page.waitForTimeout(800);
+  await rob.page.goto(BASE + "/daily");
+  await rob.page.waitForSelector("#daily-standing:not([hidden])");
+  assert.match(await text(rob, "#daily-standing"), /3\s*your score[\s\S]*3\s*best score[\s\S]*1\s*your rank/);
+  assert.equal(await count(rob, "#daily-shared .shared-results"), 0, "Rob sees nothing of Sal's other recipients");
+  step("each Daily has its board (Everyone or Friends); after playing: score, to par, best score, rank and players ranked; routes never shown");
+
+  // Sal sees Rob's verified score and is told Rob beat it.
+  await sal.page.goto(BASE + "/daily");
+  await sal.page.waitForSelector(`#daily-shared .shared-results li:has-text('@rob_${id}')`);
+  await shot(sal, "98-daily-standing");
+  assert.match(await text(sal, "#daily-shared"), /1 opened your link · 1 finished · you: 4[\s\S]*rob_[\s\S]*3 · beat you/);
+  await sal.page.goto(BASE + "/clubhouse");
+  await sal.page.waitForSelector(`.notes li:has-text('beat your score on the Daily #${n} you sent')`);
+  await sal.page.waitForSelector(`#shared .shared-results:has-text('Daily #${n}')`);
+  step("shared link attributed to the sender: Rob's verified score shown to Sal, with a 'beat your score' notification");
+
+  // Earlier Dailies keep their boards, from the past results and the Leaderboards page.
+  await sal.page.goto(BASE + `/leaderboards?board=daily&day=${n}`);
+  await sal.page.waitForSelector(`.stepper :text('#${n}')`);
+  await sal.page.waitForSelector(`#lb-body .lb li:has-text('@rob_${id}')`);
+  await shot(sal, "99-daily-shared");
+  await sal.ctx.close();
+  await rob.ctx.close();
+  step("any Daily's board opens from Leaderboards by number");
+}
+
 const only = process.env.ONLY?.split(",");
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts, legal,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, recovery, library, resume, header, tour } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, recovery, library, resume, header, tour } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);
