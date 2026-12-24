@@ -11,7 +11,7 @@
  * on without records.
  */
 import { DurableObject } from "cloudflare:workers";
-import { ACTOR_NAMES } from "./data";
+import { ACTOR_NAMES, REFERENCE_CREDITS } from "./data";
 import { Atlas, type HoleOutcome, type RouteSubmission } from "./engine/atlas";
 import type { Env } from "./env";
 
@@ -23,7 +23,7 @@ export class ConnectionAtlas extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.atlas = new Atlas(ctx.storage.sql, ACTOR_NAMES);
+    this.atlas = new Atlas(ctx.storage.sql, ACTOR_NAMES, REFERENCE_CREDITS);
   }
 
   async fetch(req: Request): Promise<Response> {

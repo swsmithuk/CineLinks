@@ -1223,9 +1223,10 @@ async function records() {
   assert.equal(await count(a, ".matchup .avatar.target"), 1);
   await playSteps(a, [[`Film One ${id}`, X], [`Film Two ${id}`, Y], [`Film Three ${id}`, T]]);
   await a.page.waitForSelector("#benchmarks .ach:has-text('First route recorded')");
-  assert.match(await text(a, "#benchmarks"), /Personal best\s*3 strokes[\s\S]*Community record\s*3 strokes[\s\S]*Shortest known route\s*3 strokes/);
+  // Made-up films are recorded, but never shown as a route to anyone: the shortest route uses genuine credits only.
+  assert.match(await text(a, "#benchmarks"), /Personal best\s*3 strokes[\s\S]*Community record\s*3 strokes[\s\S]*Shortest known route\s*None known yet/);
   await shot(a, "70-records-first");
-  step("first route recorded; personal best, community record and shortest known route shown");
+  step("first route recorded; personal best and community record shown; an unvalidated route is never shown as the shortest");
 
   // A shorter route through a different film: a personal best and a new community record.
   await soloCustomChallenge(a, S, T);
@@ -1244,14 +1245,19 @@ async function records() {
   assert.match(await text(b, "#benchmarks"), /Personal best\s*2 strokes/);
   step("reverse direction counts as the same pairing; record matched by a second player");
 
-  // A pairing nobody has played: the database joins connections from different games.
-  await soloCustomChallenge(b, S, Y);
-  await playSteps(b, [[`Long A ${id}`, `Rec P ${id}`], [`Long B ${id}`, `Rec Q ${id}`], [`Long C ${id}`, `Rec R ${id}`], [`Long D ${id}`, Y]]);
+  // A pairing nobody has played: the database joins genuine connections (in the reference casts) from different games.
+  await soloCustomChallenge(b, "Kate Winslet", "Leonardo DiCaprio");
+  await playSteps(b, [["Titanic", "Leonardo DiCaprio"]]);
+  await soloCustomChallenge(b, "Leonardo DiCaprio", "Jonah Hill");
+  await playSteps(b, [["The Wolf of Wall Street", "Jonah Hill"]]);
+  await soloCustomChallenge(b, "Kate Winslet", "Jonah Hill");
+  await playSteps(b, [[`Long A ${id}`, `Rec P ${id}`], [`Long B ${id}`, `Rec Q ${id}`], [`Long C ${id}`, `Rec R ${id}`], [`Long D ${id}`, "Jonah Hill"]]);
   assert.match(await text(b, "#benchmarks"), /Shortest known route\s*2 strokes/);
   await b.page.click("#benchmarks [data-act=shortest]");
   await b.page.waitForSelector("#modal .route");
   const path = await text(b, "#modal");
-  assert.match(path, new RegExp(`Film One ${id}[\\s\\S]*${X}[\\s\\S]*Film Two ${id}[\\s\\S]*${Y}`, "i"));
+  assert.match(path, /Titanic[\s\S]*Leonardo DiCaprio[\s\S]*Wolf of Wall Street[\s\S]*Jonah Hill/i);
+  assert.doesNotMatch(path, /Long [A-D]|Rec [PQR]/, "the made-up films played in this round are not shown");
   assert.match(path, /not necessarily the shortest possible/);
   assert.match(path, /Provisional/);
   await shot(b, "71-shortest-known", false);
@@ -2141,7 +2147,7 @@ async function competition() {
   const H = `.family-card:has([data-family="${f0.id}"])`;
   const off = (meta.official ?? []).reduce((m, c) => ((m[c.code] = c), m), {});
   assert.equal(await count(guest, ".family-card .len, [data-seg=olen]"), 0);
-  assert.deepEqual(await guest.page.$$eval(`${H} .len-pill`, (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim())), [`9 HOLES Par ${off[f0.codes["9"]].par}`, `18 HOLES Par ${off[f0.codes["18"]].par}`]);
+  assert.deepEqual(await guest.page.$$eval(`${H} .len-pill`, (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim())), [`9 HOLES Par ${off[f0.codes["9"]].par}`, `18 HOLES Par ${off[f0.codes["18"]].par}`, `TIMED OPTION ${f0.timed.seconds}s a hole`]);
   // No Featured section: every permanent course is listed once, under "All courses", each marked "Play anytime".
   assert.equal(await count(guest, ".official .featured"), 0);
   assert.equal(await count(guest, "#fam-list .family-card"), meta.families.length);
@@ -2153,9 +2159,23 @@ async function competition() {
   const rank = { easy: 0, medium: 1, hard: 2 };
   const diffs = order.map((id) => rank[meta.families.find((f) => f.id === id).difficulty]);
   assert.deepEqual(diffs, [...diffs].sort((a, b) => a - b), "sorted Easy, Medium, Hard");
-  // A timed version is shown, with its clock, before starting.
-  const tf = meta.families.find((f) => f.timed);
-  assert.match(await text(guest, `.family-card:has([data-family="${tf.id}"]) .len-pill.timed`), new RegExp(`${tf.timed.seconds}s a hole`));
+  // Every course has a timed option, with its clock.
+  assert.equal(await count(guest, ".family-card .len-pill.timed"), 12);
+  const tf = meta.families.find((f) => f.id === "comedy");
+  assert.match(await text(guest, `.family-card:has([data-family="comedy"]) .len-pill.timed`), /60s a hole/);
+  // Filters: played status and difficulty combine, easiest first throughout.
+  const fams = async () => guest.page.$$eval("#fam-list .family-card [data-family]", (els) => els.map((e) => e.dataset.family));
+  await guest.page.click("[data-seg=odiff] [data-value='hard']");
+  const hard = meta.families.filter((f) => f.difficulty === "hard").map((f) => f.id);
+  assert.deepEqual((await fams()).sort(), [...hard].sort());
+  await guest.page.click("[data-seg=ostatus] [data-value='new']");
+  assert.deepEqual((await fams()).sort(), [...hard].sort(), "nothing played yet");
+  await guest.page.click("[data-seg=ostatus] [data-value='played']");
+  assert.equal(await count(guest, "#fam-list .family-card"), 0);
+  assert.match(await text(guest, "#fam-list"), /No courses match these filters/);
+  await guest.page.click("#off-reset");
+  await guest.page.waitForSelector("[data-seg=ostatus] [data-value='all'][aria-pressed=true]");
+  assert.equal(await count(guest, "#fam-list .family-card"), 12);
   await shot(guest, "90-official");
   await guest.page.click(`${H} a.fam-head`);
   // The course page: "Play 9-hole course" and "Play 18-hole course", each with its par.
@@ -2174,11 +2194,24 @@ async function competition() {
   await guest.page.waitForSelector("[data-play-len='9']");
   await guest.page.goto(BASE + "/official");
   assert.equal(await guest.page.getAttribute(`${H} a.fam-head`, "href"), `/c/${f0.codes["9"]}`);
-  // The timed course page states its clock before starting.
-  await guest.page.goto(BASE + `/c/${tf.timed.code}`);
+  // Untimed by default; one Clock control switches both lengths to the timed courses (their own codes and leaderboards).
+  await guest.page.goto(BASE + `/c/${tf.codes["9"]}`);
+  await guest.page.waitForSelector("[data-seg=clock] [data-value='off'][aria-pressed=true]");
+  assert.equal(await guest.page.getAttribute("[data-play-len='18']", "data-code"), tf.codes["18"]);
+  await guest.page.click("[data-seg=clock] [data-value='on']");
+  assert.equal(await guest.page.getAttribute("[data-play-len='9']", "data-code"), tf.timed.codes["9"]);
+  assert.equal(await guest.page.getAttribute("[data-play-len='18']", "data-code"), tf.timed.codes["18"]);
+  assert.match(await text(guest, "[data-play-len='18']"), /Play 18-hole course\s*1 minute a hole/);
+  // A timed course page states its clock, opens on Timed, and its leaderboard is its own.
+  await guest.page.goto(BASE + `/c/${tf.timed.codes["18"]}`);
   await guest.page.waitForSelector("#timed-note");
   assert.match(await text(guest, "#timed-note"), /Timed course: .* a hole/);
-  assert.match(await text(guest, "[data-play-len='timed']"), /Play Against the Clock/);
+  await guest.page.waitForSelector("[data-seg=clock] [data-value='on'][aria-pressed=true]");
+  assert.equal(await count(guest, "#leaderboard .len-switch a[aria-pressed=true]"), 2, "18 holes and Timed selected");
+  assert.equal(await guest.page.getAttribute("#leaderboard .len-switch a:has-text('Untimed')", "href"), `/c/${tf.codes["18"]}#leaderboard`);
+  await guest.page.goto(BASE + `/leaderboards?board=course&code=${tf.timed.codes["18"]}`);
+  await guest.page.waitForSelector("[data-seg=clock] [data-value='on'][aria-pressed=true]");
+  await guest.page.waitForSelector("[data-seg=length] [data-value='18'][aria-pressed=true]");
   // Both lengths play from the same page: the 18-hole course starts from the 9-hole page...
   await guest.page.goto(BASE + `/c/${f0.codes["9"]}`);
   if (await guest.page.$("#pc-name")) await guest.page.fill("#pc-name", "Guest");
@@ -2203,7 +2236,7 @@ async function competition() {
   assert.equal(new URL(await guest.page.$eval("#weekly-tile", (a) => a.href)).pathname, new URL(wkRoom).pathname);
   await guest.page.click("#weekly-tile");
   await guest.page.waitForURL(wkRoom);
-  step("Official Courses: all courses, Easy to Hard, Play anytime; par pills; timed version; unfinished rounds and the weekly round continue");
+  step("Official Courses: all courses, Easy to Hard, Play anytime; combinable filters; par pills; untimed by default, timed 9 and 18 with their own boards; unfinished rounds and the weekly round continue");
   await guest.page.goto(BASE + "/");
   await guest.page.click("#leaderboards-link");
   await guest.page.waitForSelector("#lb-body .card");
@@ -2474,7 +2507,8 @@ async function tour() {
   await cg.page.goto(BASE + `/tour?tab=calendar&year=${y}`);
   await cg.page.waitForSelector(".tour-majors-cal");
   const cal = await text(cg, "#tour-body");
-  assert.match(cal, /The 6° Majors/);
+  assert.match(cal, /The 6° to the pin Majors/i);
+  assert.equal(await count(cg, "a.tm-cal .tm-trophy"), 4);
   assert.match(cal, /Major[\s\S]*Annual Championship[\s\S]*Special Event/);
   assert.doesNotMatch(cal, /Premium|Recurring|Dynamic|Finished/);
   assert.equal(await count(cg, "a.tm-cal"), 4);

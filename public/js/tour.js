@@ -175,6 +175,7 @@ async function draw() {
       return draw();
     }
   }
+  body.className = "";
   ({ live: drawLive, calendar: drawCalendar, standings: drawStandings, history: drawHistory })[state.tab](body, d);
 }
 
@@ -255,6 +256,7 @@ async function drawLive(body, d, onPage = false) {
     return `<div class="card tour-len"><div class="row between"><h3>${len} holes</h3><span class="par-pill">Par ${e.pars[len]}</span></div>
       <p class="small muted">${status}</p>${btn}</div>`;
   };
+  body.className = TIER_CLASS[e.tier]; // the entry buttons wear the championship's colour
   body.innerHTML = `
     ${eventCard(e, d, onPage)}
     <div class="tour-lens">${lenCard("9")}${lenCard("18")}</div>
@@ -306,7 +308,7 @@ async function loadBoard(e) {
 /** Disclose the clock, difficulty and par, and that the round is the ranked one, before it starts. */
 function confirmEntry(e, len, unranked) {
   const ranked = signedIn() && !unranked && e.ranked;
-  modal(`<div class="tour-confirm">${tourEmblem(e.tier)}<h2>${esc(e.name)}</h2>
+  modal(`<div class="tour-confirm ${TIER_CLASS[e.tier]}">${tourEmblem(e.tier)}<h2>${esc(e.name)}</h2>
     <p class="small muted">${len} holes · Par ${e.pars[len]} · ${DIFF[e.difficulty]} · ${clockWords(e.timer)} a hole</p>
     <ul class="small">${ranked
       ? `<li><b>This is your ranked round.</b> It can't be restarted, and the clock keeps running if you leave.</li><li>A hole that runs out of time takes your best saved route, or the incomplete penalty.</li>`
@@ -351,7 +353,7 @@ function drawCalendar(body, d) {
   body.innerHTML = `
     ${next ? `<a class="card tour-next" href="/tour/${esc(next.id)}" data-link>${icon("hourglass")}<div class="grow"><p class="small muted">Next championship</p><b>${esc(next.name)}</b><small class="muted"> · ${TIER[next.tier]}</small></div><b class="tn-count">${startsIn(next.startsAt - t)}</b></a>` : ""}
     <div class="row between"><h3>${d.year} season</h3>${d.years.length > 1 ? `<select class="auto" data-tour-year aria-label="Year">${d.years.map((y) => `<option ${y === d.year ? "selected" : ""}>${y}</option>`).join("")}</select>` : ""}</div>
-    ${majors.length ? `<h3 class="tour-majors-title">The 6° Majors</h3><div class="tour-majors-cal">${majors.map((e) => `<a class="tm-cal ${status(e, t) === "live" ? "is-live" : ""}" href="/tour/${esc(e.id)}" data-link>${tourEmblem(1, "sm")}<b>${esc(e.name)}</b><small>${dates(e)}</small><small class="tm-state">${({ live: "Live now", completed: "Completed", upcoming: startsIn(e.startsAt - t) })[status(e, t)]}</small></a>`).join("")}</div>` : ""}
+    ${majors.length ? `<h3 class="tour-majors-title">The 6° to the pin Majors</h3><div class="tour-majors-cal">${majors.map((e) => `<a class="tm-cal ${status(e, t) === "live" ? "is-live" : ""}" href="/tour/${esc(e.id)}" data-link><span class="tm-trophy">${icon(MAJORS.find(([k]) => k === e.major)?.[2] ?? "trophy")}</span><b>${esc(e.name)}</b><small>${dates(e)}</small><small class="tm-state">${({ live: "Live now", completed: "Completed", upcoming: startsIn(e.startsAt - t) })[status(e, t)]}</small></a>`).join("")}</div>` : ""}
     <p class="tiny muted tour-legend"><span class="tl major">Major</span><span class="tl annual">Annual Championship</span><span class="tl special">Special Event</span> · Dates are UTC.</p>
     ${[...months].map(([m, list]) => `<h4 class="tc-month">${MONTHS[m]}</h4><ol class="tour-cal">${list.map(row).join("")}</ol>`).join("") || `<p class="muted">No championships scheduled for ${d.year} yet.</p>`}`;
 }

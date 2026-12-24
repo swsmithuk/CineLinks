@@ -10,16 +10,22 @@ above the list, and leaves it out of the list below. Edit the JSON and push to r
 
 ## Timed courses (live now)
 
-A timer is never added to an existing course: that would change the conditions its records were
-set under. A timed course is a new version with its own code and leaderboard
-(`timed: { code, seconds }` on a championship in `scripts/build-official-courses.ts`). It reuses
-the 9-hole course's holes with a fixed clock per hole, enforced by the server (the room's alarm
-closes the hole), and the course page states the clock before starting. Current:
+Every Official Course can be played untimed (the default) or timed, at 9 and 18 holes. The
+course page has one Clock control (Untimed / Timed) that switches both Play buttons; the
+Leaderboards page and the course leaderboard have the same switch.
 
-| Championship | Code | Clock |
-|---|---|---|
-| Comedy Masters: Against the Clock | QWKGAG | 60 seconds a hole |
-| The Action Championship: Against the Clock | STNTRS | 2 minutes a hole |
+A timer is never added to an existing course: that would change the conditions its records were
+set under. Each timed length is a separate course with its own code and leaderboard
+(`timed: { seconds, codes: { "9", "18" } }` on a championship in
+`scripts/build-official-courses.ts`), reusing that length's holes with a fixed clock per hole,
+enforced by the server (the room's alarm closes the hole). Timed and untimed results therefore
+never mix. `cl_best_counts` (migration `20261230100000_timed_courses.sql`) lists every permanent
+code, so each board ranks players' best verified rounds.
+
+The two timed courses published first keep their codes, clocks and records: Comedy Greens 9 holes
+`QWKGAG` (60 seconds a hole, so Comedy's 18-hole timed course `CMDYCX` uses 60 too) and Action
+Ridge 9 holes `STNTRS` (2 minutes). The others use 2 minutes a hole, codes `<4 letters>C9` and
+`<4 letters>CX` (for example `HLWDC9`, `HLWDCX`).
 
 ## Recommended next step: generated topical courses (not built yet)
 

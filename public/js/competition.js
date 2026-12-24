@@ -16,7 +16,10 @@ const diffDots = (d) => {
 };
 const families = () => meta.families ?? [];
 export const courseByCode = (code) => (meta.official ?? []).find((c) => c.code === code) ?? null;
-export const familyOf = (code) => families().find((f) => f.codes["9"] === code || f.codes["18"] === code || f.timed?.code === code) ?? null;
+export const familyOf = (code) => families().find((f) => f.codes["9"] === code || f.codes["18"] === code || f.timed?.codes?.["9"] === code || f.timed?.codes?.["18"] === code) ?? null;
+/** An Official Course's code for a length, untimed or timed (each its own course and leaderboard). */
+export const famCode = (f, len, timed) => (timed && f.timed?.codes?.[len]) || f.codes[len];
+export const isTimedCode = (f, code) => !!f?.timed?.codes && Object.values(f.timed.codes).includes(code);
 const DIFF_ORDER = { easy: 0, medium: 1, hard: 2 };
 /** Official Courses easiest first (the curated order within each level). */
 const byDifficulty = () => families().map((f, i) => [f, i]).sort((a, b) => (DIFF_ORDER[a[0].difficulty] ?? 1) - (DIFF_ORDER[b[0].difficulty] ?? 1) || a[1] - b[1]).map(([f]) => f);
@@ -92,26 +95,63 @@ export async function officialScreen() {
   // Permanent courses, in mint: always open, unlike the limited-time Tour championships.
   app.innerHTML = `<section class="screen official">
     ${topbar({ center: '<span class="tb-title">Official Courses</span>' })}
-    <p class="muted small intro">Twelve permanent courses, easiest first. Play them whenever you like: each has a 9-hole and an 18-hole course with its own records and leaderboard, and everyone plays the same holes. Limited-time championships are on <a href="/tour" data-link>The 6° Tour</a>.</p>
-    <h2 class="section-h">All courses</h2>
-    <ul class="family-list" id="fam-list">${byDifficulty().map((f) => familyCard(f)).join("")}</ul>
+    <p class="muted small intro">Twelve permanent courses, easiest first. Play them whenever you like, untimed or against the clock: each has a 9-hole and an 18-hole course with its own records and leaderboards, and everyone plays the same holes. Limited-time championships are on <a href="/tour" data-link>The 6° Tour</a>.</p>
+    <div class="off-filters">
+      <div>${segmented("ostatus", ["all", "played", "new"], offFilter.status, (o) => ({ all: "All courses", played: "Previously played", new: "Not yet played" })[o])}</div>
+      <div>${segmented("odiff", ["any", "easy", "medium", "hard"], offFilter.diff, (o) => ({ any: "All levels", easy: "Easy", medium: "Medium", hard: "Hard" })[o])}</div>
+    </div>
+    <h2 class="section-h" id="fam-h">All courses</h2>
+    <ul class="family-list" id="fam-list"></ul>
   </section>`;
+  bindSegmented(app.querySelector(".off-filters"), (k, v) => ((offFilter[k === "ostatus" ? "status" : "diff"] = v), drawFamilies()));
+  drawFamilies();
   loadOfficialStats();
 }
+// Filters: played status and difficulty combine; the order stays easiest first.
+const offFilter = { status: "all", diff: "any" };
+const famCodes = (f) => [f.codes["9"], f.codes["18"], ...Object.values(f.timed?.codes ?? {})];
+const playedCodes = new Set();
+/** Played on this device or account: the library, plus the course summaries once they load. */
+function hasPlayed(f) {
+  const lib = store.get("courses", {});
+  return famCodes(f).some((c) => playedCodes.has(c) || lib[c]?.plays > 0 || lib[c]?.last);
+}
+function drawFamilies() {
+  const list = $("#fam-list");
+  if (!list) return;
+  const shown = byDifficulty().filter((f) => (offFilter.diff === "any" || f.difficulty === offFilter.diff) && (offFilter.status === "all" || hasPlayed(f) === (offFilter.status === "played")));
+  const label = [{ all: "", played: "Previously played", new: "Not yet played" }[offFilter.status], { any: "", easy: "Easy", medium: "Medium", hard: "Hard" }[offFilter.diff]].filter(Boolean).join(" · ");
+  $("#fam-h").textContent = label ? `${label} (${shown.length})` : "All courses";
+  list.innerHTML = shown.length
+    ? shown.map((f) => familyCard(f)).join("")
+    : `<li class="card center empty-card">${icon("flag")}<p class="muted">No courses match these filters.</p><button class="small-btn" id="off-reset">Show all courses</button></li>`;
+  $("#off-reset")?.addEventListener("click", () => {
+    Object.assign(offFilter, { status: "all", diff: "any" });
+    officialScreen();
+  });
+  fillStats();
+}
+let officialStats = {};
 async function loadOfficialStats() {
-  const codes = families().flatMap((f) => [f.codes["9"], f.codes["18"]]);
+  const codes = families().flatMap(famCodes);
   try {
-    const r = await api(`/api/courses/summary?codes=${codes.join(",")}`);
-    for (const [code, s] of Object.entries(r.courses ?? {})) {
-      const el = document.querySelector(`[data-stat="${code}"]`);
-      if (!el) continue;
-      const bits = [];
-      if (s.leader) bits.push(`${icon("trophy")}Record ${toPar(s.leader.toPar)}`);
-      if (s.mine?.finished) bits.push(`${icon("user")}Best ${toPar(s.mine.toPar)}${s.mine.rounds > 1 ? ` · ${s.mine.rounds} rounds` : ""}`);
-      else if (s.completed) bits.push(`${s.completed} finished`);
-      el.innerHTML = bits.length ? `<b>${el.dataset.label}</b> ${bits.join(" · ")}` : "";
-    }
+    const parts = await Promise.all([codes.slice(0, 24), codes.slice(24)].filter((x) => x.length).map((cs) => api(`/api/courses/summary?codes=${cs.join(",")}`)));
+    officialStats = Object.assign({}, ...parts.map((r) => r.courses ?? {}));
+    for (const [code, s] of Object.entries(officialStats)) if (s.mine) playedCodes.add(code);
+    if (offFilter.status !== "all") drawFamilies();
+    else fillStats();
   } catch {}
+}
+function fillStats() {
+  for (const [code, s] of Object.entries(officialStats)) {
+    const el = document.querySelector(`[data-stat="${code}"]`);
+    if (!el) continue;
+    const bits = [];
+    if (s.leader) bits.push(`${icon("trophy")}Record ${toPar(s.leader.toPar)}`);
+    if (s.mine?.finished) bits.push(`${icon("user")}Best ${toPar(s.mine.toPar)}${s.mine.rounds > 1 ? ` · ${s.mine.rounds} rounds` : ""}`);
+    else if (s.completed) bits.push(`${s.completed} finished`);
+    el.innerHTML = bits.length ? `<b>${el.dataset.label}</b> ${bits.join(" · ")}` : "";
+  }
 }
 /** The course length the player last chose (9 or 18): carried from Official Courses to the course page and leaderboards. */
 export const lenNow = () => (store.get("officialLength") === "18" ? "18" : "9");
@@ -124,7 +164,7 @@ function familyCard(f, isFeatured = false) {
   const stat = (c, n) => (c ? `<span class="len-stat" data-stat="${esc(c.code)}" data-label="${n} holes"></span>` : "");
   // Each length in its own labelled pill; a timed version gets one too, with its clock.
   const pill = (label, value, cls = "") => `<span class="len-pill${cls}"><small>${label}</small><b>${value}</b></span>`;
-  const pills = [c9 && pill("9 holes", `Par ${c9.par}`), c18 && pill("18 holes", `Par ${c18.par}`), f.timed && pill(`${icon("timer")}Timed`, `${f.timed.seconds}s a hole`, " timed")].filter(Boolean).join("");
+  const pills = [c9 && pill("9 holes", `Par ${c9.par}`), c18 && pill("18 holes", `Par ${c18.par}`), f.timed && pill(`${icon("timer")}Timed option`, `${f.timed.seconds}s a hole`, " timed")].filter(Boolean).join("");
   return `<li class="family-card${isFeatured ? " is-featured" : ""}"><a class="row fam-head" href="/c/${esc(f.codes[sel])}" data-link data-family="${esc(f.id)}"><span class="course-ico">${icon(f.icon)}</span>
     <div class="grow"><h3>${esc(f.name)}</h3><span class="anytime">${icon("infinity")}Play anytime</span><p class="small muted">${esc(f.description)}</p></div>${icon("chevron-right", "chev")}</a>
     <div class="fam-lens">${pills}</div>
@@ -141,9 +181,11 @@ export function leaderboardsScreen() {
   if (q.get("board")) lb.board = q.get("board");
   if (q.get("family")) lb.family = q.get("family");
   lb.length = lenNow();
+  lb.clock = "off";
   if (q.get("code")) {
     const f = familyOf(q.get("code").toUpperCase());
-    if (f) (lb.family = f.id), (lb.length = f.codes["18"] === q.get("code").toUpperCase() ? "18" : "9"), setLen(lb.length);
+    const qc = q.get("code").toUpperCase();
+    if (f) (lb.family = f.id), (lb.length = f.codes["18"] === qc || f.timed?.codes?.["18"] === qc ? "18" : "9"), (lb.clock = isTimedCode(f, qc) ? "on" : "off"), setLen(lb.length);
   }
   if (!["daily", "weekly", "course", "xp"].includes(lb.board)) lb.board = "weekly";
   lb.family ??= families()[0]?.id ?? null;
@@ -173,11 +215,12 @@ function filters() {
   el.innerHTML = `
     ${signedIn() ? `<div class="chips-scroll">${segmented("scope", ["global", "friends"], lb.scope, (o) => (o === "global" ? "Everyone" : "Friends"))}</div>` : ""}
     ${lb.board === "course" ? `<div class="row lb-course"><select id="lb-family" class="select grow" aria-label="Course">${families().map((x) => `<option value="${esc(x.id)}" ${x.id === lb.family ? "selected" : ""}>${esc(x.name)}</option>`).join("")}</select>
-      ${segmented("length", ["9", "18"], lb.length, (o) => `${o} holes`)}</div>` : ""}
+      ${segmented("length", ["9", "18"], lb.length, (o) => `${o} holes`)}</div>
+      ${f?.timed ? `<div class="chips-scroll">${segmented("clock", ["off", "on"], lb.clock, (o) => (o === "off" ? "Untimed" : `Timed · ${f.timed.seconds}s a hole`))}</div>` : ""}` : ""}
     ${lb.board === "course" || lb.board === "xp" ? `<div class="chips-scroll">${segmented("period", ["all", "month", "week"], lb.period, (o) => ({ all: "All time", month: "30 days", week: "7 days" })[o])}</div>` : ""}
     ${lb.board === "daily" ? dayPicker() : ""}
     ${lb.board === "weekly" ? weekPicker() : ""}
-    ${lb.board === "course" && f ? `<a class="small-btn ghost" href="/c/${esc(f.codes[lb.length])}" data-link>${icon("play")}Play ${esc(f.name)} (${lb.length} holes)</a>` : ""}`;
+    ${lb.board === "course" && f ? `<a class="small-btn ghost" href="/c/${esc(famCode(f, lb.length, lb.clock === "on"))}" data-link>${icon("play")}Play ${esc(f.name)} (${lb.length} holes${lb.clock === "on" ? ", timed" : ""})</a>` : ""}`;
   bindSegmented(el, (k, v) => ((lb[k] = v), k === "length" && setLen(v), filters(), load()));
   $("#lb-family")?.addEventListener("change", (e) => ((lb.family = e.target.value), filters(), load()));
   el.querySelectorAll("[data-step]").forEach((b) =>
@@ -213,7 +256,7 @@ async function load() {
   if (!body) return;
   body.innerHTML = `<p class="muted center">Loading…</p>`;
   const f = families().find((x) => x.id === lb.family);
-  const key = lb.board === "daily" ? String(lb.day ?? todayNumber()) : lb.board === "weekly" ? String(lb.week ?? weekNumber()) : lb.board === "course" ? f?.codes[lb.length] : null;
+  const key = lb.board === "daily" ? String(lb.day ?? todayNumber()) : lb.board === "weekly" ? String(lb.week ?? weekNumber()) : lb.board === "course" ? f && famCode(f, lb.length, lb.clock === "on") : null;
   let b;
   try {
     b = await rpcCall("leaderboard", { p_board: lb.board, p_key: key, p_scope: lb.scope, p_period: lb.board === "course" || lb.board === "xp" ? lb.period : "all", p_limit: 50 }, true);

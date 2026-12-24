@@ -52,7 +52,7 @@
    "detail": "The first championship of the year. Well-known stars of crowd-pleasing blockbusters make for an easy start to the season.",
    "theme": "Well-known stars of blockbusters",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 120,
    "icon": "popcorn",
    "startsAt": 1798761600000,
    "endsAt": 1800057600000,
@@ -64,7 +64,7 @@
     "9": 44,
     "18": 90
    },
-   "hash": "[\"T7NYB\",\"easy\",90,{\"tiers\":[\"A\",\"B\"],\"films\":{\"blockbuster\":true,\"min\":3}},1798761600000]"
+   "hash": "[\"T7NYB\",\"easy\",{\"tiers\":[\"A\",\"B\"],\"films\":{\"blockbuster\":true,\"min\":3}},1798761600000]"
   },
   {
    "id": "action-invitational-2027",
@@ -72,11 +72,11 @@
    "year": 2027,
    "name": "The Action Invitational",
    "tier": 3,
-   "description": "Famous action stars, against a quicker clock.",
-   "detail": "Action stars against a quicker 60-second clock. Explosions, car chases and martial arts lead the way round.",
+   "description": "Famous action stars.",
+   "detail": "Action stars from the biggest blockbusters. Explosions, car chases and martial arts lead the way round.",
    "theme": "Action stars",
    "difficulty": "easy",
-   "timer": 60,
+   "timer": 120,
    "icon": "swords",
    "startsAt": 1800057600000,
    "endsAt": 1801440000000,
@@ -88,7 +88,7 @@
     "9": 48,
     "18": 87
    },
-   "hash": "[\"T7ACT\",\"easy\",60,{\"tags\":[\"action\"]},1800057600000]"
+   "hash": "[\"T7ACT\",\"easy\",{\"tags\":[\"action\"]},1800057600000]"
   },
   {
    "id": "valentines-classic-2027",
@@ -100,7 +100,7 @@
    "detail": "February's championship for romantic comedies, love stories and famous screen couples. Every start and target has played a romantic lead, so think of the films where they fell in love on screen.",
    "theme": "Actors in romantic films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "heart",
    "startsAt": 1801440000000,
    "endsAt": 1802736000000,
@@ -112,7 +112,7 @@
     "9": 41,
     "18": 88
    },
-   "hash": "[\"T7VAL\",\"medium\",90,{\"films\":{\"genre\":\"romance|romantic\",\"min\":2}},1801440000000]"
+   "hash": "[\"T7VAL\",\"medium\",{\"films\":{\"genre\":\"romance|romantic\",\"min\":2}},1801440000000]"
   },
   {
    "id": "screen-legends-2027",
@@ -124,7 +124,7 @@
    "detail": "Academy Award winners and the biggest stars before 2000, connected through landmark films and great performances.",
    "theme": "Academy Award winners and the biggest stars before 2000",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "clapperboard",
    "startsAt": 1802736000000,
    "endsAt": 1803859200000,
@@ -136,7 +136,7 @@
     "9": 42,
     "18": 86
    },
-   "hash": "[\"T7SLG\",\"medium\",90,{\"any\":[{\"tags\":[\"oscar\"]},{\"tiers\":[\"A\"]}],\"era\":[\"classic\",\"eighties-nineties\"]},1802736000000]"
+   "hash": "[\"T7SLG\",\"medium\",{\"any\":[{\"tags\":[\"oscar\"]},{\"tiers\":[\"A\"]}],\"era\":[\"classic\",\"eighties-nineties\"]},1802736000000]"
   },
   {
    "id": "leading-ladies-2027",
@@ -148,7 +148,7 @@
    "detail": "Timed for International Women's Day in March. Every actor on the card is a woman, from classic Hollywood leads to today's stars, connected through the films they led.",
    "theme": "Female actors",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "sparkles",
    "startsAt": 1803859200000,
    "endsAt": 1804636800000,
@@ -160,7 +160,7 @@
     "9": 44,
     "18": 81
    },
-   "hash": "[\"T7LDY\",\"medium\",90,{\"gender\":\"female\"},1803859200000]"
+   "hash": "[\"T7LDY\",\"medium\",{\"gender\":\"female\"},1803859200000]"
   },
   {
    "id": "academy-masters-2027",
@@ -173,7 +173,7 @@
    "detail": "The first Major of the year arrives in Oscar season. Every actor on the card has won an Academy Award, so each hole links two winners through the films that made their names. Hard, and built for players who know their cinema history.",
    "theme": "Academy Award winners",
    "difficulty": "hard",
-   "timer": 90,
+   "timer": 120,
    "icon": "trophy",
    "startsAt": 1804636800000,
    "endsAt": 1806537600000,
@@ -185,7 +185,7 @@
     "9": 55,
     "18": 96
    },
-   "hash": "[\"T7ACD\",\"hard\",90,{\"tags\":[\"oscar\"]},1804636800000]"
+   "hash": "[\"T7ACD\",\"hard\",{\"tags\":[\"oscar\"]},1804636800000]"
   },
   {
    "id": "comedy-masters-2027",
@@ -193,11 +193,11 @@
    "year": 2027,
    "name": "Comedy Masters",
    "tier": 2,
-   "description": "Well-known comedy actors, against a quicker clock.",
-   "detail": "Comedy stars against a quicker 60-second clock. Spot the shared comedies fast: hesitation costs strokes.",
+   "description": "Well-known comedy actors.",
+   "detail": "Comedy stars from the films that made audiences laugh. Spot the shared comedies: every extra link costs a stroke.",
    "theme": "Comedy actors",
    "difficulty": "easy",
-   "timer": 60,
+   "timer": 120,
    "icon": "drama",
    "startsAt": 1806537600000,
    "endsAt": 1807833600000,
@@ -209,7 +209,7 @@
     "9": 45,
     "18": 93
    },
-   "hash": "[\"T7CMD\",\"easy\",60,{\"tags\":[\"comedy\"]},1806537600000]"
+   "hash": "[\"T7CMD\",\"easy\",{\"tags\":[\"comedy\"]},1806537600000]"
   },
   {
    "id": "adventure-championship-2027",
@@ -221,7 +221,7 @@
    "detail": "Treasure hunts, quests and expeditions. Actors from adventure films, where the journey matters as much as the destination.",
    "theme": "Actors in adventure films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "compass",
    "startsAt": 1807833600000,
    "endsAt": 1809129600000,
@@ -233,7 +233,7 @@
     "9": 40,
     "18": 89
    },
-   "hash": "[\"T7ADV\",\"medium\",90,{\"films\":{\"genre\":\"adventure\",\"min\":2}},1807833600000]"
+   "hash": "[\"T7ADV\",\"medium\",{\"films\":{\"genre\":\"adventure\",\"min\":2}},1807833600000]"
   },
   {
    "id": "franchise-masters-2027",
@@ -245,7 +245,7 @@
    "detail": "Actors from the biggest film series and franchises. Sequels and shared universes give you plenty of routes, if you can remember who appeared in which instalment.",
    "theme": "Actors in major film series",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "layers",
    "startsAt": 1809129600000,
    "endsAt": 1810425600000,
@@ -257,7 +257,7 @@
     "9": 41,
     "18": 82
    },
-   "hash": "[\"T7FRN\",\"medium\",90,{\"any\":[{\"tags\":[\"superhero\"]},{\"films\":{\"series\":true,\"min\":2}}]},1809129600000]"
+   "hash": "[\"T7FRN\",\"medium\",{\"any\":[{\"tags\":[\"superhero\"]},{\"films\":{\"series\":true,\"min\":2}}]},1809129600000]"
   },
   {
    "id": "world-cinema-2027",
@@ -266,7 +266,7 @@
    "name": "The World Cinema Classic",
    "tier": 2,
    "description": "Internationally recognised actors from film industries around the world.",
-   "detail": "A championship for international stars from film industries beyond the English-speaking world. A longer clock, because the routes often cross continents.",
+   "detail": "A championship for international stars from film industries beyond the English-speaking world. The routes often cross continents.",
    "theme": "Actors from outside the English-speaking film industries",
    "difficulty": "hard",
    "timer": 120,
@@ -281,7 +281,7 @@
     "9": 50,
     "18": 98
    },
-   "hash": "[\"T7WLD\",\"hard\",120,{\"nonAnglo\":true},1810425600000]"
+   "hash": "[\"T7WLD\",\"hard\",{\"nonAnglo\":true},1810425600000]"
   },
   {
    "id": "sports-film-classic-2027",
@@ -290,7 +290,7 @@
    "name": "The Sports Film Classic",
    "tier": 3,
    "description": "Actors from famous sports films and sporting biopics.",
-   "detail": "Actors from sports films and sporting biopics, from the boxing ring to the final whistle. Hard, with a longer clock.",
+   "detail": "Actors from sports films and sporting biopics, from the boxing ring to the final whistle. A hard course.",
    "theme": "Actors in sports films",
    "difficulty": "hard",
    "timer": 120,
@@ -305,7 +305,7 @@
     "9": 50,
     "18": 90
    },
-   "hash": "[\"T7SPT\",\"hard\",120,{\"films\":{\"genre\":\"sport|boxing|baseball|basketball|american football|association football|golf|tennis|ice hockey|racing|surfing|wrestling|cycling\",\"min\":1}},1811808000000]"
+   "hash": "[\"T7SPT\",\"hard\",{\"films\":{\"genre\":\"sport|boxing|baseball|basketball|american football|association football|golf|tennis|ice hockey|racing|surfing|wrestling|cycling\",\"min\":1}},1811808000000]"
   },
   {
    "id": "superhero-invitational-2027",
@@ -317,7 +317,7 @@
    "detail": "Actors from the biggest superhero films. Shared universes and team-ups mean the connections are close, but so is the competition.",
    "theme": "Actors in superhero films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "zap",
    "startsAt": 1813104000000,
    "endsAt": 1814400000000,
@@ -329,7 +329,7 @@
     "9": 44,
     "18": 85
    },
-   "hash": "[\"T7SPH\",\"medium\",90,{\"tags\":[\"superhero\"]},1813104000000]"
+   "hash": "[\"T7SPH\",\"medium\",{\"tags\":[\"superhero\"]},1813104000000]"
   },
   {
    "id": "british-open-2027",
@@ -342,7 +342,7 @@
    "detail": "The British Major, timed to the Open Championship in July. Every start and target is a British actor, from classic screen icons to today's leading names. Expect period dramas, thrillers and blockbusters to carry you round.",
    "theme": "British actors",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "crown",
    "startsAt": 1814400000000,
    "endsAt": 1815955200000,
@@ -354,7 +354,7 @@
     "9": 44,
     "18": 86
    },
-   "hash": "[\"T7BRT\",\"medium\",90,{\"tags\":[\"british\"]},1814400000000]"
+   "hash": "[\"T7BRT\",\"medium\",{\"tags\":[\"british\"]},1814400000000]"
   },
   {
    "id": "friendship-cup-2027",
@@ -366,7 +366,7 @@
    "detail": "Famous screen partnerships: actors who made three or more films together. Pairings, buddy films and ensemble casts are the way round this course.",
    "theme": "Actors with a frequent screen partner (3 or more films together)",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 120,
    "icon": "users",
    "startsAt": 1815955200000,
    "endsAt": 1817078400000,
@@ -378,7 +378,7 @@
     "9": 49,
     "18": 91
    },
-   "hash": "[\"T7FRD\",\"easy\",90,{\"partners\":3},1815955200000]"
+   "hash": "[\"T7FRD\",\"easy\",{\"partners\":3},1815955200000]"
   },
   {
    "id": "birthday-classic-2027",
@@ -402,7 +402,7 @@
     "9": 50,
     "18": 95
    },
-   "hash": "[\"T7BDY\",\"hard\",120,{\"birthMonth\":8},1817078400000]"
+   "hash": "[\"T7BDY\",\"hard\",{\"birthMonth\":8},1817078400000]"
   },
   {
    "id": "retro-classic-2027",
@@ -414,7 +414,7 @@
    "detail": "A trip back to the 1980s and 1990s: the stars of the decades of the VHS shelf and the summer blockbuster.",
    "theme": "Stars of 1980s and 1990s cinema",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "music",
    "startsAt": 1818374400000,
    "endsAt": 1819756800000,
@@ -426,7 +426,7 @@
     "9": 44,
     "18": 89
    },
-   "hash": "[\"T7RTR\",\"medium\",90,{\"any\":[{\"era\":[\"eighties-nineties\"]},{\"films\":{\"yearFrom\":1980,\"yearTo\":1999,\"min\":3}}]},1818374400000]"
+   "hash": "[\"T7RTR\",\"medium\",{\"any\":[{\"era\":[\"eighties-nineties\"]},{\"films\":{\"yearFrom\":1980,\"yearTo\":1999,\"min\":3}}]},1818374400000]"
   },
   {
    "id": "page-to-screen-2027",
@@ -438,7 +438,7 @@
    "detail": "Actors from adaptations of novels, plays and stories. If you've read the book, you may already know the route.",
    "theme": "Actors in adaptations of novels, plays and stories",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "book-open",
    "startsAt": 1819756800000,
    "endsAt": 1820534400000,
@@ -450,7 +450,7 @@
     "9": 44,
     "18": 85
    },
-   "hash": "[\"T7PGE\",\"medium\",90,{\"films\":{\"literary\":true,\"min\":2}},1819756800000]"
+   "hash": "[\"T7PGE\",\"medium\",{\"films\":{\"literary\":true,\"min\":2}},1819756800000]"
   },
   {
    "id": "hollywood-championship-2027",
@@ -463,7 +463,7 @@
    "detail": "A Major for the blockbuster era. American stars of the films that filled multiplexes, from summer tentpoles to box-office franchises. Big names make the starts familiar; the routes between them are where the strokes are won.",
    "theme": "American stars of blockbusters",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "star",
    "startsAt": 1820534400000,
    "endsAt": 1822348800000,
@@ -475,7 +475,7 @@
     "9": 43,
     "18": 88
    },
-   "hash": "[\"T7HLY\",\"medium\",90,{\"tags\":[\"american\"],\"era\":[\"modern\",\"eighties-nineties\"],\"films\":{\"blockbuster\":true,\"min\":2}},1820534400000]"
+   "hash": "[\"T7HLY\",\"medium\",{\"tags\":[\"american\"],\"era\":[\"modern\",\"eighties-nineties\"],\"films\":{\"blockbuster\":true,\"min\":2}},1820534400000]"
   },
   {
    "id": "galaxy-championship-2027",
@@ -487,7 +487,7 @@
    "detail": "Science fiction and space films: actors who have travelled to distant planets, possible futures and alternate worlds on screen.",
    "theme": "Actors in science fiction and space films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "rocket",
    "startsAt": 1822348800000,
    "endsAt": 1823644800000,
@@ -499,7 +499,7 @@
     "9": 44,
     "18": 85
    },
-   "hash": "[\"T7GLX\",\"medium\",90,{\"films\":{\"genre\":\"science fiction|space|cyberpunk|dystopian\",\"min\":2}},1822348800000]"
+   "hash": "[\"T7GLX\",\"medium\",{\"films\":{\"genre\":\"science fiction|space|cyberpunk|dystopian\",\"min\":2}},1822348800000]"
   },
   {
    "id": "halloween-horror-2027",
@@ -508,7 +508,7 @@
    "name": "The Halloween Horror Championship",
    "tier": 2,
    "description": "Actors from horror, the supernatural and thrillers. Not for the faint-hearted.",
-   "detail": "October's fright night. Actors from horror, the supernatural and thrillers, against a longer clock, because the connections are rarely the obvious ones.",
+   "detail": "October's fright night. Actors from horror, the supernatural and thrillers. The connections are rarely the obvious ones.",
    "theme": "Actors in horror, supernatural and thriller films",
    "difficulty": "hard",
    "timer": 120,
@@ -523,7 +523,7 @@
     "9": 55,
     "18": 94
    },
-   "hash": "[\"T7HAL\",\"hard\",120,{\"films\":{\"genre\":\"horror|supernatural|slasher|psychological thriller\",\"min\":1}},1823644800000]"
+   "hash": "[\"T7HAL\",\"hard\",{\"films\":{\"genre\":\"horror|supernatural|slasher|psychological thriller\",\"min\":1}},1823644800000]"
   },
   {
    "id": "noir-classic-2027",
@@ -532,7 +532,7 @@
    "name": "The Noir Classic",
    "tier": 2,
    "description": "Detective films, crime thrillers, mysteries and classic film noir.",
-   "detail": "Detectives, gangsters, heists and mysteries. A hard course with a longer clock, for players who like their cinema in shadow.",
+   "detail": "Detectives, gangsters, heists and mysteries. A hard course for players who like their cinema in shadow.",
    "theme": "Actors in crime, detective, mystery and noir films",
    "difficulty": "hard",
    "timer": 120,
@@ -547,7 +547,7 @@
     "9": 44,
     "18": 98
    },
-   "hash": "[\"T7NRC\",\"hard\",120,{\"films\":{\"genre\":\"noir|crime|detective|mystery|gangster|heist\",\"min\":2}},1825027200000]"
+   "hash": "[\"T7NRC\",\"hard\",{\"films\":{\"genre\":\"noir|crime|detective|mystery|gangster|heist\",\"min\":2}},1825027200000]"
   },
   {
    "id": "small-screen-2027",
@@ -559,7 +559,7 @@
    "detail": "Film actors who also made their name on television. Their film careers are the way round this course.",
    "theme": "Film actors who are also television actors",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "tv",
    "startsAt": 1826323200000,
    "endsAt": 1827619200000,
@@ -571,7 +571,7 @@
     "9": 43,
     "18": 90
    },
-   "hash": "[\"T7TVS\",\"medium\",90,{\"tv\":true,\"tiers\":[\"A\",\"B\"]},1826323200000]"
+   "hash": "[\"T7TVS\",\"medium\",{\"tv\":true,\"tiers\":[\"A\",\"B\"]},1826323200000]"
   },
   {
    "id": "legends-classic-2027",
@@ -584,7 +584,7 @@
    "detail": "The final Major of the season and the hardest field of all: the most celebrated actors in film history. Win it to complete the four Majors, and the Grand Slam, in a single year.",
    "theme": "The most celebrated actors of every era",
    "difficulty": "hard",
-   "timer": 90,
+   "timer": 120,
    "icon": "gem",
    "startsAt": 1827619200000,
    "endsAt": 1828915200000,
@@ -596,7 +596,7 @@
     "9": 46,
     "18": 93
    },
-   "hash": "[\"T7LGN\",\"hard\",90,{\"tiers\":[\"A\"]},1827619200000]"
+   "hash": "[\"T7LGN\",\"hard\",{\"tiers\":[\"A\"]},1827619200000]"
   },
   {
    "id": "festive-invitational-2027",
@@ -608,7 +608,7 @@
    "detail": "The season's closing championship: actors from Christmas and festive films, from family classics to holiday comedies. An easy course to end the year.",
    "theme": "Actors in Christmas films",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 120,
    "icon": "snowflake",
    "startsAt": 1828915200000,
    "endsAt": 1830297600000,
@@ -620,7 +620,7 @@
     "9": 46,
     "18": 90
    },
-   "hash": "[\"T7FST\",\"easy\",90,{\"films\":{\"genre\":\"christmas\",\"min\":1}},1828915200000]"
+   "hash": "[\"T7FST\",\"easy\",{\"films\":{\"genre\":\"christmas\",\"min\":1}},1828915200000]"
   },
   {
    "id": "new-years-blockbuster-2028",
@@ -632,7 +632,7 @@
    "detail": "The first championship of the year. Well-known stars of crowd-pleasing blockbusters make for an easy start to the season.",
    "theme": "Well-known stars of blockbusters",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 120,
    "icon": "popcorn",
    "startsAt": 1830297600000,
    "endsAt": 1831593600000,
@@ -644,7 +644,7 @@
     "9": 44,
     "18": 90
    },
-   "hash": "[\"T8NYB\",\"easy\",90,{\"tiers\":[\"A\",\"B\"],\"films\":{\"blockbuster\":true,\"min\":3}},1830297600000]"
+   "hash": "[\"T8NYB\",\"easy\",{\"tiers\":[\"A\",\"B\"],\"films\":{\"blockbuster\":true,\"min\":3}},1830297600000]"
   },
   {
    "id": "action-invitational-2028",
@@ -652,11 +652,11 @@
    "year": 2028,
    "name": "The Action Invitational",
    "tier": 3,
-   "description": "Famous action stars, against a quicker clock.",
-   "detail": "Action stars against a quicker 60-second clock. Explosions, car chases and martial arts lead the way round.",
+   "description": "Famous action stars.",
+   "detail": "Action stars from the biggest blockbusters. Explosions, car chases and martial arts lead the way round.",
    "theme": "Action stars",
    "difficulty": "easy",
-   "timer": 60,
+   "timer": 120,
    "icon": "swords",
    "startsAt": 1831593600000,
    "endsAt": 1832976000000,
@@ -668,7 +668,7 @@
     "9": 42,
     "18": 89
    },
-   "hash": "[\"T8ACT\",\"easy\",60,{\"tags\":[\"action\"]},1831593600000]"
+   "hash": "[\"T8ACT\",\"easy\",{\"tags\":[\"action\"]},1831593600000]"
   },
   {
    "id": "valentines-classic-2028",
@@ -680,7 +680,7 @@
    "detail": "February's championship for romantic comedies, love stories and famous screen couples. Every start and target has played a romantic lead, so think of the films where they fell in love on screen.",
    "theme": "Actors in romantic films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "heart",
    "startsAt": 1832976000000,
    "endsAt": 1834272000000,
@@ -692,7 +692,7 @@
     "9": 46,
     "18": 87
    },
-   "hash": "[\"T8VAL\",\"medium\",90,{\"films\":{\"genre\":\"romance|romantic\",\"min\":2}},1832976000000]"
+   "hash": "[\"T8VAL\",\"medium\",{\"films\":{\"genre\":\"romance|romantic\",\"min\":2}},1832976000000]"
   },
   {
    "id": "screen-legends-2028",
@@ -704,7 +704,7 @@
    "detail": "Academy Award winners and the biggest stars before 2000, connected through landmark films and great performances.",
    "theme": "Academy Award winners and the biggest stars before 2000",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "clapperboard",
    "startsAt": 1834272000000,
    "endsAt": 1835481600000,
@@ -716,7 +716,7 @@
     "9": 43,
     "18": 85
    },
-   "hash": "[\"T8SLG\",\"medium\",90,{\"any\":[{\"tags\":[\"oscar\"]},{\"tiers\":[\"A\"]}],\"era\":[\"classic\",\"eighties-nineties\"]},1834272000000]"
+   "hash": "[\"T8SLG\",\"medium\",{\"any\":[{\"tags\":[\"oscar\"]},{\"tiers\":[\"A\"]}],\"era\":[\"classic\",\"eighties-nineties\"]},1834272000000]"
   },
   {
    "id": "leading-ladies-2028",
@@ -728,7 +728,7 @@
    "detail": "Timed for International Women's Day in March. Every actor on the card is a woman, from classic Hollywood leads to today's stars, connected through the films they led.",
    "theme": "Female actors",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "sparkles",
    "startsAt": 1835481600000,
    "endsAt": 1836259200000,
@@ -740,7 +740,7 @@
     "9": 43,
     "18": 84
    },
-   "hash": "[\"T8LDY\",\"medium\",90,{\"gender\":\"female\"},1835481600000]"
+   "hash": "[\"T8LDY\",\"medium\",{\"gender\":\"female\"},1835481600000]"
   },
   {
    "id": "academy-masters-2028",
@@ -753,7 +753,7 @@
    "detail": "The first Major of the year arrives in Oscar season. Every actor on the card has won an Academy Award, so each hole links two winners through the films that made their names. Hard, and built for players who know their cinema history.",
    "theme": "Academy Award winners",
    "difficulty": "hard",
-   "timer": 90,
+   "timer": 120,
    "icon": "trophy",
    "startsAt": 1836259200000,
    "endsAt": 1838160000000,
@@ -765,7 +765,7 @@
     "9": 52,
     "18": 100
    },
-   "hash": "[\"T8ACD\",\"hard\",90,{\"tags\":[\"oscar\"]},1836259200000]"
+   "hash": "[\"T8ACD\",\"hard\",{\"tags\":[\"oscar\"]},1836259200000]"
   },
   {
    "id": "comedy-masters-2028",
@@ -773,11 +773,11 @@
    "year": 2028,
    "name": "Comedy Masters",
    "tier": 2,
-   "description": "Well-known comedy actors, against a quicker clock.",
-   "detail": "Comedy stars against a quicker 60-second clock. Spot the shared comedies fast: hesitation costs strokes.",
+   "description": "Well-known comedy actors.",
+   "detail": "Comedy stars from the films that made audiences laugh. Spot the shared comedies: every extra link costs a stroke.",
    "theme": "Comedy actors",
    "difficulty": "easy",
-   "timer": 60,
+   "timer": 120,
    "icon": "drama",
    "startsAt": 1838160000000,
    "endsAt": 1839456000000,
@@ -789,7 +789,7 @@
     "9": 43,
     "18": 91
    },
-   "hash": "[\"T8CMD\",\"easy\",60,{\"tags\":[\"comedy\"]},1838160000000]"
+   "hash": "[\"T8CMD\",\"easy\",{\"tags\":[\"comedy\"]},1838160000000]"
   },
   {
    "id": "adventure-championship-2028",
@@ -801,7 +801,7 @@
    "detail": "Treasure hunts, quests and expeditions. Actors from adventure films, where the journey matters as much as the destination.",
    "theme": "Actors in adventure films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "compass",
    "startsAt": 1839456000000,
    "endsAt": 1840752000000,
@@ -813,7 +813,7 @@
     "9": 41,
     "18": 88
    },
-   "hash": "[\"T8ADV\",\"medium\",90,{\"films\":{\"genre\":\"adventure\",\"min\":2}},1839456000000]"
+   "hash": "[\"T8ADV\",\"medium\",{\"films\":{\"genre\":\"adventure\",\"min\":2}},1839456000000]"
   },
   {
    "id": "franchise-masters-2028",
@@ -825,7 +825,7 @@
    "detail": "Actors from the biggest film series and franchises. Sequels and shared universes give you plenty of routes, if you can remember who appeared in which instalment.",
    "theme": "Actors in major film series",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "layers",
    "startsAt": 1840752000000,
    "endsAt": 1842048000000,
@@ -837,7 +837,7 @@
     "9": 44,
     "18": 92
    },
-   "hash": "[\"T8FRN\",\"medium\",90,{\"any\":[{\"tags\":[\"superhero\"]},{\"films\":{\"series\":true,\"min\":2}}]},1840752000000]"
+   "hash": "[\"T8FRN\",\"medium\",{\"any\":[{\"tags\":[\"superhero\"]},{\"films\":{\"series\":true,\"min\":2}}]},1840752000000]"
   },
   {
    "id": "world-cinema-2028",
@@ -846,7 +846,7 @@
    "name": "The World Cinema Classic",
    "tier": 2,
    "description": "Internationally recognised actors from film industries around the world.",
-   "detail": "A championship for international stars from film industries beyond the English-speaking world. A longer clock, because the routes often cross continents.",
+   "detail": "A championship for international stars from film industries beyond the English-speaking world. The routes often cross continents.",
    "theme": "Actors from outside the English-speaking film industries",
    "difficulty": "hard",
    "timer": 120,
@@ -861,7 +861,7 @@
     "9": 48,
     "18": 93
    },
-   "hash": "[\"T8WLD\",\"hard\",120,{\"nonAnglo\":true},1842048000000]"
+   "hash": "[\"T8WLD\",\"hard\",{\"nonAnglo\":true},1842048000000]"
   },
   {
    "id": "sports-film-classic-2028",
@@ -870,7 +870,7 @@
    "name": "The Sports Film Classic",
    "tier": 3,
    "description": "Actors from famous sports films and sporting biopics.",
-   "detail": "Actors from sports films and sporting biopics, from the boxing ring to the final whistle. Hard, with a longer clock.",
+   "detail": "Actors from sports films and sporting biopics, from the boxing ring to the final whistle. A hard course.",
    "theme": "Actors in sports films",
    "difficulty": "hard",
    "timer": 120,
@@ -885,7 +885,7 @@
     "9": 46,
     "18": 90
    },
-   "hash": "[\"T8SPT\",\"hard\",120,{\"films\":{\"genre\":\"sport|boxing|baseball|basketball|american football|association football|golf|tennis|ice hockey|racing|surfing|wrestling|cycling\",\"min\":1}},1843430400000]"
+   "hash": "[\"T8SPT\",\"hard\",{\"films\":{\"genre\":\"sport|boxing|baseball|basketball|american football|association football|golf|tennis|ice hockey|racing|surfing|wrestling|cycling\",\"min\":1}},1843430400000]"
   },
   {
    "id": "superhero-invitational-2028",
@@ -897,7 +897,7 @@
    "detail": "Actors from the biggest superhero films. Shared universes and team-ups mean the connections are close, but so is the competition.",
    "theme": "Actors in superhero films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "zap",
    "startsAt": 1844726400000,
    "endsAt": 1846022400000,
@@ -909,7 +909,7 @@
     "9": 46,
     "18": 85
    },
-   "hash": "[\"T8SPH\",\"medium\",90,{\"tags\":[\"superhero\"]},1844726400000]"
+   "hash": "[\"T8SPH\",\"medium\",{\"tags\":[\"superhero\"]},1844726400000]"
   },
   {
    "id": "british-open-2028",
@@ -922,7 +922,7 @@
    "detail": "The British Major, timed to the Open Championship in July. Every start and target is a British actor, from classic screen icons to today's leading names. Expect period dramas, thrillers and blockbusters to carry you round.",
    "theme": "British actors",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "crown",
    "startsAt": 1846022400000,
    "endsAt": 1847577600000,
@@ -934,7 +934,7 @@
     "9": 45,
     "18": 86
    },
-   "hash": "[\"T8BRT\",\"medium\",90,{\"tags\":[\"british\"]},1846022400000]"
+   "hash": "[\"T8BRT\",\"medium\",{\"tags\":[\"british\"]},1846022400000]"
   },
   {
    "id": "friendship-cup-2028",
@@ -946,7 +946,7 @@
    "detail": "Famous screen partnerships: actors who made three or more films together. Pairings, buddy films and ensemble casts are the way round this course.",
    "theme": "Actors with a frequent screen partner (3 or more films together)",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 120,
    "icon": "users",
    "startsAt": 1847577600000,
    "endsAt": 1848700800000,
@@ -958,7 +958,7 @@
     "9": 44,
     "18": 92
    },
-   "hash": "[\"T8FRD\",\"easy\",90,{\"partners\":3},1847577600000]"
+   "hash": "[\"T8FRD\",\"easy\",{\"partners\":3},1847577600000]"
   },
   {
    "id": "birthday-classic-2028",
@@ -982,7 +982,7 @@
     "9": 46,
     "18": 91
    },
-   "hash": "[\"T8BDY\",\"hard\",120,{\"birthMonth\":8},1848700800000]"
+   "hash": "[\"T8BDY\",\"hard\",{\"birthMonth\":8},1848700800000]"
   },
   {
    "id": "retro-classic-2028",
@@ -994,7 +994,7 @@
    "detail": "A trip back to the 1980s and 1990s: the stars of the decades of the VHS shelf and the summer blockbuster.",
    "theme": "Stars of 1980s and 1990s cinema",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "music",
    "startsAt": 1849996800000,
    "endsAt": 1851379200000,
@@ -1006,7 +1006,7 @@
     "9": 46,
     "18": 89
    },
-   "hash": "[\"T8RTR\",\"medium\",90,{\"any\":[{\"era\":[\"eighties-nineties\"]},{\"films\":{\"yearFrom\":1980,\"yearTo\":1999,\"min\":3}}]},1849996800000]"
+   "hash": "[\"T8RTR\",\"medium\",{\"any\":[{\"era\":[\"eighties-nineties\"]},{\"films\":{\"yearFrom\":1980,\"yearTo\":1999,\"min\":3}}]},1849996800000]"
   },
   {
    "id": "page-to-screen-2028",
@@ -1018,7 +1018,7 @@
    "detail": "Actors from adaptations of novels, plays and stories. If you've read the book, you may already know the route.",
    "theme": "Actors in adaptations of novels, plays and stories",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "book-open",
    "startsAt": 1851379200000,
    "endsAt": 1852156800000,
@@ -1030,7 +1030,7 @@
     "9": 46,
     "18": 90
    },
-   "hash": "[\"T8PGE\",\"medium\",90,{\"films\":{\"literary\":true,\"min\":2}},1851379200000]"
+   "hash": "[\"T8PGE\",\"medium\",{\"films\":{\"literary\":true,\"min\":2}},1851379200000]"
   },
   {
    "id": "hollywood-championship-2028",
@@ -1043,7 +1043,7 @@
    "detail": "A Major for the blockbuster era. American stars of the films that filled multiplexes, from summer tentpoles to box-office franchises. Big names make the starts familiar; the routes between them are where the strokes are won.",
    "theme": "American stars of blockbusters",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "star",
    "startsAt": 1852156800000,
    "endsAt": 1853971200000,
@@ -1055,7 +1055,7 @@
     "9": 43,
     "18": 87
    },
-   "hash": "[\"T8HLY\",\"medium\",90,{\"tags\":[\"american\"],\"era\":[\"modern\",\"eighties-nineties\"],\"films\":{\"blockbuster\":true,\"min\":2}},1852156800000]"
+   "hash": "[\"T8HLY\",\"medium\",{\"tags\":[\"american\"],\"era\":[\"modern\",\"eighties-nineties\"],\"films\":{\"blockbuster\":true,\"min\":2}},1852156800000]"
   },
   {
    "id": "galaxy-championship-2028",
@@ -1067,7 +1067,7 @@
    "detail": "Science fiction and space films: actors who have travelled to distant planets, possible futures and alternate worlds on screen.",
    "theme": "Actors in science fiction and space films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "rocket",
    "startsAt": 1853971200000,
    "endsAt": 1855267200000,
@@ -1079,7 +1079,7 @@
     "9": 43,
     "18": 86
    },
-   "hash": "[\"T8GLX\",\"medium\",90,{\"films\":{\"genre\":\"science fiction|space|cyberpunk|dystopian\",\"min\":2}},1853971200000]"
+   "hash": "[\"T8GLX\",\"medium\",{\"films\":{\"genre\":\"science fiction|space|cyberpunk|dystopian\",\"min\":2}},1853971200000]"
   },
   {
    "id": "halloween-horror-2028",
@@ -1088,7 +1088,7 @@
    "name": "The Halloween Horror Championship",
    "tier": 2,
    "description": "Actors from horror, the supernatural and thrillers. Not for the faint-hearted.",
-   "detail": "October's fright night. Actors from horror, the supernatural and thrillers, against a longer clock, because the connections are rarely the obvious ones.",
+   "detail": "October's fright night. Actors from horror, the supernatural and thrillers. The connections are rarely the obvious ones.",
    "theme": "Actors in horror, supernatural and thriller films",
    "difficulty": "hard",
    "timer": 120,
@@ -1103,7 +1103,7 @@
     "9": 47,
     "18": 98
    },
-   "hash": "[\"T8HAL\",\"hard\",120,{\"films\":{\"genre\":\"horror|supernatural|slasher|psychological thriller\",\"min\":1}},1855267200000]"
+   "hash": "[\"T8HAL\",\"hard\",{\"films\":{\"genre\":\"horror|supernatural|slasher|psychological thriller\",\"min\":1}},1855267200000]"
   },
   {
    "id": "noir-classic-2028",
@@ -1112,7 +1112,7 @@
    "name": "The Noir Classic",
    "tier": 2,
    "description": "Detective films, crime thrillers, mysteries and classic film noir.",
-   "detail": "Detectives, gangsters, heists and mysteries. A hard course with a longer clock, for players who like their cinema in shadow.",
+   "detail": "Detectives, gangsters, heists and mysteries. A hard course for players who like their cinema in shadow.",
    "theme": "Actors in crime, detective, mystery and noir films",
    "difficulty": "hard",
    "timer": 120,
@@ -1127,7 +1127,7 @@
     "9": 48,
     "18": 94
    },
-   "hash": "[\"T8NRC\",\"hard\",120,{\"films\":{\"genre\":\"noir|crime|detective|mystery|gangster|heist\",\"min\":2}},1856649600000]"
+   "hash": "[\"T8NRC\",\"hard\",{\"films\":{\"genre\":\"noir|crime|detective|mystery|gangster|heist\",\"min\":2}},1856649600000]"
   },
   {
    "id": "small-screen-2028",
@@ -1139,7 +1139,7 @@
    "detail": "Film actors who also made their name on television. Their film careers are the way round this course.",
    "theme": "Film actors who are also television actors",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "tv",
    "startsAt": 1857945600000,
    "endsAt": 1859241600000,
@@ -1151,7 +1151,7 @@
     "9": 42,
     "18": 85
    },
-   "hash": "[\"T8TVS\",\"medium\",90,{\"tv\":true,\"tiers\":[\"A\",\"B\"]},1857945600000]"
+   "hash": "[\"T8TVS\",\"medium\",{\"tv\":true,\"tiers\":[\"A\",\"B\"]},1857945600000]"
   },
   {
    "id": "legends-classic-2028",
@@ -1164,7 +1164,7 @@
    "detail": "The final Major of the season and the hardest field of all: the most celebrated actors in film history. Win it to complete the four Majors, and the Grand Slam, in a single year.",
    "theme": "The most celebrated actors of every era",
    "difficulty": "hard",
-   "timer": 90,
+   "timer": 120,
    "icon": "gem",
    "startsAt": 1859241600000,
    "endsAt": 1860537600000,
@@ -1176,7 +1176,7 @@
     "9": 50,
     "18": 102
    },
-   "hash": "[\"T8LGN\",\"hard\",90,{\"tiers\":[\"A\"]},1859241600000]"
+   "hash": "[\"T8LGN\",\"hard\",{\"tiers\":[\"A\"]},1859241600000]"
   },
   {
    "id": "festive-invitational-2028",
@@ -1188,7 +1188,7 @@
    "detail": "The season's closing championship: actors from Christmas and festive films, from family classics to holiday comedies. An easy course to end the year.",
    "theme": "Actors in Christmas films",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 120,
    "icon": "snowflake",
    "startsAt": 1860537600000,
    "endsAt": 1861920000000,
@@ -1200,7 +1200,7 @@
     "9": 45,
     "18": 91
    },
-   "hash": "[\"T8FST\",\"easy\",90,{\"films\":{\"genre\":\"christmas\",\"min\":1}},1860537600000]"
+   "hash": "[\"T8FST\",\"easy\",{\"films\":{\"genre\":\"christmas\",\"min\":1}},1860537600000]"
   },
   {
    "id": "new-years-blockbuster-2029",
@@ -1212,7 +1212,7 @@
    "detail": "The first championship of the year. Well-known stars of crowd-pleasing blockbusters make for an easy start to the season.",
    "theme": "Well-known stars of blockbusters",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 120,
    "icon": "popcorn",
    "startsAt": 1861920000000,
    "endsAt": 1863216000000,
@@ -1224,7 +1224,7 @@
     "9": 48,
     "18": 90
    },
-   "hash": "[\"T9NYB\",\"easy\",90,{\"tiers\":[\"A\",\"B\"],\"films\":{\"blockbuster\":true,\"min\":3}},1861920000000]"
+   "hash": "[\"T9NYB\",\"easy\",{\"tiers\":[\"A\",\"B\"],\"films\":{\"blockbuster\":true,\"min\":3}},1861920000000]"
   },
   {
    "id": "action-invitational-2029",
@@ -1232,11 +1232,11 @@
    "year": 2029,
    "name": "The Action Invitational",
    "tier": 3,
-   "description": "Famous action stars, against a quicker clock.",
-   "detail": "Action stars against a quicker 60-second clock. Explosions, car chases and martial arts lead the way round.",
+   "description": "Famous action stars.",
+   "detail": "Action stars from the biggest blockbusters. Explosions, car chases and martial arts lead the way round.",
    "theme": "Action stars",
    "difficulty": "easy",
-   "timer": 60,
+   "timer": 120,
    "icon": "swords",
    "startsAt": 1863216000000,
    "endsAt": 1864598400000,
@@ -1248,7 +1248,7 @@
     "9": 46,
     "18": 91
    },
-   "hash": "[\"T9ACT\",\"easy\",60,{\"tags\":[\"action\"]},1863216000000]"
+   "hash": "[\"T9ACT\",\"easy\",{\"tags\":[\"action\"]},1863216000000]"
   },
   {
    "id": "valentines-classic-2029",
@@ -1260,7 +1260,7 @@
    "detail": "February's championship for romantic comedies, love stories and famous screen couples. Every start and target has played a romantic lead, so think of the films where they fell in love on screen.",
    "theme": "Actors in romantic films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "heart",
    "startsAt": 1864598400000,
    "endsAt": 1865894400000,
@@ -1272,7 +1272,7 @@
     "9": 42,
     "18": 86
    },
-   "hash": "[\"T9VAL\",\"medium\",90,{\"films\":{\"genre\":\"romance|romantic\",\"min\":2}},1864598400000]"
+   "hash": "[\"T9VAL\",\"medium\",{\"films\":{\"genre\":\"romance|romantic\",\"min\":2}},1864598400000]"
   },
   {
    "id": "screen-legends-2029",
@@ -1284,7 +1284,7 @@
    "detail": "Academy Award winners and the biggest stars before 2000, connected through landmark films and great performances.",
    "theme": "Academy Award winners and the biggest stars before 2000",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "clapperboard",
    "startsAt": 1865894400000,
    "endsAt": 1867017600000,
@@ -1296,7 +1296,7 @@
     "9": 46,
     "18": 88
    },
-   "hash": "[\"T9SLG\",\"medium\",90,{\"any\":[{\"tags\":[\"oscar\"]},{\"tiers\":[\"A\"]}],\"era\":[\"classic\",\"eighties-nineties\"]},1865894400000]"
+   "hash": "[\"T9SLG\",\"medium\",{\"any\":[{\"tags\":[\"oscar\"]},{\"tiers\":[\"A\"]}],\"era\":[\"classic\",\"eighties-nineties\"]},1865894400000]"
   },
   {
    "id": "leading-ladies-2029",
@@ -1308,7 +1308,7 @@
    "detail": "Timed for International Women's Day in March. Every actor on the card is a woman, from classic Hollywood leads to today's stars, connected through the films they led.",
    "theme": "Female actors",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "sparkles",
    "startsAt": 1867017600000,
    "endsAt": 1867795200000,
@@ -1320,7 +1320,7 @@
     "9": 44,
     "18": 85
    },
-   "hash": "[\"T9LDY\",\"medium\",90,{\"gender\":\"female\"},1867017600000]"
+   "hash": "[\"T9LDY\",\"medium\",{\"gender\":\"female\"},1867017600000]"
   },
   {
    "id": "academy-masters-2029",
@@ -1333,7 +1333,7 @@
    "detail": "The first Major of the year arrives in Oscar season. Every actor on the card has won an Academy Award, so each hole links two winners through the films that made their names. Hard, and built for players who know their cinema history.",
    "theme": "Academy Award winners",
    "difficulty": "hard",
-   "timer": 90,
+   "timer": 120,
    "icon": "trophy",
    "startsAt": 1867795200000,
    "endsAt": 1869696000000,
@@ -1345,7 +1345,7 @@
     "9": 53,
     "18": 98
    },
-   "hash": "[\"T9ACD\",\"hard\",90,{\"tags\":[\"oscar\"]},1867795200000]"
+   "hash": "[\"T9ACD\",\"hard\",{\"tags\":[\"oscar\"]},1867795200000]"
   },
   {
    "id": "comedy-masters-2029",
@@ -1353,11 +1353,11 @@
    "year": 2029,
    "name": "Comedy Masters",
    "tier": 2,
-   "description": "Well-known comedy actors, against a quicker clock.",
-   "detail": "Comedy stars against a quicker 60-second clock. Spot the shared comedies fast: hesitation costs strokes.",
+   "description": "Well-known comedy actors.",
+   "detail": "Comedy stars from the films that made audiences laugh. Spot the shared comedies: every extra link costs a stroke.",
    "theme": "Comedy actors",
    "difficulty": "easy",
-   "timer": 60,
+   "timer": 120,
    "icon": "drama",
    "startsAt": 1869696000000,
    "endsAt": 1870992000000,
@@ -1369,7 +1369,7 @@
     "9": 43,
     "18": 88
    },
-   "hash": "[\"T9CMD\",\"easy\",60,{\"tags\":[\"comedy\"]},1869696000000]"
+   "hash": "[\"T9CMD\",\"easy\",{\"tags\":[\"comedy\"]},1869696000000]"
   },
   {
    "id": "adventure-championship-2029",
@@ -1381,7 +1381,7 @@
    "detail": "Treasure hunts, quests and expeditions. Actors from adventure films, where the journey matters as much as the destination.",
    "theme": "Actors in adventure films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "compass",
    "startsAt": 1870992000000,
    "endsAt": 1872288000000,
@@ -1393,7 +1393,7 @@
     "9": 45,
     "18": 89
    },
-   "hash": "[\"T9ADV\",\"medium\",90,{\"films\":{\"genre\":\"adventure\",\"min\":2}},1870992000000]"
+   "hash": "[\"T9ADV\",\"medium\",{\"films\":{\"genre\":\"adventure\",\"min\":2}},1870992000000]"
   },
   {
    "id": "franchise-masters-2029",
@@ -1405,7 +1405,7 @@
    "detail": "Actors from the biggest film series and franchises. Sequels and shared universes give you plenty of routes, if you can remember who appeared in which instalment.",
    "theme": "Actors in major film series",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "layers",
    "startsAt": 1872288000000,
    "endsAt": 1873584000000,
@@ -1417,7 +1417,7 @@
     "9": 42,
     "18": 86
    },
-   "hash": "[\"T9FRN\",\"medium\",90,{\"any\":[{\"tags\":[\"superhero\"]},{\"films\":{\"series\":true,\"min\":2}}]},1872288000000]"
+   "hash": "[\"T9FRN\",\"medium\",{\"any\":[{\"tags\":[\"superhero\"]},{\"films\":{\"series\":true,\"min\":2}}]},1872288000000]"
   },
   {
    "id": "world-cinema-2029",
@@ -1426,7 +1426,7 @@
    "name": "The World Cinema Classic",
    "tier": 2,
    "description": "Internationally recognised actors from film industries around the world.",
-   "detail": "A championship for international stars from film industries beyond the English-speaking world. A longer clock, because the routes often cross continents.",
+   "detail": "A championship for international stars from film industries beyond the English-speaking world. The routes often cross continents.",
    "theme": "Actors from outside the English-speaking film industries",
    "difficulty": "hard",
    "timer": 120,
@@ -1441,7 +1441,7 @@
     "9": 48,
     "18": 94
    },
-   "hash": "[\"T9WLD\",\"hard\",120,{\"nonAnglo\":true},1873584000000]"
+   "hash": "[\"T9WLD\",\"hard\",{\"nonAnglo\":true},1873584000000]"
   },
   {
    "id": "sports-film-classic-2029",
@@ -1450,7 +1450,7 @@
    "name": "The Sports Film Classic",
    "tier": 3,
    "description": "Actors from famous sports films and sporting biopics.",
-   "detail": "Actors from sports films and sporting biopics, from the boxing ring to the final whistle. Hard, with a longer clock.",
+   "detail": "Actors from sports films and sporting biopics, from the boxing ring to the final whistle. A hard course.",
    "theme": "Actors in sports films",
    "difficulty": "hard",
    "timer": 120,
@@ -1465,7 +1465,7 @@
     "9": 51,
     "18": 90
    },
-   "hash": "[\"T9SPT\",\"hard\",120,{\"films\":{\"genre\":\"sport|boxing|baseball|basketball|american football|association football|golf|tennis|ice hockey|racing|surfing|wrestling|cycling\",\"min\":1}},1874966400000]"
+   "hash": "[\"T9SPT\",\"hard\",{\"films\":{\"genre\":\"sport|boxing|baseball|basketball|american football|association football|golf|tennis|ice hockey|racing|surfing|wrestling|cycling\",\"min\":1}},1874966400000]"
   },
   {
    "id": "superhero-invitational-2029",
@@ -1477,7 +1477,7 @@
    "detail": "Actors from the biggest superhero films. Shared universes and team-ups mean the connections are close, but so is the competition.",
    "theme": "Actors in superhero films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "zap",
    "startsAt": 1876262400000,
    "endsAt": 1877558400000,
@@ -1489,7 +1489,7 @@
     "9": 42,
     "18": 90
    },
-   "hash": "[\"T9SPH\",\"medium\",90,{\"tags\":[\"superhero\"]},1876262400000]"
+   "hash": "[\"T9SPH\",\"medium\",{\"tags\":[\"superhero\"]},1876262400000]"
   },
   {
    "id": "british-open-2029",
@@ -1502,7 +1502,7 @@
    "detail": "The British Major, timed to the Open Championship in July. Every start and target is a British actor, from classic screen icons to today's leading names. Expect period dramas, thrillers and blockbusters to carry you round.",
    "theme": "British actors",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "crown",
    "startsAt": 1877558400000,
    "endsAt": 1879113600000,
@@ -1514,7 +1514,7 @@
     "9": 44,
     "18": 84
    },
-   "hash": "[\"T9BRT\",\"medium\",90,{\"tags\":[\"british\"]},1877558400000]"
+   "hash": "[\"T9BRT\",\"medium\",{\"tags\":[\"british\"]},1877558400000]"
   },
   {
    "id": "friendship-cup-2029",
@@ -1526,7 +1526,7 @@
    "detail": "Famous screen partnerships: actors who made three or more films together. Pairings, buddy films and ensemble casts are the way round this course.",
    "theme": "Actors with a frequent screen partner (3 or more films together)",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 120,
    "icon": "users",
    "startsAt": 1879113600000,
    "endsAt": 1880236800000,
@@ -1538,7 +1538,7 @@
     "9": 44,
     "18": 89
    },
-   "hash": "[\"T9FRD\",\"easy\",90,{\"partners\":3},1879113600000]"
+   "hash": "[\"T9FRD\",\"easy\",{\"partners\":3},1879113600000]"
   },
   {
    "id": "birthday-classic-2029",
@@ -1562,7 +1562,7 @@
     "9": 52,
     "18": 87
    },
-   "hash": "[\"T9BDY\",\"hard\",120,{\"birthMonth\":8},1880236800000]"
+   "hash": "[\"T9BDY\",\"hard\",{\"birthMonth\":8},1880236800000]"
   },
   {
    "id": "retro-classic-2029",
@@ -1574,7 +1574,7 @@
    "detail": "A trip back to the 1980s and 1990s: the stars of the decades of the VHS shelf and the summer blockbuster.",
    "theme": "Stars of 1980s and 1990s cinema",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "music",
    "startsAt": 1881532800000,
    "endsAt": 1882915200000,
@@ -1586,7 +1586,7 @@
     "9": 40,
     "18": 88
    },
-   "hash": "[\"T9RTR\",\"medium\",90,{\"any\":[{\"era\":[\"eighties-nineties\"]},{\"films\":{\"yearFrom\":1980,\"yearTo\":1999,\"min\":3}}]},1881532800000]"
+   "hash": "[\"T9RTR\",\"medium\",{\"any\":[{\"era\":[\"eighties-nineties\"]},{\"films\":{\"yearFrom\":1980,\"yearTo\":1999,\"min\":3}}]},1881532800000]"
   },
   {
    "id": "page-to-screen-2029",
@@ -1598,7 +1598,7 @@
    "detail": "Actors from adaptations of novels, plays and stories. If you've read the book, you may already know the route.",
    "theme": "Actors in adaptations of novels, plays and stories",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "book-open",
    "startsAt": 1882915200000,
    "endsAt": 1883692800000,
@@ -1610,7 +1610,7 @@
     "9": 41,
     "18": 88
    },
-   "hash": "[\"T9PGE\",\"medium\",90,{\"films\":{\"literary\":true,\"min\":2}},1882915200000]"
+   "hash": "[\"T9PGE\",\"medium\",{\"films\":{\"literary\":true,\"min\":2}},1882915200000]"
   },
   {
    "id": "hollywood-championship-2029",
@@ -1623,7 +1623,7 @@
    "detail": "A Major for the blockbuster era. American stars of the films that filled multiplexes, from summer tentpoles to box-office franchises. Big names make the starts familiar; the routes between them are where the strokes are won.",
    "theme": "American stars of blockbusters",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "star",
    "startsAt": 1883692800000,
    "endsAt": 1885507200000,
@@ -1635,7 +1635,7 @@
     "9": 44,
     "18": 89
    },
-   "hash": "[\"T9HLY\",\"medium\",90,{\"tags\":[\"american\"],\"era\":[\"modern\",\"eighties-nineties\"],\"films\":{\"blockbuster\":true,\"min\":2}},1883692800000]"
+   "hash": "[\"T9HLY\",\"medium\",{\"tags\":[\"american\"],\"era\":[\"modern\",\"eighties-nineties\"],\"films\":{\"blockbuster\":true,\"min\":2}},1883692800000]"
   },
   {
    "id": "galaxy-championship-2029",
@@ -1647,7 +1647,7 @@
    "detail": "Science fiction and space films: actors who have travelled to distant planets, possible futures and alternate worlds on screen.",
    "theme": "Actors in science fiction and space films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "rocket",
    "startsAt": 1885507200000,
    "endsAt": 1886803200000,
@@ -1659,7 +1659,7 @@
     "9": 42,
     "18": 83
    },
-   "hash": "[\"T9GLX\",\"medium\",90,{\"films\":{\"genre\":\"science fiction|space|cyberpunk|dystopian\",\"min\":2}},1885507200000]"
+   "hash": "[\"T9GLX\",\"medium\",{\"films\":{\"genre\":\"science fiction|space|cyberpunk|dystopian\",\"min\":2}},1885507200000]"
   },
   {
    "id": "halloween-horror-2029",
@@ -1668,7 +1668,7 @@
    "name": "The Halloween Horror Championship",
    "tier": 2,
    "description": "Actors from horror, the supernatural and thrillers. Not for the faint-hearted.",
-   "detail": "October's fright night. Actors from horror, the supernatural and thrillers, against a longer clock, because the connections are rarely the obvious ones.",
+   "detail": "October's fright night. Actors from horror, the supernatural and thrillers. The connections are rarely the obvious ones.",
    "theme": "Actors in horror, supernatural and thriller films",
    "difficulty": "hard",
    "timer": 120,
@@ -1683,7 +1683,7 @@
     "9": 42,
     "18": 98
    },
-   "hash": "[\"T9HAL\",\"hard\",120,{\"films\":{\"genre\":\"horror|supernatural|slasher|psychological thriller\",\"min\":1}},1886803200000]"
+   "hash": "[\"T9HAL\",\"hard\",{\"films\":{\"genre\":\"horror|supernatural|slasher|psychological thriller\",\"min\":1}},1886803200000]"
   },
   {
    "id": "noir-classic-2029",
@@ -1692,7 +1692,7 @@
    "name": "The Noir Classic",
    "tier": 2,
    "description": "Detective films, crime thrillers, mysteries and classic film noir.",
-   "detail": "Detectives, gangsters, heists and mysteries. A hard course with a longer clock, for players who like their cinema in shadow.",
+   "detail": "Detectives, gangsters, heists and mysteries. A hard course for players who like their cinema in shadow.",
    "theme": "Actors in crime, detective, mystery and noir films",
    "difficulty": "hard",
    "timer": 120,
@@ -1707,7 +1707,7 @@
     "9": 49,
     "18": 93
    },
-   "hash": "[\"T9NRC\",\"hard\",120,{\"films\":{\"genre\":\"noir|crime|detective|mystery|gangster|heist\",\"min\":2}},1888185600000]"
+   "hash": "[\"T9NRC\",\"hard\",{\"films\":{\"genre\":\"noir|crime|detective|mystery|gangster|heist\",\"min\":2}},1888185600000]"
   },
   {
    "id": "small-screen-2029",
@@ -1719,7 +1719,7 @@
    "detail": "Film actors who also made their name on television. Their film careers are the way round this course.",
    "theme": "Film actors who are also television actors",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "tv",
    "startsAt": 1889481600000,
    "endsAt": 1890777600000,
@@ -1731,7 +1731,7 @@
     "9": 44,
     "18": 89
    },
-   "hash": "[\"T9TVS\",\"medium\",90,{\"tv\":true,\"tiers\":[\"A\",\"B\"]},1889481600000]"
+   "hash": "[\"T9TVS\",\"medium\",{\"tv\":true,\"tiers\":[\"A\",\"B\"]},1889481600000]"
   },
   {
    "id": "legends-classic-2029",
@@ -1744,7 +1744,7 @@
    "detail": "The final Major of the season and the hardest field of all: the most celebrated actors in film history. Win it to complete the four Majors, and the Grand Slam, in a single year.",
    "theme": "The most celebrated actors of every era",
    "difficulty": "hard",
-   "timer": 90,
+   "timer": 120,
    "icon": "gem",
    "startsAt": 1890777600000,
    "endsAt": 1892073600000,
@@ -1756,7 +1756,7 @@
     "9": 46,
     "18": 98
    },
-   "hash": "[\"T9LGN\",\"hard\",90,{\"tiers\":[\"A\"]},1890777600000]"
+   "hash": "[\"T9LGN\",\"hard\",{\"tiers\":[\"A\"]},1890777600000]"
   },
   {
    "id": "festive-invitational-2029",
@@ -1768,7 +1768,7 @@
    "detail": "The season's closing championship: actors from Christmas and festive films, from family classics to holiday comedies. An easy course to end the year.",
    "theme": "Actors in Christmas films",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 120,
    "icon": "snowflake",
    "startsAt": 1892073600000,
    "endsAt": 1893456000000,
@@ -1780,7 +1780,7 @@
     "9": 46,
     "18": 92
    },
-   "hash": "[\"T9FST\",\"easy\",90,{\"films\":{\"genre\":\"christmas\",\"min\":1}},1892073600000]"
+   "hash": "[\"T9FST\",\"easy\",{\"films\":{\"genre\":\"christmas\",\"min\":1}},1892073600000]"
   },
   {
    "id": "new-years-blockbuster-2030",
@@ -1792,7 +1792,7 @@
    "detail": "The first championship of the year. Well-known stars of crowd-pleasing blockbusters make for an easy start to the season.",
    "theme": "Well-known stars of blockbusters",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 120,
    "icon": "popcorn",
    "startsAt": 1893456000000,
    "endsAt": 1894752000000,
@@ -1804,7 +1804,7 @@
     "9": 44,
     "18": 93
    },
-   "hash": "[\"TANYB\",\"easy\",90,{\"tiers\":[\"A\",\"B\"],\"films\":{\"blockbuster\":true,\"min\":3}},1893456000000]"
+   "hash": "[\"TANYB\",\"easy\",{\"tiers\":[\"A\",\"B\"],\"films\":{\"blockbuster\":true,\"min\":3}},1893456000000]"
   },
   {
    "id": "action-invitational-2030",
@@ -1812,11 +1812,11 @@
    "year": 2030,
    "name": "The Action Invitational",
    "tier": 3,
-   "description": "Famous action stars, against a quicker clock.",
-   "detail": "Action stars against a quicker 60-second clock. Explosions, car chases and martial arts lead the way round.",
+   "description": "Famous action stars.",
+   "detail": "Action stars from the biggest blockbusters. Explosions, car chases and martial arts lead the way round.",
    "theme": "Action stars",
    "difficulty": "easy",
-   "timer": 60,
+   "timer": 120,
    "icon": "swords",
    "startsAt": 1894752000000,
    "endsAt": 1896134400000,
@@ -1828,7 +1828,7 @@
     "9": 44,
     "18": 94
    },
-   "hash": "[\"TAACT\",\"easy\",60,{\"tags\":[\"action\"]},1894752000000]"
+   "hash": "[\"TAACT\",\"easy\",{\"tags\":[\"action\"]},1894752000000]"
   },
   {
    "id": "valentines-classic-2030",
@@ -1840,7 +1840,7 @@
    "detail": "February's championship for romantic comedies, love stories and famous screen couples. Every start and target has played a romantic lead, so think of the films where they fell in love on screen.",
    "theme": "Actors in romantic films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "heart",
    "startsAt": 1896134400000,
    "endsAt": 1897430400000,
@@ -1852,7 +1852,7 @@
     "9": 48,
     "18": 85
    },
-   "hash": "[\"TAVAL\",\"medium\",90,{\"films\":{\"genre\":\"romance|romantic\",\"min\":2}},1896134400000]"
+   "hash": "[\"TAVAL\",\"medium\",{\"films\":{\"genre\":\"romance|romantic\",\"min\":2}},1896134400000]"
   },
   {
    "id": "screen-legends-2030",
@@ -1864,7 +1864,7 @@
    "detail": "Academy Award winners and the biggest stars before 2000, connected through landmark films and great performances.",
    "theme": "Academy Award winners and the biggest stars before 2000",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "clapperboard",
    "startsAt": 1897430400000,
    "endsAt": 1898553600000,
@@ -1876,7 +1876,7 @@
     "9": 44,
     "18": 81
    },
-   "hash": "[\"TASLG\",\"medium\",90,{\"any\":[{\"tags\":[\"oscar\"]},{\"tiers\":[\"A\"]}],\"era\":[\"classic\",\"eighties-nineties\"]},1897430400000]"
+   "hash": "[\"TASLG\",\"medium\",{\"any\":[{\"tags\":[\"oscar\"]},{\"tiers\":[\"A\"]}],\"era\":[\"classic\",\"eighties-nineties\"]},1897430400000]"
   },
   {
    "id": "leading-ladies-2030",
@@ -1888,7 +1888,7 @@
    "detail": "Timed for International Women's Day in March. Every actor on the card is a woman, from classic Hollywood leads to today's stars, connected through the films they led.",
    "theme": "Female actors",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "sparkles",
    "startsAt": 1898553600000,
    "endsAt": 1899331200000,
@@ -1900,7 +1900,7 @@
     "9": 48,
     "18": 92
    },
-   "hash": "[\"TALDY\",\"medium\",90,{\"gender\":\"female\"},1898553600000]"
+   "hash": "[\"TALDY\",\"medium\",{\"gender\":\"female\"},1898553600000]"
   },
   {
    "id": "academy-masters-2030",
@@ -1913,7 +1913,7 @@
    "detail": "The first Major of the year arrives in Oscar season. Every actor on the card has won an Academy Award, so each hole links two winners through the films that made their names. Hard, and built for players who know their cinema history.",
    "theme": "Academy Award winners",
    "difficulty": "hard",
-   "timer": 90,
+   "timer": 120,
    "icon": "trophy",
    "startsAt": 1899331200000,
    "endsAt": 1901232000000,
@@ -1925,7 +1925,7 @@
     "9": 49,
     "18": 100
    },
-   "hash": "[\"TAACD\",\"hard\",90,{\"tags\":[\"oscar\"]},1899331200000]"
+   "hash": "[\"TAACD\",\"hard\",{\"tags\":[\"oscar\"]},1899331200000]"
   },
   {
    "id": "comedy-masters-2030",
@@ -1933,11 +1933,11 @@
    "year": 2030,
    "name": "Comedy Masters",
    "tier": 2,
-   "description": "Well-known comedy actors, against a quicker clock.",
-   "detail": "Comedy stars against a quicker 60-second clock. Spot the shared comedies fast: hesitation costs strokes.",
+   "description": "Well-known comedy actors.",
+   "detail": "Comedy stars from the films that made audiences laugh. Spot the shared comedies: every extra link costs a stroke.",
    "theme": "Comedy actors",
    "difficulty": "easy",
-   "timer": 60,
+   "timer": 120,
    "icon": "drama",
    "startsAt": 1901232000000,
    "endsAt": 1902528000000,
@@ -1949,7 +1949,7 @@
     "9": 46,
     "18": 96
    },
-   "hash": "[\"TACMD\",\"easy\",60,{\"tags\":[\"comedy\"]},1901232000000]"
+   "hash": "[\"TACMD\",\"easy\",{\"tags\":[\"comedy\"]},1901232000000]"
   },
   {
    "id": "adventure-championship-2030",
@@ -1961,7 +1961,7 @@
    "detail": "Treasure hunts, quests and expeditions. Actors from adventure films, where the journey matters as much as the destination.",
    "theme": "Actors in adventure films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "compass",
    "startsAt": 1902528000000,
    "endsAt": 1903824000000,
@@ -1973,7 +1973,7 @@
     "9": 43,
     "18": 85
    },
-   "hash": "[\"TAADV\",\"medium\",90,{\"films\":{\"genre\":\"adventure\",\"min\":2}},1902528000000]"
+   "hash": "[\"TAADV\",\"medium\",{\"films\":{\"genre\":\"adventure\",\"min\":2}},1902528000000]"
   },
   {
    "id": "franchise-masters-2030",
@@ -1985,7 +1985,7 @@
    "detail": "Actors from the biggest film series and franchises. Sequels and shared universes give you plenty of routes, if you can remember who appeared in which instalment.",
    "theme": "Actors in major film series",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "layers",
    "startsAt": 1903824000000,
    "endsAt": 1905120000000,
@@ -1997,7 +1997,7 @@
     "9": 43,
     "18": 85
    },
-   "hash": "[\"TAFRN\",\"medium\",90,{\"any\":[{\"tags\":[\"superhero\"]},{\"films\":{\"series\":true,\"min\":2}}]},1903824000000]"
+   "hash": "[\"TAFRN\",\"medium\",{\"any\":[{\"tags\":[\"superhero\"]},{\"films\":{\"series\":true,\"min\":2}}]},1903824000000]"
   },
   {
    "id": "world-cinema-2030",
@@ -2006,7 +2006,7 @@
    "name": "The World Cinema Classic",
    "tier": 2,
    "description": "Internationally recognised actors from film industries around the world.",
-   "detail": "A championship for international stars from film industries beyond the English-speaking world. A longer clock, because the routes often cross continents.",
+   "detail": "A championship for international stars from film industries beyond the English-speaking world. The routes often cross continents.",
    "theme": "Actors from outside the English-speaking film industries",
    "difficulty": "hard",
    "timer": 120,
@@ -2021,7 +2021,7 @@
     "9": 52,
     "18": 101
    },
-   "hash": "[\"TAWLD\",\"hard\",120,{\"nonAnglo\":true},1905120000000]"
+   "hash": "[\"TAWLD\",\"hard\",{\"nonAnglo\":true},1905120000000]"
   },
   {
    "id": "sports-film-classic-2030",
@@ -2030,7 +2030,7 @@
    "name": "The Sports Film Classic",
    "tier": 3,
    "description": "Actors from famous sports films and sporting biopics.",
-   "detail": "Actors from sports films and sporting biopics, from the boxing ring to the final whistle. Hard, with a longer clock.",
+   "detail": "Actors from sports films and sporting biopics, from the boxing ring to the final whistle. A hard course.",
    "theme": "Actors in sports films",
    "difficulty": "hard",
    "timer": 120,
@@ -2045,7 +2045,7 @@
     "9": 48,
     "18": 86
    },
-   "hash": "[\"TASPT\",\"hard\",120,{\"films\":{\"genre\":\"sport|boxing|baseball|basketball|american football|association football|golf|tennis|ice hockey|racing|surfing|wrestling|cycling\",\"min\":1}},1906502400000]"
+   "hash": "[\"TASPT\",\"hard\",{\"films\":{\"genre\":\"sport|boxing|baseball|basketball|american football|association football|golf|tennis|ice hockey|racing|surfing|wrestling|cycling\",\"min\":1}},1906502400000]"
   },
   {
    "id": "superhero-invitational-2030",
@@ -2057,7 +2057,7 @@
    "detail": "Actors from the biggest superhero films. Shared universes and team-ups mean the connections are close, but so is the competition.",
    "theme": "Actors in superhero films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "zap",
    "startsAt": 1907798400000,
    "endsAt": 1909094400000,
@@ -2069,7 +2069,7 @@
     "9": 41,
     "18": 87
    },
-   "hash": "[\"TASPH\",\"medium\",90,{\"tags\":[\"superhero\"]},1907798400000]"
+   "hash": "[\"TASPH\",\"medium\",{\"tags\":[\"superhero\"]},1907798400000]"
   },
   {
    "id": "british-open-2030",
@@ -2082,7 +2082,7 @@
    "detail": "The British Major, timed to the Open Championship in July. Every start and target is a British actor, from classic screen icons to today's leading names. Expect period dramas, thrillers and blockbusters to carry you round.",
    "theme": "British actors",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "crown",
    "startsAt": 1909094400000,
    "endsAt": 1910649600000,
@@ -2094,7 +2094,7 @@
     "9": 43,
     "18": 88
    },
-   "hash": "[\"TABRT\",\"medium\",90,{\"tags\":[\"british\"]},1909094400000]"
+   "hash": "[\"TABRT\",\"medium\",{\"tags\":[\"british\"]},1909094400000]"
   },
   {
    "id": "friendship-cup-2030",
@@ -2106,7 +2106,7 @@
    "detail": "Famous screen partnerships: actors who made three or more films together. Pairings, buddy films and ensemble casts are the way round this course.",
    "theme": "Actors with a frequent screen partner (3 or more films together)",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 120,
    "icon": "users",
    "startsAt": 1910649600000,
    "endsAt": 1911772800000,
@@ -2118,7 +2118,7 @@
     "9": 45,
     "18": 89
    },
-   "hash": "[\"TAFRD\",\"easy\",90,{\"partners\":3},1910649600000]"
+   "hash": "[\"TAFRD\",\"easy\",{\"partners\":3},1910649600000]"
   },
   {
    "id": "birthday-classic-2030",
@@ -2142,7 +2142,7 @@
     "9": 48,
     "18": 88
    },
-   "hash": "[\"TABDY\",\"hard\",120,{\"birthMonth\":8},1911772800000]"
+   "hash": "[\"TABDY\",\"hard\",{\"birthMonth\":8},1911772800000]"
   },
   {
    "id": "retro-classic-2030",
@@ -2154,7 +2154,7 @@
    "detail": "A trip back to the 1980s and 1990s: the stars of the decades of the VHS shelf and the summer blockbuster.",
    "theme": "Stars of 1980s and 1990s cinema",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "music",
    "startsAt": 1913068800000,
    "endsAt": 1914451200000,
@@ -2166,7 +2166,7 @@
     "9": 44,
     "18": 89
    },
-   "hash": "[\"TARTR\",\"medium\",90,{\"any\":[{\"era\":[\"eighties-nineties\"]},{\"films\":{\"yearFrom\":1980,\"yearTo\":1999,\"min\":3}}]},1913068800000]"
+   "hash": "[\"TARTR\",\"medium\",{\"any\":[{\"era\":[\"eighties-nineties\"]},{\"films\":{\"yearFrom\":1980,\"yearTo\":1999,\"min\":3}}]},1913068800000]"
   },
   {
    "id": "page-to-screen-2030",
@@ -2178,7 +2178,7 @@
    "detail": "Actors from adaptations of novels, plays and stories. If you've read the book, you may already know the route.",
    "theme": "Actors in adaptations of novels, plays and stories",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "book-open",
    "startsAt": 1914451200000,
    "endsAt": 1915228800000,
@@ -2190,7 +2190,7 @@
     "9": 42,
     "18": 89
    },
-   "hash": "[\"TAPGE\",\"medium\",90,{\"films\":{\"literary\":true,\"min\":2}},1914451200000]"
+   "hash": "[\"TAPGE\",\"medium\",{\"films\":{\"literary\":true,\"min\":2}},1914451200000]"
   },
   {
    "id": "hollywood-championship-2030",
@@ -2203,7 +2203,7 @@
    "detail": "A Major for the blockbuster era. American stars of the films that filled multiplexes, from summer tentpoles to box-office franchises. Big names make the starts familiar; the routes between them are where the strokes are won.",
    "theme": "American stars of blockbusters",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "star",
    "startsAt": 1915228800000,
    "endsAt": 1917043200000,
@@ -2215,7 +2215,7 @@
     "9": 44,
     "18": 80
    },
-   "hash": "[\"TAHLY\",\"medium\",90,{\"tags\":[\"american\"],\"era\":[\"modern\",\"eighties-nineties\"],\"films\":{\"blockbuster\":true,\"min\":2}},1915228800000]"
+   "hash": "[\"TAHLY\",\"medium\",{\"tags\":[\"american\"],\"era\":[\"modern\",\"eighties-nineties\"],\"films\":{\"blockbuster\":true,\"min\":2}},1915228800000]"
   },
   {
    "id": "galaxy-championship-2030",
@@ -2227,7 +2227,7 @@
    "detail": "Science fiction and space films: actors who have travelled to distant planets, possible futures and alternate worlds on screen.",
    "theme": "Actors in science fiction and space films",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "rocket",
    "startsAt": 1917043200000,
    "endsAt": 1918339200000,
@@ -2239,7 +2239,7 @@
     "9": 45,
     "18": 85
    },
-   "hash": "[\"TAGLX\",\"medium\",90,{\"films\":{\"genre\":\"science fiction|space|cyberpunk|dystopian\",\"min\":2}},1917043200000]"
+   "hash": "[\"TAGLX\",\"medium\",{\"films\":{\"genre\":\"science fiction|space|cyberpunk|dystopian\",\"min\":2}},1917043200000]"
   },
   {
    "id": "halloween-horror-2030",
@@ -2248,7 +2248,7 @@
    "name": "The Halloween Horror Championship",
    "tier": 2,
    "description": "Actors from horror, the supernatural and thrillers. Not for the faint-hearted.",
-   "detail": "October's fright night. Actors from horror, the supernatural and thrillers, against a longer clock, because the connections are rarely the obvious ones.",
+   "detail": "October's fright night. Actors from horror, the supernatural and thrillers. The connections are rarely the obvious ones.",
    "theme": "Actors in horror, supernatural and thriller films",
    "difficulty": "hard",
    "timer": 120,
@@ -2263,7 +2263,7 @@
     "9": 45,
     "18": 102
    },
-   "hash": "[\"TAHAL\",\"hard\",120,{\"films\":{\"genre\":\"horror|supernatural|slasher|psychological thriller\",\"min\":1}},1918339200000]"
+   "hash": "[\"TAHAL\",\"hard\",{\"films\":{\"genre\":\"horror|supernatural|slasher|psychological thriller\",\"min\":1}},1918339200000]"
   },
   {
    "id": "noir-classic-2030",
@@ -2272,7 +2272,7 @@
    "name": "The Noir Classic",
    "tier": 2,
    "description": "Detective films, crime thrillers, mysteries and classic film noir.",
-   "detail": "Detectives, gangsters, heists and mysteries. A hard course with a longer clock, for players who like their cinema in shadow.",
+   "detail": "Detectives, gangsters, heists and mysteries. A hard course for players who like their cinema in shadow.",
    "theme": "Actors in crime, detective, mystery and noir films",
    "difficulty": "hard",
    "timer": 120,
@@ -2287,7 +2287,7 @@
     "9": 44,
     "18": 100
    },
-   "hash": "[\"TANRC\",\"hard\",120,{\"films\":{\"genre\":\"noir|crime|detective|mystery|gangster|heist\",\"min\":2}},1919721600000]"
+   "hash": "[\"TANRC\",\"hard\",{\"films\":{\"genre\":\"noir|crime|detective|mystery|gangster|heist\",\"min\":2}},1919721600000]"
   },
   {
    "id": "small-screen-2030",
@@ -2299,7 +2299,7 @@
    "detail": "Film actors who also made their name on television. Their film careers are the way round this course.",
    "theme": "Film actors who are also television actors",
    "difficulty": "medium",
-   "timer": 90,
+   "timer": 120,
    "icon": "tv",
    "startsAt": 1921017600000,
    "endsAt": 1922313600000,
@@ -2311,7 +2311,7 @@
     "9": 45,
     "18": 85
    },
-   "hash": "[\"TATVS\",\"medium\",90,{\"tv\":true,\"tiers\":[\"A\",\"B\"]},1921017600000]"
+   "hash": "[\"TATVS\",\"medium\",{\"tv\":true,\"tiers\":[\"A\",\"B\"]},1921017600000]"
   },
   {
    "id": "legends-classic-2030",
@@ -2324,7 +2324,7 @@
    "detail": "The final Major of the season and the hardest field of all: the most celebrated actors in film history. Win it to complete the four Majors, and the Grand Slam, in a single year.",
    "theme": "The most celebrated actors of every era",
    "difficulty": "hard",
-   "timer": 90,
+   "timer": 120,
    "icon": "gem",
    "startsAt": 1922313600000,
    "endsAt": 1923609600000,
@@ -2336,7 +2336,7 @@
     "9": 49,
     "18": 98
    },
-   "hash": "[\"TALGN\",\"hard\",90,{\"tiers\":[\"A\"]},1922313600000]"
+   "hash": "[\"TALGN\",\"hard\",{\"tiers\":[\"A\"]},1922313600000]"
   },
   {
    "id": "festive-invitational-2030",
@@ -2348,7 +2348,7 @@
    "detail": "The season's closing championship: actors from Christmas and festive films, from family classics to holiday comedies. An easy course to end the year.",
    "theme": "Actors in Christmas films",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 120,
    "icon": "snowflake",
    "startsAt": 1923609600000,
    "endsAt": 1924992000000,
@@ -2360,7 +2360,7 @@
     "9": 47,
     "18": 93
    },
-   "hash": "[\"TAFST\",\"easy\",90,{\"films\":{\"genre\":\"christmas\",\"min\":1}},1923609600000]"
+   "hash": "[\"TAFST\",\"easy\",{\"films\":{\"genre\":\"christmas\",\"min\":1}},1923609600000]"
   }
  ],
  "courses": [
@@ -2579,7 +2579,7 @@
    "createdAt": 1798761600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -2655,7 +2655,7 @@
    "createdAt": 1798761600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -2780,12 +2780,12 @@
    "code": "T7ACT9",
    "kind": "generated",
    "name": "The Action Invitational 2027",
-   "description": "Famous action stars, against a quicker clock.",
+   "description": "Famous action stars.",
    "creator": "6° to the pin",
    "createdAt": 1800057600000,
    "settings": {
     "holes": 9,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -2856,12 +2856,12 @@
    "code": "T7ACTX",
    "kind": "generated",
    "name": "The Action Invitational 2027",
-   "description": "Famous action stars, against a quicker clock.",
+   "description": "Famous action stars.",
    "creator": "6° to the pin",
    "createdAt": 1800057600000,
    "settings": {
     "holes": 18,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -2991,7 +2991,7 @@
    "createdAt": 1801440000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -3067,7 +3067,7 @@
    "createdAt": 1801440000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -3197,7 +3197,7 @@
    "createdAt": 1802736000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -3273,7 +3273,7 @@
    "createdAt": 1802736000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -3403,7 +3403,7 @@
    "createdAt": 1803859200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -3479,7 +3479,7 @@
    "createdAt": 1803859200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -3609,7 +3609,7 @@
    "createdAt": 1804636800000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -3685,7 +3685,7 @@
    "createdAt": 1804636800000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -3810,12 +3810,12 @@
    "code": "T7CMD9",
    "kind": "generated",
    "name": "Comedy Masters 2027",
-   "description": "Well-known comedy actors, against a quicker clock.",
+   "description": "Well-known comedy actors.",
    "creator": "6° to the pin",
    "createdAt": 1806537600000,
    "settings": {
     "holes": 9,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -3886,12 +3886,12 @@
    "code": "T7CMDX",
    "kind": "generated",
    "name": "Comedy Masters 2027",
-   "description": "Well-known comedy actors, against a quicker clock.",
+   "description": "Well-known comedy actors.",
    "creator": "6° to the pin",
    "createdAt": 1806537600000,
    "settings": {
     "holes": 18,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -4021,7 +4021,7 @@
    "createdAt": 1807833600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -4097,7 +4097,7 @@
    "createdAt": 1807833600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -4227,7 +4227,7 @@
    "createdAt": 1809129600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -4303,7 +4303,7 @@
    "createdAt": 1809129600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -4845,7 +4845,7 @@
    "createdAt": 1813104000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -4921,7 +4921,7 @@
    "createdAt": 1813104000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -5051,7 +5051,7 @@
    "createdAt": 1814400000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -5127,7 +5127,7 @@
    "createdAt": 1814400000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -5257,7 +5257,7 @@
    "createdAt": 1815955200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -5333,7 +5333,7 @@
    "createdAt": 1815955200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -5669,7 +5669,7 @@
    "createdAt": 1818374400000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -5745,7 +5745,7 @@
    "createdAt": 1818374400000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -5875,7 +5875,7 @@
    "createdAt": 1819756800000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -5951,7 +5951,7 @@
    "createdAt": 1819756800000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -6081,7 +6081,7 @@
    "createdAt": 1820534400000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -6157,7 +6157,7 @@
    "createdAt": 1820534400000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -6287,7 +6287,7 @@
    "createdAt": 1822348800000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -6363,7 +6363,7 @@
    "createdAt": 1822348800000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -6905,7 +6905,7 @@
    "createdAt": 1826323200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -6981,7 +6981,7 @@
    "createdAt": 1826323200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -7111,7 +7111,7 @@
    "createdAt": 1827619200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -7187,7 +7187,7 @@
    "createdAt": 1827619200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -7317,7 +7317,7 @@
    "createdAt": 1828915200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -7393,7 +7393,7 @@
    "createdAt": 1828915200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -7523,7 +7523,7 @@
    "createdAt": 1830297600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -7599,7 +7599,7 @@
    "createdAt": 1830297600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -7724,12 +7724,12 @@
    "code": "T8ACT9",
    "kind": "generated",
    "name": "The Action Invitational 2028",
-   "description": "Famous action stars, against a quicker clock.",
+   "description": "Famous action stars.",
    "creator": "6° to the pin",
    "createdAt": 1831593600000,
    "settings": {
     "holes": 9,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -7800,12 +7800,12 @@
    "code": "T8ACTX",
    "kind": "generated",
    "name": "The Action Invitational 2028",
-   "description": "Famous action stars, against a quicker clock.",
+   "description": "Famous action stars.",
    "creator": "6° to the pin",
    "createdAt": 1831593600000,
    "settings": {
     "holes": 18,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -7935,7 +7935,7 @@
    "createdAt": 1832976000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -8011,7 +8011,7 @@
    "createdAt": 1832976000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -8141,7 +8141,7 @@
    "createdAt": 1834272000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -8217,7 +8217,7 @@
    "createdAt": 1834272000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -8347,7 +8347,7 @@
    "createdAt": 1835481600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -8423,7 +8423,7 @@
    "createdAt": 1835481600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -8553,7 +8553,7 @@
    "createdAt": 1836259200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -8629,7 +8629,7 @@
    "createdAt": 1836259200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -8754,12 +8754,12 @@
    "code": "T8CMD9",
    "kind": "generated",
    "name": "Comedy Masters 2028",
-   "description": "Well-known comedy actors, against a quicker clock.",
+   "description": "Well-known comedy actors.",
    "creator": "6° to the pin",
    "createdAt": 1838160000000,
    "settings": {
     "holes": 9,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -8830,12 +8830,12 @@
    "code": "T8CMDX",
    "kind": "generated",
    "name": "Comedy Masters 2028",
-   "description": "Well-known comedy actors, against a quicker clock.",
+   "description": "Well-known comedy actors.",
    "creator": "6° to the pin",
    "createdAt": 1838160000000,
    "settings": {
     "holes": 18,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -8965,7 +8965,7 @@
    "createdAt": 1839456000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -9041,7 +9041,7 @@
    "createdAt": 1839456000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -9171,7 +9171,7 @@
    "createdAt": 1840752000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -9247,7 +9247,7 @@
    "createdAt": 1840752000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -9789,7 +9789,7 @@
    "createdAt": 1844726400000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -9865,7 +9865,7 @@
    "createdAt": 1844726400000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -9995,7 +9995,7 @@
    "createdAt": 1846022400000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -10071,7 +10071,7 @@
    "createdAt": 1846022400000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -10201,7 +10201,7 @@
    "createdAt": 1847577600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -10277,7 +10277,7 @@
    "createdAt": 1847577600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -10613,7 +10613,7 @@
    "createdAt": 1849996800000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -10689,7 +10689,7 @@
    "createdAt": 1849996800000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -10819,7 +10819,7 @@
    "createdAt": 1851379200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -10895,7 +10895,7 @@
    "createdAt": 1851379200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -11025,7 +11025,7 @@
    "createdAt": 1852156800000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -11101,7 +11101,7 @@
    "createdAt": 1852156800000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -11231,7 +11231,7 @@
    "createdAt": 1853971200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -11307,7 +11307,7 @@
    "createdAt": 1853971200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -11849,7 +11849,7 @@
    "createdAt": 1857945600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -11925,7 +11925,7 @@
    "createdAt": 1857945600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -12055,7 +12055,7 @@
    "createdAt": 1859241600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -12131,7 +12131,7 @@
    "createdAt": 1859241600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -12261,7 +12261,7 @@
    "createdAt": 1860537600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -12337,7 +12337,7 @@
    "createdAt": 1860537600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -12467,7 +12467,7 @@
    "createdAt": 1861920000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -12543,7 +12543,7 @@
    "createdAt": 1861920000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -12668,12 +12668,12 @@
    "code": "T9ACT9",
    "kind": "generated",
    "name": "The Action Invitational 2029",
-   "description": "Famous action stars, against a quicker clock.",
+   "description": "Famous action stars.",
    "creator": "6° to the pin",
    "createdAt": 1863216000000,
    "settings": {
     "holes": 9,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -12744,12 +12744,12 @@
    "code": "T9ACTX",
    "kind": "generated",
    "name": "The Action Invitational 2029",
-   "description": "Famous action stars, against a quicker clock.",
+   "description": "Famous action stars.",
    "creator": "6° to the pin",
    "createdAt": 1863216000000,
    "settings": {
     "holes": 18,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -12879,7 +12879,7 @@
    "createdAt": 1864598400000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -12955,7 +12955,7 @@
    "createdAt": 1864598400000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -13085,7 +13085,7 @@
    "createdAt": 1865894400000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -13161,7 +13161,7 @@
    "createdAt": 1865894400000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -13291,7 +13291,7 @@
    "createdAt": 1867017600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -13367,7 +13367,7 @@
    "createdAt": 1867017600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -13497,7 +13497,7 @@
    "createdAt": 1867795200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -13573,7 +13573,7 @@
    "createdAt": 1867795200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -13698,12 +13698,12 @@
    "code": "T9CMD9",
    "kind": "generated",
    "name": "Comedy Masters 2029",
-   "description": "Well-known comedy actors, against a quicker clock.",
+   "description": "Well-known comedy actors.",
    "creator": "6° to the pin",
    "createdAt": 1869696000000,
    "settings": {
     "holes": 9,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -13774,12 +13774,12 @@
    "code": "T9CMDX",
    "kind": "generated",
    "name": "Comedy Masters 2029",
-   "description": "Well-known comedy actors, against a quicker clock.",
+   "description": "Well-known comedy actors.",
    "creator": "6° to the pin",
    "createdAt": 1869696000000,
    "settings": {
     "holes": 18,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -13909,7 +13909,7 @@
    "createdAt": 1870992000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -13985,7 +13985,7 @@
    "createdAt": 1870992000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -14115,7 +14115,7 @@
    "createdAt": 1872288000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -14191,7 +14191,7 @@
    "createdAt": 1872288000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -14733,7 +14733,7 @@
    "createdAt": 1876262400000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -14809,7 +14809,7 @@
    "createdAt": 1876262400000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -14939,7 +14939,7 @@
    "createdAt": 1877558400000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -15015,7 +15015,7 @@
    "createdAt": 1877558400000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -15145,7 +15145,7 @@
    "createdAt": 1879113600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -15221,7 +15221,7 @@
    "createdAt": 1879113600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -15557,7 +15557,7 @@
    "createdAt": 1881532800000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -15633,7 +15633,7 @@
    "createdAt": 1881532800000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -15763,7 +15763,7 @@
    "createdAt": 1882915200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -15839,7 +15839,7 @@
    "createdAt": 1882915200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -15969,7 +15969,7 @@
    "createdAt": 1883692800000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -16045,7 +16045,7 @@
    "createdAt": 1883692800000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -16175,7 +16175,7 @@
    "createdAt": 1885507200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -16251,7 +16251,7 @@
    "createdAt": 1885507200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -16793,7 +16793,7 @@
    "createdAt": 1889481600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -16869,7 +16869,7 @@
    "createdAt": 1889481600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -16999,7 +16999,7 @@
    "createdAt": 1890777600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -17075,7 +17075,7 @@
    "createdAt": 1890777600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -17205,7 +17205,7 @@
    "createdAt": 1892073600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -17281,7 +17281,7 @@
    "createdAt": 1892073600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -17411,7 +17411,7 @@
    "createdAt": 1893456000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -17487,7 +17487,7 @@
    "createdAt": 1893456000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -17612,12 +17612,12 @@
    "code": "TAACT9",
    "kind": "generated",
    "name": "The Action Invitational 2030",
-   "description": "Famous action stars, against a quicker clock.",
+   "description": "Famous action stars.",
    "creator": "6° to the pin",
    "createdAt": 1894752000000,
    "settings": {
     "holes": 9,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -17688,12 +17688,12 @@
    "code": "TAACTX",
    "kind": "generated",
    "name": "The Action Invitational 2030",
-   "description": "Famous action stars, against a quicker clock.",
+   "description": "Famous action stars.",
    "creator": "6° to the pin",
    "createdAt": 1894752000000,
    "settings": {
     "holes": 18,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -17823,7 +17823,7 @@
    "createdAt": 1896134400000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -17899,7 +17899,7 @@
    "createdAt": 1896134400000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -18029,7 +18029,7 @@
    "createdAt": 1897430400000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -18105,7 +18105,7 @@
    "createdAt": 1897430400000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -18235,7 +18235,7 @@
    "createdAt": 1898553600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -18311,7 +18311,7 @@
    "createdAt": 1898553600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -18441,7 +18441,7 @@
    "createdAt": 1899331200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -18517,7 +18517,7 @@
    "createdAt": 1899331200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -18642,12 +18642,12 @@
    "code": "TACMD9",
    "kind": "generated",
    "name": "Comedy Masters 2030",
-   "description": "Well-known comedy actors, against a quicker clock.",
+   "description": "Well-known comedy actors.",
    "creator": "6° to the pin",
    "createdAt": 1901232000000,
    "settings": {
     "holes": 9,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -18718,12 +18718,12 @@
    "code": "TACMDX",
    "kind": "generated",
    "name": "Comedy Masters 2030",
-   "description": "Well-known comedy actors, against a quicker clock.",
+   "description": "Well-known comedy actors.",
    "creator": "6° to the pin",
    "createdAt": 1901232000000,
    "settings": {
     "holes": 18,
-    "timer": 60,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -18853,7 +18853,7 @@
    "createdAt": 1902528000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -18929,7 +18929,7 @@
    "createdAt": 1902528000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -19059,7 +19059,7 @@
    "createdAt": 1903824000000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -19135,7 +19135,7 @@
    "createdAt": 1903824000000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -19677,7 +19677,7 @@
    "createdAt": 1907798400000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -19753,7 +19753,7 @@
    "createdAt": 1907798400000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -19883,7 +19883,7 @@
    "createdAt": 1909094400000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -19959,7 +19959,7 @@
    "createdAt": 1909094400000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -20089,7 +20089,7 @@
    "createdAt": 1910649600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -20165,7 +20165,7 @@
    "createdAt": 1910649600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -20501,7 +20501,7 @@
    "createdAt": 1913068800000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -20577,7 +20577,7 @@
    "createdAt": 1913068800000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -20707,7 +20707,7 @@
    "createdAt": 1914451200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -20783,7 +20783,7 @@
    "createdAt": 1914451200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -20913,7 +20913,7 @@
    "createdAt": 1915228800000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -20989,7 +20989,7 @@
    "createdAt": 1915228800000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -21119,7 +21119,7 @@
    "createdAt": 1917043200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -21195,7 +21195,7 @@
    "createdAt": 1917043200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -21737,7 +21737,7 @@
    "createdAt": 1921017600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -21813,7 +21813,7 @@
    "createdAt": 1921017600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "medium"
    },
    "holes": [
@@ -21943,7 +21943,7 @@
    "createdAt": 1922313600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -22019,7 +22019,7 @@
    "createdAt": 1922313600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "hard"
    },
    "holes": [
@@ -22149,7 +22149,7 @@
    "createdAt": 1923609600000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [
@@ -22225,7 +22225,7 @@
    "createdAt": 1923609600000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 120,
     "difficulty": "easy"
    },
    "holes": [

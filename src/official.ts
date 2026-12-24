@@ -24,8 +24,8 @@ export interface Family {
   description: string;
   difficulty: "easy" | "medium" | "hard";
   codes: { "9": string; "18": string };
-  /** A timed version of the 9-hole course (own code and leaderboard), if any. */
-  timed?: { code: string; seconds: number };
+  /** The timed versions: each length its own code and leaderboard, a fixed clock a hole. */
+  timed: { seconds: number; codes: { "9": string; "18": string } };
 }
 const json = data as unknown as { families: Family[]; courses: OfficialCourse[] };
 

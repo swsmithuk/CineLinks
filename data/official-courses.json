@@ -10,6 +10,13 @@
    "codes": {
     "9": "HLLYW9",
     "18": "HLLYWD"
+   },
+   "timed": {
+    "seconds": 120,
+    "codes": {
+     "9": "HLWDC9",
+     "18": "HLWDCX"
+    }
    }
   },
   {
@@ -21,6 +28,13 @@
    "codes": {
     "9": "BRTSHN",
     "18": "ENGLSH"
+   },
+   "timed": {
+    "seconds": 120,
+    "codes": {
+     "9": "ENGLC9",
+     "18": "ENGLCX"
+    }
    }
   },
   {
@@ -32,6 +46,13 @@
    "codes": {
     "9": "AMERC9",
     "18": "AMERCA"
+   },
+   "timed": {
+    "seconds": 120,
+    "codes": {
+     "9": "AMRCC9",
+     "18": "AMRCCX"
+    }
    }
   },
   {
@@ -43,6 +64,13 @@
    "codes": {
     "9": "AUSSY9",
     "18": "AUSSYS"
+   },
+   "timed": {
+    "seconds": 120,
+    "codes": {
+     "9": "AUSYC9",
+     "18": "AUSYCX"
+    }
    }
   },
   {
@@ -56,8 +84,11 @@
     "18": "GAGREL"
    },
    "timed": {
-    "code": "QWKGAG",
-    "seconds": 60
+    "seconds": 60,
+    "codes": {
+     "9": "QWKGAG",
+     "18": "CMDYCX"
+    }
    }
   },
   {
@@ -71,8 +102,11 @@
     "18": "STUNTS"
    },
    "timed": {
-    "code": "STNTRS",
-    "seconds": 120
+    "seconds": 120,
+    "codes": {
+     "9": "STNTRS",
+     "18": "ACTNCX"
+    }
    }
   },
   {
@@ -84,6 +118,13 @@
    "codes": {
     "9": "CLASSC",
     "18": "GLDERA"
+   },
+   "timed": {
+    "seconds": 120,
+    "codes": {
+     "9": "GLDNC9",
+     "18": "GLDNCX"
+    }
    }
   },
   {
@@ -95,6 +136,13 @@
    "codes": {
     "9": "AWARD9",
     "18": "AWARDS"
+   },
+   "timed": {
+    "seconds": 120,
+    "codes": {
+     "9": "ACDMC9",
+     "18": "ACDMCX"
+    }
    }
   },
   {
@@ -106,6 +154,13 @@
    "codes": {
     "9": "SUPERH",
     "18": "CAPEDS"
+   },
+   "timed": {
+    "seconds": 120,
+    "codes": {
+     "9": "SPRHC9",
+     "18": "SPRHCX"
+    }
    }
   },
   {
@@ -117,6 +172,13 @@
    "codes": {
     "9": "DECADE",
     "18": "VHSTPE"
+   },
+   "timed": {
+    "seconds": 120,
+    "codes": {
+     "9": "NNTSC9",
+     "18": "NNTSCX"
+    }
    }
   },
   {
@@ -128,6 +190,13 @@
    "codes": {
     "9": "SCARES",
     "18": "CREEPS"
+   },
+   "timed": {
+    "seconds": 120,
+    "codes": {
+     "9": "HRRRC9",
+     "18": "HRRRCX"
+    }
    }
   },
   {
@@ -139,6 +208,13 @@
    "codes": {
     "9": "FESTVE",
     "18": "YULETD"
+   },
+   "timed": {
+    "seconds": 120,
+    "codes": {
+     "9": "FSTVC9",
+     "18": "FSTVCX"
+    }
    }
   }
  ],
@@ -348,6 +424,210 @@
    "family": "hollywood"
   },
   {
+   "code": "HLWDC9",
+   "kind": "generated",
+   "name": "Hollywood Hills: Against the Clock",
+   "description": "The 9-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 9,
+    "timer": 120,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Tilda Swinton",
+     "target": "Giancarlo Esposito"
+    },
+    {
+     "number": 2,
+     "par": 5,
+     "start": "Giancarlo Esposito",
+     "target": "Chiwetel Ejiofor"
+    },
+    {
+     "number": 3,
+     "par": 5,
+     "start": "Chiwetel Ejiofor",
+     "target": "Jane Lynch"
+    },
+    {
+     "number": 4,
+     "par": 5,
+     "start": "Jane Lynch",
+     "target": "Joseph Gordon-Levitt"
+    },
+    {
+     "number": 5,
+     "par": 5,
+     "start": "Joseph Gordon-Levitt",
+     "target": "Jessica Alba"
+    },
+    {
+     "number": 6,
+     "par": 5,
+     "start": "Jessica Alba",
+     "target": "Vincent Cassel"
+    },
+    {
+     "number": 7,
+     "par": 4,
+     "start": "Vincent Cassel",
+     "target": "Chris Hemsworth"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Chris Hemsworth",
+     "target": "Jesse Eisenberg"
+    },
+    {
+     "number": 9,
+     "par": 5,
+     "start": "Jesse Eisenberg",
+     "target": "Emilia Clarke"
+    }
+   ],
+   "icon": "star",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "hollywood",
+   "official": true,
+   "family": "hollywood"
+  },
+  {
+   "code": "HLWDCX",
+   "kind": "generated",
+   "name": "Hollywood Hills: Against the Clock",
+   "description": "The 18-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 18,
+    "timer": 120,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 4,
+     "start": "Natalie Portman",
+     "target": "Ewan McGregor"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Ewan McGregor",
+     "target": "Lindsay Lohan"
+    },
+    {
+     "number": 3,
+     "par": 6,
+     "start": "Lindsay Lohan",
+     "target": "Tom Hardy"
+    },
+    {
+     "number": 4,
+     "par": 4,
+     "start": "Tom Hardy",
+     "target": "Robert Pattinson"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "Robert Pattinson",
+     "target": "Jeremy Renner"
+    },
+    {
+     "number": 6,
+     "par": 7,
+     "start": "Jeremy Renner",
+     "target": "Gemma Arterton"
+    },
+    {
+     "number": 7,
+     "par": 4,
+     "start": "Gemma Arterton",
+     "target": "Chris Pratt"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Chris Pratt",
+     "target": "Tessa Thompson"
+    },
+    {
+     "number": 9,
+     "par": 7,
+     "start": "Tessa Thompson",
+     "target": "Andy Serkis"
+    },
+    {
+     "number": 10,
+     "par": 4,
+     "start": "Andy Serkis",
+     "target": "Rachel McAdams"
+    },
+    {
+     "number": 11,
+     "par": 6,
+     "start": "Rachel McAdams",
+     "target": "Ken Jeong"
+    },
+    {
+     "number": 12,
+     "par": 5,
+     "start": "Ken Jeong",
+     "target": "Viola Davis"
+    },
+    {
+     "number": 13,
+     "par": 6,
+     "start": "Viola Davis",
+     "target": "Chadwick Boseman"
+    },
+    {
+     "number": 14,
+     "par": 6,
+     "start": "Chadwick Boseman",
+     "target": "Chris Evans"
+    },
+    {
+     "number": 15,
+     "par": 6,
+     "start": "Chris Evans",
+     "target": "Chris Hemsworth"
+    },
+    {
+     "number": 16,
+     "par": 6,
+     "start": "Chris Hemsworth",
+     "target": "Idris Elba"
+    },
+    {
+     "number": 17,
+     "par": 6,
+     "start": "Idris Elba",
+     "target": "Hugh Jackman"
+    },
+    {
+     "number": 18,
+     "par": 6,
+     "start": "Hugh Jackman",
+     "target": "Andrew Garfield"
+    }
+   ],
+   "icon": "star",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "hollywood",
+   "official": true,
+   "family": "hollywood"
+  },
+  {
    "code": "BRTSHN",
    "kind": "generated",
    "name": "English Links",
@@ -547,6 +827,210 @@
    "icon": "crown",
    "visibility": "public",
    "publishedAt": 1797897600000,
+   "category": "english",
+   "official": true,
+   "family": "english"
+  },
+  {
+   "code": "ENGLC9",
+   "kind": "generated",
+   "name": "English Links: Against the Clock",
+   "description": "The 9-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 9,
+    "timer": 120,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Jude Law",
+     "target": "Alec Guinness"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Alec Guinness",
+     "target": "Cary Elwes"
+    },
+    {
+     "number": 3,
+     "par": 4,
+     "start": "Cary Elwes",
+     "target": "Tom Holland"
+    },
+    {
+     "number": 4,
+     "par": 4,
+     "start": "Tom Holland",
+     "target": "Patrick Stewart"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "Patrick Stewart",
+     "target": "Nathalie Emmanuel"
+    },
+    {
+     "number": 6,
+     "par": 5,
+     "start": "Nathalie Emmanuel",
+     "target": "Daniel Craig"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Daniel Craig",
+     "target": "Gemma Chan"
+    },
+    {
+     "number": 8,
+     "par": 7,
+     "start": "Gemma Chan",
+     "target": "Daniel Day-Lewis"
+    },
+    {
+     "number": 9,
+     "par": 6,
+     "start": "Daniel Day-Lewis",
+     "target": "Hugh Grant"
+    }
+   ],
+   "icon": "crown",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "english",
+   "official": true,
+   "family": "english"
+  },
+  {
+   "code": "ENGLCX",
+   "kind": "generated",
+   "name": "English Links: Against the Clock",
+   "description": "The 18-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 18,
+    "timer": 120,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 4,
+     "start": "Kate Beckinsale",
+     "target": "Vanessa Redgrave"
+    },
+    {
+     "number": 2,
+     "par": 5,
+     "start": "Vanessa Redgrave",
+     "target": "Julie Walters"
+    },
+    {
+     "number": 3,
+     "par": 5,
+     "start": "Julie Walters",
+     "target": "Audrey Hepburn"
+    },
+    {
+     "number": 4,
+     "par": 5,
+     "start": "Audrey Hepburn",
+     "target": "Rosamund Pike"
+    },
+    {
+     "number": 5,
+     "par": 4,
+     "start": "Rosamund Pike",
+     "target": "Julie Christie"
+    },
+    {
+     "number": 6,
+     "par": 4,
+     "start": "Julie Christie",
+     "target": "Christopher Lee"
+    },
+    {
+     "number": 7,
+     "par": 5,
+     "start": "Christopher Lee",
+     "target": "Lily James"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Lily James",
+     "target": "Michael Palin"
+    },
+    {
+     "number": 9,
+     "par": 5,
+     "start": "Michael Palin",
+     "target": "Tom Hardy"
+    },
+    {
+     "number": 10,
+     "par": 6,
+     "start": "Tom Hardy",
+     "target": "Olivia de Havilland"
+    },
+    {
+     "number": 11,
+     "par": 4,
+     "start": "Olivia de Havilland",
+     "target": "Cary Grant"
+    },
+    {
+     "number": 12,
+     "par": 4,
+     "start": "Cary Grant",
+     "target": "Denholm Elliott"
+    },
+    {
+     "number": 13,
+     "par": 6,
+     "start": "Denholm Elliott",
+     "target": "Charles Laughton"
+    },
+    {
+     "number": 14,
+     "par": 5,
+     "start": "Charles Laughton",
+     "target": "Clive Owen"
+    },
+    {
+     "number": 15,
+     "par": 6,
+     "start": "Clive Owen",
+     "target": "Charlie Chaplin"
+    },
+    {
+     "number": 16,
+     "par": 5,
+     "start": "Charlie Chaplin",
+     "target": "Jeremy Irons"
+    },
+    {
+     "number": 17,
+     "par": 5,
+     "start": "Jeremy Irons",
+     "target": "Matthew Goode"
+    },
+    {
+     "number": 18,
+     "par": 5,
+     "start": "Matthew Goode",
+     "target": "Daniel Craig"
+    }
+   ],
+   "icon": "crown",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
    "category": "english",
    "official": true,
    "family": "english"
@@ -756,6 +1240,210 @@
    "family": "american"
   },
   {
+   "code": "AMRCC9",
+   "kind": "generated",
+   "name": "American National: Against the Clock",
+   "description": "The 9-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 9,
+    "timer": 120,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 4,
+     "start": "Warren Beatty",
+     "target": "Gwyneth Paltrow"
+    },
+    {
+     "number": 2,
+     "par": 5,
+     "start": "Gwyneth Paltrow",
+     "target": "Cary Grant"
+    },
+    {
+     "number": 3,
+     "par": 6,
+     "start": "Cary Grant",
+     "target": "Meg Ryan"
+    },
+    {
+     "number": 4,
+     "par": 4,
+     "start": "Meg Ryan",
+     "target": "Dustin Hoffman"
+    },
+    {
+     "number": 5,
+     "par": 5,
+     "start": "Dustin Hoffman",
+     "target": "Dee Wallace"
+    },
+    {
+     "number": 6,
+     "par": 5,
+     "start": "Dee Wallace",
+     "target": "Jon Voight"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Jon Voight",
+     "target": "Bette Davis"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Bette Davis",
+     "target": "Gary Oldman"
+    },
+    {
+     "number": 9,
+     "par": 5,
+     "start": "Gary Oldman",
+     "target": "Robert Mitchum"
+    }
+   ],
+   "icon": "flag",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "american",
+   "official": true,
+   "family": "american"
+  },
+  {
+   "code": "AMRCCX",
+   "kind": "generated",
+   "name": "American National: Against the Clock",
+   "description": "The 18-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 18,
+    "timer": 120,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 5,
+     "start": "Ewan McGregor",
+     "target": "Amanda Seyfried"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Amanda Seyfried",
+     "target": "Bob Hope"
+    },
+    {
+     "number": 3,
+     "par": 4,
+     "start": "Bob Hope",
+     "target": "Gregory Peck"
+    },
+    {
+     "number": 4,
+     "par": 5,
+     "start": "Gregory Peck",
+     "target": "Leonardo DiCaprio"
+    },
+    {
+     "number": 5,
+     "par": 5,
+     "start": "Leonardo DiCaprio",
+     "target": "Anthony Quinn"
+    },
+    {
+     "number": 6,
+     "par": 5,
+     "start": "Anthony Quinn",
+     "target": "Edward Norton"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Edward Norton",
+     "target": "James Dean"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "James Dean",
+     "target": "Emma Stone"
+    },
+    {
+     "number": 9,
+     "par": 4,
+     "start": "Emma Stone",
+     "target": "Chris Evans"
+    },
+    {
+     "number": 10,
+     "par": 5,
+     "start": "Chris Evans",
+     "target": "Donnie Yen"
+    },
+    {
+     "number": 11,
+     "par": 5,
+     "start": "Donnie Yen",
+     "target": "Susan Sarandon"
+    },
+    {
+     "number": 12,
+     "par": 5,
+     "start": "Susan Sarandon",
+     "target": "Courteney Cox"
+    },
+    {
+     "number": 13,
+     "par": 4,
+     "start": "Courteney Cox",
+     "target": "Cameron Diaz"
+    },
+    {
+     "number": 14,
+     "par": 5,
+     "start": "Cameron Diaz",
+     "target": "Randy Quaid"
+    },
+    {
+     "number": 15,
+     "par": 4,
+     "start": "Randy Quaid",
+     "target": "James Caan"
+    },
+    {
+     "number": 16,
+     "par": 5,
+     "start": "James Caan",
+     "target": "Jennifer Aniston"
+    },
+    {
+     "number": 17,
+     "par": 5,
+     "start": "Jennifer Aniston",
+     "target": "John Cho"
+    },
+    {
+     "number": 18,
+     "par": 5,
+     "start": "John Cho",
+     "target": "Gwyneth Paltrow"
+    }
+   ],
+   "icon": "flag",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "american",
+   "official": true,
+   "family": "american"
+  },
+  {
    "code": "AUSSY9",
    "kind": "generated",
    "name": "Australian Dunes",
@@ -955,6 +1643,210 @@
    "icon": "tree-palm",
    "visibility": "public",
    "publishedAt": 1797897600000,
+   "category": "australian",
+   "official": true,
+   "family": "australian"
+  },
+  {
+   "code": "AUSYC9",
+   "kind": "generated",
+   "name": "Australian Dunes: Against the Clock",
+   "description": "The 9-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 9,
+    "timer": 120,
+    "difficulty": "hard"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Nicole Kidman",
+     "target": "Errol Flynn"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Errol Flynn",
+     "target": "Hugh Jackman"
+    },
+    {
+     "number": 3,
+     "par": 5,
+     "start": "Hugh Jackman",
+     "target": "Eric Bana"
+    },
+    {
+     "number": 4,
+     "par": 4,
+     "start": "Eric Bana",
+     "target": "Cate Blanchett"
+    },
+    {
+     "number": 5,
+     "par": 5,
+     "start": "Cate Blanchett",
+     "target": "George Lazenby"
+    },
+    {
+     "number": 6,
+     "par": 6,
+     "start": "George Lazenby",
+     "target": "Rebel Wilson"
+    },
+    {
+     "number": 7,
+     "par": 5,
+     "start": "Rebel Wilson",
+     "target": "Guy Pearce"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Guy Pearce",
+     "target": "Toni Collette"
+    },
+    {
+     "number": 9,
+     "par": 5,
+     "start": "Toni Collette",
+     "target": "Jacob Elordi"
+    }
+   ],
+   "icon": "tree-palm",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "australian",
+   "official": true,
+   "family": "australian"
+  },
+  {
+   "code": "AUSYCX",
+   "kind": "generated",
+   "name": "Australian Dunes: Against the Clock",
+   "description": "The 18-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 18,
+    "timer": 120,
+    "difficulty": "hard"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 5,
+     "start": "Liam Hemsworth",
+     "target": "Heath Ledger"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Heath Ledger",
+     "target": "George Lazenby"
+    },
+    {
+     "number": 3,
+     "par": 5,
+     "start": "George Lazenby",
+     "target": "Geoffrey Rush"
+    },
+    {
+     "number": 4,
+     "par": 4,
+     "start": "Geoffrey Rush",
+     "target": "Russell Crowe"
+    },
+    {
+     "number": 5,
+     "par": 5,
+     "start": "Russell Crowe",
+     "target": "Rose Byrne"
+    },
+    {
+     "number": 6,
+     "par": 6,
+     "start": "Rose Byrne",
+     "target": "Jacob Elordi"
+    },
+    {
+     "number": 7,
+     "par": 5,
+     "start": "Jacob Elordi",
+     "target": "Toni Collette"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Toni Collette",
+     "target": "Guy Pearce"
+    },
+    {
+     "number": 9,
+     "par": 6,
+     "start": "Guy Pearce",
+     "target": "Errol Flynn"
+    },
+    {
+     "number": 10,
+     "par": 5,
+     "start": "Errol Flynn",
+     "target": "Eric Bana"
+    },
+    {
+     "number": 11,
+     "par": 5,
+     "start": "Eric Bana",
+     "target": "Jai Courtney"
+    },
+    {
+     "number": 12,
+     "par": 5,
+     "start": "Jai Courtney",
+     "target": "Miranda Otto"
+    },
+    {
+     "number": 13,
+     "par": 5,
+     "start": "Miranda Otto",
+     "target": "Nicole Kidman"
+    },
+    {
+     "number": 14,
+     "par": 4,
+     "start": "Nicole Kidman",
+     "target": "Cate Blanchett"
+    },
+    {
+     "number": 15,
+     "par": 5,
+     "start": "Cate Blanchett",
+     "target": "Rebel Wilson"
+    },
+    {
+     "number": 16,
+     "par": 5,
+     "start": "Rebel Wilson",
+     "target": "Elizabeth Debicki"
+    },
+    {
+     "number": 17,
+     "par": 5,
+     "start": "Elizabeth Debicki",
+     "target": "Rod Taylor"
+    },
+    {
+     "number": 18,
+     "par": 4,
+     "start": "Rod Taylor",
+     "target": "Margot Robbie"
+    }
+   ],
+   "icon": "tree-palm",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
    "category": "australian",
    "official": true,
    "family": "australian"
@@ -1233,7 +2125,136 @@
    ],
    "icon": "drama",
    "visibility": "public",
-   "publishedAt": 1797984000000,
+   "publishedAt": 1797897600000,
+   "category": "comedy",
+   "official": true,
+   "family": "comedy"
+  },
+  {
+   "code": "CMDYCX",
+   "kind": "generated",
+   "name": "Comedy Greens: Against the Clock",
+   "description": "The 18-hole course with 60 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 18,
+    "timer": 60,
+    "difficulty": "easy"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 5,
+     "start": "Peter Sellers",
+     "target": "Cary Grant"
+    },
+    {
+     "number": 2,
+     "par": 4,
+     "start": "Cary Grant",
+     "target": "Katharine Hepburn"
+    },
+    {
+     "number": 3,
+     "par": 5,
+     "start": "Katharine Hepburn",
+     "target": "Jim Carrey"
+    },
+    {
+     "number": 4,
+     "par": 5,
+     "start": "Jim Carrey",
+     "target": "Adam Sandler"
+    },
+    {
+     "number": 5,
+     "par": 5,
+     "start": "Adam Sandler",
+     "target": "John Goodman"
+    },
+    {
+     "number": 6,
+     "par": 4,
+     "start": "John Goodman",
+     "target": "Steve Martin"
+    },
+    {
+     "number": 7,
+     "par": 4,
+     "start": "Steve Martin",
+     "target": "Ed Helms"
+    },
+    {
+     "number": 8,
+     "par": 4,
+     "start": "Ed Helms",
+     "target": "Zach Galifianakis"
+    },
+    {
+     "number": 9,
+     "par": 5,
+     "start": "Zach Galifianakis",
+     "target": "Awkwafina"
+    },
+    {
+     "number": 10,
+     "par": 5,
+     "start": "Awkwafina",
+     "target": "Michael Cera"
+    },
+    {
+     "number": 11,
+     "par": 6,
+     "start": "Michael Cera",
+     "target": "Whoopi Goldberg"
+    },
+    {
+     "number": 12,
+     "par": 5,
+     "start": "Whoopi Goldberg",
+     "target": "Stephen Fry"
+    },
+    {
+     "number": 13,
+     "par": 5,
+     "start": "Stephen Fry",
+     "target": "Robin Williams"
+    },
+    {
+     "number": 14,
+     "par": 5,
+     "start": "Robin Williams",
+     "target": "Seth Rogen"
+    },
+    {
+     "number": 15,
+     "par": 4,
+     "start": "Seth Rogen",
+     "target": "Jonah Hill"
+    },
+    {
+     "number": 16,
+     "par": 4,
+     "start": "Jonah Hill",
+     "target": "Bill Hader"
+    },
+    {
+     "number": 17,
+     "par": 6,
+     "start": "Bill Hader",
+     "target": "Leslie Mann"
+    },
+    {
+     "number": 18,
+     "par": 5,
+     "start": "Leslie Mann",
+     "target": "Elizabeth Banks"
+    }
+   ],
+   "icon": "drama",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
    "category": "comedy",
    "official": true,
    "family": "comedy"
@@ -1512,7 +2533,136 @@
    ],
    "icon": "swords",
    "visibility": "public",
-   "publishedAt": 1797984000000,
+   "publishedAt": 1797897600000,
+   "category": "action",
+   "official": true,
+   "family": "action"
+  },
+  {
+   "code": "ACTNCX",
+   "kind": "generated",
+   "name": "Action Ridge: Against the Clock",
+   "description": "The 18-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 18,
+    "timer": 120,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Florence Pugh",
+     "target": "Luke Evans"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Luke Evans",
+     "target": "Dwayne Johnson"
+    },
+    {
+     "number": 3,
+     "par": 5,
+     "start": "Dwayne Johnson",
+     "target": "Ryan Gosling"
+    },
+    {
+     "number": 4,
+     "par": 6,
+     "start": "Ryan Gosling",
+     "target": "Jeremy Renner"
+    },
+    {
+     "number": 5,
+     "par": 4,
+     "start": "Jeremy Renner",
+     "target": "Michelle Yeoh"
+    },
+    {
+     "number": 6,
+     "par": 6,
+     "start": "Michelle Yeoh",
+     "target": "Kurt Russell"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Kurt Russell",
+     "target": "Carrie-Anne Moss"
+    },
+    {
+     "number": 8,
+     "par": 7,
+     "start": "Carrie-Anne Moss",
+     "target": "Danny Trejo"
+    },
+    {
+     "number": 9,
+     "par": 7,
+     "start": "Danny Trejo",
+     "target": "Ryan Reynolds"
+    },
+    {
+     "number": 10,
+     "par": 6,
+     "start": "Ryan Reynolds",
+     "target": "Henry Cavill"
+    },
+    {
+     "number": 11,
+     "par": 6,
+     "start": "Henry Cavill",
+     "target": "Gal Gadot"
+    },
+    {
+     "number": 12,
+     "par": 4,
+     "start": "Gal Gadot",
+     "target": "Viggo Mortensen"
+    },
+    {
+     "number": 13,
+     "par": 4,
+     "start": "Viggo Mortensen",
+     "target": "Emily Blunt"
+    },
+    {
+     "number": 14,
+     "par": 4,
+     "start": "Emily Blunt",
+     "target": "Jai Courtney"
+    },
+    {
+     "number": 15,
+     "par": 6,
+     "start": "Jai Courtney",
+     "target": "Michelle Rodriguez"
+    },
+    {
+     "number": 16,
+     "par": 6,
+     "start": "Michelle Rodriguez",
+     "target": "Hugh Jackman"
+    },
+    {
+     "number": 17,
+     "par": 5,
+     "start": "Hugh Jackman",
+     "target": "Mark Wahlberg"
+    },
+    {
+     "number": 18,
+     "par": 6,
+     "start": "Mark Wahlberg",
+     "target": "Mel Gibson"
+    }
+   ],
+   "icon": "swords",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
    "category": "action",
    "official": true,
    "family": "action"
@@ -1722,6 +2872,210 @@
    "family": "golden-era"
   },
   {
+   "code": "GLDNC9",
+   "kind": "generated",
+   "name": "Golden Era Golf Club: Against the Clock",
+   "description": "The 9-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 9,
+    "timer": 120,
+    "difficulty": "hard"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 4,
+     "start": "Audrey Hepburn",
+     "target": "Ava Gardner"
+    },
+    {
+     "number": 2,
+     "par": 4,
+     "start": "Ava Gardner",
+     "target": "George Peppard"
+    },
+    {
+     "number": 3,
+     "par": 6,
+     "start": "George Peppard",
+     "target": "Michael Caine"
+    },
+    {
+     "number": 4,
+     "par": 6,
+     "start": "Michael Caine",
+     "target": "Terry Gilliam"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "Terry Gilliam",
+     "target": "Barbara Stanwyck"
+    },
+    {
+     "number": 6,
+     "par": 6,
+     "start": "Barbara Stanwyck",
+     "target": "Peter Sellers"
+    },
+    {
+     "number": 7,
+     "par": 5,
+     "start": "Peter Sellers",
+     "target": "Lee Van Cleef"
+    },
+    {
+     "number": 8,
+     "par": 7,
+     "start": "Lee Van Cleef",
+     "target": "Zero Mostel"
+    },
+    {
+     "number": 9,
+     "par": 6,
+     "start": "Zero Mostel",
+     "target": "Claude Rains"
+    }
+   ],
+   "icon": "clapperboard",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "golden-era",
+   "official": true,
+   "family": "golden-era"
+  },
+  {
+   "code": "GLDNCX",
+   "kind": "generated",
+   "name": "Golden Era Golf Club: Against the Clock",
+   "description": "The 18-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 18,
+    "timer": 120,
+    "difficulty": "hard"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 5,
+     "start": "Clint Eastwood",
+     "target": "Jean Arthur"
+    },
+    {
+     "number": 2,
+     "par": 5,
+     "start": "Jean Arthur",
+     "target": "Bette Davis"
+    },
+    {
+     "number": 3,
+     "par": 6,
+     "start": "Bette Davis",
+     "target": "Michael Palin"
+    },
+    {
+     "number": 4,
+     "par": 5,
+     "start": "Michael Palin",
+     "target": "George Lazenby"
+    },
+    {
+     "number": 5,
+     "par": 7,
+     "start": "George Lazenby",
+     "target": "Anne Bancroft"
+    },
+    {
+     "number": 6,
+     "par": 6,
+     "start": "Anne Bancroft",
+     "target": "Deborah Kerr"
+    },
+    {
+     "number": 7,
+     "par": 5,
+     "start": "Deborah Kerr",
+     "target": "Roy Scheider"
+    },
+    {
+     "number": 8,
+     "par": 6,
+     "start": "Roy Scheider",
+     "target": "Orson Welles"
+    },
+    {
+     "number": 9,
+     "par": 5,
+     "start": "Orson Welles",
+     "target": "Omar Sharif"
+    },
+    {
+     "number": 10,
+     "par": 5,
+     "start": "Omar Sharif",
+     "target": "Gene Wilder"
+    },
+    {
+     "number": 11,
+     "par": 5,
+     "start": "Gene Wilder",
+     "target": "Frank Sinatra"
+    },
+    {
+     "number": 12,
+     "par": 6,
+     "start": "Frank Sinatra",
+     "target": "Bela Lugosi"
+    },
+    {
+     "number": 13,
+     "par": 7,
+     "start": "Bela Lugosi",
+     "target": "Dick Van Dyke"
+    },
+    {
+     "number": 14,
+     "par": 6,
+     "start": "Dick Van Dyke",
+     "target": "Maureen O'Hara"
+    },
+    {
+     "number": 15,
+     "par": 6,
+     "start": "Maureen O'Hara",
+     "target": "James Hong"
+    },
+    {
+     "number": 16,
+     "par": 4,
+     "start": "James Hong",
+     "target": "James Caan"
+    },
+    {
+     "number": 17,
+     "par": 6,
+     "start": "James Caan",
+     "target": "Claudette Colbert"
+    },
+    {
+     "number": 18,
+     "par": 5,
+     "start": "Claudette Colbert",
+     "target": "Cary Grant"
+    }
+   ],
+   "icon": "clapperboard",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "golden-era",
+   "official": true,
+   "family": "golden-era"
+  },
+  {
    "code": "AWARD9",
    "kind": "generated",
    "name": "Academy Oaks",
@@ -1921,6 +3275,210 @@
    "icon": "trophy",
    "visibility": "public",
    "publishedAt": 1797897600000,
+   "category": "academy",
+   "official": true,
+   "family": "academy"
+  },
+  {
+   "code": "ACDMC9",
+   "kind": "generated",
+   "name": "Academy Oaks: Against the Clock",
+   "description": "The 9-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 9,
+    "timer": 120,
+    "difficulty": "hard"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Ginger Rogers",
+     "target": "Al Pacino"
+    },
+    {
+     "number": 2,
+     "par": 4,
+     "start": "Al Pacino",
+     "target": "Tom Hanks"
+    },
+    {
+     "number": 3,
+     "par": 7,
+     "start": "Tom Hanks",
+     "target": "Joan Crawford"
+    },
+    {
+     "number": 4,
+     "par": 5,
+     "start": "Joan Crawford",
+     "target": "James Stewart"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "James Stewart",
+     "target": "Anne Hathaway"
+    },
+    {
+     "number": 6,
+     "par": 5,
+     "start": "Anne Hathaway",
+     "target": "Marlon Brando"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Marlon Brando",
+     "target": "Ke Huy Quan"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Ke Huy Quan",
+     "target": "Rachel Weisz"
+    },
+    {
+     "number": 9,
+     "par": 6,
+     "start": "Rachel Weisz",
+     "target": "Anthony Quinn"
+    }
+   ],
+   "icon": "trophy",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "academy",
+   "official": true,
+   "family": "academy"
+  },
+  {
+   "code": "ACDMCX",
+   "kind": "generated",
+   "name": "Academy Oaks: Against the Clock",
+   "description": "The 18-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 18,
+    "timer": 120,
+    "difficulty": "hard"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Brad Pitt",
+     "target": "Marisa Tomei"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Marisa Tomei",
+     "target": "Richard Dreyfuss"
+    },
+    {
+     "number": 3,
+     "par": 5,
+     "start": "Richard Dreyfuss",
+     "target": "John Wayne"
+    },
+    {
+     "number": 4,
+     "par": 4,
+     "start": "John Wayne",
+     "target": "Matthew McConaughey"
+    },
+    {
+     "number": 5,
+     "par": 4,
+     "start": "Matthew McConaughey",
+     "target": "Jessie Buckley"
+    },
+    {
+     "number": 6,
+     "par": 4,
+     "start": "Jessie Buckley",
+     "target": "Cillian Murphy"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Cillian Murphy",
+     "target": "Rex Harrison"
+    },
+    {
+     "number": 8,
+     "par": 6,
+     "start": "Rex Harrison",
+     "target": "Jonathan Ke Quan"
+    },
+    {
+     "number": 9,
+     "par": 5,
+     "start": "Jonathan Ke Quan",
+     "target": "Geena Davis"
+    },
+    {
+     "number": 10,
+     "par": 6,
+     "start": "Geena Davis",
+     "target": "Laurence Olivier"
+    },
+    {
+     "number": 11,
+     "par": 4,
+     "start": "Laurence Olivier",
+     "target": "Jared Leto"
+    },
+    {
+     "number": 12,
+     "par": 6,
+     "start": "Jared Leto",
+     "target": "Estelle Parsons"
+    },
+    {
+     "number": 13,
+     "par": 6,
+     "start": "Estelle Parsons",
+     "target": "F. Murray Abraham"
+    },
+    {
+     "number": 14,
+     "par": 6,
+     "start": "F. Murray Abraham",
+     "target": "Jeremy Irons"
+    },
+    {
+     "number": 15,
+     "par": 6,
+     "start": "Jeremy Irons",
+     "target": "J.K. Simmons"
+    },
+    {
+     "number": 16,
+     "par": 6,
+     "start": "J.K. Simmons",
+     "target": "Grace Kelly"
+    },
+    {
+     "number": 17,
+     "par": 7,
+     "start": "Grace Kelly",
+     "target": "Mira Sorvino"
+    },
+    {
+     "number": 18,
+     "par": 7,
+     "start": "Mira Sorvino",
+     "target": "Julie Christie"
+    }
+   ],
+   "icon": "trophy",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
    "category": "academy",
    "official": true,
    "family": "academy"
@@ -2130,6 +3688,210 @@
    "family": "superhero"
   },
   {
+   "code": "SPRHC9",
+   "kind": "generated",
+   "name": "Superhero Heights: Against the Clock",
+   "description": "The 9-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 9,
+    "timer": 120,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 5,
+     "start": "Benedict Cumberbatch",
+     "target": "Heath Ledger"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Heath Ledger",
+     "target": "David Thewlis"
+    },
+    {
+     "number": 3,
+     "par": 4,
+     "start": "David Thewlis",
+     "target": "Rachel McAdams"
+    },
+    {
+     "number": 4,
+     "par": 6,
+     "start": "Rachel McAdams",
+     "target": "Bradley Cooper"
+    },
+    {
+     "number": 5,
+     "par": 4,
+     "start": "Bradley Cooper",
+     "target": "Michael Rooker"
+    },
+    {
+     "number": 6,
+     "par": 7,
+     "start": "Michael Rooker",
+     "target": "Jim Carrey"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Jim Carrey",
+     "target": "Rose Byrne"
+    },
+    {
+     "number": 8,
+     "par": 6,
+     "start": "Rose Byrne",
+     "target": "Gene Hackman"
+    },
+    {
+     "number": 9,
+     "par": 6,
+     "start": "Gene Hackman",
+     "target": "Robert Downey Jr."
+    }
+   ],
+   "icon": "zap",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "superhero",
+   "official": true,
+   "family": "superhero"
+  },
+  {
+   "code": "SPRHCX",
+   "kind": "generated",
+   "name": "Superhero Heights: Against the Clock",
+   "description": "The 18-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 18,
+    "timer": 120,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 4,
+     "start": "Pedro Pascal",
+     "target": "Toby Jones"
+    },
+    {
+     "number": 2,
+     "par": 5,
+     "start": "Toby Jones",
+     "target": "Winston Duke"
+    },
+    {
+     "number": 3,
+     "par": 5,
+     "start": "Winston Duke",
+     "target": "Danny DeVito"
+    },
+    {
+     "number": 4,
+     "par": 5,
+     "start": "Danny DeVito",
+     "target": "Jessica Alba"
+    },
+    {
+     "number": 5,
+     "par": 5,
+     "start": "Jessica Alba",
+     "target": "Natalie Portman"
+    },
+    {
+     "number": 6,
+     "par": 5,
+     "start": "Natalie Portman",
+     "target": "Paul Dano"
+    },
+    {
+     "number": 7,
+     "par": 4,
+     "start": "Paul Dano",
+     "target": "Mark Strong"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Mark Strong",
+     "target": "Dolph Lundgren"
+    },
+    {
+     "number": 9,
+     "par": 4,
+     "start": "Dolph Lundgren",
+     "target": "Liv Tyler"
+    },
+    {
+     "number": 10,
+     "par": 5,
+     "start": "Liv Tyler",
+     "target": "Anthony Mackie"
+    },
+    {
+     "number": 11,
+     "par": 5,
+     "start": "Anthony Mackie",
+     "target": "Jamie Bell"
+    },
+    {
+     "number": 12,
+     "par": 4,
+     "start": "Jamie Bell",
+     "target": "Robert Pattinson"
+    },
+    {
+     "number": 13,
+     "par": 4,
+     "start": "Robert Pattinson",
+     "target": "Christopher Walken"
+    },
+    {
+     "number": 14,
+     "par": 4,
+     "start": "Christopher Walken",
+     "target": "Angelina Jolie"
+    },
+    {
+     "number": 15,
+     "par": 5,
+     "start": "Angelina Jolie",
+     "target": "Alicia Silverstone"
+    },
+    {
+     "number": 16,
+     "par": 6,
+     "start": "Alicia Silverstone",
+     "target": "Andrew Garfield"
+    },
+    {
+     "number": 17,
+     "par": 4,
+     "start": "Andrew Garfield",
+     "target": "Robert Downey Jr."
+    },
+    {
+     "number": 18,
+     "par": 4,
+     "start": "Robert Downey Jr.",
+     "target": "Martin Sheen"
+    }
+   ],
+   "icon": "zap",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "superhero",
+   "official": true,
+   "family": "superhero"
+  },
+  {
    "code": "DECADE",
    "kind": "generated",
    "name": "Nineties Grove",
@@ -2329,6 +4091,210 @@
    "icon": "music",
    "visibility": "public",
    "publishedAt": 1797897600000,
+   "category": "nineties",
+   "official": true,
+   "family": "nineties"
+  },
+  {
+   "code": "NNTSC9",
+   "kind": "generated",
+   "name": "Nineties Grove: Against the Clock",
+   "description": "The 9-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 9,
+    "timer": 120,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "Denzel Washington",
+     "target": "Molly Ringwald"
+    },
+    {
+     "number": 2,
+     "par": 6,
+     "start": "Molly Ringwald",
+     "target": "Robin Williams"
+    },
+    {
+     "number": 3,
+     "par": 4,
+     "start": "Robin Williams",
+     "target": "Lorraine Bracco"
+    },
+    {
+     "number": 4,
+     "par": 7,
+     "start": "Lorraine Bracco",
+     "target": "Stephen Fry"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "Stephen Fry",
+     "target": "Lili Taylor"
+    },
+    {
+     "number": 6,
+     "par": 5,
+     "start": "Lili Taylor",
+     "target": "Brad Pitt"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Brad Pitt",
+     "target": "Nicole Kidman"
+    },
+    {
+     "number": 8,
+     "par": 6,
+     "start": "Nicole Kidman",
+     "target": "Leonardo DiCaprio"
+    },
+    {
+     "number": 9,
+     "par": 4,
+     "start": "Leonardo DiCaprio",
+     "target": "Martin Sheen"
+    }
+   ],
+   "icon": "music",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "nineties",
+   "official": true,
+   "family": "nineties"
+  },
+  {
+   "code": "NNTSCX",
+   "kind": "generated",
+   "name": "Nineties Grove: Against the Clock",
+   "description": "The 18-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 18,
+    "timer": 120,
+    "difficulty": "medium"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 4,
+     "start": "Robert Carlyle",
+     "target": "Ben Affleck"
+    },
+    {
+     "number": 2,
+     "par": 4,
+     "start": "Ben Affleck",
+     "target": "Sean Penn"
+    },
+    {
+     "number": 3,
+     "par": 5,
+     "start": "Sean Penn",
+     "target": "Sigourney Weaver"
+    },
+    {
+     "number": 4,
+     "par": 4,
+     "start": "Sigourney Weaver",
+     "target": "Tom Wilkinson"
+    },
+    {
+     "number": 5,
+     "par": 5,
+     "start": "Tom Wilkinson",
+     "target": "Michael Biehn"
+    },
+    {
+     "number": 6,
+     "par": 5,
+     "start": "Michael Biehn",
+     "target": "Laurence Fishburne"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Laurence Fishburne",
+     "target": "Fred Thompson"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Fred Thompson",
+     "target": "Charlie Sheen"
+    },
+    {
+     "number": 9,
+     "par": 5,
+     "start": "Charlie Sheen",
+     "target": "Julianne Moore"
+    },
+    {
+     "number": 10,
+     "par": 6,
+     "start": "Julianne Moore",
+     "target": "Bruce Campbell"
+    },
+    {
+     "number": 11,
+     "par": 5,
+     "start": "Bruce Campbell",
+     "target": "Brad Pitt"
+    },
+    {
+     "number": 12,
+     "par": 4,
+     "start": "Brad Pitt",
+     "target": "Liev Schreiber"
+    },
+    {
+     "number": 13,
+     "par": 5,
+     "start": "Liev Schreiber",
+     "target": "Matthew McConaughey"
+    },
+    {
+     "number": 14,
+     "par": 6,
+     "start": "Matthew McConaughey",
+     "target": "Courteney Cox"
+    },
+    {
+     "number": 15,
+     "par": 4,
+     "start": "Courteney Cox",
+     "target": "Tim Curry"
+    },
+    {
+     "number": 16,
+     "par": 5,
+     "start": "Tim Curry",
+     "target": "James Rebhorn"
+    },
+    {
+     "number": 17,
+     "par": 5,
+     "start": "James Rebhorn",
+     "target": "Jack Nicholson"
+    },
+    {
+     "number": 18,
+     "par": 5,
+     "start": "Jack Nicholson",
+     "target": "Rowan Atkinson"
+    }
+   ],
+   "icon": "music",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
    "category": "nineties",
    "official": true,
    "family": "nineties"
@@ -2538,6 +4504,210 @@
    "family": "horror"
   },
   {
+   "code": "HRRRC9",
+   "kind": "generated",
+   "name": "Haunted Hollow: Against the Clock",
+   "description": "The 9-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 9,
+    "timer": 120,
+    "difficulty": "hard"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 7,
+     "start": "Courteney Cox",
+     "target": "Bette Davis"
+    },
+    {
+     "number": 2,
+     "par": 5,
+     "start": "Bette Davis",
+     "target": "Robert Mitchum"
+    },
+    {
+     "number": 3,
+     "par": 6,
+     "start": "Robert Mitchum",
+     "target": "Haley Joel Osment"
+    },
+    {
+     "number": 4,
+     "par": 5,
+     "start": "Haley Joel Osment",
+     "target": "Donald Sutherland"
+    },
+    {
+     "number": 5,
+     "par": 6,
+     "start": "Donald Sutherland",
+     "target": "Bela Lugosi"
+    },
+    {
+     "number": 6,
+     "par": 7,
+     "start": "Bela Lugosi",
+     "target": "Jesse Plemons"
+    },
+    {
+     "number": 7,
+     "par": 5,
+     "start": "Jesse Plemons",
+     "target": "Cary Elwes"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Cary Elwes",
+     "target": "John Cassavetes"
+    },
+    {
+     "number": 9,
+     "par": 7,
+     "start": "John Cassavetes",
+     "target": "Joan Crawford"
+    }
+   ],
+   "icon": "ghost",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "horror",
+   "official": true,
+   "family": "horror"
+  },
+  {
+   "code": "HRRRCX",
+   "kind": "generated",
+   "name": "Haunted Hollow: Against the Clock",
+   "description": "The 18-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 18,
+    "timer": 120,
+    "difficulty": "hard"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 5,
+     "start": "Anthony Hopkins",
+     "target": "Nancy Allen"
+    },
+    {
+     "number": 2,
+     "par": 5,
+     "start": "Nancy Allen",
+     "target": "Michael Gambon"
+    },
+    {
+     "number": 3,
+     "par": 6,
+     "start": "Michael Gambon",
+     "target": "Janet Leigh"
+    },
+    {
+     "number": 4,
+     "par": 7,
+     "start": "Janet Leigh",
+     "target": "Hoyt Axton"
+    },
+    {
+     "number": 5,
+     "par": 5,
+     "start": "Hoyt Axton",
+     "target": "Johnny Depp"
+    },
+    {
+     "number": 6,
+     "par": 5,
+     "start": "Johnny Depp",
+     "target": "Roy Scheider"
+    },
+    {
+     "number": 7,
+     "par": 7,
+     "start": "Roy Scheider",
+     "target": "Joan Crawford"
+    },
+    {
+     "number": 8,
+     "par": 6,
+     "start": "Joan Crawford",
+     "target": "Kevin Bacon"
+    },
+    {
+     "number": 9,
+     "par": 6,
+     "start": "Kevin Bacon",
+     "target": "Steven Yeun"
+    },
+    {
+     "number": 10,
+     "par": 7,
+     "start": "Steven Yeun",
+     "target": "Marty Feldman"
+    },
+    {
+     "number": 11,
+     "par": 7,
+     "start": "Marty Feldman",
+     "target": "Kim Novak"
+    },
+    {
+     "number": 12,
+     "par": 5,
+     "start": "Kim Novak",
+     "target": "Max von Sydow"
+    },
+    {
+     "number": 13,
+     "par": 5,
+     "start": "Max von Sydow",
+     "target": "Drew Barrymore"
+    },
+    {
+     "number": 14,
+     "par": 6,
+     "start": "Drew Barrymore",
+     "target": "Bette Davis"
+    },
+    {
+     "number": 15,
+     "par": 6,
+     "start": "Bette Davis",
+     "target": "Paul Reiser"
+    },
+    {
+     "number": 16,
+     "par": 6,
+     "start": "Paul Reiser",
+     "target": "Christina Ricci"
+    },
+    {
+     "number": 17,
+     "par": 4,
+     "start": "Christina Ricci",
+     "target": "Shelley Duvall"
+    },
+    {
+     "number": 18,
+     "par": 6,
+     "start": "Shelley Duvall",
+     "target": "Brendan Fraser"
+    }
+   ],
+   "icon": "ghost",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "horror",
+   "official": true,
+   "family": "horror"
+  },
+  {
    "code": "FESTVE",
    "kind": "generated",
    "name": "Festive Pines",
@@ -2737,6 +4907,210 @@
    "icon": "snowflake",
    "visibility": "public",
    "publishedAt": 1797897600000,
+   "category": "festive",
+   "official": true,
+   "family": "festive"
+  },
+  {
+   "code": "FSTVC9",
+   "kind": "generated",
+   "name": "Festive Pines: Against the Clock",
+   "description": "The 9-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 9,
+    "timer": 120,
+    "difficulty": "easy"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 5,
+     "start": "Jon Favreau",
+     "target": "Luke Wilson"
+    },
+    {
+     "number": 2,
+     "par": 5,
+     "start": "Luke Wilson",
+     "target": "Seth Rogen"
+    },
+    {
+     "number": 3,
+     "par": 4,
+     "start": "Seth Rogen",
+     "target": "Joseph Gordon-Levitt"
+    },
+    {
+     "number": 4,
+     "par": 5,
+     "start": "Joseph Gordon-Levitt",
+     "target": "Ben Kingsley"
+    },
+    {
+     "number": 5,
+     "par": 5,
+     "start": "Ben Kingsley",
+     "target": "Andy Serkis"
+    },
+    {
+     "number": 6,
+     "par": 5,
+     "start": "Andy Serkis",
+     "target": "Michelle Pfeiffer"
+    },
+    {
+     "number": 7,
+     "par": 6,
+     "start": "Michelle Pfeiffer",
+     "target": "Fred Astaire"
+    },
+    {
+     "number": 8,
+     "par": 4,
+     "start": "Fred Astaire",
+     "target": "Judy Garland"
+    },
+    {
+     "number": 9,
+     "par": 5,
+     "start": "Judy Garland",
+     "target": "Bing Crosby"
+    }
+   ],
+   "icon": "snowflake",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
+   "category": "festive",
+   "official": true,
+   "family": "festive"
+  },
+  {
+   "code": "FSTVCX",
+   "kind": "generated",
+   "name": "Festive Pines: Against the Clock",
+   "description": "The 18-hole course with 120 seconds a hole. Its own leaderboard.",
+   "creator": "6° to the pin",
+   "createdAt": 1798070400000,
+   "settings": {
+    "holes": 18,
+    "timer": 120,
+    "difficulty": "easy"
+   },
+   "holes": [
+    {
+     "number": 1,
+     "par": 6,
+     "start": "John Candy",
+     "target": "James Stewart"
+    },
+    {
+     "number": 2,
+     "par": 5,
+     "start": "James Stewart",
+     "target": "Natalie Wood"
+    },
+    {
+     "number": 3,
+     "par": 6,
+     "start": "Natalie Wood",
+     "target": "Ben Kingsley"
+    },
+    {
+     "number": 4,
+     "par": 4,
+     "start": "Ben Kingsley",
+     "target": "Liam Neeson"
+    },
+    {
+     "number": 5,
+     "par": 5,
+     "start": "Liam Neeson",
+     "target": "Jennifer Aniston"
+    },
+    {
+     "number": 6,
+     "par": 4,
+     "start": "Jennifer Aniston",
+     "target": "Jim Carrey"
+    },
+    {
+     "number": 7,
+     "par": 5,
+     "start": "Jim Carrey",
+     "target": "Ed Helms"
+    },
+    {
+     "number": 8,
+     "par": 5,
+     "start": "Ed Helms",
+     "target": "Cameron Diaz"
+    },
+    {
+     "number": 9,
+     "par": 5,
+     "start": "Cameron Diaz",
+     "target": "Gary Oldman"
+    },
+    {
+     "number": 10,
+     "par": 6,
+     "start": "Gary Oldman",
+     "target": "Michael J. Pollard"
+    },
+    {
+     "number": 11,
+     "par": 5,
+     "start": "Michael J. Pollard",
+     "target": "Jude Law"
+    },
+    {
+     "number": 12,
+     "par": 5,
+     "start": "Jude Law",
+     "target": "Tom Cruise"
+    },
+    {
+     "number": 13,
+     "par": 5,
+     "start": "Tom Cruise",
+     "target": "Florence Pugh"
+    },
+    {
+     "number": 14,
+     "par": 6,
+     "start": "Florence Pugh",
+     "target": "Robert Mitchum"
+    },
+    {
+     "number": 15,
+     "par": 5,
+     "start": "Robert Mitchum",
+     "target": "Alan Rickman"
+    },
+    {
+     "number": 16,
+     "par": 6,
+     "start": "Alan Rickman",
+     "target": "Danny DeVito"
+    },
+    {
+     "number": 17,
+     "par": 6,
+     "start": "Danny DeVito",
+     "target": "Matthew Macfadyen"
+    },
+    {
+     "number": 18,
+     "par": 6,
+     "start": "Matthew Macfadyen",
+     "target": "Mel Gibson"
+    }
+   ],
+   "icon": "snowflake",
+   "visibility": "public",
+   "publishedAt": 1798070400000,
    "category": "festive",
    "official": true,
    "family": "festive"

@@ -36,34 +36,34 @@ interface Spec {
   /** Course codes by length. Codes that already exist keep their holes (and records). */
   codes: { "9": string; "18": string };
   weekly: string;
-  /** Optional timed version: its own code and leaderboard, the 9-hole course's holes, a fixed
-   *  clock per hole. A timer is never added to an existing course (that would change its records). */
-  timed?: { code: string; seconds: number };
+  /** The timed versions: for each length its own code and leaderboard, the untimed course's holes and a
+   *  fixed clock per hole. A timer is never added to an existing course (that would change its records). */
+  timed: { seconds: number; codes: { "9": string; "18": string } };
 }
 const SPECS: Spec[] = [
-  { id: "hollywood", name: "Hollywood Hills", icon: "star", difficulty: "medium", codes: { "9": "HLLYW9", "18": "HLLYWD" }, weekly: "Hollywood Week",
+  { id: "hollywood", name: "Hollywood Hills", icon: "star", difficulty: "medium", codes: { "9": "HLLYW9", "18": "HLLYWD" }, weekly: "Hollywood Week", timed: { seconds: 120, codes: { "9": "HLWDC9", "18": "HLWDCX" } },
     description: "Modern Hollywood's biggest names. The course every player starts with.", pool: (a) => a.era === "modern" && (a.tier === "A" || a.tier === "B") },
-  { id: "english", name: "English Links", icon: "crown", difficulty: "medium", codes: { "9": "BRTSHN", "18": "ENGLSH" }, weekly: "English Week",
+  { id: "english", name: "English Links", icon: "crown", difficulty: "medium", codes: { "9": "BRTSHN", "18": "ENGLSH" }, weekly: "English Week", timed: { seconds: 120, codes: { "9": "ENGLC9", "18": "ENGLCX" } },
     description: "English stars, from Ealing comedies to Bond, Potter and beyond.", pool: english },
-  { id: "american", name: "American National", icon: "flag", difficulty: "medium", codes: { "9": "AMERC9", "18": "AMERCA" }, weekly: "American Week",
+  { id: "american", name: "American National", icon: "flag", difficulty: "medium", codes: { "9": "AMERC9", "18": "AMERCA" }, weekly: "American Week", timed: { seconds: 120, codes: { "9": "AMRCC9", "18": "AMRCCX" } },
     description: "American screen legends from every era of the movies.", pool: (a) => has("american")(a) && a.tier !== "D" },
-  { id: "australian", name: "Australian Dunes", icon: "tree-palm", difficulty: "hard", codes: { "9": "AUSSY9", "18": "AUSSYS" }, weekly: "Australian Week",
+  { id: "australian", name: "Australian Dunes", icon: "tree-palm", difficulty: "hard", codes: { "9": "AUSSY9", "18": "AUSSYS" }, weekly: "Australian Week", timed: { seconds: 120, codes: { "9": "AUSYC9", "18": "AUSYCX" } },
     description: "Australia's finest, from Errol Flynn to the Hemsworths. A tough draw.", pool: has("australian") },
-  { id: "comedy", name: "Comedy Greens", icon: "drama", difficulty: "easy", codes: { "9": "LAUGHS", "18": "GAGREL" }, weekly: "Comedy Week", timed: { code: "QWKGAG", seconds: 60 },
+  { id: "comedy", name: "Comedy Greens", icon: "drama", difficulty: "easy", codes: { "9": "LAUGHS", "18": "GAGREL" }, weekly: "Comedy Week", timed: { seconds: 60, codes: { "9": "QWKGAG", "18": "CMDYCX" } },
     description: "Comedy legends. Laughs guaranteed, birdies not.", pool: has("comedy") },
-  { id: "action", name: "Action Ridge", icon: "swords", difficulty: "medium", codes: { "9": "STUNT9", "18": "STUNTS" }, weekly: "Action Week", timed: { code: "STNTRS", seconds: 120 },
+  { id: "action", name: "Action Ridge", icon: "swords", difficulty: "medium", codes: { "9": "STUNT9", "18": "STUNTS" }, weekly: "Action Week", timed: { seconds: 120, codes: { "9": "STNTRS", "18": "ACTNCX" } },
     description: "Explosions, car chases and one-liners.", pool: has("action") },
-  { id: "golden-era", name: "Golden Era Golf Club", icon: "clapperboard", difficulty: "hard", codes: { "9": "CLASSC", "18": "GLDERA" }, weekly: "Golden Era Week",
+  { id: "golden-era", name: "Golden Era Golf Club", icon: "clapperboard", difficulty: "hard", codes: { "9": "CLASSC", "18": "GLDERA" }, weekly: "Golden Era Week", timed: { seconds: 120, codes: { "9": "GLDNC9", "18": "GLDNCX" } },
     description: "Hollywood's golden age and the classics that followed. A real test of film history.", pool: (a) => a.era === "classic" },
-  { id: "academy", name: "Academy Oaks", icon: "trophy", difficulty: "hard", codes: { "9": "AWARD9", "18": "AWARDS" }, weekly: "Academy Week",
+  { id: "academy", name: "Academy Oaks", icon: "trophy", difficulty: "hard", codes: { "9": "AWARD9", "18": "AWARDS" }, weekly: "Academy Week", timed: { seconds: 120, codes: { "9": "ACDMC9", "18": "ACDMCX" } },
     description: "Every actor on the card has won an Academy Award.", pool: has("oscar") },
-  { id: "superhero", name: "Superhero Heights", icon: "zap", difficulty: "medium", codes: { "9": "SUPERH", "18": "CAPEDS" }, weekly: "Superhero Week",
+  { id: "superhero", name: "Superhero Heights", icon: "zap", difficulty: "medium", codes: { "9": "SUPERH", "18": "CAPEDS" }, weekly: "Superhero Week", timed: { seconds: 120, codes: { "9": "SPRHC9", "18": "SPRHCX" } },
     description: "Capes, masks and shared universes.", pool: has("superhero") },
-  { id: "nineties", name: "Nineties Grove", icon: "music", difficulty: "medium", codes: { "9": "DECADE", "18": "VHSTPE" }, weekly: "90s Week",
+  { id: "nineties", name: "Nineties Grove", icon: "music", difficulty: "medium", codes: { "9": "DECADE", "18": "VHSTPE" }, weekly: "90s Week", timed: { seconds: 120, codes: { "9": "NNTSC9", "18": "NNTSCX" } },
     description: "The stars who filled the video shop shelves in the 1990s.", pool: (a) => nineties(a) >= 2 || (a.era === "eighties-nineties" && nineties(a) >= 1) },
-  { id: "horror", name: "Haunted Hollow", icon: "ghost", difficulty: "hard", codes: { "9": "SCARES", "18": "CREEPS" }, weekly: "Horror Week",
+  { id: "horror", name: "Haunted Hollow", icon: "ghost", difficulty: "hard", codes: { "9": "SCARES", "18": "CREEPS" }, weekly: "Horror Week", timed: { seconds: 120, codes: { "9": "HRRRC9", "18": "HRRRCX" } },
     description: "Scream queens, monsters and the actors who survived them.", pool: (a) => horror(a) >= 1 },
-  { id: "festive", name: "Festive Pines", icon: "snowflake", difficulty: "easy", codes: { "9": "FESTVE", "18": "YULETD" }, weekly: "Festive Week",
+  { id: "festive", name: "Festive Pines", icon: "snowflake", difficulty: "easy", codes: { "9": "FESTVE", "18": "YULETD" }, weekly: "Festive Week", timed: { seconds: 120, codes: { "9": "FSTVC9", "18": "FSTVCX" } },
     description: "Christmas classics, from It's a Wonderful Life to Elf.", pool: (a) => festive(a) >= 1 },
 ];
 
@@ -100,13 +100,14 @@ SPECS.forEach((s, fi) => {
     courses.push(c);
     check(c);
   }
-  if (s.timed) {
-    const nine = courses.find((c) => c.code === s.codes["9"])!;
-    const kept = existing.get(s.timed.code);
-    const c = course(s.timed.code, `${s.name}: Against the Clock`, `The 9-hole course with ${s.timed.seconds} seconds a hole. Its own leaderboard.`, s.icon, s.id, nine.settings.difficulty, (kept?.holes as Hole[] | undefined) ?? nine.holes);
+  for (const len of ["9", "18"] as const) {
+    const base = courses.find((c) => c.code === s.codes[len])!;
+    const code = s.timed.codes[len];
+    const kept = existing.get(code);
+    const c = course(code, `${s.name}: Against the Clock`, `The ${len}-hole course with ${s.timed.seconds} seconds a hole. Its own leaderboard.`, s.icon, s.id, base.settings.difficulty, (kept?.holes as Hole[] | undefined) ?? base.holes);
     c.settings.timer = kept?.settings.timer ?? s.timed.seconds;
     if (kept) c.createdAt = kept.createdAt;
-    else c.createdAt = c.publishedAt = Date.UTC(2026, 11, 23);
+    else c.createdAt = c.publishedAt = Date.UTC(2026, 11, 24);
     courses.push(c);
   }
 });
@@ -130,7 +131,7 @@ for (let w = 1; w <= 53; w++) {
   if (w <= 3) check(c);
 }
 
-const families = SPECS.map(({ id, name, icon, description, difficulty, codes, timed }) => ({ id, name, icon, description, difficulty, codes, ...(timed ? { timed } : {}) }));
+const families = SPECS.map(({ id, name, icon, description, difficulty, codes, timed }) => ({ id, name, icon, description, difficulty, codes, timed }));
 console.log(report.join("\n"));
 console.log(`\n${films.length} reference films, ${links.size} linked actors, ${courses.length} courses`);
 if (!checkOnly) {

@@ -26,7 +26,7 @@ The festive bridge, *The Festive Opener* (21–31 December 2026), opens the Tour
 
 ## Rules
 
-- **Timed.** Every hole is timed. The clock is 90 seconds by default, and some championships use 60 or 120. The clock, difficulty and par are shown before entry.
+- **Timed.** Every hole is timed. The standard clock is 120 seconds a hole for every championship from 2027 (The Festive Opener, already live, keeps its 90 seconds). A started championship never changes its clock. The clock, difficulty and par are shown before entry.
 - **How the clock works.** The server holds the clock: a Durable Object alarm with a deadline. Reloading, closing the app or changing device doesn't stop it. A player can resume an unfinished round on any device signed in to the same account.
 - **Timeouts.** When the clock runs out, the player's best saved route counts. Without one, the hole takes the incomplete penalty (11 strokes).
 - **One ranked round per length.** For each length, the first round a signed-in player starts (9 or 18 holes, while the championship is live) is their only ranked round. To count, it must be:
@@ -132,7 +132,7 @@ Special Events are prepopulated with a validated fallback. To replace one, for e
      "description": "Blockbusters of the summer.",
      "theme": "blockbuster",
      "difficulty": "medium",
-     "timer": 90,
+     "timer": 120,
      "from": "2027-06-01",
      "to": "2027-06-10"
    }
@@ -142,7 +142,7 @@ Special Events are prepopulated with a validated fallback. To replace one, for e
    - `abbr` is three new letters or digits, without I, O, 0 or 1.
    - `theme` names one of the themes in the file (or give your own `"rule"`, with a `"label"`, instead).
    - Actor eligibility follows the theme's rule.
-   - `timer` is 30, 60, 90 or 120.
+   - `timer` is 30, 60, 90 or 120 (the standard is 120).
    - `detail` is optional: the longer description shown on the championship page.
    - `from` and `to` (the last day, inclusive) are optional. They must start on the slot's first day or end on its last day, and the fallback keeps the rest of the slot.
 

@@ -6,7 +6,7 @@
 import { courseUrl, markShared, shareSheet, track } from "./share.js";
 import { isTourCode, tourData } from "./tour.js";
 import { accountsEnabled, removeCourseFromAccount, saveCourseToAccount, signedIn, syncCourses } from "./account.js";
-import { clockWords, courseByCode, familyOf, setLen } from "./competition.js";
+import { clockWords, courseByCode, famCode, familyOf, isTimedCode, setLen } from "./competition.js";
 import { openCourseRound } from "./home.js";
 import { sendToFriend } from "./clubhouse.js";
 import {
@@ -1038,7 +1038,8 @@ export async function coursePage(code) {
   const weekly = (meta.weekly ?? []).find((w) => w.code === code) ?? null;
   const official = officialCourse(code) ?? weekly;
   const fam = familyOf(code);
-  if (fam && !weekly && fam.timed?.code !== code) setLen(fam.codes["18"] === code ? "18" : "9");
+  const timedPage = isTimedCode(fam, code);
+  if (fam && !weekly) setLen(fam.codes["18"] === code || fam.timed?.codes?.["18"] === code ? "18" : "9");
   const bestCounts = Boolean(c.bestCounts);
   const open = c.mine.find((a) => !a.finishedAt && store.get("session:" + a.roomCode));
   const played = c.mine.length > 0;
@@ -1050,30 +1051,14 @@ export async function coursePage(code) {
     play = `<a class="btn primary block big" href="/room/${esc(open.roomCode)}" data-link id="resume-course">${icon("circle-play")}Continue your round · ${open.holesDone} of ${c.holeCount} played</a>
       <p class="muted small center">Carries on exactly where you left off.</p>`;
   } else if (fam && !weekly) {
-    // An official course: one clear action per length, each with its par. An unfinished
-    // round on either length on this device is offered first, so it is never lost.
-    const lenAction = (n) => {
-      const cc = fam.codes[n];
-      const info = cc === code ? { par: c.par } : courseByCode(cc);
-      if (!info) return "";
-      const round = cc === code && open ? { code: open.roomCode } : openCourseRound(cc);
-      if (round)
-        return `<a class="btn primary block big len-play" href="/room/${esc(round.code)}" data-link data-resume-len="${n}">${icon("circle-play")}<span>Continue ${n}-hole round</span><small>Par ${info.par}</small></a>`;
-      return `<button class="${n === "9" ? "primary " : ""}block big len-play" type="submit" data-play-len="${n}" data-code="${esc(cc)}">${icon("flag")}<span>Play ${n}-hole course</span><small>Par ${info.par}</small></button>`;
-    };
-    // The optional timed version: the 9-hole holes against a fixed clock, stated before starting.
-    const timedAction = () => {
-      const t = fam.timed && courseByCode(fam.timed.code);
-      if (!t) return "";
-      const round = openCourseRound(t.code);
-      if (round)
-        return `<a class="btn block big len-play" href="/room/${esc(round.code)}" data-link data-resume-len="timed">${icon("circle-play")}<span>Continue timed round</span><small>Par ${t.par}</small></a>`;
-      return `<button class="block big len-play timed" type="submit" data-play-len="timed" data-code="${esc(t.code)}">${icon("timer")}<span>Play Against the Clock<em>9 holes · ${clockWords(fam.timed.seconds)} a hole</em></span><small>Par ${t.par}</small></button>`;
-    };
+    // An official course: Untimed or Timed (untimed by default), then one clear action per length,
+    // each with its par. Every length and clock is its own course and leaderboard, so results under
+    // different clocks never mix. An unfinished round of either is offered first, so it is never lost.
     play = `<form id="play-course" class="stack len-actions">
       ${store.get("name") ? "" : `<div><label for="pc-name">Your name</label><input id="pc-name" maxlength="20" autocomplete="nickname" placeholder="Shown on the leaderboard"></div>`}
-      ${lenAction("9")}${lenAction("18")}${timedAction()}
-      <p class="muted small center">Your best round on each ${fam.timed ? "version" : "length"} counts on its own leaderboard.</p>
+      ${fam.timed ? `<div class="clock-pick"><span class="small muted">Clock</span>${segmented("clock", ["off", "on"], timedPage ? "on" : "off", (o) => (o === "off" ? "Untimed" : `Timed · ${fam.timed.seconds}s a hole`))}</div>` : ""}
+      <div id="len-btns">${lenButtons(fam, timedPage, code, c, open)}</div>
+      <p class="muted small center">Your best round counts on its own leaderboard, for each length and clock.</p>
     </form>`;
   } else if (c.archived) {
     play = `<p class="notice small">${esc(c.creator)} has stopped sharing this course. The leaderboard stays.</p>`;
@@ -1129,7 +1114,8 @@ export async function coursePage(code) {
     </div>
     ${c.isCreator ? creatorPanel(c, code) : ""}
     <div class="card" id="leaderboard"><h3>${icon("trophy", "gold")} Leaderboard${fam && !weekly ? ` <span class="muted small">· ${c.holeCount} holes</span>` : ""}</h3>
-      ${fam && !weekly ? `<div class="segmented len-switch" role="group" aria-label="Leaderboard">${[...["9", "18"].map((n) => [fam.codes[n], `${n} holes`]), ...(fam.timed ? [[fam.timed.code, "Timed"]] : [])].map(([cc, label]) => `<a class="btn" href="/c/${cc}#leaderboard" data-link aria-pressed="${cc === code}">${label}</a>`).join("")}</div>` : ""}
+      ${fam && !weekly ? `<div class="segmented len-switch" role="group" aria-label="Leaderboard length">${["9", "18"].map((n) => [famCode(fam, n, timedPage), `${n} holes`]).map(([cc, label]) => `<a class="btn" href="/c/${cc}#leaderboard" data-link aria-pressed="${cc === code}">${label}</a>`).join("")}</div>
+        ${fam.timed ? `<div class="segmented len-switch" role="group" aria-label="Leaderboard clock">${[[false, "Untimed"], [true, `Timed · ${fam.timed.seconds}s`]].map(([t, label]) => { const cc = famCode(fam, c.holeCount === 18 ? "18" : "9", t); return `<a class="btn" href="/c/${cc}#leaderboard" data-link aria-pressed="${cc === code}">${label}</a>`; }).join("")}</div>` : ""}` : ""}
       ${boardTable(c)}
       ${(official || weekly) && accountsEnabled() ? `<a class="btn block field" href="/leaderboards?${weekly ? `board=weekly` : `board=course&code=${esc(code)}`}" data-link>${icon("list-ordered")}Verified rankings: everyone and friends</a>` : ""}</div>
     ${c.finished ? compareSection(c) : `<p class="muted small center">${played ? "Finish the course" : "Play the course"} to compare scorecards and see everyone's routes.</p>`}
@@ -1149,6 +1135,7 @@ export async function coursePage(code) {
   $("#change-vis")?.addEventListener("click", () => visibilityModal(code, c.visibility, () => coursePage(code)));
   $("#share-course")?.addEventListener("click", () => shareCourse(code, c.name, c.holeCount, c.par));
   $("#rename-course")?.addEventListener("click", () => renameModal(c, code));
+  if (fam && !weekly) bindSegmented($("#play-course") ?? document.createElement("div"), (k, v) => k === "clock" && ($("#len-btns").innerHTML = lenButtons(fam, v === "on", code, c, open)));
   $("#play-course")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const nameInput = $("#pc-name");
@@ -1163,6 +1150,20 @@ export async function coursePage(code) {
   $("#challenge-course")?.addEventListener("click", () => sendToFriend("course", { code, name: c.name }));
   if (location.hash === "#leaderboard") $("#leaderboard")?.scrollIntoView({ block: "start" });
   $("#route-hole")?.addEventListener("change", (e) => ($("#route-list").innerHTML = holeRoutes(c, Number(e.target.value))));
+}
+
+/** The two length buttons of an Official Course for one clock (Continue first when a round is unfinished). */
+function lenButtons(fam, timed, code, c, open) {
+  return ["9", "18"].map((n) => {
+    const cc = famCode(fam, n, timed);
+    const info = cc === code ? { par: c.par } : courseByCode(cc);
+    if (!info) return "";
+    const round = cc === code && open ? { code: open.roomCode } : openCourseRound(cc);
+    const clock = timed && fam.timed ? `<em>${clockWords(fam.timed.seconds)} a hole</em>` : "";
+    if (round)
+      return `<a class="btn primary block big len-play" href="/room/${esc(round.code)}" data-link data-resume-len="${n}">${icon("circle-play")}<span>Continue ${n}-hole${timed ? " timed" : ""} round${clock}</span><small>Par ${info.par}</small></a>`;
+    return `<button class="${n === "9" ? "primary " : ""}block big len-play${timed ? " timed" : ""}" type="submit" data-play-len="${n}" data-code="${esc(cc)}">${icon(timed ? "timer" : "flag")}<span>Play ${n}-hole course${clock}</span><small>Par ${info.par}</small></button>`;
+  }).join("");
 }
 
 function creatorPanel(c, code) {

@@ -142,12 +142,19 @@ interface StoredStep {
 export class Atlas {
   private graph: CreditGraph | null = null;
   private curated: Map<string, string>;
+  /** Credits the shortest-route search may use (actor key|movie key|year), or null to use every usable credit. */
+  private reference: Set<string> | null;
 
   constructor(
     private sql: Sql,
     curatedNames: string[] = [],
+    reference: { actor: string; title: string; year: number }[] | null = null,
   ) {
     this.curated = new Map(curatedNames.map((n) => [actorKey(n), n]));
+    this.reference = reference && new Set(reference.flatMap((r) => {
+      const a = actorKey(r.actor), m = movieKey(r.title).key;
+      return [`${a}|${m}|${r.year}`, `${a}|${m}|0`];
+    }));
     for (const q of SCHEMA) sql.exec(q);
   }
 
@@ -467,20 +474,34 @@ export class Atlas {
 
   // ---------- Shortest known route ----------
 
+  /**
+   * A credit the shortest-route search may show: not disputed or rejected, and genuine:
+   * verified by review, or in the reference casts. A credit only one player has typed
+   * (a typo, a joke or test traffic) never appears in a route shown to others.
+   */
+  private searchable(c: CreditRow & { ak: string; mk: string; my: number }) {
+    const s = creditStatus(c);
+    if (!usable(s)) return false;
+    return !this.reference || s === "verified" || this.reference.has(`${c.ak}|${c.mk}|${c.my}`);
+  }
+
   private loadGraph(): CreditGraph {
     if (this.graph) return this.graph;
     const g = new CreditGraph();
-    for (const c of this.rows<CreditRow & { actor_id: number; movie_id: number }>(
-      `SELECT actor_id, movie_id, contributors, disputes, review FROM credits`,
+    for (const c of this.rows<CreditRow & { actor_id: number; movie_id: number; ak: string; mk: string; my: number }>(
+      `SELECT c.actor_id, c.movie_id, c.contributors, c.disputes, c.review, a.key AS ak, m.key AS mk, m.year AS my
+       FROM credits c JOIN actors a ON a.id = c.actor_id JOIN movies m ON m.id = c.movie_id`,
     ))
-      if (usable(creditStatus(c))) g.add(c.actor_id, c.movie_id);
+      if (this.searchable(c)) g.add(c.actor_id, c.movie_id);
     this.graph = g;
     return g;
   }
 
   private refreshGraph(actor: number, movie: number) {
     if (!this.graph) return;
-    if (usable(creditStatus(this.credit(actor, movie)))) this.graph.add(actor, movie);
+    const keys = this.one<{ ak: string; mk: string; my: number }>(
+      `SELECT a.key AS ak, m.key AS mk, m.year AS my FROM actors a, movies m WHERE a.id = ? AND m.id = ?`, actor, movie);
+    if (keys && this.searchable({ ...this.credit(actor, movie), ...keys })) this.graph.add(actor, movie);
     else this.graph.remove(actor, movie);
   }
 

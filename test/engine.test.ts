@@ -577,17 +577,24 @@ describe("official courses", () => {
     }
     for (const c of official) expect(c.code).toMatch(/^[A-HJ-NP-Z2-9]{6}$/); // the course code alphabet
   });
-  it("timed versions are new courses: the 9-hole holes with a fixed clock, never a change to a published course", () => {
-    const timed = data.families.filter((f: { timed?: unknown }) => f.timed);
-    expect(timed.length).toBeGreaterThan(0);
-    for (const f of timed) {
-      const t = official.find((x: { code: string }) => x.code === f.timed.code);
-      const nine = official.find((x: { code: string }) => x.code === f.codes["9"]);
-      expect(t.holes).toEqual(nine.holes);
-      expect(t.settings.timer).toBe(f.timed.seconds);
-      expect(RULES.timerOptions).toContain(t.settings.timer);
-      expect(nine.settings.timer).toBe(0);
+  it("every Official Course has timed 9- and 18-hole versions: the untimed holes with a fixed clock, each its own course", () => {
+    expect(data.families).toHaveLength(12);
+    const codes = new Set<string>();
+    for (const f of data.families) {
+      for (const len of ["9", "18"]) {
+        const t = official.find((x: { code: string }) => x.code === f.timed.codes[len]);
+        const base = official.find((x: { code: string }) => x.code === f.codes[len]);
+        expect(t.holes).toEqual(base.holes);
+        expect(t.settings.timer).toBe(f.timed.seconds);
+        expect(RULES.timerOptions).toContain(t.settings.timer);
+        expect(base.settings.timer).toBe(0);
+        codes.add(t.code);
+      }
     }
+    expect(codes.size).toBe(24);
+    // The timed versions already published keep their codes and clocks (and so their records).
+    expect(data.families.find((f: { id: string }) => f.id === "comedy").timed).toMatchObject({ seconds: 60, codes: { "9": "QWKGAG" } });
+    expect(data.families.find((f: { id: string }) => f.id === "action").timed).toMatchObject({ seconds: 120, codes: { "9": "STNTRS" } });
   });
   it("features a seasonal championship, wrapping the new year, with a weekly fallback", async () => {
     const { featured, FAMILIES } = await import("../src/official");

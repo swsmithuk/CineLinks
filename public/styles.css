@@ -1466,9 +1466,14 @@ button.settings-link { width: 100%; text-align: left; }
 .tt-desc { margin: 4px 0 0; color: var(--text-2); font-size: .9rem; }
 .tt-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0; font-size: .82rem; color: var(--text-2); }
 .tt-meta span { display: inline-flex; align-items: center; gap: 5px; }
-.tt-meta .i { width: 15px; height: 15px; color: var(--brand-gold); }
+.tt-meta .i { width: 15px; height: 15px; color: var(--metal, var(--brand-gold)); }
 .tt-actions { display: flex; gap: 8px; position: relative; z-index: 1; margin-bottom: 4px; }
-.tt-actions .primary { background: var(--brand-gold); color: #1b1408; border-color: var(--brand-gold); }
+/* Each category's colour on its card, its entry buttons and its badge; "The 6° Tour" itself stays gold.
+   Dark text on the muted metals keeps contrast above 4.5:1. */
+.tt-actions .primary, .tour-lens .primary, .tour-confirm .primary { background: var(--metal, var(--brand-gold)); color: #15130f; border-color: var(--metal, var(--brand-gold)); }
+.tour-tile.annual { border-color: rgba(207,214,217,.45); background: radial-gradient(130% 120% at 100% 0%, rgba(207,214,217,.16), transparent 55%), linear-gradient(165deg, #22342b, #141d18 75%); }
+.tour-tile.special { border-color: rgba(185,135,106,.5); background: radial-gradient(130% 120% at 100% 0%, rgba(185,135,106,.2), transparent 55%), linear-gradient(165deg, #22342b, #141d18 75%); }
+.tour-tile .tt-tier { padding: 1px 7px; margin-left: 2px; border-radius: 999px; border: 1px solid var(--metal); letter-spacing: .1em; }
 
 .tour-banner { display: flex; gap: 12px; align-items: center; margin: 4px 0 12px; }
 .tour-banner p { margin: 0; }
@@ -1497,9 +1502,14 @@ button.settings-link { width: 100%; text-align: left; }
 .tour-next p { margin: 0; }
 .tn-count { color: var(--brand-gold); font-size: 1.1rem; }
 .tour-majors-cal { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0; }
-.tm-cal { --metal: #e6c27a; display: grid; justify-items: center; text-align: center; gap: 3px; padding: 12px 8px; border-radius: 14px;
-  background: radial-gradient(120% 120% at 50% 0%, rgba(230,194,122,.16), transparent 60%), var(--surface); border: 1px solid var(--gold-line); }
-.tm-cal small { color: var(--text-3); }
+.tm-cal { --metal: #e6c27a; display: grid; justify-items: center; align-content: start; text-align: center; gap: 4px; padding: 14px 10px; border-radius: 14px;
+  background: linear-gradient(165deg, rgba(230,194,122,.2), rgba(230,194,122,.07) 70%), var(--surface); border: 1px solid rgba(230,194,122,.6);
+  box-shadow: inset 0 1px 0 rgba(243,220,166,.18), 0 6px 18px rgba(0,0,0,.22); }
+.tm-cal b { font-size: .82rem; letter-spacing: .08em; text-transform: uppercase; color: #ecd39b; line-height: 1.25; }
+.tm-cal small { color: var(--text-2); }
+.tm-trophy { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 4px; border-radius: 50%; color: #f0d89f;
+  background: radial-gradient(circle at 35% 30%, rgba(243,220,166,.35), rgba(230,194,122,.12)); border: 1px solid rgba(230,194,122,.7); }
+.tm-trophy .i { width: 20px; height: 20px; }
 .tm-cal.is-live { border-color: #e6c27a; box-shadow: 0 0 0 1px #e6c27a; }
 .tour-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
 .tl::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; background: var(--metal); vertical-align: -1px; }
@@ -1539,3 +1549,14 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
 .tour-tabs .segmented button { padding-inline: 4px; min-width: 0; }
 .tour select.auto { width: auto; min-width: 96px; }
 .tour-lens { margin-bottom: 12px; }
+
+/* Official Courses: combinable filters, and one Untimed/Timed control for every course. */
+.off-filters { display: grid; gap: 6px; margin: 10px 0 2px; }
+.off-filters .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; }
+.off-filters .segmented button { padding: 0 4px; font-size: .84rem; line-height: 1.15; }
+.len-switch a[aria-pressed="true"] { background: var(--surface-3); border-color: var(--gold-line); color: var(--white); font-weight: 600; }
+#leaderboard .len-switch + .len-switch { margin-top: -4px; }
+.clock-pick { display: grid; gap: 4px; }
+.clock-pick .segmented { display: grid; grid-template-columns: 1fr 1fr; }
+.clock-pick .segmented button { padding-inline: 6px; }
+.len-play.timed em, .len-play em { display: block; font-style: normal; font-size: .8rem; font-weight: 500; opacity: .8; }

@@ -137,6 +137,24 @@ describe("shortest known route", () => {
     expect(a.benchmarksFor("Tom Cruise", "Tom Hanks", false, "p1")).toMatchObject({ record: null, shortest: { strokes: 2 } });
   });
 
+  it("shows only genuine credits: in the reference casts, or verified by review", () => {
+    const ref = [{ actor: "Tom Cruise", title: "A Few Good Men", year: 1992 }, { actor: "Kevin Bacon", title: "A Few Good Men", year: 1992 }];
+    const a = new Atlas(sqlite(), ["Tom Cruise", "Kevin Bacon", "Tom Hanks"], ref);
+    a.ingest(route("Tom Cruise", "Kevin Bacon", [["A Few Good Men", "Kevin Bacon"]]));
+    // Placeholder-style test traffic: recorded as played, never shown as a route.
+    a.ingest(route("Tom Cruise", "Tom Hanks", [["D Film 1", "D Costar 1"], ["D Film 2", "Tom Hanks"]], { player: "p2" }));
+    a.ingest(route("Tom Cruise", "Tom Hanks", [["D Film 1", "D Costar 1"], ["D Film 2", "Tom Hanks"]], { player: "p3" }));
+    expect(a.shortestRoute("Tom Cruise", "Kevin Bacon")!.steps.map((s) => s.movie)).toEqual(["A Few Good Men"]);
+    expect(a.shortestRoute("Tom Cruise", "Tom Hanks")).toBeNull();
+    expect(a.benchmarksFor("Tom Cruise", "Tom Hanks", false, "p1")?.shortest).toBeNull();
+    // A reviewer can confirm a credit the reference doesn't have.
+    a.ingest(route("Kevin Bacon", "Tom Hanks", [["Apollo 13", "Tom Hanks"]], { player: "p4" }));
+    expect(a.shortestRoute("Kevin Bacon", "Tom Hanks")).toBeNull();
+    a.review("Kevin Bacon", "Apollo 13", "verified");
+    a.review("Tom Hanks", "Apollo 13", "verified");
+    expect(a.shortestRoute("Tom Cruise", "Tom Hanks")!.steps.map((s) => s.actor)).toEqual(["Kevin Bacon", "Tom Hanks"]);
+  });
+
   it("finds credits shared through a movie, not just whole connections", () => {
     const a = atlas();
     a.ingest(route("Tom Cruise", "Kevin Bacon", [["A Few Good Men", "Kevin Bacon"]]));

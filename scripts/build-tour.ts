@@ -176,7 +176,9 @@ type Edition = { id: string; championship: string; year: number; name: string; t
 const prev = existsSync(out) && !process.argv.includes("--draft") ? (JSON.parse(readFileSync(out, "utf8")) as { editions: Edition[]; courses: Stored[] }) : { editions: [], courses: [] };
 const prevCourses = new Map(prev.courses.map((c) => [c.code, c]));
 const prevEditions = new Map(prev.editions.map((e) => [e.id, e]));
-const hashOf = (s: Slot) => JSON.stringify([s.code, s.c.difficulty, s.c.timer, s.rule, s.startsAt]);
+// What the holes depend on (the clock doesn't change them). Older builds also hashed the clock: still accepted.
+const hashOf = (s: Slot) => JSON.stringify([s.code, s.c.difficulty, s.rule, s.startsAt]);
+const legacyHash = (s: Slot, timer: number) => JSON.stringify([s.code, s.c.difficulty, timer, s.rule, s.startsAt]);
 const report: string[] = [];
 const courses: Stored[] = [];
 const editions: Edition[] = [];
@@ -213,7 +215,7 @@ function build(s: Slot): Edition | null {
   const ok = new Set(p.all.map((a) => a.name));
   const kept = prevEditions.get(s.id);
   const frozen = kept && kept.startsAt <= NOW;
-  const reuse = kept && (frozen || kept.hash === hashOf(s));
+  const reuse = kept && (frozen || kept.hash === hashOf(s) || kept.hash === legacyHash(s, kept.timer));
   const lens = { "9": 9, "18": 18 } as const;
   const made: Record<string, Stored> = {};
   for (const len of ["9", "18"] as const) {
