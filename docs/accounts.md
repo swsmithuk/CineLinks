@@ -188,13 +188,26 @@ code.
   - Unfinished connections are autosaved to the room (`progress`, never scored or shown to others).
 - **Sign-in links**: confirmation and password-reset links are handled on any page, so they still work if Supabase sends them to the Site URL rather than `/auth/callback`.
 
+## The 6° Tour (migration 20261229100000_tour.sql)
+
+Run it in the Supabase SQL Editor after the earlier migrations. It keeps all existing data. It adds:
+
+- the tables `tour_config`, `tour_events`, `tour_entries`, `tour_results`, `tour_settled`, `tour_seasons`, `tour_season_winners` and `tour_notified`. RLS is on for all of them; players can read only their own entries and results, and only the server writes;
+- the `'tour'` board in `leaderboard`;
+- `tour_standings`, `tour_me`, `tour_majors` and `tour_history`;
+- the server-only functions `tour_sync`, `tour_enter`, `tour_settle` and `tour_tick`;
+- four notification kinds;
+- Tour data in `export_my_data`.
+
+Rules, points, trophies and scheduling: [docs/tour.md](tour.md).
+
 ## Designed, not yet created
 
 These tables come with the features that need them:
 
 - `seasons`
 - `handicaps` (derived from verified 9/18-hole rounds)
-- `tournaments`, `entitlements` (premium)
+- `entitlements` (premium)
 
 Leaderboard functions already exist for Daily and courses (`daily_leaderboard`,
 `course_leaderboard`). They use verified results and public profiles only,

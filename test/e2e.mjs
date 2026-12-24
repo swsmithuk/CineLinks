@@ -2426,10 +2426,94 @@ async function legal() {
   step("footer on browsing pages only; every page readable signed out on mobile and desktop; settings link the policies");
 }
 
+async function tourEnter(p, len) {
+  await p.page.goto(BASE + "/tour");
+  await p.page.waitForSelector(`[data-tour-play][data-len="${len}"]`);
+  await p.page.click(`[data-tour-play][data-len="${len}"]`);
+  await p.page.waitForSelector(".tour-confirm");
+  const note = await text(p, ".tour-confirm");
+  await p.page.click("#tour-go");
+  await topbarHas(p, /Hole 1\b/);
+  return note;
+}
+async function tour() {
+  console.log("The 6° Tour: Home card, tabs, guests unranked, one ranked round, boards, solo only");
+  const d = await (await fetch(BASE + "/api/tour")).json();
+  assert.ok(d.live && d.live.ranked, "a championship is live");
+  assert.equal(JSON.stringify(d).match(/"holes"|"start"|"target"/), null, "the calendar never reveals actors");
+  const e = d.live;
+  for (const [w, h] of [[360, 780], [1280, 900]]) {
+    const g = await player("TourGuest" + w);
+    await g.page.setViewportSize({ width: w, height: h });
+    await g.page.goto(BASE + "/");
+    await g.page.waitForSelector("#tour-card");
+    // Daily, Weekly, then the Tour, then the game cards.
+    assert.deepEqual(await g.page.$$eval("#daily-tile, #weekly-tile, #tour-card", (els) => els.map((x) => x.id)), ["daily-tile", "weekly-tile", "tour-card"]);
+    assert.equal(await g.page.$eval("#weekly-tile", (x) => x.nextElementSibling?.id), "tour-card");
+    assert.match(await text(g, "#tour-card"), new RegExp(`The 6° Tour[\\s\\S]*${e.name}[\\s\\S]*9 or 18 holes[\\s\\S]*${e.timer}s a hole[\\s\\S]*left[\\s\\S]*Enter Championship[\\s\\S]*View Tour`, "i"));
+    for (const tab of ["live", "calendar", "standings", "history"]) {
+      await g.page.goto(BASE + "/tour" + (tab === "live" ? "" : `?tab=${tab}`));
+      await g.page.waitForFunction(() => !/Loading…/.test(document.querySelector("#tour-body")?.innerText ?? "Loading…"));
+      assert.equal(await g.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${tab} fits ${w}px`);
+      if (w === 360) await shot(g, `96-tour-${tab}`);
+    }
+    await g.ctx.close();
+  }
+  step("Home order Daily, Weekly, Tour; four tabs readable on mobile and desktop; no actors in the calendar");
+
+  // A guest plays unranked, after the clock is disclosed.
+  const guest = await player("TourGuest");
+  await guest.page.goto(BASE + "/tour");
+  await guest.page.waitForSelector(".tour-facts");
+  assert.match(await text(guest, "#tour-body"), new RegExp(`${e.timer} seconds a hole|${e.timer / 60} minute`));
+  await guest.page.click(".tour-rules summary");
+  assert.match(await text(guest, ".tour-rules"), /incomplete penalty[\s\S]*Ties share/);
+  assert.match(await tourEnter(guest, "9"), /guest[\s\S]*unranked/i);
+  assert.ok(await guest.page.$(".holebar, #d-movie"));
+  await guest.ctx.close();
+  step("guests can play, unranked; the clock, par and difficulty are shown before entry");
+
+  // Live Tour courses are solo: no live room scouting the pairings.
+  const room = await fetch(BASE + "/api/rooms", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "X", mode: "golf", holes: 9, course: e.codes["9"] }) });
+  assert.equal(room.status, 403, "no multiplayer room on a live Tour course");
+
+  // A signed-in player: the first round is ranked, then replays are unranked.
+  const tia = await player("Tia");
+  const tid = `tia_${Date.now() % 1e6}`; // unique, so the suite can rerun on the same database
+  await signUp(tia, `${tid}@example.com`, tid);
+  assert.match(await tourEnter(tia, "9"), /This is your ranked round/);
+  await playCourse(tia, Array(9).fill(2));
+  await tia.page.goto(BASE + "/tour");
+  await tia.page.waitForSelector(".tour-len :text('Ranked round: 18')");
+  await tia.page.waitForSelector(`#tour-board .lb li:has-text('@${tid}')`);
+  assert.match(await text(tia, `#tour-board .lb li:has-text('@${tid}') .lb-score`), /\b18\b/);
+  assert.match(await text(tia, ".tour-len:has-text('9 holes') button"), /Play again \(unranked\)/);
+  assert.match(await tourEnter(tia, "9"), /unranked/);
+  await playCourse(tia, Array(9).fill(1));
+  await tia.page.goto(BASE + "/tour");
+  await tia.page.waitForSelector(`#tour-board .lb li:has-text('@${tid}')`);
+  assert.equal(await count(tia, `#tour-board .lb li:has-text('@${tid}')`), 1);
+  assert.match(await text(tia, `#tour-board .lb li:has-text('@${tid}') .lb-score`), /\b18\b/, "a replay never replaces the ranked round");
+  // The 18-hole course is its own competition.
+  await tia.page.click("[data-seg=len] [data-value='18']");
+  await tia.page.waitForSelector("#tour-board .empty-card");
+  step("first round ranked and on the board; replays unranked and never replace it; 9 and 18 holes separate");
+
+  // Standings and history answer (points appear when championships close; see supabase/tests/tour.sql).
+  await tia.page.goto(BASE + "/tour?tab=standings");
+  await tia.page.waitForSelector(".tour-me :text('Tour points')");
+  await tia.page.goto(BASE + "/tour?tab=history");
+  await tia.page.waitForSelector("#tour-trophies .majors-strip");
+  assert.equal(await count(tia, ".majors-strip li"), 4);
+  await shot(tia, "97-tour-history");
+  await tia.ctx.close();
+  step("standings and history with the four-Major progress");
+}
+
 const only = process.env.ONLY?.split(",");
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts, legal,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, recovery, library, resume, header } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, recovery, library, resume, header, tour } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

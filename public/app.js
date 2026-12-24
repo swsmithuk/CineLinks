@@ -25,6 +25,7 @@ import { groupInviteScreen, groupScreen } from "./js/groups.js";
 import { checkPolicies, legalScreen, updateFooter } from "./js/legal.js";
 import "./js/room.js";
 import { importMove, moveIfNeeded } from "./js/move.js";
+import { tourData, tourScreen } from "./js/tour.js";
 
 function route() {
   modal(null);
@@ -60,6 +61,7 @@ function route() {
   if (p === "/clubhouse") return clubhouseScreen();
   if (p === "/official") return officialScreen();
   if (p === "/leaderboards") return leaderboardsScreen();
+  if (p === "/tour" || p === "/tour/") return tourScreen();
   // Groups (formerly leagues): /l/CODE invitation links and /leagues/:id pages keep working.
   if ((m = p.match(/^\/[lg]\/([A-Za-z0-9]{6})\/?$/))) return groupInviteScreen(m[1].toUpperCase());
   if ((m = p.match(/^\/(?:groups|leagues)\/([0-9a-f-]{36})\/?$/))) return groupScreen(m[1]);
@@ -96,6 +98,7 @@ document.addEventListener("click", (e) => {
   if (await moveIfNeeded()) return;
   route();
   countReturn();
+  tourData().catch(() => {}); // championship names for notifications
   // Accounts that haven't accepted the current Terms and Privacy Policy are asked once (never mid-game).
   setTimeout(() => !location.pathname.startsWith("/room/") && checkPolicies(), 2500);
 })();

@@ -14,6 +14,7 @@ import data from "../data/official-courses.json";
 import seasons from "../data/featured-seasons.json";
 import type { CourseDef } from "./engine/courses";
 import type { Env } from "./env";
+import { TOUR_COURSES, tourOpen } from "./tour";
 
 export type OfficialCourse = CourseDef & { category: string; official: true; family: string; week?: number };
 export interface Family {
@@ -28,7 +29,8 @@ export interface Family {
 }
 const json = data as unknown as { families: Family[]; courses: OfficialCourse[] };
 
-export const OFFICIAL = new Map(json.courses.map((c) => [c.code, c]));
+/** Official courses by code, including The 6° Tour's championship courses (src/tour.ts). */
+export const OFFICIAL = new Map<string, OfficialCourse>([...json.courses.map((c) => [c.code, c] as const), ...[...TOUR_COURSES].map(([k, c]) => [k, c as unknown as OfficialCourse] as const)]);
 export const FAMILIES = json.families;
 
 /** Week 1 of the Weekly Challenge starts on Monday 21 December 2026 at 00:00 UTC. */
@@ -42,6 +44,7 @@ export const weekCode = (w: number) => `WEEK${ALPHABET[Math.floor(w / 32) % 32]}
 
 /** A course that may be opened now: a weekly course only from the start of its week. */
 export const isOpen = (code: string, now = Date.now()) => {
+  if (TOUR_COURSES.has(code)) return tourOpen(code, now);
   const c = OFFICIAL.get(code);
   return !c?.week || weekStart(c.week) <= now;
 };

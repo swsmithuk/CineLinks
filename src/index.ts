@@ -14,6 +14,7 @@ import type { Env } from "./env";
 import { serveStatic, type Preview } from "./static";
 import { accountsConfig, accountsOn, authUser, cleanImport, deleteUser, insertIgnore, reauthenticated, rpc, select } from "./accounts";
 import { courseStub, FAMILIES, featured, isOpen, OFFICIAL, OFFICIAL_LIST, weeklyList } from "./official";
+import { editionOf, syncTour, tourCalendar, tourLive } from "./tour";
 
 export { GameRoom } from "./room";
 export { Limiter } from "./limiter";
@@ -111,7 +112,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const official = src.startsWith("official:") && OFFICIAL.has(src.slice(9));
     const okSrc =
       ["open", "start", "finish"].includes(type)
-        ? src === "challenge" || src === "daily" || src === "course" || official
+        ? src === "challenge" || src === "daily" || src === "course" || src === "tour" || official
         : type === "complete"
           ? ["quick", "daily", "golf", "duel", "live_golf", "match", "course", "weekly"].includes(src) || official
           : type === "invite"
@@ -119,7 +120,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
             : type === "return"
               ? ["day", "week", "month"].includes(src)
               : type === "view"
-                ? ["leaderboards", "official", "clubhouse", "league"].includes(src)
+                ? ["leaderboards", "official", "clubhouse", "league", "tour"].includes(src)
                 : false;
     if (!okSrc) return json({ error: "Unknown event" }, 400);
     if (!(await allowed(env, req, "event", 120, 3600_000))) return json({ ok: true });
@@ -167,6 +168,13 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     } catch {
       return json({ error: "The course directory is unavailable right now" }, 503);
     }
+  }
+
+  // GET /api/tour?year=: The 6° Tour calendar, the live championship and the next (never any actors).
+  if (parts[1] === "tour" && !parts[2] && req.method === "GET") {
+    const y = Number(url.searchParams.get("year"));
+    if (accountsOn(env)) await syncTour(env).catch((err) => console.error("tour sync", err));
+    return json(tourCalendar(Number.isInteger(y) && y > 2000 ? y : null), 200, { "cache-control": "public, max-age=60" });
   }
 
   // GET /api/meta: rules and actor names for the browser.
@@ -249,6 +257,8 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     if (courseCode && !solo) {
       if (!COURSE_RE.test(courseCode)) return json({ error: "Course codes are 6 letters and numbers" }, 400);
       if (!isOpen(courseCode)) return json({ error: "This Weekly Challenge hasn't started yet" }, 404);
+      // A live championship is played solo, so nobody sees its holes before their own ranked round.
+      if (tourLive(courseCode)) return json({ error: "Championships on The 6° Tour are played solo while they're live" }, 403);
       const res = await (await courseStub(env, courseCode)).fetch("https://course/def");
       if (!res.ok) return withHeaders(res);
       const c = (await res.json()) as { code: string; name: string; settings: { holes: number; timer: number }; holes: unknown[] };
@@ -334,14 +344,30 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       if (!viewer) return json({ error: "Missing player key" }, 400);
       const body = await readJson(req);
       const name = cleanName(body.name) || "Player";
+      const tour = editionOf(code);
       for (let attempt = 0; attempt < 6; attempt++) {
         const roomCode = newCode();
         const room = env.ROOMS.get(env.ROOMS.idFromName(roomCode));
         const info = await room.fetch("https://room/info");
         if (info.status !== 404) continue; // room code taken
+        // The 6° Tour: a signed-in player's first round of a live championship course is their one
+        // ranked entry, registered before the round starts. Guests, replays and rounds after this
+        // device has already played the course are unranked.
+        let ranked: { ranked: boolean; reason?: string; room?: string } | null = null;
+        if (tour) {
+          ranked = { ranked: false, reason: tourLive(code) ? "guest" : "closed" };
+          const user = tourLive(code) && accountsOn(env) ? await authUser(env, req).catch(() => null) : null;
+          if (user) {
+            const mine = ((await (await stub.fetch(`https://course/info?viewer=${viewer}`)).json()) as { mine?: unknown[] }).mine ?? [];
+            await syncTour(env).catch((err) => console.error("tour sync", err));
+            ranked = mine.length
+              ? { ranked: false, reason: "played" }
+              : await rpc<{ ranked: boolean; reason?: string; room?: string }>(env, "tour_enter", { p_user: user.id, p_code: code, p_room: roomCode }).catch(() => ({ ranked: false, reason: "unavailable" }));
+          }
+        }
         const started = await stub.fetch("https://course/attempt", {
           method: "POST",
-          body: JSON.stringify({ playerHash: viewer, name, roomCode }),
+          body: JSON.stringify({ playerHash: viewer, name, roomCode, ...(ranked ? { allowCompetitive: ranked.ranked } : {}) }),
         });
         if (!started.ok) return withHeaders(started);
         const { attemptId, competitive, course } = (await started.json()) as {
@@ -357,7 +383,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         if (!init.ok) return json({ error: "Could not start the course" }, 500);
         const join = await room.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name, playerHash: viewer }) });
         const data = (await join.json()) as Record<string, unknown>;
-        return json({ code: roomCode, competitive, ...data }, join.status);
+        return json({ code: roomCode, competitive, ...(ranked ? { tour: ranked } : {}), ...data }, join.status);
       }
       return json({ error: "Could not find a free room. Please try again." }, 503);
     }
@@ -591,6 +617,12 @@ function withHeaders(res: Response): Response {
 }
 
 export default {
+  /** Hourly (wrangler.jsonc triggers): copy the Tour calendar to Supabase and settle closed championships. */
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
+    if (!accountsOn(env)) return;
+    await syncTour(env, true);
+    console.log("tour tick", JSON.stringify(await rpc(env, "tour_tick", {})));
+  },
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/api/")) {

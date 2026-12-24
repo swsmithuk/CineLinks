@@ -1,5 +1,6 @@
 // Everything shown inside a game room: lobby, play, waiting, results and
 // final standings, for solo, multiplayer, Quick Play and the Daily Challenge.
+import { isTourCode } from "./tour.js";
 import {
   $,
   api,
@@ -976,7 +977,9 @@ function finalScreen(v) {
     ${isGolf(v) ? saveNudge("Keep this round and your trophies safe with a free account.") : ""}
     ${
       v.room.course && !v.room.course.live
-        ? `<a class="btn primary block big" href="/c/${esc(v.room.course.code)}" data-link id="course-board">${icon("list-ordered")}Course leaderboard</a>`
+        ? isTourCode(v.room.course.code)
+          ? `<a class="btn primary block big" href="/tour" data-link id="course-board">${icon("trophy")}Tour leaderboard</a>`
+          : `<a class="btn primary block big" href="/c/${esc(v.room.course.code)}" data-link id="course-board">${icon("list-ordered")}Course leaderboard</a>`
         : v.you.isHost
         ? `<button class="primary block big" data-act="playAgain">${solo ? "Play again" : isGolf(v) ? "Play another round" : "New session"}</button>`
         : `<p class="center muted waiting-dots">Waiting for ${esc(nameOf(v.room.hostId))} to start another round</p>`

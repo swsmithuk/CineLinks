@@ -10,55 +10,12 @@
 //   npx vite-node scripts/build-official-courses.ts           (add what is missing, print a report)
 //   npx vite-node scripts/build-official-courses.ts --check   (report only)
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { parseActorsCsv, type Actor } from "../src/engine/actors";
-import { withTags } from "../src/engine/categories";
-import { seededRng, type Hole, type Rng } from "../src/engine/course";
+import { seededRng, type Hole } from "../src/engine/course";
 import type { CourseDef } from "../src/engine/courses";
+import { type Actor, actors, type Diff, dist, type Film, filmsOf, generate, links, type Pool, root, wiki, films } from "./lib/film-graph";
 
-type Diff = "easy" | "medium" | "hard";
-type Pool = (a: Actor) => boolean;
-
-const root = new URL("..", import.meta.url).pathname;
 const out = root + "data/official-courses.json";
-const actors = withTags(parseActorsCsv(readFileSync(root + "data/actors.csv", "utf8")).actors, JSON.parse(readFileSync(root + "data/actor-categories.json", "utf8")));
-const wiki: Record<string, { description?: string }> = JSON.parse(readFileSync(root + "data/actor-wikidata.json", "utf8"));
 const known = new Map(actors.map((a) => [a.name, a]));
-
-// ---------- The reference film graph ----------
-type Film = { title: string; year: number; tags: string[]; cast: string[] };
-const films: Film[] = readFileSync(root + "data/film-casts.txt", "utf8")
-  .split("\n")
-  .filter((l) => l.trim() && !l.startsWith("#"))
-  .map((l) => {
-    const [title, year, tags, cast] = l.split("|");
-    return { title: title.replace(/ \(.*\)$/, ""), year: +year, tags: tags ? tags.split(";") : [], cast: [...new Set(cast.split(";").map((s) => s.trim()))].filter((n) => known.has(n)) };
-  })
-  .filter((f) => f.cast.length >= 2);
-const links = new Map<string, Set<string>>();
-const filmsOf = new Map<string, Film[]>();
-for (const f of films) {
-  for (const a of f.cast) {
-    if (!filmsOf.has(a)) filmsOf.set(a, []);
-    filmsOf.get(a)!.push(f);
-    for (const b of f.cast) if (a !== b) (links.get(a) ?? links.set(a, new Set()).get(a)!).add(b);
-  }
-}
-const distCache = new Map<string, Map<string, number>>();
-/** Shortest known route (strokes) from an actor to every actor the list connects them to. */
-function distances(from: string): Map<string, number> {
-  let d = distCache.get(from);
-  if (d) return d;
-  d = new Map([[from, 0]]);
-  let frontier = [from];
-  for (let step = 1; frontier.length && step <= 6; step++) {
-    const next: string[] = [];
-    for (const a of frontier) for (const b of links.get(a) ?? []) if (!d.has(b)) (d.set(b, step), next.push(b));
-    frontier = next;
-  }
-  distCache.set(from, d);
-  return d;
-}
-const dist = (a: string, b: string) => distances(a).get(b) ?? Infinity;
 
 // ---------- Themes ----------
 const has = (tag: string): Pool => (a) => !!a.tags?.includes(tag);
@@ -109,46 +66,6 @@ const SPECS: Spec[] = [
   { id: "festive", name: "The Festive Invitational", icon: "snowflake", difficulty: "easy", codes: { "9": "FESTVE", "18": "YULETD" }, weekly: "Festive Week",
     description: "Christmas classics, from It's a Wonderful Life to Elf.", pool: (a) => festive(a) >= 1 },
 ];
-
-// ---------- Generation ----------
-/** Par from the shortest known route: two strokes of slack (three on easy courses), from 4 to 7. */
-const parFor = (d: number, diff: Diff) => Math.min(7, Math.max(4, d + (diff === "easy" ? 3 : 2))) as 4 | 5 | 6 | 7;
-/** The route lengths a course of each difficulty aims for, hole by hole. */
-const AIM: Record<Diff, number[]> = { easy: [1, 2, 2, 2, 3], medium: [2, 2, 3, 3, 3, 4], hard: [2, 3, 3, 4, 4, 5] };
-const weight = (a: Actor) => ({ A: 6, B: 4, C: 1.5, D: 0.5 })[a.tier];
-
-function pick<T>(list: T[], w: (t: T) => number, rng: Rng): T | undefined {
-  const total = list.reduce((n, t) => n + w(t), 0);
-  let r = rng() * total;
-  for (const t of list) if ((r -= w(t)) <= 0) return t;
-  return list[list.length - 1];
-}
-
-function generate(pool: Actor[], holes: number, diff: Diff, rng: Rng, avoid = new Set<string>()): Hole[] | null {
-  const linked = pool.filter((a) => links.has(a.name));
-  for (let attempt = 0; attempt < 400; attempt++) {
-    const used = new Set<string>();
-    const starters = linked.filter((a) => !avoid.has(a.name) && (a.tier === "A" || a.tier === "B"));
-    let current = pick(starters.length ? starters : linked, weight, rng);
-    if (!current) return null;
-    used.add(current.name);
-    const result: Hole[] = [];
-    for (let i = 0; i < holes; i++) {
-      const aim = AIM[diff][Math.floor(rng() * AIM[diff].length)];
-      const from = distances(current!.name);
-      const open = linked.filter((a) => !used.has(a.name) && (from.get(a.name) ?? 99) >= 1 && (from.get(a.name) ?? 99) <= 5);
-      const exact = open.filter((a) => from.get(a.name) === aim);
-      const near = open.filter((a) => Math.abs(from.get(a.name)! - aim) <= 1);
-      const next = pick(exact.length ? exact : near.length ? near : open, (a) => weight(a) * (avoid.has(a.name) ? 0.2 : 1), rng);
-      if (!next) break;
-      result.push({ number: i + 1, par: parFor(from.get(next.name)!, diff), start: current!.name, target: next.name });
-      used.add(next.name);
-      current = next;
-    }
-    if (result.length === holes) return result;
-  }
-  return null;
-}
 
 // ---------- Build ----------
 type Stored = CourseDef & { createdAt: number; settings: { difficulty: Diff } };

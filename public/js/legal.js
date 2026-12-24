@@ -104,7 +104,7 @@ async function photoCredits(el) {
 // ---------- Footer ----------
 // Shown on browsing pages (Home, the Clubhouse, profiles, courses, leaderboards, these pages),
 // never during a game.
-const FOOTER_ON = /^\/($|clubhouse|official|leaderboards|courses(\/mine|\/explore)?\/?$|profile|stats|u\/|groups\/|leagues\/|about|support|privacy|terms|guidelines|credits)/;
+const FOOTER_ON = /^\/($|clubhouse|official|leaderboards|tour|courses(\/mine|\/explore)?\/?$|profile|stats|u\/|groups\/|leagues\/|about|support|privacy|terms|guidelines|credits)/;
 export function updateFooter(path) {
   let f = $("#site-footer");
   if (!f) {

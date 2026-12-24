@@ -211,9 +211,22 @@ export function achievements() {
     ["map", "Grand tour", "Finish every official championship (9 or 18 holes)", (meta.families ?? []).length > 0 && meta.families.every((f) => s.official.includes(f.codes["9"]) || s.official.includes(f.codes["18"]))],
     // Awarded by the server when the Weekly Challenge closes.
     ["award", "Weekly Champion", "Win a Weekly Challenge", false],
+    // The 6° Tour: awarded by the server when championships and seasons close.
+    ["flag-triangle-right", "Tour Debut", "Finish a ranked round on The 6° Tour", false, "tour_finisher"],
+    ["trophy", "Championship Winner", "Win a championship on The 6° Tour", false, "tour_winner"],
+    ["trophy", "Academy Masters Champion", "Win The Academy Masters (a Major)", false, "tour_major_academy"],
+    ["star", "Hollywood Champion", "Win The Hollywood Championship (a Major)", false, "tour_major_hollywood"],
+    ["crown", "British Open Champion", "Win The British Open (a Major)", false, "tour_major_british"],
+    ["gem", "Legends Classic Champion", "Win The Legends Classic (a Major)", false, "tour_major_legends"],
+    ["sparkles", "Grand Slam (9 holes)", "Win all four Majors in one year over 9 holes", false, "tour_grand_slam_9"],
+    ["sparkles", "Grand Slam (18 holes)", "Win all four Majors in one year over 18 holes", false, "tour_grand_slam_18"],
+    ["medal", "Career Grand Slam (9 holes)", "Win each of the four Majors over 9 holes, in any years", false, "tour_career_slam_9"],
+    ["medal", "Career Grand Slam (18 holes)", "Win each of the four Majors over 18 holes, in any years", false, "tour_career_slam_18"],
+    ["crown", "Season Tour Champion", "Top the annual Tour standings", false, "tour_season_champion"],
+    ["users", "Group Tour Champion", "Top a group's annual Tour standings (groups of 3 or more)", false, "tour_group_champion"],
   ];
-  return list.map(([icon, name, how, got]) => {
-    const key = achievementKey(name);
+  return list.map(([icon, name, how, got, explicitKey]) => {
+    const key = explicitKey ?? achievementKey(name);
     return { key, icon, name, how, got: got || accountAchievements.has(key), provisional: how.includes("provisional") };
   });
 }

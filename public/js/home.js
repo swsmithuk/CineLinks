@@ -38,8 +38,9 @@ import { achievements, currentStreak, getDaily, getStats, rank, saveRecordsCache
 import { markShared, track } from "./share.js";
 import { clubBadge } from "./clubhouse.js";
 import { thisWeek } from "./competition.js";
-import { accountsEnabled, bestRounds, currentUser, deleteAccountModal, dropGame, loadAccount, pullGames, rememberAvatar, saveProfile as saveAccountProfile, signedIn, signInModal, signOut } from "./account.js";
+import { accountsEnabled, rpcCall, bestRounds, currentUser, deleteAccountModal, dropGame, loadAccount, pullGames, rememberAvatar, saveProfile as saveAccountProfile, signedIn, signInModal, signOut } from "./account.js";
 import { achievementList, bindAchievementShares, checkUnlocks, shareDailyChallenge, shareWeek, startChallenge, weekSummary } from "./social.js";
+import { loadTourTile, majorsStrip, tourTile } from "./tour.js";
 
 // ---------- Games in progress (kept on this device) ----------
 const HOUR = 3600_000;
@@ -104,6 +105,7 @@ export function homeScreen() {
       <span class="dt-go" id="daily-go">Play</span>
     </a>
     ${weeklyTile()}
+    ${tourTile()}
     ${newcomer ? how : ""}
     <nav class="modes" aria-label="Play">
       <button class="mode-tile featured" data-home="quick">
@@ -127,6 +129,7 @@ export function homeScreen() {
   </section>`;
   $("[data-home=quick]").addEventListener("click", () => navigate("/quick"));
   loadDailyTile();
+  loadTourTile();
   if (!homePulled) (homePulled = true), pullAndRedraw();
   clubBadge().then((n) => {
     const b = $("#club-badge");
@@ -826,6 +829,7 @@ export function statsScreen() {
     <div class="card" id="records-card"><h3>Records and contributions</h3>
       <p class="small muted">From the connection database, which grows with every route players submit. Records are provisional until connections are verified.</p>
       <div class="stats" id="records-stats"><p class="muted small">Loading…</p></div></div>
+    <div id="my-majors"></div>
     <div class="card" id="trophies"><div class="row between"><h3>Trophies</h3><span class="small muted">${won} earned</span></div>${achievementList()}</div>
     <p class="small muted center"><a href="/credits" data-link>Actor photo credits</a></p>
   </section>`;
@@ -864,6 +868,14 @@ export function statsScreen() {
   loadRecords(tile);
   $("#account-card").addEventListener("click", onAccountClick);
   if (signedIn()) showAccount(tile);
+  // The four Tour Majors (signed-in players with at least one Tour result).
+  if (signedIn() && accountsEnabled())
+    rpcCall("tour_me", { p_year: new Date().getUTCFullYear() })
+      .then((m) => {
+        const el = $("#my-majors");
+        if (el && (m.results?.length || m.majors?.length)) el.innerHTML = `<div class="card"><h3>The 6° Tour · Majors</h3>${majorsStrip(m.majors)}<a class="small" href="/tour?tab=history" data-link>Tour history</a></div>`;
+      })
+      .catch(() => {});
 }
 
 // ---------- The account on My Profile ----------

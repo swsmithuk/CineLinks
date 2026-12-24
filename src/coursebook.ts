@@ -9,9 +9,10 @@ import { RULES } from "./engine/config";
 import * as C from "./engine/courses";
 import type { HoleStatus, Step } from "./engine/route";
 import { OFFICIAL } from "./official";
+import { TOUR_COURSES } from "./tour";
 
 /** Official Championship courses rank each player's best round; Weekly Challenges and player courses the first. */
-const bestCounts = (code: string) => Boolean(OFFICIAL.get(code) && !OFFICIAL.get(code)?.week);
+const bestCounts = (code: string) => Boolean(OFFICIAL.get(code) && !OFFICIAL.get(code)?.week && !TOUR_COURSES.has(code));
 import type { Env } from "./env";
 
 const json = (data: unknown, status = 200) =>
@@ -127,7 +128,8 @@ export class CourseBook extends DurableObject<Env> {
       playerHash,
       name: String(body.name),
       roomCode: String(body.roomCode),
-      competitive: !attempts.some((a) => a.playerHash === playerHash),
+      // The Worker may rule a round unranked (a Tour round that isn't the player's ranked entry).
+      competitive: body.allowCompetitive !== false && !attempts.some((a) => a.playerHash === playerHash),
       startedAt: now,
       updatedAt: now,
       finishedAt: null,
@@ -138,7 +140,11 @@ export class CourseBook extends DurableObject<Env> {
     if (attempts.length >= MAX_ATTEMPTS) {
       // Never evict a round that counts on the board.
       const keep = bestCounts(course.code) ? C.bestAttempts(attempts) : new Set<string>();
-      const oldest = attempts.filter((a) => !a.competitive && !keep.has(a.id)).sort((a, b) => a.updatedAt - b.updatedAt)[0];
+      // Tour rankings live in Supabase, so any old round can make room (finished ones first).
+      const tour = TOUR_COURSES.has(course.code);
+      const oldest = attempts
+        .filter((a) => tour || (!a.competitive && !keep.has(a.id)))
+        .sort((a, b) => (tour ? Number(!a.finishedAt) - Number(!b.finishedAt) : 0) || a.updatedAt - b.updatedAt)[0];
       if (!oldest) return json({ error: "This course has reached its attempt limit" }, 409);
       await this.ctx.storage.delete("a:" + oldest.id);
     }

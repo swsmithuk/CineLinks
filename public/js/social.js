@@ -3,6 +3,7 @@
 // opens. Shared results never include routes or intermediate connections,
 // and a score that came with a link is always shown as the sender's own
 // (unverified), never as a record.
+import { isTourCode } from "./tour.js";
 import { $, api, esc, icon, matchup, meta, navigate, norm, scoreName, sfx, store, toast, toPar, topbar } from "./core.js";
 import { signedIn } from "./account.js";
 import { sendToFriend } from "./clubhouse.js";
@@ -234,7 +235,7 @@ export function shareScorecard(v) {
     url,
     card: {
       kind: "scorecard",
-      eyebrow: v.room.course ? "COURSE CHALLENGE" : match ? "MATCH PLAY" : v.room.solo ? "GOLF ROUND" : "STROKE PLAY",
+      eyebrow: v.room.course ? (isTourCode(v.room.course.code) ? "THE 6° TOUR" : "COURSE CHALLENGE") : match ? "MATCH PLAY" : v.room.solo ? "GOLF ROUND" : "STROKE PLAY",
       title: course,
       player: name || null,
       holes,
@@ -299,7 +300,8 @@ export const achievementList = () =>
   `<ul class="badges">${achievements()
     .map(
       (a, i) =>
-        `<li class="${a.got ? "got" : ""}">${icon(a.icon)}<b>${esc(a.name)}</b><small>${esc(a.how)}</small>${a.got ? `<button class="small-btn ghost" data-ach="${i}" aria-label="Share ${esc(a.name)}">${icon("share-2")}</button>` : ""}</li>`,
+        // Tour trophies appear once earned (their progress is shown in the Tour).
+        a.key.startsWith("tour_") && !a.got ? "" : `<li class="${a.got ? "got" : ""}">${icon(a.icon)}<b>${esc(a.name)}</b><small>${esc(a.how)}</small>${a.got ? `<button class="small-btn ghost" data-ach="${i}" aria-label="Share ${esc(a.name)}">${icon("share-2")}</button>` : ""}</li>`,
     )
     .join("")}</ul>`;
 export function bindAchievementShares(root) {

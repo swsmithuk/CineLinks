@@ -4,6 +4,7 @@
 // Courses are stored on the server; this device only keeps a list of the
 // ones it has created or opened, and its private player key.
 import { courseUrl, markShared, shareSheet, track } from "./share.js";
+import { isTourCode, tourData } from "./tour.js";
 import { accountsEnabled, removeCourseFromAccount, saveCourseToAccount, signedIn, syncCourses } from "./account.js";
 import { clockWords, courseByCode, familyOf, setLen } from "./competition.js";
 import { openCourseRound } from "./home.js";
@@ -1012,6 +1013,8 @@ export async function builderScreen() {
 // ---------- A course's page: invitation, play, share, leaderboard ----------
 export async function coursePage(code) {
   loading("Loading course…");
+  // A Tour course opens the Tour (its rules, ranked entry and board). Tour codes start with T.
+  if (code.startsWith("T") && (await tourData().then(() => isTourCode(code)).catch(() => false))) return navigate("/tour", true);
   let c;
   try {
     c = await api(`/api/courses/${code}`);

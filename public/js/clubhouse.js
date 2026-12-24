@@ -2,6 +2,7 @@
 // records and notifications. Everything here runs on database functions that
 // act only as the signed-in player; challenges reuse the existing game flows
 // (challenge links, courses and live rooms), never a parallel game system.
+import { profileMajors, tourName, tourTrophyName } from "./tour.js";
 import { $, app, esc, icon, modal, navigate, store, toast, topbar, toPar, meta } from "./core.js";
 import { accountsEnabled, myUsername, rpcCall, signedIn } from "./account.js";
 import { achievements, rank } from "./stats.js";
@@ -108,9 +109,13 @@ const NOTE = {
   group_challenge: (a, n) => `<b>${esc(nameOf(a))}</b> challenged <b>${esc(n.ref)}</b>`,
   group_done: (_, n) => `A group challenge in <b>${esc(n.ref)}</b> is complete`,
   group_removed: (_, n) => `You're no longer in <b>${esc(n.ref)}</b>`,
+  tour_new: (_, n) => `A new championship is live on The 6° Tour: <b>${esc(tourName(n.ref).replace(/ \(18 holes\)$/, ""))}</b>`,
+  tour_major: (_, n) => `A Major starts soon on The 6° Tour: <b>${esc(tourName(n.ref).replace(/ \(18 holes\)$/, ""))}</b>`,
+  tour_win: (_, n) => `You won <b>${esc(tourName(n.ref))}</b> on The 6° Tour!`,
+  tour_award: (_, n) => `New Tour trophy: <b>${esc(tourTrophyName(n.ref))}</b>`,
 };
 // Group updates open the group (invitations open the Clubhouse, where they're answered).
-const noteHref = (n) => (n.group && n.kind !== "group_invite" ? `/groups/${n.group}` : n.kind === "group_invite" ? "/clubhouse#groups" : n.actor?.username ? `/u/${n.actor.username}` : null);
+const noteHref = (n) => (n.kind.startsWith("tour_") ? (n.kind === "tour_award" || n.kind === "tour_win" ? "/tour?tab=history" : "/tour") : n.group && n.kind !== "group_invite" ? `/groups/${n.group}` : n.kind === "group_invite" ? "/clubhouse#groups" : n.actor?.username ? `/u/${n.actor.username}` : null);
 const noteRow = (n) =>
   `<li class="${n.read ? "" : "unread"}">${noteHref(n) ? `<a href="${esc(noteHref(n))}" data-link>` : "<span>"}${NOTE[n.kind]?.(n.actor, n) ?? ""}${noteHref(n) ? "</a>" : "</span>"}
    <span class="tiny muted">${esc(ago(n.at))}</span></li>`;
@@ -343,9 +348,11 @@ export async function playerScreen(username) {
           .map((g) => `<li><span>${esc(MODE_NAME[g.mode] ?? g.mode)}${g.daily ? ` #${g.daily}` : ""}${g.outcome ? ` · ${esc(g.outcome)}` : ""}</span><b class="${g.strokes < g.par ? "under" : g.strokes === g.par ? "even" : "over"}">${g.completed ? `${g.strokes} (${toPar(g.strokes - g.par)})` : "DNF"}</b></li>`)
           .join("")}</ul></div>` : ""}`
       : `<div class="card"><p class="muted small">${icon("lock")} ${esc(nameOf(p))} keeps their stats private.</p></div>`}
+    <div id="pl-majors"></div>
     <div class="card"><div class="row between"><h3>Trophies</h3><span class="small muted">${trophies.length} earned</span></div>
       ${trophies.length ? `<ul class="badges">${trophies.map((a) => `<li class="got">${icon(a.icon)}<b>${esc(a.name)}</b><small>${esc(a.how)}</small></li>`).join("")}</ul>` : `<p class="muted small">No trophies yet.</p>`}</div>`;
   el.onclick = (e) => onPlayerClick(e, p);
+  profileMajors($("#pl-majors"), p.username);
 }
 
 function relationActions(p) {

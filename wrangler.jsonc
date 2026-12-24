@@ -5,6 +5,9 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": false,
+  // Hourly: copy The 6° Tour calendar to Supabase and settle closed championships (src/tour.ts).
+  // Free on every plan. Idempotent, and the Tour also settles on every read, so a missed run is harmless.
+  "triggers": { "crons": ["17 * * * *"] },
   // The web app in public/ is bundled into the Worker by this build step,
   // which Wrangler runs before every `dev` and `deploy`.
   "build": { "command": "node scripts/embed-static.mjs", "watch_dir": "public" },
