@@ -12,7 +12,7 @@ import { DUEL_STYLES, sanitizeSettings, type DuelStyle } from "./engine/game";
 import { cleanName } from "./engine/route";
 import type { Env } from "./env";
 import { serveStatic, type Preview } from "./static";
-import { accountsConfig, accountsOn, authUser, cleanImport, deleteUser, insertIgnore, rpc, select } from "./accounts";
+import { accountsConfig, accountsOn, authUser, cleanImport, deleteUser, insertIgnore, reauthenticated, rpc, select } from "./accounts";
 import { courseStub, FAMILIES, featured, isOpen, OFFICIAL, OFFICIAL_LIST, weeklyList } from "./official";
 
 export { GameRoom } from "./room";
@@ -175,6 +175,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       {
         rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS,
         official: OFFICIAL_LIST, families: FAMILIES, featured: featured(), weekly: weeklyList(), accounts: accountsConfig(env),
+        legal: { operator: env.LEGAL_OPERATOR || null, support: env.SUPPORT_EMAIL || null, privacy: env.PRIVACY_EMAIL || env.SUPPORT_EMAIL || null, region: env.DATA_REGION || null, jurisdiction: env.LEGAL_JURISDICTION || null },
         moveTo: moveTarget(env, url),
       },
       200,
@@ -527,7 +528,18 @@ async function account(req: Request, env: Env, action: string): Promise<Response
       const { record } = (await res.json()) as { record: Record<string, unknown> };
       return json(await rpc(env, "record_game", { p_user: user.id, p_game: record }));
     }
+    // Delete the account: typed confirmation and re-authentication first. Groups the player
+    // owns are handed over, their device keys are unlinked from community routes, then the
+    // account and (by cascade) everything stored for it is deleted.
     if (action === "" && req.method === "DELETE") {
+      if (!(await allowed(env, req, "delete", 6, 3600_000))) return json({ error: "Too many attempts. Please try again later." }, 429);
+      const body = await readJson(req, 1024);
+      if (body.confirm !== "DELETE") return json({ error: "Type DELETE to confirm" }, 400);
+      if (!(await reauthenticated(env, req, user, typeof body.password === "string" ? body.password : "")))
+        return json({ error: body.password ? "That password isn't right" : "Please enter your password", reauth: true }, 403);
+      const prep = await rpc<{ devices?: string[] }>(env, "cl_prepare_delete", { p_user: user.id });
+      const devices = (prep.devices ?? []).filter((d) => /^[0-9a-f]{64}$/.test(d));
+      if (devices.length) await atlasStub(env).fetch("https://atlas/forget", { method: "POST", body: JSON.stringify({ players: devices }) });
       await deleteUser(env, user.id);
       return json({ ok: true });
     }

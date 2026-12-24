@@ -15,6 +15,7 @@ const TYPES = {
   ".svg": "image/svg+xml",
   ".json": "application/json",
   ".txt": "text/plain; charset=utf-8",
+  ".md": "text/markdown; charset=utf-8",
   ".webmanifest": "application/manifest+json",
 };
 // Binary files are stored as base64 and decoded once when the Worker starts.

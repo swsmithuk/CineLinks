@@ -65,6 +65,23 @@ export class ConnectionAtlas extends DurableObject<Env> {
         const v = body.verdict === "verified" || body.verdict === "rejected" ? body.verdict : null;
         return json({ ok: tx(() => this.atlas.review(String(body.actor), String(body.movie), v)) });
       }
+      // Account deletion: each device key is replaced by a fresh random one, so routes and
+      // confirmations still count (records stay true) but no longer link to the player.
+      case "/forget": {
+        const players = (Array.isArray(body.players) ? body.players : []).filter((p): p is string => typeof p === "string" && /^[0-9a-f]{64}$/.test(p)).slice(0, 50);
+        const sql = this.ctx.storage.sql;
+        tx(() => {
+          for (const p of players) {
+            const anon = "gone-" + crypto.randomUUID().replace(/-/g, "");
+            for (const t of ["credit_votes", "connection_players"]) {
+              sql.exec(`UPDATE OR IGNORE ${t} SET player = ? WHERE player = ?`, anon, p);
+              sql.exec(`DELETE FROM ${t} WHERE player = ?`, p);
+            }
+            for (const t of ["routes", "outcomes"]) sql.exec(`UPDATE ${t} SET player = ? WHERE player = ?`, anon, p);
+          }
+        });
+        return json({ ok: true, forgotten: players.length });
+      }
       case "/alias":
         return json({ ok: tx(() => this.atlas.alias(body.kind === "movie" ? "movie" : "actor", String(body.from), String(body.to))) });
     }

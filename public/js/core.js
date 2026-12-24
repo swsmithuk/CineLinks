@@ -286,6 +286,10 @@ export function settingsModal() {
     <label class="switch"><span><b>Reduce animations</b><small>Calmer screens, no celebrations</small></span>
       <input type="checkbox" id="s-calm" ${prefs.calm ? "checked" : ""}><i aria-hidden="true"></i></label>
     <a class="nav-bar settings-link" href="/profile" data-link data-guard>${icon("chart-column")}<span>My Stats<small>Scores, records and trophies</small></span>${icon("chevron-right", "chev")}</a>
+    <h3 class="small-h field">${icon("shield-check")} Account and privacy</h3>
+    ${store.get("auth")?.access_token ? `<button class="nav-bar settings-link" data-acc="download">${icon("download")}<span>Download my data<small>A copy of everything stored about your account</small></span>${icon("chevron-right", "chev")}</button>
+    <button class="nav-bar settings-link danger-text" data-acc="delete" id="s-delete">${icon("trash-2")}<span>Delete account<small>Permanently remove your account and its data</small></span>${icon("chevron-right", "chev")}</button>` : ""}
+    <nav class="settings-legal" aria-label="Policies and support"><a href="/privacy" data-link data-close>Privacy Policy</a><a href="/terms" data-link data-close>Terms of Use</a><a href="/guidelines" data-link data-close>Community Guidelines</a><a href="/support" data-link data-close>Contact &amp; Support</a></nav>
     <div class="field"><button class="block" data-close>Done</button></div>`);
   $("#s-sound").addEventListener("change", (e) => {
     prefs.sound = e.target.checked;

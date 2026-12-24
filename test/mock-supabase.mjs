@@ -34,7 +34,7 @@ function session(email) {
   const u = users.get(email);
   const r = randomUUID();
   refresh.set(r, email);
-  return { access_token: jwt({ sub: u.id, role: "authenticated", email }), token_type: "bearer", expires_in: 3600, refresh_token: r, user: { id: u.id, email, user_metadata: u.meta } };
+  return { access_token: jwt({ sub: u.id, role: "authenticated", email, amr: [{ method: "password", timestamp: Math.floor(Date.now() / 1000) }] }), token_type: "bearer", expires_in: 3600, refresh_token: r, user: { id: u.id, email, user_metadata: u.meta } };
 }
 function createUser(email, password, meta = {}) {
   const id = randomUUID();

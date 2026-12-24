@@ -40,7 +40,14 @@
     // everything here). Players opening an old address are moved there with their
     // on-device progress. Leave MOVE_TO empty to switch the move off.
     "MOVE_TO": "https://sixtothepin.cinelinks.workers.dev",
-    "MOVE_FROM": "cinelinks.cinelinks.workers.dev"
+    "MOVE_FROM": "cinelinks.cinelinks.workers.dev",
+    // Who runs 6° to the pin and how to reach them, shown on the legal and support pages.
+    // Public values; leave empty until confirmed (the pages then say so).
+    "LEGAL_OPERATOR": "",
+    "SUPPORT_EMAIL": "",
+    "PRIVACY_EMAIL": "",
+    "DATA_REGION": "",
+    "LEGAL_JURISDICTION": ""
   },
   "observability": { "enabled": true }
 }

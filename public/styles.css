@@ -1403,3 +1403,33 @@ ol.lb.mine { margin-top: 10px; border-top: 1px dashed var(--line-strong); paddin
 .group #g-tabs .segmented button { padding-inline: 4px; white-space: nowrap; }
 .group .notice { display: flex; gap: 8px; align-items: flex-start; }
 .group .notice .i { flex: none; margin-top: 2px; }
+
+/* ---------- About, support and legal pages; footer ---------- */
+.legal-doc { line-height: 1.6; }
+.legal-doc h2 { font-size: 1.5rem; margin: 0 0 4px; }
+.legal-doc h2 + p { color: var(--text-3); font-size: .85rem; }
+.legal-doc h3 { font-size: 1.08rem; color: var(--gold-hi); margin: 22px 0 6px; }
+.legal-doc p, .legal-doc li { color: var(--text-2); }
+.legal-doc b { color: var(--white); }
+.legal-doc ul { padding-left: 1.2em; margin: 6px 0 12px; }
+.legal-doc li { margin: 4px 0; }
+.legal-doc a { color: var(--mint); }
+.legal-doc .credits-list a { color: var(--text-2); }
+.legal-doc .draft-note { display: flex; gap: 8px; align-items: flex-start; }
+.legal-doc .draft-note .i { flex: none; margin-top: 3px; }
+mark.tbc { background: var(--gold-soft); color: var(--gold-hi); border: 1px dashed var(--gold-line); border-radius: 6px; padding: 0 4px; }
+.legal-related { display: grid; gap: 6px; margin-top: 22px; border-top: 1px solid var(--line); padding-top: 14px; }
+.legal-related a { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); color: var(--white); text-decoration: none; }
+.legal-related .i { width: 16px; height: 16px; color: var(--text-3); }
+.site-footer { max-width: 760px; margin: 8px auto 0; padding: 18px 16px calc(24px + env(safe-area-inset-bottom)); text-align: center; border-top: 1px solid var(--line); }
+.site-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+.site-footer a { color: var(--text-3); font-size: .8rem; text-decoration: none; padding: 4px 0; }
+.site-footer a:hover, .site-footer a:focus-visible { color: var(--gold); }
+.site-footer p { color: var(--text-3); font-size: .72rem; margin: 10px 0 0; opacity: .8; }
+.settings-legal { display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; margin-top: 12px; }
+.settings-legal a { color: var(--text-3); font-size: .82rem; }
+button.settings-link { width: 100%; text-align: left; }
+.au-agree { align-items: flex-start; font-size: .88rem; }
+.au-agree a, .auth-sheet a { color: var(--mint); }
+.del-list { padding-left: 1.1em; margin: 0 0 12px; }
+.linkish { background: none; border: 0; padding: 0; min-height: 0; color: var(--mint); text-decoration: underline; font: inherit; cursor: pointer; }

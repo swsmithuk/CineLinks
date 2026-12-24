@@ -63,6 +63,34 @@ export async function select<T>(env: Env, table: string, query: string): Promise
   return (await res.json()) as T[];
 }
 
+/**
+ * Re-authentication before an irreversible action: the account's password, checked
+ * with Supabase Auth; or, for an account without one (signed in with Google), a
+ * sign-in in the last ten minutes (the token's own sign-in time, already verified
+ * by authUser).
+ */
+export async function reauthenticated(env: Env, req: Request, user: AuthUser, password: string): Promise<boolean> {
+  if (password) {
+    if (!user.email || password.length > 72) return false;
+    const res = await fetch(`${env.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY!, "content-type": "application/json" },
+      body: JSON.stringify({ email: user.email, password }),
+    });
+    if (!res.ok) return false;
+    const d = (await res.json()) as { user?: { id?: string } };
+    return d.user?.id === user.id;
+  }
+  try {
+    const token = (req.headers.get("x-auth") ?? "").split(".")[1] ?? "";
+    const claims = JSON.parse(atob(token.replace(/-/g, "+").replace(/_/g, "/"))) as { amr?: { timestamp?: number }[] };
+    const latest = Math.max(0, ...(claims.amr ?? []).map((a) => Number(a.timestamp) || 0));
+    return Date.now() / 1000 - latest < 600;
+  } catch {
+    return false;
+  }
+}
+
 /** Delete an account and (by cascade) everything stored for it. */
 export async function deleteUser(env: Env, id: string) {
   const res = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${id}`, { method: "DELETE", headers: { apikey: env.SUPABASE_SECRET_KEY! } });

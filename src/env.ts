@@ -23,4 +23,12 @@ export interface Env {
   MOVE_TO?: string;
   /** Hosts that send players on to MOVE_TO, carrying their on-device progress (comma-separated). */
   MOVE_FROM?: string;
+  /** Shown in the legal and support pages (public; wrangler.jsonc vars). Unset: the pages say it is still to be confirmed. */
+  LEGAL_OPERATOR?: string;
+  SUPPORT_EMAIL?: string;
+  PRIVACY_EMAIL?: string;
+  /** Where the main (Supabase) database is hosted, e.g. "Sydney, Australia". */
+  DATA_REGION?: string;
+  /** Governing law for the Terms of Use, e.g. "New South Wales, Australia". */
+  LEGAL_JURISDICTION?: string;
 }

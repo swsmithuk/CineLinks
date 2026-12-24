@@ -691,6 +691,7 @@ async function photos() {
   const p = await player("Photo");
   await p.page.goto(BASE + "/credits");
   await p.page.waitForSelector("#credits-list li");
+  assert.match(await text(p, "#legal-doc"), /Wikidata[\s\S]*Outfit[\s\S]*Lucide/);
   assert.ok((await count(p, "#credits-list li")) >= Object.keys(credits).length);
   assert.match(await text(p, "#credits-list"), new RegExp(c.licence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   // The tutorial's first card pairs Tom Hanks with Kevin Bacon.
@@ -1475,6 +1476,7 @@ async function signUp(p, email, username = email.split("@")[0].replace(/\W/g, "_
   await p.page.fill("#au-email", email);
   await p.page.fill("#au-pass", "correct-horse-1");
   await p.page.fill("#au-pass2", "correct-horse-1");
+  await p.page.check("#au-agree");
   await p.page.click("#au-go");
   await p.page.waitForSelector(`.account-card:has-text('@${username}')`);
 }
@@ -1514,6 +1516,10 @@ async function accounts() {
   assert.equal(await cf.page.getAttribute("#au-pass", "type"), "text");
   await shot(cf, "81-create-account");
   await cf.page.fill("#au-pass2", "correct-horse-1");
+  await cf.page.click("#au-go");
+  await cf.page.waitForSelector("#au-error:has-text('13 or older')");
+  assert.equal(await count(cf, ".au-agree a[href='/terms'][target=_blank], .au-agree a[href='/privacy'][target=_blank]"), 2, "the policies are linked on the form");
+  await cf.page.check("#au-agree");
   await cf.page.click("#au-go");
   await cf.page.waitForSelector(":text('Check your e-mail')");
   assert.match(await text(cf, "#modal"), /@cleofilm/);
@@ -1630,12 +1636,44 @@ async function accounts() {
   await gail.page.click("#au-google");
   await gail.page.waitForSelector(".account-card");
   assert.match(await text(gail, ".profile-name"), /Gail Google/);
+  // Signed up without the form (Google): asked once to accept the current Terms and Privacy Policy.
+  await gail.page.waitForSelector("#pol-ok");
+  await gail.page.click("#pol-ok");
+  await gail.page.waitForSelector("#modal", { state: "hidden" });
+  const gid = (await restAs("sb_secret_test", "profiles?select=id&display_name=eq.Gail%20Google"))[0].id;
+  assert.equal((await restAs("sb_secret_test", `policy_acceptances?select=document&user_id=eq.${gid}`)).length, 2, "acceptance recorded");
+  // Deletion from the account form: typed confirmation; a recent Google sign-in stands in for a password.
   await gail.page.click("[data-act-acc=edit]");
   await gail.page.click("#acc-del");
+  assert.ok(await gail.page.$eval("#del-ok", (b) => b.disabled), "delete stays off until DELETE is typed");
+  await gail.page.fill("#del-word", "delete");
   await gail.page.click("#del-ok");
   await gail.page.waitForSelector(".account-cta");
   assert.deepEqual(await restAs("sb_secret_test", "profiles?select=id&display_name=eq.Gail%20Google"), [], "deleted account leaves no profile");
-  step("Google sign-in returns to the profile; account deletion removes the data");
+  step("Google sign-in returns to the profile; policies accepted once; account deletion removes the data");
+
+  // Settings: download a copy of the account's data, then delete it (password required).
+  const dee = await player("Dee");
+  await signUp(dee, "dee@example.com", "dee");
+  await dee.page.click("[data-ui=settings]");
+  const [dl] = await Promise.all([dee.page.waitForEvent("download"), dee.page.click("[data-acc=download]")]);
+  const data = JSON.parse(await (await import("node:fs/promises")).readFile(await dl.path(), "utf8"));
+  assert.equal(data.account.account.email, "dee@example.com");
+  assert.equal(data.account.profile.username, "dee");
+  assert.equal(data.account.policy_acceptances.length, 2, "sign-up recorded the accepted policy versions");
+  assert.ok(data.device && !JSON.stringify(data.device).includes("access_token"), "device data without the session");
+  await dee.page.click("#s-delete");
+  await dee.page.fill("#del-word", "DELETE");
+  await dee.page.fill("#del-pass", "wrong-password-1");
+  await dee.page.click("#del-ok");
+  await dee.page.waitForSelector("#del-err:has-text(\"isn't right\")");
+  assert.equal((await restAs("sb_secret_test", "profiles?select=id&username=eq.dee")).length, 1, "a wrong password deletes nothing");
+  await dee.page.fill("#del-pass", "correct-horse-1");
+  await dee.page.click("#del-ok");
+  await dee.page.waitForSelector("#toast:has-text('Your account has been deleted')");
+  assert.deepEqual(await restAs("sb_secret_test", "profiles?select=id&username=eq.dee"), []);
+  await dee.ctx.close();
+  step("Settings: download my data (account and device); delete account needs DELETE and the password");
 
   // Sign out: back to guest, games still playable.
   await ann2.page.click("[data-act-acc=edit]");
@@ -2213,6 +2251,7 @@ async function competition() {
   await hal.page.fill("#au-email", "hal@example.com");
   await hal.page.fill("#au-pass", "correct-horse-1");
   await hal.page.fill("#au-pass2", "correct-horse-1");
+  await hal.page.check("#au-agree");
   await hal.page.click("#au-go");
   await hal.page.waitForURL(new RegExp(`/groups/${gid}`));
   step("invitation link: a new player signs up and joins in one go");
@@ -2353,9 +2392,42 @@ async function competition() {
   step("activity feed; a second device sees the same group (old /leagues/ links still open it)");
 }
 
+// ---------- About, support and policies; footer ----------
+async function legal() {
+  console.log("Legal and support: pages without signing in, footer, settings links");
+  for (const [w, h] of [[360, 780], [1280, 900]]) {
+    const p = await player("Reader" + w);
+    await p.page.setViewportSize({ width: w, height: h });
+    await p.page.goto(BASE + "/");
+    await p.page.waitForSelector("#site-footer:not([hidden])");
+    const links = await p.page.$$eval("#site-footer a", (els) => els.map((a) => a.getAttribute("href")));
+    assert.deepEqual(links, ["/about", "/how", "/privacy", "/terms", "/guidelines", "/support", "/credits"]);
+    assert.match(await text(p, "#site-footer"), /© 20\d\d/);
+    for (const [path, re] of [["/privacy", /Privacy Policy[\s\S]*Cloudflare[\s\S]*Supabase[\s\S]*Resend[\s\S]*Children/], ["/terms", /Terms of Use[\s\S]*Fair play[\s\S]*Australian Consumer Law/],
+      ["/guidelines", /Community Guidelines[\s\S]*Reporting and blocking/], ["/about", /About 6° to the pin/], ["/support", /Contact & Support[\s\S]*Delete account/]]) {
+      await p.page.click(`#site-footer a[href="${path}"]`);
+      await p.page.waitForSelector("#legal-doc h2");
+      assert.match(await text(p, "#legal-doc"), re, path);
+      assert.equal(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${path} fits ${w}px`);
+    }
+    // Details still to be confirmed are marked, never invented.
+    assert.ok((await count(p, "#legal-doc mark.tbc")) > 0);
+    if (w === 360) await shot(p, "95-support");
+    // Never during a game.
+    await p.page.goto(BASE + "/daily");
+    await p.page.waitForSelector(".matchup");
+    assert.equal(await p.page.$eval("#site-footer", (f) => f.hidden), true, "no footer during play");
+    await p.page.click("[data-ui=settings]");
+    await p.page.click(".settings-legal a[href='/privacy']");
+    await p.page.waitForSelector("#legal-doc :text('Draft for review')");
+    await p.ctx.close();
+  }
+  step("footer on browsing pages only; every page readable signed out on mobile and desktop; settings link the policies");
+}
+
 const only = process.env.ONLY?.split(",");
 const suites = {
-  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts,
+  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts, legal,
   ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, recovery, library, resume, header } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };

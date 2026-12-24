@@ -10,9 +10,7 @@ import {
   DAILY_EPOCH,
   DIFF_HINT,
   DIFF_LABEL,
-  allPhotoCredits,
   esc,
-  photosReady,
   bindSetupFields,
   fixCategory,
   fixDiff,
@@ -1015,24 +1013,6 @@ function editAccountModal() {
   $("#acc-out").addEventListener("click", () => (signOut(), modal(null), statsScreen()));
   $("#acc-del").addEventListener("click", () => deleteAccountModal(() => statsScreen()));
 }
-/** Who took each actor photo and under which licence, linking to its Commons page. */
-export async function creditsScreen() {
-  await photosReady;
-  const rows = Object.entries(allPhotoCredits()).sort(([a], [b]) => a.localeCompare(b));
-  app.innerHTML = `<section class="screen">
-    ${topbar({ center: '<span class="tb-title">Photo credits</span>' })}
-    <p class="muted small">Actor photos come from Wikimedia Commons under free licences. Each is the photo linked to that actor's Wikidata record. Photos are optional: actors without one show their initials.</p>
-    <div class="card"><ul class="credits-list" id="credits-list">${
-      rows
-        .map(
-          ([name, c]) => `<li>${avatar(name, "", true)}<span><b>${esc(name)}</b>
-          <small>${esc(c.photographer)} · <a href="${esc(c.licenceUrl)}" target="_blank" rel="noopener">${esc(c.licence)}</a> · <a href="${esc(c.source)}" target="_blank" rel="noopener">Source</a></small></span></li>`,
-        )
-        .join("") || '<li class="muted">No photos yet.</li>'
-    }</ul></div>
-  </section>`;
-}
-
 async function loadRecords(tile) {
   const el = $("#records-stats");
   try {

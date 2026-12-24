@@ -5,6 +5,7 @@
 // the browser can only read its own records and edit its own profile.
 import { $, api, esc, icon, meta, modal, navigate, setAccountSlot, setAuthToken, store, toast } from "./core.js";
 import { achievements, getDaily, getStats, setAccountAchievements } from "./stats.js";
+import { acceptanceData, checkPolicies, policyLinks } from "./legal.js";
 
 const cfg = () => meta.accounts ?? { enabled: false };
 export const accountsEnabled = () => Boolean(cfg().enabled);
@@ -93,7 +94,7 @@ export function onAuthChange(f) {
 }
 
 /** The player's own rows, through Supabase's API (row-level security limits them to this player). */
-async function rest(path, { method = "GET", body, prefer, anon = false } = {}) {
+export async function rest(path, { method = "GET", body, prefer, anon = false } = {}) {
   const token = await accessToken();
   if (!token && !anon) throw new Error("Please sign in again");
   const headers = { apikey: cfg().key, "content-type": "application/json" };
@@ -136,10 +137,11 @@ export function signInModal(reason = "", mode = "create") {
       <label class="au-field">Password<span class="pw"><input id="au-pass" type="password" autocomplete="${create ? "new-password" : "current-password"}" placeholder="${create ? "At least 8 characters" : "Your password"}" required minlength="8" maxlength="72">
         <button type="button" class="icon-btn small" id="au-show" aria-label="Show password" aria-pressed="false">${icon("eye")}</button></span></label>
       ${create ? `<label class="au-field">Confirm password<input id="au-pass2" type="password" autocomplete="new-password" placeholder="Type it again" required minlength="8" maxlength="72"></label>` : ""}
+      ${create ? `<label class="check au-agree"><input type="checkbox" id="au-agree" required> <span>I'm 13 or older, and I agree to the ${policyLinks()}.</span></label>` : ""}
       <p class="au-error" id="au-error" role="alert" hidden></p>
       <button class="primary block big" id="au-go">${create ? "Create account" : "Sign in"}</button>
     </form>
-    ${create ? `<p class="tiny muted center">We'll e-mail you a link to confirm your address. By creating an account you agree to 6° to the pin storing your profile and results. You can delete your account at any time from My Profile.</p>`
+    ${create ? `<p class="tiny muted center">We'll e-mail you a link to confirm your address. Please also read our <a href="/guidelines" target="_blank" rel="noopener">Community Guidelines</a>. You can download your data or delete your account at any time from Settings.</p>`
       : `<button class="small-btn ghost block" id="au-forgot">Forgotten your password?</button>`}
     <button class="ghost block" data-close>Continue as guest</button>
   </div>`);
@@ -176,6 +178,7 @@ export function signInModal(reason = "", mode = "create") {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail("Enter a valid e-mail address.", "#au-email");
     if (pass.length < 8) return fail(create ? "Choose a password of at least 8 characters." : "Enter your password.", "#au-pass");
     if (create && pass !== $("#au-pass2").value) return fail("The passwords don't match.", "#au-pass2");
+    if (create && !$("#au-agree").checked) return fail("Please confirm you're 13 or older and agree to the Terms of Use and Privacy Policy.", "#au-agree");
     fail("");
     return true;
   };
@@ -192,7 +195,7 @@ export function signInModal(reason = "", mode = "create") {
         return await afterSignIn();
       }
       const username = $("#au-user").value;
-      const d = await auth(`signup?redirect_to=${encodeURIComponent(callbackUrl())}`, { body: { email, password, data: { username } } });
+      const d = await auth(`signup?redirect_to=${encodeURIComponent(callbackUrl())}`, { body: { email, password, data: { username, ...acceptanceData() } } });
       store.set("pending:username", username);
       if (d.access_token) {
         saveSession(d);
@@ -289,6 +292,7 @@ async function afterSignIn() {
   const to = join && /^[A-Z0-9]{6}$/.test(join) ? `/l/${join}` : store.get("auth:back", "/profile");
   store.del("auth:back");
   navigate(to.startsWith("/auth") ? "/profile" : to, true);
+  setTimeout(() => checkPolicies(true), 800);
 }
 
 /** This device's progress, for the one-time import (the server recomputes and caps it). */
@@ -315,24 +319,74 @@ export async function signOut() {
   toast("Signed out. You can keep playing as a guest.");
 }
 
+/**
+ * Delete the account: what goes and what stays, typed confirmation, and the password
+ * again (the server checks both). Optionally stops sharing the courses this device created.
+ */
 export function deleteAccountModal(after) {
+  const created = Object.entries(store.get("courses", {})).filter(([, c]) => c.role === "created").map(([code]) => code);
   modal(`<h2>Delete your account?</h2>
-    <p class="muted">This permanently deletes your profile, results, XP and trophies from 6° to the pin. Your games on this device stay on this device. This can't be undone.</p>
-    <div class="row"><button class="grow" data-close>Keep my account</button><button class="grow danger" id="del-ok">Delete account</button></div>`);
-  $("#del-ok").addEventListener("click", async (e) => {
-    e.currentTarget.disabled = true;
+    <p class="muted">This permanently deletes your profile, results, XP, trophies, friends, challenges and group memberships, and removes you from leaderboards. Groups you own pass to another member. It can't be undone.</p>
+    <ul class="small muted del-list"><li>Games on this device stay on this device.</li><li>Connections you added to the community database stay, but are no longer linked to you.</li>
+      <li>Want a copy first? <button type="button" class="linkish" data-acc="download">Download my data</button></li></ul>
+    <form id="del-f" class="stack">
+      ${created.length ? `<label class="check"><input type="checkbox" id="del-courses" checked> Also stop sharing the ${created.length === 1 ? "course" : `${created.length} courses`} I created</label>` : ""}
+      <label class="au-field">Your password<input id="del-pass" type="password" autocomplete="current-password" maxlength="72" placeholder="${(meta.accounts?.providers ?? []).length ? "Leave blank if you sign in with Google or Apple" : "To confirm it's you"}"></label>
+      <label class="au-field">Type DELETE to confirm<input id="del-word" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DELETE"></label>
+      <p class="au-error" id="del-err" role="alert" hidden></p>
+      <div class="row"><button type="button" class="grow" data-close>Keep my account</button><button class="grow danger" id="del-ok" disabled>Delete account</button></div>
+    </form>`);
+  const word = $("#del-word");
+  word.addEventListener("input", () => ($("#del-ok").disabled = word.value.trim().toUpperCase() !== "DELETE"));
+  $("#del-f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("#del-ok");
+    const err = $("#del-err");
+    btn.disabled = true;
+    err.hidden = true;
     try {
-      await api("/api/account", null, "DELETE");
+      if ($("#del-courses")?.checked) await Promise.all(created.map((code) => api(`/api/courses/${code}/archive`, { archived: true }).catch(() => {})));
+      await api("/api/account", { confirm: "DELETE", password: $("#del-pass").value }, "DELETE");
       store.del("auth");
+      store.del("account:username");
+      store.del("account:avatar");
       modal(null);
       toast("Your account has been deleted");
       after?.();
-    } catch (err) {
-      toast(err.message, "error");
-      e.currentTarget.disabled = false;
+    } catch (x) {
+      err.textContent = x.status === 403 && !$("#del-pass").value ? "Please enter your password. If you sign in with Google or Apple, sign out and back in, then try again within 10 minutes." : x.message;
+      err.hidden = false;
+      btn.disabled = false;
     }
   });
 }
+
+/** A copy of everything stored about the account (from the database), plus this device's own data. */
+export async function downloadMyData() {
+  try {
+    const account = await rpcCall("export_my_data");
+    const device = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!/auth|playerKey/i.test(k)) device[k] = localStorage.getItem(k);
+    }
+    const blob = new Blob([JSON.stringify({ note: "Your 6° to the pin data. 'account' is stored on our servers; 'device' is stored only in this browser.", account, device }, null, 2)], { type: "application/json" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `6-to-the-pin-data-${new Date().toISOString().slice(0, 10)}.json` });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast("Your data is downloading", "good");
+  } catch (err) {
+    toast(err.message || "Your data couldn't be prepared. Please try again.", "error");
+  }
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-acc]");
+  if (!b) return;
+  if (b.dataset.acc === "download") return downloadMyData();
+  if (b.dataset.acc === "delete") return deleteAccountModal(() => navigate("/", true));
+});
 
 // ---------- Profile data ----------
 /** Everything My Profile shows for a signed-in player: their own rows only. */

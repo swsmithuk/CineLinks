@@ -4,7 +4,6 @@
 import { loadMeta, modal, navigate, runHomeGuard, setRouter, settingsModal, store } from "./js/core.js";
 import { enterRoom, leaveRoom } from "./js/conn.js";
 import {
-  creditsScreen,
   dailyScreen,
   duelSetupScreen,
   friendsSetupScreen,
@@ -23,6 +22,7 @@ import { authCallback, onAuthChange } from "./js/account.js";
 import { clubhouseScreen, playerScreen } from "./js/clubhouse.js";
 import { countReturn, leaderboardsScreen, officialScreen } from "./js/competition.js";
 import { groupInviteScreen, groupScreen } from "./js/groups.js";
+import { checkPolicies, legalScreen, updateFooter } from "./js/legal.js";
 import "./js/room.js";
 import { importMove, moveIfNeeded } from "./js/move.js";
 
@@ -32,6 +32,7 @@ function route() {
   // callback address isn't on its allow list: finish signing in wherever they land.
   if (/(^|[#&])(access_token|error_description)=/.test(location.hash)) return authCallback();
   const p = location.pathname;
+  updateFooter(p);
   const roomMatch = p.match(/^\/room\/([A-Za-z0-9]{5})\/?$/);
   if (!roomMatch) leaveRoom();
   let m;
@@ -64,7 +65,7 @@ function route() {
   if ((m = p.match(/^\/(?:groups|leagues)\/([0-9a-f-]{36})\/?$/))) return groupScreen(m[1]);
   if ((m = p.match(/^\/u\/([a-z0-9_]{3,20})\/?$/i))) return playerScreen(m[1].toLowerCase());
   if (p === "/stats" || p === "/profile") return statsScreen();
-  if (p === "/credits") return creditsScreen();
+  if ((m = p.match(/^\/(about|support|privacy|terms|guidelines|credits)\/?$/))) return legalScreen(m[1]);
   if (p === "/games") return gamesScreen();
   if (p === "/join") return joinCodeScreen();
   if ((m = p.match(/^\/join\/([A-Za-z0-9]{5})\/?$/))) return joinRoomScreen(m[1].toUpperCase());
@@ -95,6 +96,8 @@ document.addEventListener("click", (e) => {
   if (await moveIfNeeded()) return;
   route();
   countReturn();
+  // Accounts that haven't accepted the current Terms and Privacy Policy are asked once (never mid-game).
+  setTimeout(() => !location.pathname.startsWith("/room/") && checkPolicies(), 2500);
 })();
 // Signing in or out in another tab (or a session ending) redraws the current screen.
 onAuthChange(() => !location.pathname.startsWith("/room/") && route());
