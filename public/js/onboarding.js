@@ -148,6 +148,7 @@ export function onboardingScreen(first = false) {
     update();
   };
   const update = () => {
+    if (!$("#ob-back")) return; // the guide was closed (a late scroll event)
     $$(".dot-btn").forEach((d, j) => d.setAttribute("aria-selected", String(j === index)));
     $("#ob-back").disabled = index === 0;
     $("#ob-next").hidden = index === SLIDES.length - 1;
