@@ -68,6 +68,12 @@ Operator and contact details are Worker variables in `wrangler.jsonc`
 5. **The name "6° to the pin"**: a trademark search, and possibly a
    registration, before a global launch. "Six degrees" phrasing is widely used.
 
+## Confirmed (24 December 2026)
+
+- Operator: Stephen Smith. Governing law: Queensland, Australia.
+- Database region: the European Union for now, moving to Asia Pacific (Sydney). Update `DATA_REGION` when the move is done.
+- Support and privacy e-mail addresses: still to come (`SUPPORT_EMAIL`, `PRIVACY_EMAIL`).
+
 ## Open legal questions for you
 
 1. Who is the operator (individual or company, with an ABN if any), and which

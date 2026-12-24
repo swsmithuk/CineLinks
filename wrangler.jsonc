@@ -43,11 +43,11 @@
     "MOVE_FROM": "cinelinks.cinelinks.workers.dev",
     // Who runs 6° to the pin and how to reach them, shown on the legal and support pages.
     // Public values; leave empty until confirmed (the pages then say so).
-    "LEGAL_OPERATOR": "",
+    "LEGAL_OPERATOR": "Stephen Smith",
     "SUPPORT_EMAIL": "",
     "PRIVACY_EMAIL": "",
-    "DATA_REGION": "",
-    "LEGAL_JURISDICTION": ""
+    "DATA_REGION": "the European Union",
+    "LEGAL_JURISDICTION": "Queensland, Australia"
   },
   "observability": { "enabled": true }
 }
