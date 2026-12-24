@@ -5,7 +5,7 @@
 // existing Daily and Weekly boards scoped to the group, so members' results
 // appear without separate attempts; group challenges reuse the one-to-one
 // challenge payloads and the same verified results.
-import { $, app, esc, icon, meta, modal, navigate, store, toast, topbar, toPar, segmented, bindSegmented } from "./core.js";
+import { $, app, esc, icon, meta, modal, navigate, store, toast, topbar, toPar, segmented, bindSegmented , courseTitle } from "./core.js";
 import { rpcCall, signedIn } from "./account.js";
 import { rank, achievements } from "./stats.js";
 import { challengeUrl, shareSheet, track } from "./share.js";
@@ -217,7 +217,7 @@ async function drawBoards(d, el) {
       .join("")}</ol></div>`;
 }
 
-const challengeName = (c) => (c.kind === "quick" ? `${c.payload.s} → ${c.payload.t} · par ${c.payload.p}` : c.kind === "course" ? c.payload.name || c.payload.code : `${c.payload.mode || "Live game"} · room ${c.payload.code}`);
+const challengeName = (c) => (c.kind === "quick" ? `${c.payload.s} → ${c.payload.t} · par ${c.payload.p}` : c.kind === "course" ? courseTitle(c.payload.code, c.payload.name) : `${c.payload.mode || "Live game"} · room ${c.payload.code}`);
 function challengesHtml(d) {
   if (!d.challenges.length)
     return `<div class="card center empty-card">${icon("swords")}<p class="muted">No group challenges yet. Challenge everyone to a course, a practice pair or a live game.</p><button class="primary" data-g="challenge">Challenge the group</button></div>`;

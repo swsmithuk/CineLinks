@@ -20,9 +20,15 @@ describe("Tour calendar", () => {
       expect(new Date(e.startsAt).getUTCHours(), "starts at midnight UTC").toBe(0);
     }
   });
-  it("2027 has the four Majors, four Premium, eight Recurring and eight Dynamic championships", () => {
+  it("2027 has the four Majors, twelve Annual Championships and eight Special Events", () => {
     const n = (t: number) => y2027.filter((e) => e.tier === t).length;
-    expect([n(1), n(2), n(3), n(4)]).toEqual([4, 4, 8, 8]);
+    expect([n(1), n(2), n(3)]).toEqual([4, 12, 8]);
+    expect(EDITIONS.every((e) => [1, 2, 3].includes(e.tier))).toBe(true);
+    const date = (id: string) => { const e = y2027.find((x) => x.championship === id)!; return [e.startsAt, e.endsAt].map((t) => new Date(t).toISOString().slice(5, 10)).join(" "); };
+    expect(date("british-open")).toBe("07-01 07-19");
+    expect(date("hollywood-championship")).toBe("09-10 10-01");
+    expect(date("sports-film-classic")).toBe("06-01 06-16");
+    expect(date("friendship-cup")).toBe("07-19 08-01");
     expect(y2027.filter((e) => e.tier === 1).map((e) => e.major).sort()).toEqual(["academy", "british", "hollywood", "legends"]);
     expect(new Set(y2027.map((e) => e.id)).size).toBe(24);
   });
@@ -55,6 +61,24 @@ describe("Tour courses", () => {
           expect(photos.has(a), `${a} has a photo`).toBe(true);
         }
       });
+    }
+  });
+});
+
+describe("No rehearsal", () => {
+  it("never repeats a start–target pairing from a permanent course, an earlier championship or the other length", () => {
+    const pair = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+    const official = JSON.parse(readFileSync(fileURLToPath(new URL("../data/official-courses.json", import.meta.url).href), "utf8")).courses as { holes: { start: string; target: string }[] }[];
+    const seen = new Set(official.flatMap((c) => c.holes.map((h) => pair(h.start, h.target))));
+    for (const e of EDITIONS) {
+      for (const len of ["9", "18"] as const) {
+        const c = TOUR_COURSES.get(e.codes[len])!;
+        for (const h of c.holes) {
+          const k = pair(h.start, h.target);
+          if (e.startsAt > Date.UTC(2026, 11, 25)) expect(seen.has(k), `${c.code}: ${k}`).toBe(false);
+          seen.add(k);
+        }
+      }
     }
   });
 });

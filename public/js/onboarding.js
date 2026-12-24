@@ -95,7 +95,7 @@ const SLIDES = [
       <div class="d5-grid">
         ${tile("zap", "Practice", "Play a single hole")}
         ${tile("flag", "Solo Round", "9 or 18 holes")}
-        ${tile("trophy", "Official Courses", "Curated championships", "gold")}
+        ${tile("trophy", "Official Courses", "Themed courses, any time", "gold")}
         ${tile("calendar-days", "Daily", "Same pair for everyone")}
         ${tile("medal", "Weekly", "A new course each week", "gold")}
         ${tile("users", "With friends", "Live or any time")}

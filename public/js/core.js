@@ -341,6 +341,8 @@ export let meta = {
   rules: { maxConnections: 10, incompletePenalty: 11, timerOptions: [0, 30, 60, 120, 180, 300], maxPlayers: 12 },
   actors: [],
 };
+/** A course's display name: an Official Course always shows its current name, whatever name was saved with it. */
+export const courseTitle = (code, saved) => (meta.official ?? []).find((c) => c.code === code)?.name ?? saved ?? code;
 export async function loadMeta() {
   try {
     meta = await api("/api/meta");

@@ -24,7 +24,7 @@ type Rule = {
   tv?: boolean; nonAnglo?: boolean; partners?: number; actors?: string[]; any?: Rule[];
   films?: { genre?: string; blockbuster?: boolean; series?: boolean; literary?: boolean; director?: string; yearFrom?: number; yearTo?: number; min?: number };
 };
-type Champ = { abbr: string; name: string; tier: 1 | 2 | 3 | 4; major?: string; theme: string; difficulty: Diff; timer: number; icon: string; description: string };
+type Champ = { abbr: string; name: string; tier: 1 | 2 | 3; major?: string; theme: string; difficulty: Diff; timer: number; icon: string; description: string; detail?: string };
 type Replacement = Partial<Champ> & { slot: string; from?: string; to?: string; rule?: Rule; label?: string };
 // TOUR_CALENDAR / TOUR_OUT: other paths, for testing replacements without touching the real files.
 const cal = JSON.parse(readFileSync(process.env.TOUR_CALENDAR ?? root + "data/tour-calendar.json", "utf8")) as {
@@ -154,14 +154,14 @@ const warnings: string[] = [];
 const replacementSlots: Slot[] = [];
 for (const r of cal.replacements) {
   const base = slots.find((s) => iso(s.startsAt) === r.slot);
-  if (!base || base.c.tier !== 4) { warnings.push(`Replacement for ${r.slot}: no dynamic championship starts that day; ignored.`); continue; }
+  if (!base || base.c.tier !== 3) { warnings.push(`Replacement for ${r.slot}: no Special Event starts that day; ignored.`); continue; }
   if (base.startsAt <= NOW) { warnings.push(`Replacement for ${r.slot}: that championship has already started and is frozen; ignored.`); continue; }
   const from = r.from ? Date.parse(r.from + "T00:00:00Z") : base.startsAt;
   const to = r.to ? Date.parse(r.to + "T00:00:00Z") + DAY : base.endsAt;
   if (from > base.startsAt && to < base.endsAt) { warnings.push(`Replacement for ${r.slot}: it must start on the slot's first day or run to its last day (the fallback keeps the rest); ignored.`); continue; }
   if (!(from >= base.startsAt && to <= base.endsAt && from < to)) { warnings.push(`Replacement for ${r.slot}: dates must stay within ${iso(base.startsAt)}–${iso(base.endsAt - DAY)}; ignored.`); continue; }
   const theme = r.theme ? cal.themes[r.theme] : null;
-  const c: Champ = { ...base.c, ...r, tier: 4, abbr: (r.abbr ?? "").toUpperCase(), major: undefined } as Champ;
+  const c: Champ = { ...base.c, detail: undefined, ...r, tier: 3, abbr: (r.abbr ?? "").toUpperCase(), major: undefined } as Champ;
   if (!/^[A-HJ-NP-Z2-9]{3}$/.test(c.abbr) || Object.values(cal.championships).some((x) => x.abbr === c.abbr)) { warnings.push(`Replacement for ${r.slot}: give a new three-letter "abbr" (letters, no I or O); ignored.`); continue; }
   const rule = r.rule ?? theme?.rule;
   if (!rule) { warnings.push(`Replacement for ${r.slot}: give a "theme" or a "rule"; ignored.`); continue; }
@@ -171,7 +171,7 @@ function slugify(s: string) { return s.toLowerCase().replace(/[^a-z0-9]+/g, "-")
 
 // ---------- Generation ----------
 type Stored = { code: string; holes: Hole[]; settings: { holes: number; timer: number; difficulty: Diff }; createdAt: number; [k: string]: unknown };
-type Edition = { id: string; championship: string; year: number; name: string; tier: number; major?: string; description: string; theme: string; difficulty: Diff; timer: number; icon: string;
+type Edition = { id: string; championship: string; year: number; name: string; tier: number; major?: string; description: string; detail?: string; theme: string; difficulty: Diff; timer: number; icon: string;
   startsAt: number; endsAt: number; codes: { "9": string; "18": string }; pars: { "9": number; "18": number }; replacement?: boolean; hash: string };
 const prev = existsSync(out) && !process.argv.includes("--draft") ? (JSON.parse(readFileSync(out, "utf8")) as { editions: Edition[]; courses: Stored[] }) : { editions: [], courses: [] };
 const prevCourses = new Map(prev.courses.map((c) => [c.code, c]));
@@ -182,6 +182,12 @@ const courses: Stored[] = [];
 const editions: Edition[] = [];
 let recent: string[][] = [];
 
+// No hole may repeat a start–target pairing that can already be played: a permanent (official or
+// Weekly) course, or an earlier Tour edition (replayable once closed). Either direction counts.
+const pairOf = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+const officialCourses = (JSON.parse(readFileSync(root + "data/official-courses.json", "utf8")) as { courses: { holes: Hole[] }[] }).courses;
+const permanentPairs = new Set(officialCourses.flatMap((c) => c.holes.map((h) => pairOf(h.start, h.target))));
+const tourPairs = new Set<string>();
 function validate(holes: Hole[], ok: Set<string>, n: number): string | null {
   if (holes.length !== n) return `${holes.length} holes`;
   const seen = new Set<string>();
@@ -191,6 +197,8 @@ function validate(holes: Hole[], ok: Set<string>, n: number): string | null {
     const d = dist(h.start, h.target);
     if (!(d >= 1 && d <= h.par && d <= 5)) return `hole ${i + 1} has no proved route within par`;
     if (h.par < 4 || h.par > 7) return `hole ${i + 1} par ${h.par}`;
+    if (permanentPairs.has(pairOf(h.start, h.target))) return `hole ${i + 1} repeats a pairing from a permanent course`;
+    if (tourPairs.has(pairOf(h.start, h.target))) return `hole ${i + 1} repeats a pairing from an earlier championship`;
     for (const a of i ? [h.target] : [h.start, h.target]) { if (seen.has(a)) return `${a} appears twice`; seen.add(a); }
   }
   return null;
@@ -211,10 +219,10 @@ function build(s: Slot): Edition | null {
   for (const len of ["9", "18"] as const) {
     const code = s.code + (len === "9" ? "9" : "X");
     const old = prevCourses.get(code);
-    let holes = reuse && old ? old.holes : null;
+    let holes = reuse && old && (frozen || !validate(old.holes, ok, lens[len])) ? old.holes : null;
     if (!holes) {
       const avoid = new Set(recent.flat());
-      for (let t = 0; t < 6 && !holes; t++) {
+      for (let t = 0; t < 80 && !holes; t++) {
         const h = generate(p.picked, lens[len], s.c.difficulty, seededRng(seedOf(code) + t * 7919), avoid);
         if (h && !validate(h, ok, lens[len])) holes = h;
       }
@@ -227,12 +235,13 @@ function build(s: Slot): Edition | null {
       category: "tour", official: true, family: s.championship, tour: s.id,
     };
     if (frozen && old) made[len] = old; // exactly as published
+    made[len].holes.forEach((h) => tourPairs.add(pairOf(h.start, h.target)));
   }
-  for (const c of Object.values(made)) courses.push(c);
+  for (const c of Object.values(made)) (courses.push(c), c.holes.forEach((h) => tourPairs.add(pairOf(h.start, h.target))));
   recent = [...recent, [...made["9"].holes, ...made["18"].holes].flatMap((h) => [h.start, h.target])].slice(-2);
   const par = (c: Stored) => c.holes.reduce((n, h) => n + h.par, 0);
   return {
-    id: s.id, championship: s.championship, year: s.year, name: s.c.name, tier: s.c.tier, ...(s.c.major ? { major: s.c.major } : {}), description: s.c.description, theme: s.label,
+    id: s.id, championship: s.championship, year: s.year, name: s.c.name, tier: s.c.tier, ...(s.c.major ? { major: s.c.major } : {}), description: s.c.description, ...(s.c.detail ? { detail: s.c.detail } : {}), theme: s.label,
     difficulty: made["9"].settings.difficulty, timer: made["9"].settings.timer, icon: s.c.icon, startsAt: s.startsAt, endsAt: s.endsAt,
     codes: { "9": made["9"].code, "18": made["18"].code }, pars: { "9": par(made["9"]), "18": par(made["18"]) }, ...(s.replacement ? { replacement: true } : {}),
     hash: frozen ? kept!.hash : hashOf(s),
@@ -271,7 +280,7 @@ for (let i = 1; i < editions.length; i++) {
 }
 const y27 = editions.filter((e) => e.year === 2027);
 const tierCount = (t: number) => y27.filter((e) => e.tier === t).length;
-report.push(`2027: ${y27.length} championships (${tierCount(1)} Majors, ${tierCount(2)} Premium, ${tierCount(3)} Recurring, ${tierCount(4)} Dynamic); ${editions.length} editions in all, ${finalCourses.length} courses; calendar continuous from ${iso(editions[0].startsAt)} to ${iso(editions.at(-1)!.endsAt)}.`);
+report.push(`2027: ${y27.length} championships (${tierCount(1)} Majors, ${tierCount(2)} Annual Championships, ${tierCount(3)} Special Events); ${editions.length} editions in all, ${finalCourses.length} courses; calendar continuous from ${iso(editions[0].startsAt)} to ${iso(editions.at(-1)!.endsAt)}.`);
 
 // ---------- Audit ----------
 const pct = (n: number, d: number) => (d ? `${Math.round((100 * n) / d)}%` : "–");
@@ -308,7 +317,7 @@ if (warnings.length) lines.push("", "## Warnings", "", ...warnings.map((w) => `-
 // Hole-level quality summary for the report.
 const repeats = finalCourses.map((c) => new Set(c.holes.flatMap((h) => [h.start, h.target])).size === c.holes.length + 1).every(Boolean);
 const photoHoles = finalCourses.flatMap((c) => c.holes.flatMap((h) => [h.start, h.target]));
-report.push(`Every course validated: themed start and target actors, chained holes, routes within par, no actor repeated on a course: ${repeats ? "yes" : "NO"}. Actors on Tour cards with a photo: ${pct(photoHoles.filter((a) => photos[a]).length, photoHoles.length)}.`);
+report.push(`Every course validated: themed start and target actors, chained holes, routes within par, no actor repeated on a course, no start–target pairing that could be played first (permanent courses, earlier championships, the other length): ${repeats ? "yes" : "NO"}. Actors on Tour cards with a photo: ${pct(photoHoles.filter((a) => photos[a]).length, photoHoles.length)}.`);
 for (const w of warnings) report.push("Warning: " + w);
 console.log(report.join("\n"));
 void distances;

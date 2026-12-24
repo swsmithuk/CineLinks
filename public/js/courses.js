@@ -35,6 +35,7 @@ import {
   toast,
   topbar,
   toPar,
+  courseTitle,
 } from "./core.js";
 import { messageScreen, saveSession } from "./conn.js";
 import { scorecard } from "./scorecard.js";
@@ -51,7 +52,11 @@ const ordinal = (n) => n + (["th", "st", "nd", "rd"][(n % 100 >> 3) ^ 1 && n % 1
 // ---------- This device's course list ----------
 // The player's library: courses they created, played, favourited or were sent.
 // Entry: { code, name, role: created|invited|played, at, fav?, last?, plays?, from? }.
-const myCourses = () => store.get("courses", {});
+const myCourses = () => {
+  const all = store.get("courses", {});
+  for (const c of Object.values(all)) c.name = courseTitle(c.code, c.name); // renamed Official Courses
+  return all;
+};
 const ROLE_RANK = { played: 0, invited: 1, created: 2 };
 export function rememberCourse(code, name, role, extra = {}) {
   const all = myCourses();
@@ -195,7 +200,7 @@ export function exploreScreen() {
   app.innerHTML = `<section class="screen courses explore">
     ${topbar({ center: '<span class="tb-title">Explore Courses</span>' })}
     ${crumbs(["/golf", "Solo Round"])}
-    <a class="nav-bar" href="/official" data-link id="ex-official-link">${icon("badge-check")}<span>Official Courses<small>12 championships, each with 9 and 18 holes</small></span>${icon("chevron-right", "chev")}</a>
+    <a class="nav-bar" href="/official" data-link id="ex-official-link">${icon("badge-check")}<span>Official Courses<small>12 permanent courses, each with 9 and 18 holes</small></span>${icon("chevron-right", "chev")}</a>
     <h3 class="section-title">${icon("users")} Community courses</h3>
     <p class="muted small">Public courses made by players. The actors stay hidden until you tee off.</p>
     <input id="ex-q" type="search" maxlength="40" autocomplete="off" placeholder="Search by course name" aria-label="Search by course name" value="${esc(explore.q)}">
@@ -408,7 +413,7 @@ function courseCard(c, info, st) {
   return `<li class="course-card${st.live ? " live" : ""}" data-code="${esc(c.code)}">
     <div class="cc-top"><span class="course-ico">${icon(info.icon || "flag")}</span>
       <div class="cc-main"><b>${esc(name)}</b>
-        <span class="cc-meta">${info.holeCount} holes · Par ${info.par} ${st.cats.includes("official") ? `<span class="tag gold">Official</span>` : visTag(info.visibility)}${st.created ? "" : ` <span class="muted">by ${esc(info.creator)}</span>`}${c.from ? ` <span class="muted">· from @${esc(c.from)}</span>` : ""}${st.plays ? ` <span class="muted">· you played ${st.plays}×</span>` : ""}</span></div>
+        <span class="cc-meta">${info.holeCount} holes · Par ${info.par} ${st.cats.includes("official") ? `<span class="tag mint">Official</span>` : visTag(info.visibility)}${st.created ? "" : ` <span class="muted">by ${esc(info.creator)}</span>`}${c.from ? ` <span class="muted">· from @${esc(c.from)}</span>` : ""}${st.plays ? ` <span class="muted">· you played ${st.plays}×</span>` : ""}</span></div>
       <button class="icon-btn small quiet${c.fav ? " fav-on" : ""}" data-fav="${esc(c.code)}" aria-pressed="${Boolean(c.fav)}" aria-label="${c.fav ? "Remove from favourites" : "Add to favourites"}">${icon("star")}</button>
       <button class="icon-btn small quiet" data-more="${esc(c.code)}" aria-label="More actions for ${esc(name)}">${icon("ellipsis")}</button></div>
     <dl class="cc-stats">
@@ -1045,7 +1050,7 @@ export async function coursePage(code) {
     play = `<a class="btn primary block big" href="/room/${esc(open.roomCode)}" data-link id="resume-course">${icon("circle-play")}Continue your round · ${open.holesDone} of ${c.holeCount} played</a>
       <p class="muted small center">Carries on exactly where you left off.</p>`;
   } else if (fam && !weekly) {
-    // An official championship: one clear action per length, each with its par. An unfinished
+    // An official course: one clear action per length, each with its par. An unfinished
     // round on either length on this device is offered first, so it is never lost.
     const lenAction = (n) => {
       const cc = fam.codes[n];
@@ -1090,6 +1095,7 @@ export async function coursePage(code) {
       <span class="course-ico big">${icon(c.icon || "flag")}</span>
       <p class="eyebrow">${weekly ? `${icon("calendar-check")}Weekly Challenge · Week ${weekly.week}` : official ? `${icon("badge-check")}Official course` : "Course challenge"} · ${esc(code)}</p>
       <h2>${esc(c.name)}</h2>
+      ${official && !weekly ? `<p><span class="anytime">${icon("infinity")}Play anytime</span></p>` : ""}
       <p class="muted">${official ? "Curated by <b>6° to the pin</b>" : `by <b>${esc(c.creator)}</b>`}${c.isCreator ? " (you)" : ""}${c.archived ? ' · <span class="tag wait">Archived</span>' : ""}</p>
       ${official ? "" : `<p class="hero-vis">${visTag(c.visibility)}</p>`}
       ${c.description ? `<p>${esc(c.description)}</p>` : ""}

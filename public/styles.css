@@ -257,7 +257,7 @@ input:focus { border-color: var(--gold-line); outline: none; }
 .help-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px 0 6px; margin-left: -6px; border-radius: 12px; color: var(--mint); font-weight: 600; font-size: .92rem; text-decoration: none; white-space: nowrap; }
 .help-btn .i { width: 22px; height: 22px; }
 .help-btn:hover { color: var(--mint-hi); background: var(--mint-soft); }
-.tagline { font-size: 1.2rem; font-weight: 700; margin: 12px 0 0; letter-spacing: .01em; text-wrap: balance; color: var(--brand-green); }
+.tagline { font-size: 1.2rem; font-weight: 700; margin: 12px 0 0; letter-spacing: .01em; text-wrap: balance; color: #f3ecdf; } /* warm off-white */
 .tagline-sub { font-size: .95rem; line-height: 1.4; color: var(--white); margin: 6px auto 18px; max-width: 34ch; text-wrap: balance; }
 .nav-bar, .continue-btn {
   display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 10px 4px; border-radius: 0;
@@ -318,8 +318,10 @@ input:focus { border-color: var(--gold-line); outline: none; }
 .modes .mode-tile { position: relative; min-height: 126px; padding: 14px; gap: 2px; justify-content: flex-start; }
 .modes .mt-icon { margin-bottom: 12px; }
 .modes .mode-tile b { line-height: 1.2; }
-.modes .mode-tile small { min-height: 2.7em; }
-.modes .mode-tile.comp .mt-icon { color: var(--gold); background: var(--gold-soft); }
+/* Eight tiles, one look: the same muted mint icon, height and two-line description. */
+.modes .mode-tile small { display: grid; min-height: 2.7em; font-size: clamp(.74rem, 3.2vw, .85rem); }
+.modes .mode-tile small span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modes .mt-icon, .modes .mode-tile.featured .mt-icon, .modes .mode-tile.comp .mt-icon { color: #8cc2a7; background: rgba(140,194,167,.12); }
 .modes .tile-badge { position: absolute; top: 12px; right: 12px; background: var(--mint); color: var(--mint-ink); }
 .duo-tile b, .duo-tile small, .nav-bar small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .hole-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
@@ -1215,6 +1217,7 @@ label.check input { width: 20px; height: 20px; accent-color: var(--mint); }
 .pl-acts { display: flex; gap: 6px; align-items: center; flex: none; }
 .pl-acts .tag { white-space: nowrap; }
 .tag.gold { color: var(--gold); border-color: var(--gold-line); }
+.tag.mint { color: var(--mint); border-color: rgba(121,198,160,.4); }
 #find-q { width: 100%; margin-top: 8px; }
 .notes { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
 .notes li { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: .88rem; }
@@ -1273,8 +1276,11 @@ a.fam-head .chev { width: 20px; height: 20px; color: var(--text-3); flex: none; 
 .section-h { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 1rem; margin: 18px 2px 8px; color: var(--text-2); letter-spacing: .02em; }
 .section-h .i { width: 16px; height: 16px; color: var(--gold); align-self: center; }
 .section-h small { font-size: .8rem; font-weight: 500; color: var(--text-3); }
-.featured .section-h { color: var(--gold); margin-top: 12px; }
-.family-card.is-featured { box-shadow: inset 0 0 0 1px var(--gold-line), var(--shadow); background: linear-gradient(160deg, rgba(230,194,122,.09), transparent 55%), var(--surface); }
+/* Permanent Official Courses wear mint (the Tour's limited-time championships use gold, silver and copper). */
+.official .family-card { border-left: 3px solid rgba(121,198,160,.55); }
+.official .course-ico { color: var(--mint); background: var(--mint-soft); }
+.anytime { display: inline-flex; align-items: center; gap: 4px; margin: 2px 0 4px; padding: 1px 8px; border-radius: 999px; font-size: .7rem; font-weight: 600; letter-spacing: .02em; color: var(--mint); background: var(--mint-soft); border: 1px solid rgba(121,198,160,.35); }
+.anytime .i { width: 12px; height: 12px; }
 .len-play em { display: block; font-style: normal; font-size: .8rem; font-weight: 500; opacity: .8; }
 .len-play.timed { border-color: rgba(121,198,160,.4); }
 .timed-note { display: flex; gap: 10px; align-items: flex-start; border-color: rgba(121,198,160,.35); }
@@ -1444,15 +1450,12 @@ button.settings-link { width: 100%; text-align: left; }
 .tour-emblem .te-hole { fill: #16241d; }
 .tour-emblem .te-mark { fill: var(--metal, var(--brand-gold)); font: 700 21px var(--font); letter-spacing: -.5px; }
 .major { --metal: #e6c27a; }
-.premium { --metal: #cfd6d9; }
-.recurring { --metal: #c99366; }
-.dynamic { --metal: #79c6a0; }
+.annual { --metal: #cfd6d9; }
+.special { --metal: #b9876a; } /* muted copper; mint stays for permanent Official Courses */
 
 .tour-tile { position: relative; overflow: hidden; margin: 0 0 14px; padding: 18px 18px 16px; border-radius: 20px; color: var(--white);
   background: radial-gradient(130% 120% at 100% 0%, rgba(230,194,122,.2), transparent 55%), linear-gradient(165deg, #22342b, #141d18 75%);
   border: 1px solid rgba(230,194,122,.45); box-shadow: 0 1px 0 rgba(245,242,233,.06) inset, 0 10px 26px rgba(0,0,0,.25); }
-.tour-tile::after { content: ""; position: absolute; inset: auto 0 0 0; height: 7px; opacity: .35;
-  background: repeating-linear-gradient(90deg, var(--metal) 0 9px, transparent 9px 15px); }
 .tour-tile.major { border-color: #e6c27a; background: radial-gradient(130% 120% at 100% 0%, rgba(230,194,122,.32), transparent 55%), linear-gradient(165deg, #263a2f, #121a15 75%);
   box-shadow: 0 0 0 1px rgba(230,194,122,.25), 0 12px 32px rgba(230,194,122,.12); }
 .tt-head { display: flex; gap: 14px; align-items: flex-start; }
@@ -1506,10 +1509,17 @@ button.settings-link { width: 100%; text-align: left; }
 .tc-row.major { background: radial-gradient(120% 140% at 100% 0%, rgba(230,194,122,.1), transparent 55%), var(--surface); }
 .tc-row.is-live { border-color: var(--metal); }
 .tc-row b { display: block; }
+a.tc-row, a.tm-cal, a.tour-next { color: inherit; text-decoration: none; }
+a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-cal:focus-visible, a.tour-next:focus-visible { border-color: var(--metal, var(--gold-line)); background-color: var(--surface-2); }
+.tour-majors-title { margin: 14px 0 0; color: var(--brand-gold); }
+.tm-cal .tm-state { color: var(--brand-gold); font-size: .72rem; }
+.tour-soon { display: flex; gap: 12px; align-items: flex-start; }
+.tour-soon p { margin: 4px 0 0; }
+.tour-soon > .i { color: var(--brand-gold); flex: none; }
 .tc-row small { color: var(--text-3); }
 .tc-row small a { color: var(--text-2); }
 .tc-state { font-size: .75rem; white-space: nowrap; color: var(--text-3); }
-.tc-state.live { color: var(--mint); font-weight: 600; }
+.tc-state.live { color: var(--brand-gold); font-weight: 600; }
 
 .majors-strip { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .majors-strip li { display: grid; justify-items: center; text-align: center; gap: 2px; padding: 10px 4px; border-radius: 12px; background: var(--surface-2); border: 1px dashed var(--line-strong); opacity: .6; }

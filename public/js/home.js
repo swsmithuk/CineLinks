@@ -108,22 +108,22 @@ export function homeScreen() {
     ${tourTile()}
     ${newcomer ? how : ""}
     <nav class="modes" aria-label="Play">
-      <button class="mode-tile featured" data-home="quick">
-        <span class="mt-icon">${icon("zap")}</span><b>Practice</b><small>Play a single hole</small></button>
+      <button class="mode-tile" data-home="quick">
+        <span class="mt-icon">${icon("zap")}</span><b>Practice</b><small><span>Sharpen your skills</span><span>one hole at a time</span></small></button>
       <a class="mode-tile" href="/golf" data-link>
-        <span class="mt-icon">${icon("flag")}</span><b>Solo Round</b><small>Play 9 or 18 holes</small></a>
+        <span class="mt-icon">${icon("flag")}</span><b>Solo Round</b><small><span>Play 9 or 18 holes</span><span>at your own pace</span></small></a>
       <a class="mode-tile" href="/friends" data-link>
-        <span class="mt-icon">${icon("users")}</span><b>Play with Friends</b><small>Play and compete together</small></a>
+        <span class="mt-icon">${icon("users")}</span><b>Play with Friends</b><small><span>Play together now</span><span>or in your own time</span></small></a>
       <a class="mode-tile" href="/join" data-link>
-        <span class="mt-icon">${icon("ticket")}</span><b>Join a Game</b><small>Enter a game code</small></a>
-      <a class="mode-tile comp" href="/official" data-link id="official-link">
-        <span class="mt-icon">${icon("badge-check")}</span><b>Official Courses</b><small>12 championships</small></a>
+        <span class="mt-icon">${icon("ticket")}</span><b>Join a Game</b><small><span>Join an existing game</span><span>using a game code</span></small></a>
+      <a class="mode-tile" href="/official" data-link id="official-link">
+        <span class="mt-icon">${icon("badge-check")}</span><b>Official Courses</b><small><span>Play themed courses</span><span>whenever you like</span></small></a>
       <a class="mode-tile" href="/courses/mine" data-link id="my-courses">
-        <span class="mt-icon">${icon("map")}</span><b>My Courses</b><small>Create and share courses</small></a>
+        <span class="mt-icon">${icon("map")}</span><b>My Courses</b><small><span>Create, save and share</span><span>your own courses</span></small></a>
       ${accountsEnabled() ? `<a class="mode-tile" href="/clubhouse" data-link id="clubhouse-link">
-        <span class="mt-icon">${icon("circle-user")}</span><b>Clubhouse</b><small>Friends and challenges</small><span class="count tile-badge" id="club-badge" hidden></span></a>` : ""}
-      <a class="mode-tile comp" href="/leaderboards" data-link id="leaderboards-link">
-        <span class="mt-icon">${icon("list-ordered")}</span><b>Leaderboards</b><small>Rankings and records</small></a>
+        <span class="mt-icon">${icon("circle-user")}</span><b>Clubhouse</b><small><span>Connect with friends</span><span>and groups</span></small><span class="count tile-badge" id="club-badge" hidden></span></a>` : ""}
+      <a class="mode-tile" href="/leaderboards" data-link id="leaderboards-link">
+        <span class="mt-icon">${icon("list-ordered")}</span><b>Leaderboards</b><small><span>Compare your scores</span><span>with other players</span></small></a>
     </nav>
     ${newcomer ? "" : how}
   </section>`;

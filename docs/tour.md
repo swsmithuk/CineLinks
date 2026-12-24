@@ -4,14 +4,21 @@ The Tour is a programme of limited-time championships that runs all year. Each c
 
 Daily Challenge, Weekly Challenge and Official Courses are unchanged and separate.
 
-## Tiers
+## Categories
 
-| Tier | Trophy | Points multiplier | 2027 |
+Colours identify the categories; they aren't part of the names. Mint green is kept for the permanent Official Courses.
+
+| Category | Colour | Points multiplier | 2027 |
 |---|---|---|---|
-| Major | Gold (one trophy per Major) | ×4 | 4 |
-| Premium Recurring | Silver | ×3 | 4 |
-| Recurring | Bronze | ×2 | 8 |
-| Dynamic | Event trophy | ×1 | 8 |
+| Major | Champagne gold (one trophy per Major) | ×4 | 4 |
+| Annual Championship | Silver | ×2 | 12 |
+| Special Event | Muted bronze/copper | ×1 | 8 |
+
+Points already awarded are never recalculated: a change of multiplier applies to championships that close afterwards.
+
+Every championship has a page (`/tour/<id>`, for example `/tour/british-open-2027`), opened from the calendar, the Majors and History. Before it starts the page shows the description, dates, countdown, difficulty, clock and lengths, but no way to play. While live it has entry, the leaderboards and sharing; once completed, the winners, final standings and the player's own results.
+
+**No rehearsal.** No hole repeats a start–target pairing that could be played before it: none from a permanent Official or Weekly course, none from an earlier championship, and the 9- and 18-hole courses of a championship share none. The build enforces this and a unit test checks it.
 
 Every year gets a new edition of each championship, with new codes and new courses. Past editions, results and trophies are kept.
 
@@ -40,7 +47,7 @@ Points are configurable in `public.tour_config` (Supabase):
 |---|---|---|---|---|---|---|---|---|
 | Points | 100 | 80 | 65 | 55 | 45 | 30 | 20 | 10 |
 
-The points are multiplied by the tier. Players who share a place get the full points for that place; the next player's place skips accordingly (rank 1, 1, 3).
+The points are multiplied by the category multiplier. Players who share a place get the full points for that place; the next player's place skips accordingly (rank 1, 1, 3).
 
 Points are written once, when a championship is settled (`tour_settle`), so they can't be awarded twice. To change the table for championships that haven't been settled yet:
 
@@ -111,31 +118,32 @@ Each edition has a 9-hole and an 18-hole course, built from the theme's eligible
 
 Eligibility uses only verified data: the game's film casts, curated actor lists and Wikidata (CC0). No film credits, awards, birthdays or nationalities are invented.
 
-## Replacing a Dynamic championship
+## Replacing a Special Event
 
-Dynamic championships are prepopulated with a validated fallback. To replace one, for example with a topical event:
+Special Events are prepopulated with a validated fallback. To replace one, for example with a topical event:
 
 1. Edit `data/tour-calendar.json` and add an entry to `"replacements"`:
 
    ```json
    {
-     "slot": "2027-07-01",
+     "slot": "2027-06-01",
      "name": "The Summer Spectacular",
      "abbr": "SSP",
      "description": "Blockbusters of the summer.",
      "theme": "blockbuster",
      "difficulty": "medium",
      "timer": 90,
-     "from": "2027-07-01",
-     "to": "2027-07-10"
+     "from": "2027-06-01",
+     "to": "2027-06-10"
    }
    ```
 
-   - `slot` is the start date of a Dynamic slot that hasn't started.
+   - `slot` is the start date of a Special Event slot that hasn't started.
    - `abbr` is three new letters or digits, without I, O, 0 or 1.
    - `theme` names one of the themes in the file (or give your own `"rule"`, with a `"label"`, instead).
    - Actor eligibility follows the theme's rule.
    - `timer` is 30, 60, 90 or 120.
+   - `detail` is optional: the longer description shown on the championship page.
    - `from` and `to` (the last day, inclusive) are optional. They must start on the slot's first day or end on its last day, and the fallback keeps the rest of the slot.
 
 2. Run `npm run tour:build`. It validates the replacement. If the replacement can't produce valid courses, or breaks a rule, it is ignored with a warning and the validated fallback stays.

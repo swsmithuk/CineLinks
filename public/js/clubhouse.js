@@ -3,7 +3,7 @@
 // act only as the signed-in player; challenges reuse the existing game flows
 // (challenge links, courses and live rooms), never a parallel game system.
 import { profileMajors, tourName, tourTrophyName } from "./tour.js";
-import { $, app, esc, icon, modal, navigate, store, toast, topbar, toPar, meta } from "./core.js";
+import { $, app, esc, icon, modal, navigate, store, toast, topbar, toPar, meta , courseTitle } from "./core.js";
 import { accountsEnabled, myUsername, rpcCall, signedIn } from "./account.js";
 import { achievements, rank } from "./stats.js";
 import { challengeUrl, shareSheet, track } from "./share.js";
@@ -127,7 +127,7 @@ function ago(at) {
 function challengeLabel(c) {
   const p = c.payload;
   if (c.kind === "quick") return `${p.s} → ${p.t} · par ${p.p}`;
-  if (c.kind === "course") return `${p.name || p.code}`;
+  if (c.kind === "course") return `${courseTitle(p.code, p.name)}`;
   return `${p.mode || "Live game"} · room ${p.code}`;
 }
 function challengeRow(c) {

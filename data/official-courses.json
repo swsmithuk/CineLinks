@@ -3,9 +3,9 @@
  "families": [
   {
    "id": "hollywood",
-   "name": "The Hollywood Open",
+   "name": "Hollywood Hills",
    "icon": "star",
-   "description": "Modern Hollywood's biggest names. The championship every player starts with.",
+   "description": "Modern Hollywood's biggest names. The course every player starts with.",
    "difficulty": "medium",
    "codes": {
     "9": "HLLYW9",
@@ -14,7 +14,7 @@
   },
   {
    "id": "english",
-   "name": "The English Open",
+   "name": "English Links",
    "icon": "crown",
    "description": "English stars, from Ealing comedies to Bond, Potter and beyond.",
    "difficulty": "medium",
@@ -25,7 +25,7 @@
   },
   {
    "id": "american",
-   "name": "The American Open",
+   "name": "American National",
    "icon": "flag",
    "description": "American screen legends from every era of the movies.",
    "difficulty": "medium",
@@ -36,7 +36,7 @@
   },
   {
    "id": "australian",
-   "name": "The Australian Open",
+   "name": "Australian Dunes",
    "icon": "tree-palm",
    "description": "Australia's finest, from Errol Flynn to the Hemsworths. A tough draw.",
    "difficulty": "hard",
@@ -47,7 +47,7 @@
   },
   {
    "id": "comedy",
-   "name": "Comedy Masters",
+   "name": "Comedy Greens",
    "icon": "drama",
    "description": "Comedy legends. Laughs guaranteed, birdies not.",
    "difficulty": "easy",
@@ -62,7 +62,7 @@
   },
   {
    "id": "action",
-   "name": "The Action Championship",
+   "name": "Action Ridge",
    "icon": "swords",
    "description": "Explosions, car chases and one-liners.",
    "difficulty": "medium",
@@ -77,7 +77,7 @@
   },
   {
    "id": "golden-era",
-   "name": "The Golden Era Classic",
+   "name": "Golden Era Golf Club",
    "icon": "clapperboard",
    "description": "Hollywood's golden age and the classics that followed. A real test of film history.",
    "difficulty": "hard",
@@ -88,7 +88,7 @@
   },
   {
    "id": "academy",
-   "name": "The Academy Invitational",
+   "name": "Academy Oaks",
    "icon": "trophy",
    "description": "Every actor on the card has won an Academy Award.",
    "difficulty": "hard",
@@ -99,7 +99,7 @@
   },
   {
    "id": "superhero",
-   "name": "The Superhero Open",
+   "name": "Superhero Heights",
    "icon": "zap",
    "description": "Capes, masks and shared universes.",
    "difficulty": "medium",
@@ -110,7 +110,7 @@
   },
   {
    "id": "nineties",
-   "name": "The 90s Classic",
+   "name": "Nineties Grove",
    "icon": "music",
    "description": "The stars who filled the video shop shelves in the 1990s.",
    "difficulty": "medium",
@@ -121,7 +121,7 @@
   },
   {
    "id": "horror",
-   "name": "The Horror Open",
+   "name": "Haunted Hollow",
    "icon": "ghost",
    "description": "Scream queens, monsters and the actors who survived them.",
    "difficulty": "hard",
@@ -132,7 +132,7 @@
   },
   {
    "id": "festive",
-   "name": "The Festive Invitational",
+   "name": "Festive Pines",
    "icon": "snowflake",
    "description": "Christmas classics, from It's a Wonderful Life to Elf.",
    "difficulty": "easy",
@@ -146,8 +146,8 @@
   {
    "code": "HLLYW9",
    "kind": "generated",
-   "name": "The Hollywood Open",
-   "description": "Modern Hollywood's biggest names. The championship every player starts with.",
+   "name": "Hollywood Hills",
+   "description": "Modern Hollywood's biggest names. The course every player starts with.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
@@ -221,8 +221,8 @@
   {
    "code": "HLLYWD",
    "kind": "generated",
-   "name": "The Hollywood Open",
-   "description": "Modern Hollywood's biggest names. The championship every player starts with.",
+   "name": "Hollywood Hills",
+   "description": "Modern Hollywood's biggest names. The course every player starts with.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
    "settings": {
@@ -350,7 +350,7 @@
   {
    "code": "BRTSHN",
    "kind": "generated",
-   "name": "The English Open",
+   "name": "English Links",
    "description": "English stars, from Ealing comedies to Bond, Potter and beyond.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -425,7 +425,7 @@
   {
    "code": "ENGLSH",
    "kind": "generated",
-   "name": "The English Open",
+   "name": "English Links",
    "description": "English stars, from Ealing comedies to Bond, Potter and beyond.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -554,7 +554,7 @@
   {
    "code": "AMERC9",
    "kind": "generated",
-   "name": "The American Open",
+   "name": "American National",
    "description": "American screen legends from every era of the movies.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -629,7 +629,7 @@
   {
    "code": "AMERCA",
    "kind": "generated",
-   "name": "The American Open",
+   "name": "American National",
    "description": "American screen legends from every era of the movies.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -758,7 +758,7 @@
   {
    "code": "AUSSY9",
    "kind": "generated",
-   "name": "The Australian Open",
+   "name": "Australian Dunes",
    "description": "Australia's finest, from Errol Flynn to the Hemsworths. A tough draw.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -833,7 +833,7 @@
   {
    "code": "AUSSYS",
    "kind": "generated",
-   "name": "The Australian Open",
+   "name": "Australian Dunes",
    "description": "Australia's finest, from Errol Flynn to the Hemsworths. A tough draw.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -962,7 +962,7 @@
   {
    "code": "LAUGHS",
    "kind": "generated",
-   "name": "Comedy Masters",
+   "name": "Comedy Greens",
    "description": "Comedy legends. Laughs guaranteed, birdies not.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -1037,7 +1037,7 @@
   {
    "code": "GAGREL",
    "kind": "generated",
-   "name": "Comedy Masters",
+   "name": "Comedy Greens",
    "description": "Comedy legends. Laughs guaranteed, birdies not.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -1166,7 +1166,7 @@
   {
    "code": "QWKGAG",
    "kind": "generated",
-   "name": "Comedy Masters: Against the Clock",
+   "name": "Comedy Greens: Against the Clock",
    "description": "The 9-hole course with 60 seconds a hole. Its own leaderboard.",
    "creator": "6° to the pin",
    "createdAt": 1797984000000,
@@ -1241,7 +1241,7 @@
   {
    "code": "STUNT9",
    "kind": "generated",
-   "name": "The Action Championship",
+   "name": "Action Ridge",
    "description": "Explosions, car chases and one-liners.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -1316,7 +1316,7 @@
   {
    "code": "STUNTS",
    "kind": "generated",
-   "name": "The Action Championship",
+   "name": "Action Ridge",
    "description": "Explosions, car chases and one-liners.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -1445,7 +1445,7 @@
   {
    "code": "STNTRS",
    "kind": "generated",
-   "name": "The Action Championship: Against the Clock",
+   "name": "Action Ridge: Against the Clock",
    "description": "The 9-hole course with 120 seconds a hole. Its own leaderboard.",
    "creator": "6° to the pin",
    "createdAt": 1797984000000,
@@ -1520,7 +1520,7 @@
   {
    "code": "CLASSC",
    "kind": "generated",
-   "name": "The Golden Era Classic",
+   "name": "Golden Era Golf Club",
    "description": "Hollywood's golden age and the classics that followed. A real test of film history.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -1595,7 +1595,7 @@
   {
    "code": "GLDERA",
    "kind": "generated",
-   "name": "The Golden Era Classic",
+   "name": "Golden Era Golf Club",
    "description": "Hollywood's golden age and the classics that followed. A real test of film history.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -1724,7 +1724,7 @@
   {
    "code": "AWARD9",
    "kind": "generated",
-   "name": "The Academy Invitational",
+   "name": "Academy Oaks",
    "description": "Every actor on the card has won an Academy Award.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -1799,7 +1799,7 @@
   {
    "code": "AWARDS",
    "kind": "generated",
-   "name": "The Academy Invitational",
+   "name": "Academy Oaks",
    "description": "Every actor on the card has won an Academy Award.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -1928,7 +1928,7 @@
   {
    "code": "SUPERH",
    "kind": "generated",
-   "name": "The Superhero Open",
+   "name": "Superhero Heights",
    "description": "Capes, masks and shared universes.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -2003,7 +2003,7 @@
   {
    "code": "CAPEDS",
    "kind": "generated",
-   "name": "The Superhero Open",
+   "name": "Superhero Heights",
    "description": "Capes, masks and shared universes.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -2132,7 +2132,7 @@
   {
    "code": "DECADE",
    "kind": "generated",
-   "name": "The 90s Classic",
+   "name": "Nineties Grove",
    "description": "The stars who filled the video shop shelves in the 1990s.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -2207,7 +2207,7 @@
   {
    "code": "VHSTPE",
    "kind": "generated",
-   "name": "The 90s Classic",
+   "name": "Nineties Grove",
    "description": "The stars who filled the video shop shelves in the 1990s.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -2336,7 +2336,7 @@
   {
    "code": "SCARES",
    "kind": "generated",
-   "name": "The Horror Open",
+   "name": "Haunted Hollow",
    "description": "Scream queens, monsters and the actors who survived them.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -2411,7 +2411,7 @@
   {
    "code": "CREEPS",
    "kind": "generated",
-   "name": "The Horror Open",
+   "name": "Haunted Hollow",
    "description": "Scream queens, monsters and the actors who survived them.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -2540,7 +2540,7 @@
   {
    "code": "FESTVE",
    "kind": "generated",
-   "name": "The Festive Invitational",
+   "name": "Festive Pines",
    "description": "Christmas classics, from It's a Wonderful Life to Elf.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,
@@ -2615,7 +2615,7 @@
   {
    "code": "YULETD",
    "kind": "generated",
-   "name": "The Festive Invitational",
+   "name": "Festive Pines",
    "description": "Christmas classics, from It's a Wonderful Life to Elf.",
    "creator": "6° to the pin",
    "createdAt": 1797897600000,

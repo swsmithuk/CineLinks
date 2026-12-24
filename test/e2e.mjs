@@ -1290,6 +1290,11 @@ async function homeAndShare() {
   assert.deepEqual(grid.map((g) => g[0]), ["Practice", "Solo Round", "Play with Friends", "Join a Game", "Official Courses", "My Courses", ...(grid.length === 8 ? ["Clubhouse"] : []), "Leaderboards"]);
   assert.equal(new Set(grid.map((g) => g[1])).size, 1, "every card the same height");
   assert.equal(new Set(grid.map((g) => g[2])).size, 2, "two columns");
+  // Two-line descriptions, every line shown in full, and one muted mint for every icon.
+  const tiles = await p.page.$$eval(".modes .mode-tile", (els) => els.map((e) => ({ lines: [...e.querySelectorAll("small span")].map((x) => [x.textContent, x.scrollWidth <= x.clientWidth + 1]), color: getComputedStyle(e.querySelector(".mt-icon")).color })));
+  assert.ok(tiles.every((t) => t.lines.length === 2 && t.lines.every(([, fits]) => fits)), JSON.stringify(tiles.map((t) => t.lines)));
+  assert.deepEqual(tiles[0].lines.map((l) => l[0]), ["Sharpen your skills", "one hole at a time"]);
+  assert.equal(new Set(tiles.map((t) => t.color)).size, 1, "every icon the same colour");
   await shot(p, "01-home", false);
   await p.page.click("#my-courses");
   await p.page.waitForSelector(".my-courses .empty");
@@ -1446,7 +1451,7 @@ async function sharing() {
   await p.page.waitForSelector("#leaderboard .len-switch");
   await p.page.click("#leaderboard .len-switch a:has-text('18 holes')");
   await p.page.waitForSelector(".course-hero :text('HLLYWD')");
-  assert.match(await text(p, ".course-hero"), /Official course[\s\S]*The Hollywood Open[\s\S]*6° to the pin/i);
+  assert.match(await text(p, ".course-hero"), /Official course[\s\S]*Hollywood Hills[\s\S]*Play anytime[\s\S]*6° to the pin/i);
   const info = await (await fetch(BASE + "/api/courses/HLLYWD")).json();
   assert.equal(info.holeCount, 18);
   assert.equal(info.holes, null, "actors stay hidden");
@@ -1458,7 +1463,7 @@ async function sharing() {
   assert.ok(html.includes(`content="${BASE}/img/og.jpg?v=`), "absolute preview image");
   const evil = await (await fetch(BASE + "/q?s=%3Cscript%3E&t=x&p=5")).text();
   assert.ok(!evil.includes("<script>") && evil.includes("6° to the pin · Connect the stars. Beat the par."), "unknown names never reach the preview");
-  assert.match(await (await fetch(BASE + "/c/HLLYWD")).text(), /The Hollywood Open · 6° to the pin/);
+  assert.match(await (await fetch(BASE + "/c/HLLYWD")).text(), /Hollywood Hills · 6° to the pin/);
   assert.match(await (await fetch(BASE + "/daily/1")).text(), /Daily Challenge #1/);
   assert.equal((await fetch(BASE + "/api/event", { method: "POST", body: JSON.stringify({ type: "open", src: "challenge" }) })).status, 200);
   assert.equal((await fetch(BASE + "/api/event", { method: "POST", body: JSON.stringify({ type: "open", src: "me@x.com" }) })).status, 400);
@@ -1965,6 +1970,7 @@ async function library() {
   const l = await player("Lib");
   // Filters in the agreed order; the search field is labelled and has real width beside Sort.
   await l.page.goto(BASE + "/courses/mine");
+  await l.page.waitForSelector("#my-filter button");
   assert.deepEqual(await l.page.$$eval("#my-filter button", (b) => b.map((x) => x.textContent.trim())), ["All", "Favourites", "My Creations", "From Friends", "Played", "Drafts"]);
   assert.equal(await text(l, "label[for=mc-q]"), "Search");
   assert.ok((await l.page.$eval("#mc-q", (e) => e.getBoundingClientRect().width)) > 150, "search field is usable");
@@ -2136,11 +2142,12 @@ async function competition() {
   const off = (meta.official ?? []).reduce((m, c) => ((m[c.code] = c), m), {});
   assert.equal(await count(guest, ".family-card .len, [data-seg=olen]"), 0);
   assert.deepEqual(await guest.page.$$eval(`${H} .len-pill`, (els) => els.map((e) => e.innerText.replace(/\s+/g, " ").trim())), [`9 HOLES Par ${off[f0.codes["9"]].par}`, `18 HOLES Par ${off[f0.codes["18"]].par}`]);
-  // Featured: today's seasonal pick, shown once above the list (never repeated in it); the rest easiest first.
-  if (meta.featured) {
-    assert.equal(await count(guest, `.featured [data-family="${meta.featured.family}"]`), 1);
-    assert.equal(await count(guest, `#fam-list [data-family="${meta.featured.family}"]`), 0);
-  }
+  // No Featured section: every permanent course is listed once, under "All courses", each marked "Play anytime".
+  assert.equal(await count(guest, ".official .featured"), 0);
+  assert.equal(await count(guest, "#fam-list .family-card"), meta.families.length);
+  assert.equal(await count(guest, "#fam-list .anytime"), meta.families.length);
+  assert.match(await text(guest, ".official"), /All courses/);
+  assert.doesNotMatch(await text(guest, ".official"), /All championships|Featured/);
   assert.equal(await count(guest, ".official #weekly-card, .official .weekly-card"), 0, "the Weekly Challenge stays on Home, not repeated here");
   const order = await guest.page.$$eval("#fam-list .family-card [data-family]", (els) => els.map((e) => e.dataset.family));
   const rank = { easy: 0, medium: 1, hard: 2 };
@@ -2196,7 +2203,7 @@ async function competition() {
   assert.equal(new URL(await guest.page.$eval("#weekly-tile", (a) => a.href)).pathname, new URL(wkRoom).pathname);
   await guest.page.click("#weekly-tile");
   await guest.page.waitForURL(wkRoom);
-  step("Official Courses: Featured first, then Easy to Hard; par pills; timed version; unfinished rounds and the weekly round continue");
+  step("Official Courses: all courses, Easy to Hard, Play anytime; par pills; timed version; unfinished rounds and the weekly round continue");
   await guest.page.goto(BASE + "/");
   await guest.page.click("#leaderboards-link");
   await guest.page.waitForSelector("#lb-body .card");
@@ -2460,6 +2467,61 @@ async function tour() {
     await g.ctx.close();
   }
   step("Home order Daily, Weekly, Tour; four tabs readable on mobile and desktop; no actors in the calendar");
+
+  // Calendar: the three categories, the 6° Majors (clickable), and a season shared across tabs.
+  const cg = await player("TourCal");
+  const y = d.years.find((x) => x > d.year) ?? d.year;
+  await cg.page.goto(BASE + `/tour?tab=calendar&year=${y}`);
+  await cg.page.waitForSelector(".tour-majors-cal");
+  const cal = await text(cg, "#tour-body");
+  assert.match(cal, /The 6° Majors/);
+  assert.match(cal, /Major[\s\S]*Annual Championship[\s\S]*Special Event/);
+  assert.doesNotMatch(cal, /Premium|Recurring|Dynamic|Finished/);
+  assert.equal(await count(cg, "a.tm-cal"), 4);
+  assert.ok((await count(cg, ".tour-cal a.tc-row")) >= 24);
+  assert.match(cal, /Starts in \d+ days/);
+  await cg.page.click("[data-seg=tab] [data-value='standings']");
+  await cg.page.waitForSelector("[data-tour-year]");
+  assert.equal(await cg.page.$eval("[data-tour-year]", (x) => x.value), String(y), "the season carries to Standings");
+  await cg.page.click("[data-seg=tab] [data-value='history']");
+  await cg.page.waitForSelector("[data-tour-hyear]");
+  assert.equal(await cg.page.$eval("[data-tour-hyear]", (x) => x.value), String(y), "and to History");
+  assert.equal(await count(cg, "[data-tour-tier] option"), 4);
+  await cg.page.click("[data-seg=tab] [data-value='calendar']");
+  await cg.page.waitForSelector(".tour-majors-cal");
+  assert.match(await text(cg, ".tour-cal"), new RegExp(String(y)) ) ;
+  // Every championship of the season has its page: upcoming ones show what's coming but can't be played.
+  const season = (await (await fetch(BASE + `/api/tour?year=${y}`)).json()).editions.filter((x) => x.year === y);
+  for (const ev of season) {
+    await cg.page.goto(BASE + `/tour/${ev.id}`);
+    await cg.page.waitForFunction(() => !/Loading…/.test(document.querySelector("#tour-body")?.innerText ?? "Loading…"));
+    const body = await text(cg, "#tour-body");
+    assert.match(body, new RegExp(`(Major|Annual Championship|Special Event)[\\s\\S]*${ev.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i"));
+    assert.match(body, /9 holes \(par \d+\) or 18 holes \(par \d+\)/);
+    if (ev.startsAt > Date.now()) {
+      assert.match(body, /Starts (in|tomorrow)/);
+      assert.equal(await count(cg, "[data-tour-play]"), 0, `${ev.id}: no early access`);
+    }
+  }
+  await shot(cg, "98-tour-event-upcoming");
+  // A completed championship: its page shows the results instead (the clock moved on past its end).
+  const done = season[0];
+  await cg.page.route("**/api/tour?year=*", async (route) => {
+    const r = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...r, now: done.endsAt + 86_400_000 } });
+  });
+  await cg.page.goto(BASE + `/tour/${done.id}`);
+  await cg.page.waitForSelector("#tour-final .card, #tour-final .notice");
+  assert.match(await text(cg, "#tour-body"), /Completed[\s\S]*(Final standings|Play 9 holes \(unranked\))/);
+  assert.equal(await count(cg, "[data-tour-play][data-unranked='1']"), 2);
+  await shot(cg, "99-tour-event-completed");
+  await cg.ctx.close();
+  // The live championship's page is the Live view.
+  const lg = await player("TourLivePage");
+  await lg.page.goto(BASE + `/tour/${e.id}`);
+  await lg.page.waitForSelector(".tour-len button[data-tour-play]");
+  await lg.ctx.close();
+  step("calendar: three categories, the 6° Majors, Starts in X days, one season across tabs; every championship page; completed and live pages");
 
   // A guest plays unranked, after the clock is disclosed.
   const guest = await player("TourGuest");

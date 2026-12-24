@@ -208,7 +208,7 @@ export function achievements() {
     // Records and new connections are provisional until connections are verified.
     ["trophy", "Record setter", "Set a community record (provisional until verified)", (rec.recordsSet ?? 0) >= 1],
     ["sparkles", "Trailblazer", "Discover a connection nobody had found (provisional until verified)", (rec.newConnections ?? 0) >= 1],
-    ["map", "Grand tour", "Finish every official championship (9 or 18 holes)", (meta.families ?? []).length > 0 && meta.families.every((f) => s.official.includes(f.codes["9"]) || s.official.includes(f.codes["18"]))],
+    ["map", "Grand tour", "Finish every Official Course (9 or 18 holes)", (meta.families ?? []).length > 0 && meta.families.every((f) => s.official.includes(f.codes["9"]) || s.official.includes(f.codes["18"]))],
     // Awarded by the server when the Weekly Challenge closes.
     ["award", "Weekly Champion", "Win a Weekly Challenge", false],
     // The 6° Tour: awarded by the server when championships and seasons close.

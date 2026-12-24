@@ -21,7 +21,8 @@ export interface Edition {
   championship: string;
   year: number;
   name: string;
-  tier: 1 | 2 | 3 | 4;
+  tier: 1 | 2 | 3; // 1 Major, 2 Annual Championship, 3 Special Event
+  detail?: string;
   major?: string;
   description: string;
   theme: string;

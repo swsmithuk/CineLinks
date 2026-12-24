@@ -40,12 +40,12 @@ insert into public.friendships (requester, addressee, status) values (:A, :B, 'a
 
 -- ---------- Calendar sync: frozen once started ----------
 select pg_temp.event('TLVAC9', 1, 'academy', 2026, now() - interval '1 day', now() + interval '1 day');
-select pg_temp.ok(public.tour_sync(jsonb_build_array(jsonb_build_object('code', 'TLVAC9', 'edition', 'x', 'championship', 'x', 'name', 'Changed', 'tier', 4,
+select pg_temp.ok(public.tour_sync(jsonb_build_array(jsonb_build_object('code', 'TLVAC9', 'edition', 'x', 'championship', 'x', 'name', 'Changed', 'tier', 3,
   'year', 2026, 'holes', 9, 'par', 40, 'timer', 30, 'starts_at', now() + interval '1 day', 'ends_at', now() + interval '2 days'))) = 0
   and (select name = 'Test TLVAC9' and timer = 90 from public.tour_events where code = 'TLVAC9'), 'a started championship is frozen (name, dates, timer)');
-select pg_temp.ok(public.tour_sync(jsonb_build_array(jsonb_build_object('code', 'TFUTR9', 'edition', 'f', 'championship', 'f', 'name', 'Future', 'tier', 3,
+select pg_temp.ok(public.tour_sync(jsonb_build_array(jsonb_build_object('code', 'TFUTR9', 'edition', 'f', 'championship', 'f', 'name', 'Future', 'tier', 2,
   'year', 2027, 'holes', 9, 'par', 45, 'timer', 90, 'starts_at', now() + interval '10 days', 'ends_at', now() + interval '20 days'))) = 1, 'a future championship is added');
-select pg_temp.ok(public.tour_sync(jsonb_build_array(jsonb_build_object('code', 'TFUTR9', 'edition', 'f', 'championship', 'f', 'name', 'Replaced', 'tier', 4,
+select pg_temp.ok(public.tour_sync(jsonb_build_array(jsonb_build_object('code', 'TFUTR9', 'edition', 'f', 'championship', 'f', 'name', 'Replaced', 'tier', 3,
   'year', 2027, 'holes', 9, 'par', 44, 'timer', 60, 'starts_at', now() + interval '10 days', 'ends_at', now() + interval '20 days'))) = 1, 'a future championship can be updated');
 select pg_temp.ok((select name = 'Replaced' and timer = 60 from public.tour_events where code = 'TFUTR9'), 'a championship can be replaced before it starts');
 
@@ -85,7 +85,7 @@ select pg_temp.event('TPAC59', 1, 'academy', 2025, '2025-03-10', '2025-04-01'),
        pg_temp.event('TPHL59', 1, 'hollywood', 2025, '2025-06-01', '2025-06-16'),
        pg_temp.event('TPBR59', 1, 'british', 2025, '2025-09-10', '2025-10-01'),
        pg_temp.event('TPLG59', 1, 'legends', 2025, '2025-12-01', '2025-12-16'),
-       pg_temp.event('TPCM59', 3, null, 2025, '2025-04-01', '2025-04-16');
+       pg_temp.event('TPCM59', 2, null, 2025, '2025-04-01', '2025-04-16');
 insert into public.tour_entries (user_id, code, room_code, entered_at) values
   (:A, 'TPAC59', 'RA1', '2025-03-11'), (:B, 'TPAC59', 'RB1', '2025-03-11'), (:D, 'TPAC59', 'RD1', '2025-03-11'),
   (:A, 'TPHL59', 'RA2', '2025-06-02'), (:B, 'TPHL59', 'RB2', '2025-06-02'),
@@ -138,13 +138,13 @@ select pg_temp.as_user(:D);
 select pg_temp.refused($$select public.tour_standings(2025, 9, 'league:00000000-0000-0000-0000-0000000f0002')$$, 'standings of a group you are not in');
 reset role;
 set role anon;
-select pg_temp.ok(jsonb_array_length(public.tour_history(2025)) = 5 and (public.tour_history(2025, 3) -> 0 -> 'winners' -> 1) is not null, 'history by year and tier, with shared winners');
+select pg_temp.ok(jsonb_array_length(public.tour_history(2025)) = 5 and (public.tour_history(2025, 2) -> 0 -> 'winners' -> 1) is not null, 'history by year and tier, with shared winners');
 select pg_temp.ok(jsonb_array_length(public.tour_majors('ann')) = 4, 'Major wins on a public profile');
 reset role;
 
 -- ---------- Configurable points ----------
 update public.tour_config set points = jsonb_set(points, '{multipliers,1}', '5');
-select pg_temp.ok(public.cl_tour_points(1, 1) = 500 and public.cl_tour_points(30, 4) = 10 and public.cl_tour_points(7, 2) = 90, 'points come from the configuration');
+select pg_temp.ok(public.cl_tour_points(1, 1) = 500 and public.cl_tour_points(30, 3) = 10 and public.cl_tour_points(7, 2) = 60 and public.cl_tour_points(1, 3) = 100, 'points come from the configuration');
 update public.tour_config set points = jsonb_set(points, '{multipliers,1}', '4');
 
 -- ---------- Announcements ----------

@@ -11,8 +11,10 @@ import { saveSession } from "./conn.js";
 import { shareSheet, track } from "./share.js";
 import { markPlayed } from "./courses.js";
 
-const TIER = { 1: "Major", 2: "Premium", 3: "Recurring", 4: "Dynamic" };
-const TIER_CLASS = { 1: "major", 2: "premium", 3: "recurring", 4: "dynamic" };
+// Three categories, told apart by colour: gold Majors, silver Annual Championships, bronze Special Events.
+const TIER = { 1: "Major", 2: "Annual Championship", 3: "Special Event" };
+const TIER_CLASS = { 1: "major", 2: "annual", 3: "special" };
+const aTier = (t) => `${t === 2 ? "an" : "a"} ${TIER[t]}`;
 const MAJORS = [
   ["academy", "The Academy Masters", "trophy"],
   ["hollywood", "The Hollywood Championship", "star"],
@@ -27,11 +29,12 @@ const rpc = (fn, args) => rpcCall(fn, args, !signedIn());
 
 // ---------- Data ----------
 let cache = null; // { at, data }
+let lastSkew = 0;
 /** The Tour calendar and live championship (cached for a minute). */
 export async function tourData(year = null, fresh = false) {
   if (!year && cache && !fresh && Date.now() - cache.at < 60_000) return cache.data;
   const data = await api(`/api/tour${year ? `?year=${year}` : ""}`);
-  data.skew = data.now - Date.now(); // the server's clock decides what's live
+  data.skew = lastSkew = data.now - Date.now(); // the server's clock decides what's live
   if (!year) cache = { at: Date.now(), data };
   return data;
 }
@@ -53,6 +56,20 @@ function left(ms) {
   const d = Math.floor(ms / DAY), h = Math.floor((ms % DAY) / 3_600_000), m = Math.floor((ms % 3_600_000) / 60_000);
   return d >= 2 ? `${d} days` : d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${Math.max(1, m)}m`;
 }
+/** "Starts in 12 days", "Starts tomorrow", "Starts in 5 hours". */
+function startsIn(ms) {
+  const d = Math.ceil(ms / DAY);
+  if (ms <= 0) return "Starting now";
+  if (ms < DAY) { const h = Math.ceil(ms / 3_600_000); return `Starts in ${h} hour${h > 1 ? "s" : ""}`; }
+  return d === 1 ? "Starts tomorrow" : `Starts in ${d} days`;
+}
+/** A friendly message for a board that couldn't load (the real error goes to the console). */
+function failed(el, what, retry) {
+  el.innerHTML = `<div class="notice row between"><span>${what} couldn't be loaded right now. Please try again shortly.</span><button class="small-btn" data-retry>${icon("rotate-cw")}Retry</button></div>`;
+  el.querySelector("[data-retry]").addEventListener("click", () => ((el.innerHTML = `<p class="muted center">Loading…</p>`), retry()));
+}
+const status = (e, t) => (e.endsAt <= t ? "completed" : e.startsAt <= t ? "live" : "upcoming");
+const lengthsText = (e) => `9 holes (par ${e.pars["9"]}) or 18 holes (par ${e.pars["18"]})`;
 const dates = (e) => {
   const a = new Date(e.startsAt), b = new Date(e.endsAt - DAY);
   const f = (x, y) => x.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(y ? { year: "numeric" } : {}), timeZone: "UTC" });
@@ -109,23 +126,29 @@ function tickEnds(d) {
 }
 
 // ---------- The Tour area ----------
-const state = { tab: "live", len: store.get("tour:len", "18"), scope: "global", year: null, tier: "" };
-export async function tourScreen() {
+// One season is shared by the Calendar, Standings and History tabs (and kept in the address).
+const state = { tab: "live", len: store.get("tour:len", "18"), scope: "global", year: null, allYears: false, tier: "", event: null };
+const tabUrl = () => (state.tab === "live" ? "/tour" : `/tour?tab=${state.tab}${state.year ? `&year=${state.year}` : ""}`);
+export async function tourScreen(eventId = null) {
   track("view", "tour");
   const q = new URLSearchParams(location.search);
+  state.event = eventId;
   if (["live", "calendar", "standings", "history"].includes(q.get("tab"))) state.tab = q.get("tab");
+  if (Number(q.get("year")) > 2000) state.year = Number(q.get("year"));
   if (!signedIn()) state.scope = "global";
+  const back = eventId ? `<a href="${state.tab === "live" ? "/tour?tab=calendar" : tabUrl()}" data-link class="home-btn" aria-label="Back to the Tour">${icon("chevron-left")}<span>Tour</span></a>` : "";
   app.innerHTML = `<section class="screen tour">
-    ${topbar({ center: '<span class="tb-title">The 6° Tour</span>' })}
-    <div class="tour-banner">${tourEmblem(1, "lg")}<div><p class="tt-eyebrow">The 6° Tour</p><p class="small muted">Limited-time championships, against the clock. Win Tour points and chase the four Majors.</p></div></div>
-    <div class="tour-tabs">${segmented("tab", ["live", "calendar", "standings", "history"], state.tab, (o) => ({ live: "Live", calendar: "Calendar", standings: "Standings", history: "History" })[o])}</div>
+    ${topbar({ center: '<span class="tb-title">The 6° Tour</span>', ...(back ? { left: back } : {}) })}
+    ${eventId ? "" : `<div class="tour-banner">${tourEmblem(1, "lg")}<div><p class="tt-eyebrow">The 6° Tour</p><p class="small muted">Limited-time championships, against the clock. Win Tour points and chase the four Majors.</p></div></div>
+    <div class="tour-tabs">${segmented("tab", ["live", "calendar", "standings", "history"], state.tab, (o) => ({ live: "Live", calendar: "Calendar", standings: "Standings", history: "History" })[o])}</div>`}
     <div id="tour-body"><p class="muted center">Loading…</p></div>
   </section>`;
-  bindSegmented(app.querySelector(".tour-tabs"), (_, v) => {
-    state.tab = v;
-    history.replaceState({}, "", v === "live" ? "/tour" : `/tour?tab=${v}`);
-    draw();
-  });
+  if (!eventId)
+    bindSegmented(app.querySelector(".tour-tabs"), (_, v) => {
+      state.tab = v;
+      history.replaceState({}, "", tabUrl());
+      draw();
+    });
   app.querySelector(".tour").addEventListener("click", onClick);
   app.querySelector(".tour").addEventListener("change", onChange);
   draw();
@@ -135,22 +158,85 @@ async function draw() {
   const body = $("#tour-body");
   if (!body) return;
   let d;
+  const evYear = state.event ? Number(state.event.match(/-(\d{4})$/)?.[1]) || null : null;
   try {
-    d = await tourData(state.tab === "calendar" ? state.year : null, true);
+    d = await tourData(evYear ?? (state.tab === "calendar" ? state.year : null), true);
   } catch (err) {
-    body.innerHTML = `<p class="notice">The Tour isn't available right now. ${esc(err.message)}</p>`;
-    return;
+    console.error("tour", err);
+    return failed(body, "The Tour", draw);
   }
+  if (state.event) return drawEvent(body, d);
   // During the festive bridge the calendar opens on the coming season.
   if (state.year == null) {
     state.year = d.year;
-    if (state.tab === "calendar" && d.editions.filter((x) => x.year === d.year).length < 3 && d.years.includes(d.year + 1)) return (state.year = d.year + 1), draw();
+    if (state.tab === "calendar" && d.editions.filter((x) => x.year === d.year).length < 3 && d.years.includes(d.year + 1)) {
+      state.year = d.year + 1;
+      history.replaceState({}, "", tabUrl());
+      return draw();
+    }
   }
   ({ live: drawLive, calendar: drawCalendar, standings: drawStandings, history: drawHistory })[state.tab](body, d);
 }
 
+/** The championship's header: the same on its page and the Live tab, whether upcoming, live or completed. */
+function eventCard(e, d, long = false) {
+  const t = now(d), st = status(e, t);
+  const when = st === "live" ? (e.ranked === false ? "Unranked replay" : `<b data-tour-ends="${e.endsAt}">${left(e.endsAt - t)}</b> left`) : st === "upcoming" ? startsIn(e.startsAt - t) : "Completed";
+  return `<article class="card tour-live ${TIER_CLASS[e.tier]}">
+      <div class="tt-head">${tourEmblem(e.tier)}<div class="grow"><p class="tt-eyebrow"><span class="tt-tier">${TIER[e.tier]}</span> · ${e.year}${e.major ? " · Grand Slam event" : ""}</p>
+        <h2 class="tt-name">${esc(e.name)}</h2><p class="tt-desc">${esc(long && e.detail ? e.detail : e.description)}</p></div></div>
+      <dl class="tour-facts">
+        <div><dt>Theme</dt><dd>${esc(e.theme)}</dd></div>
+        <div><dt>Difficulty</dt><dd>${DIFF[e.difficulty] ?? e.difficulty}</dd></div>
+        <div><dt>Clock</dt><dd>${clockWords(e.timer)} a hole</dd></div>
+        <div><dt>${st === "live" ? "Closes in" : "Status"}</dt><dd>${when}</dd></div>
+      </dl>
+      <p class="tiny muted">${dates(e)} (UTC) · ${lengthsText(e)} · Tour points ×${d.tiers?.[e.tier]?.multiplier ?? 1}</p>
+    </article>`;
+}
+
+// ----- One championship (from the calendar, the Majors or History) -----
+async function drawEvent(body, d) {
+  const e = d.editions.find((x) => x.id === state.event);
+  if (!e) return (body.innerHTML = `<div class="card center empty-card">${icon("calendar-days")}<p class="muted">We couldn't find that championship.</p><a class="btn" href="/tour?tab=calendar" data-link>View the calendar</a></div>`);
+  const st = status(e, now(d));
+  if (st === "live" && d.live?.id === e.id) return drawLive(body, d, true);
+  if (st === "upcoming") {
+    body.innerHTML = `${eventCard(e, d, true)}
+      <div class="card tour-soon">${icon("hourglass")}<div class="grow"><b>${startsIn(e.startsAt - now(d))}</b>
+        <p class="small muted">The courses open when the championship starts, ${dates(e).split(" – ")[0]} (UTC). The actors are revealed hole by hole, never in advance.</p></div></div>
+      <div class="tour-lens">${["9", "18"].map((len) => `<div class="card tour-len"><div class="row between"><h3>${len} holes</h3><span class="par-pill">Par ${e.pars[len]}</span></div><p class="small muted">${signedIn() ? "Your first round will be ranked" : "Guests play unranked"}</p></div>`).join("")}</div>`;
+    return;
+  }
+  // Completed: winners and final standings for each length, and the player's own result.
+  body.innerHTML = `${eventCard(e, d, true)}
+    <div id="tour-final"><p class="muted center">Loading…</p></div>
+    ${accountsEnabled() ? `<div class="row between tour-board-head"><h3>Final standings</h3>${segmented("len", ["9", "18"], state.len, (o) => `${o} holes`)}</div>
+    <div id="tour-scope"></div><div id="tour-board"><p class="muted center">Loading…</p></div>` : ""}
+    <div class="row">${["9", "18"].map((len) => `<button class="grow" data-tour-play="${e.codes[len]}" data-len="${len}" data-unranked="1" data-event="${esc(e.id)}">${icon("rotate-cw")}Play ${len} holes (unranked)</button>`).join("")}</div>`;
+  bindSegmented(body, (k, v) => k === "len" && ((state.len = v), store.set("tour:len", v), loadBoard(e)));
+  const fin = async () => {
+    const el = $("#tour-final");
+    if (!el) return;
+    if (!accountsEnabled()) return (el.innerHTML = "");
+    try {
+      const list = (await rpc("tour_history", { p_year: e.year, p_tier: e.tier })).filter((h) => h.code === e.codes["9"] || h.code === e.codes["18"]);
+      el.innerHTML = list.length
+        ? `<div class="card"><h3>Winners</h3><ul class="history">${list.map((h) => `<li><span>${h.holes} holes · ${h.entrants} entered</span><b>${h.winners.length ? h.winners.map((w) => `<a href="/u/${esc(w.username)}" data-link>${esc(nameOf(w))}</a>`).join(" & ") + ` (${h.winners[0].strokes}, ${toPar(h.winners[0].strokes - h.par)})` : "No winner"}</b></li>`).join("")}</ul>
+          ${list.some((h) => h.mine) ? `<h3 class="small-h">Your results</h3><ul class="history">${list.filter((h) => h.mine).map((h) => `<li><span>${h.holes} holes</span><b>${ordinal(h.mine.position)} of ${h.entrants} · ${h.mine.points} pts</b></li>`).join("")}</ul>` : ""}</div>`
+        : `<div class="card center empty-card">${icon("trophy")}<p class="muted">The final results are being confirmed. They appear here shortly after the championship closes.</p></div>`;
+    } catch (err) {
+      console.error("tour_history", err);
+      failed(el, "The results", fin);
+    }
+  };
+  fin();
+  await scopePicker($("#tour-scope"));
+  loadBoard(e);
+}
+
 // ----- Live -----
-async function drawLive(body, d) {
+async function drawLive(body, d, onPage = false) {
   const e = d.live;
   if (!e) return (body.innerHTML = `<div class="card center empty-card">${icon("calendar-days")}<p class="muted">The next championship is coming soon.</p></div>`);
   const mine = signedIn() && accountsEnabled() ? await rpcCall("tour_me", { p_year: e.year }).catch(() => null) : null;
@@ -170,17 +256,7 @@ async function drawLive(body, d) {
       <p class="small muted">${status}</p>${btn}</div>`;
   };
   body.innerHTML = `
-    <article class="card tour-live ${TIER_CLASS[e.tier]}">
-      <div class="tt-head">${tourEmblem(e.tier)}<div class="grow"><p class="tt-eyebrow"><span class="tt-tier">${TIER[e.tier]}</span> · ${e.year}${e.major ? " · Grand Slam event" : ""}</p>
-        <h2 class="tt-name">${esc(e.name)}</h2><p class="tt-desc">${esc(e.description)}</p></div></div>
-      <dl class="tour-facts">
-        <div><dt>Theme</dt><dd>${esc(e.theme)}</dd></div>
-        <div><dt>Difficulty</dt><dd>${DIFF[e.difficulty] ?? e.difficulty}</dd></div>
-        <div><dt>Clock</dt><dd>${clockWords(e.timer)} a hole</dd></div>
-        <div><dt>${e.ranked ? "Closes in" : "Status"}</dt><dd>${e.ranked ? `<b data-tour-ends="${e.endsAt}">${left(e.endsAt - now(d))}</b>` : "Unranked replay"}</dd></div>
-      </dl>
-      <p class="tiny muted">${dates(e)} (UTC)</p>
-    </article>
+    ${eventCard(e, d, onPage)}
     <div class="tour-lens">${lenCard("9")}${lenCard("18")}</div>
     ${signedIn() ? "" : `<div class="card nudge">${icon("trophy")}<span>Guests can play every championship unranked. Create a free account to be ranked, earn Tour points and win trophies.</span><button class="small-btn primary" data-auth="create">Join</button></div>`}
     <details class="card tour-rules"><summary>${icon("info")}Rules</summary><ul class="small">
@@ -189,7 +265,7 @@ async function drawLive(body, d) {
       <li>9 and 18 holes are separate competitions. Your first round of each is your one ranked round: it can't be restarted, and leaving doesn't stop the clock. A round you don't finish has no score.</li>
       <li>You can resume an unfinished round on any signed-in device. Replays after your ranked round are unranked.</li>
       <li>Each hole starts at the previous hole's target. The actors are revealed hole by hole, never in advance.</li>
-      <li>Tour points go to every finisher when the championship closes, times ${d.tiers?.[e.tier]?.multiplier ?? 1} for a ${TIER[e.tier]} event.</li></ul></details>
+      <li>Tour points go to every finisher when the championship closes, ×${d.tiers?.[e.tier]?.multiplier ?? 1} for ${aTier(e.tier)}.</li></ul></details>
     ${accountsEnabled() ? `<div class="row between tour-board-head"><h3>Leaderboard</h3>${segmented("len", ["9", "18"], state.len, (o) => `${o} holes`)}</div>
     <div id="tour-scope"></div>
     <div id="tour-board"><p class="muted center">Loading…</p></div>` : ""}
@@ -220,9 +296,10 @@ async function loadBoard(e) {
   if (!accountsEnabled()) return (el.innerHTML = `<p class="notice">Leaderboards aren't available right now.</p>`);
   try {
     const b = await rpc("leaderboard", { p_board: "tour", p_key: e.codes[state.len], p_scope: state.scope, p_period: "all", p_limit: 50 });
-    if ($("#tour-board")) $("#tour-board").innerHTML = boardHtml(b, { empty: "No ranked rounds yet. Be the first on the board." });
+    if ($("#tour-board")) $("#tour-board").innerHTML = boardHtml(b, { empty: e.endsAt <= Date.now() + lastSkew ? "No ranked rounds were finished." : "No ranked rounds yet. Be the first on the board." });
   } catch (err) {
-    el.innerHTML = `<p class="notice">${esc(err.message)}</p>`;
+    console.error("tour leaderboard", err);
+    failed(el, "The leaderboard", () => loadBoard(e));
   }
 }
 
@@ -262,9 +339,9 @@ async function start(e, len, btn) {
 function drawCalendar(body, d) {
   const t = now(d);
   const next = d.next;
-  const status = (e) => (e.endsAt <= t ? `<span class="tc-state done">Finished</span>` : e.startsAt <= t ? `<span class="tc-state live">Live</span>` : `<span class="tc-state">Starts in ${left(e.startsAt - t)}</span>`);
-  const row = (e) => `<li class="tc-row ${TIER_CLASS[e.tier]} ${e.startsAt <= t && t < e.endsAt ? "is-live" : ""}">
-    ${tourEmblem(e.tier, "sm")}<div class="grow"><b>${esc(e.name)}</b><small>${dates(e)} · ${TIER[e.tier]}${e.replacement ? " · Special event" : ""} · ${e.timer}s a hole</small></div>${status(e)}</li>`;
+  const badge = (e) => ({ completed: `<span class="tc-state done">Completed</span>`, live: `<span class="tc-state live">Live</span>`, upcoming: `<span class="tc-state">${startsIn(e.startsAt - t)}</span>` })[status(e, t)];
+  const row = (e) => `<li><a class="tc-row ${TIER_CLASS[e.tier]} ${status(e, t) === "live" ? "is-live" : ""}" href="/tour/${esc(e.id)}" data-link>
+    ${tourEmblem(e.tier, "sm")}<div class="grow"><b>${esc(e.name)}</b><small>${dates(e)} · ${TIER[e.tier]} · ${e.timer}s a hole</small></div>${badge(e)}</a></li>`;
   const months = new Map();
   for (const e of d.editions.filter((x) => x.year === d.year)) {
     const m = new Date(e.startsAt).getUTCMonth();
@@ -272,24 +349,26 @@ function drawCalendar(body, d) {
   }
   const majors = d.editions.filter((e) => e.year === d.year && e.tier === 1);
   body.innerHTML = `
-    ${next ? `<div class="card tour-next">${icon("hourglass")}<div class="grow"><p class="small muted">Next championship</p><b>${esc(next.name)}</b><small class="muted"> · ${TIER[next.tier]}</small></div><b class="tn-count">${left(next.startsAt - t)}</b></div>` : ""}
+    ${next ? `<a class="card tour-next" href="/tour/${esc(next.id)}" data-link>${icon("hourglass")}<div class="grow"><p class="small muted">Next championship</p><b>${esc(next.name)}</b><small class="muted"> · ${TIER[next.tier]}</small></div><b class="tn-count">${startsIn(next.startsAt - t)}</b></a>` : ""}
     <div class="row between"><h3>${d.year} season</h3>${d.years.length > 1 ? `<select class="auto" data-tour-year aria-label="Year">${d.years.map((y) => `<option ${y === d.year ? "selected" : ""}>${y}</option>`).join("")}</select>` : ""}</div>
-    ${majors.length ? `<div class="tour-majors-cal">${majors.map((e) => `<div class="tm-cal ${e.startsAt <= t && t < e.endsAt ? "is-live" : ""}">${tourEmblem(1, "sm")}<b>${esc(e.name)}</b><small>${dates(e)}</small></div>`).join("")}</div>` : ""}
-    <p class="tiny muted tour-legend"><span class="tl major">Major</span><span class="tl premium">Premium</span><span class="tl recurring">Recurring</span><span class="tl dynamic">Dynamic</span> · Dates are UTC.</p>
+    ${majors.length ? `<h3 class="tour-majors-title">The 6° Majors</h3><div class="tour-majors-cal">${majors.map((e) => `<a class="tm-cal ${status(e, t) === "live" ? "is-live" : ""}" href="/tour/${esc(e.id)}" data-link>${tourEmblem(1, "sm")}<b>${esc(e.name)}</b><small>${dates(e)}</small><small class="tm-state">${({ live: "Live now", completed: "Completed", upcoming: startsIn(e.startsAt - t) })[status(e, t)]}</small></a>`).join("")}</div>` : ""}
+    <p class="tiny muted tour-legend"><span class="tl major">Major</span><span class="tl annual">Annual Championship</span><span class="tl special">Special Event</span> · Dates are UTC.</p>
     ${[...months].map(([m, list]) => `<h4 class="tc-month">${MONTHS[m]}</h4><ol class="tour-cal">${list.map(row).join("")}</ol>`).join("") || `<p class="muted">No championships scheduled for ${d.year} yet.</p>`}`;
 }
 
 // ----- Standings -----
+const seasonYears = (d) => d.years.filter((y) => y <= Math.max(new Date(now(d)).getUTCFullYear() + 1, state.year ?? 0));
+const yearSelect = (d, attr, all = false) => `<select class="auto" ${attr} aria-label="Season">${all ? `<option value="" ${state.allYears ? "selected" : ""}>All years</option>` : ""}${seasonYears(d).map((y) => `<option ${y === state.year && !(all && state.allYears) ? "selected" : ""}>${y}</option>`).join("")}</select>`;
 async function drawStandings(body, d) {
-  const year = d.live?.year ?? d.year;
-  body.innerHTML = `<div class="row between wrap gap"><div>${segmented("len", ["9", "18"], state.len, (o) => `${o} holes`)}</div><div id="tour-scope"></div></div>
+  const year = state.year ?? d.live?.year ?? d.year;
+  body.innerHTML = `<div class="row between wrap gap"><div>${segmented("len", ["9", "18"], state.len, (o) => `${o} holes`)}</div><div class="row gap">${yearSelect(d, "data-tour-year")}<div id="tour-scope"></div></div></div>
     <div id="tour-me-card"></div><div id="tour-standings"><p class="muted center">Loading…</p></div>
     <p class="tiny muted center">Points: ${pointsText(d)}. Final when each championship closes; ties share a place and its points.</p>`;
   bindSegmented(body, (k, v) => k === "len" && ((state.len = v), store.set("tour:len", v), loadStandings(year)));
   await scopePicker($("#tour-scope"));
   loadStandings(year);
 }
-const pointsText = (d) => `1st 100, 2nd 80, 3rd 65, 4th 55, 5th 45, 6th–10th 30, 11th–25th 20, other finishers 10; ×${[1, 2, 3, 4].map((t) => d.tiers?.[t]?.multiplier ?? "").join("/×")} for Major/Premium/Recurring/Dynamic`;
+const pointsText = (d) => `1st 100, 2nd 80, 3rd 65, 4th 55, 5th 45, 6th–10th 30, 11th–25th 20, other finishers 10; ${[1, 2, 3].map((t) => `×${d.tiers?.[t]?.multiplier ?? 1} for ${aTier(t)}`).join(", ")}`;
 async function loadStandings(year) {
   const el = $("#tour-standings");
   if (!el) return;
@@ -310,19 +389,19 @@ async function loadStandings(year) {
             <span class="grow"><b>${esc(nameOf(r))}${r.me ? " (you)" : ""}</b><small class="muted">${r.wins} won${r.majors ? ` · ${r.majors} Major${r.majors > 1 ? "s" : ""}` : ""} · ${r.entered} entered</small></span></a>
             <span class="lb-score"><b>${r.points.toLocaleString()}</b><small>points</small></span></li>`)
           .join("")}</ol></div>`
-      : `<div class="card center empty-card">${icon("trophy")}<p class="muted">No Tour points yet this season. Points are awarded when each championship closes.</p></div>`;
+      : `<div class="card center empty-card">${icon("trophy")}<p class="muted">No Tour points yet in ${year}. Points are awarded when each championship closes.</p></div>`;
   } catch (err) {
-    el.innerHTML = `<p class="notice">${esc(err.message)}</p>`;
+    console.error("tour_standings", err);
+    failed(el, "The standings", () => loadStandings(year));
   }
 }
 const ordinal = (n) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
 
 // ----- History -----
 async function drawHistory(body, d) {
-  const years = d.years.filter((y) => y <= new Date(now(d)).getUTCFullYear());
   body.innerHTML = `<div id="tour-trophies"></div>
-    <div class="row gap"><select data-tour-hyear aria-label="Year"><option value="">All years</option>${years.map((y) => `<option ${String(y) === String(state.hyear) ? "selected" : ""}>${y}</option>`).join("")}</select>
-      <select data-tour-tier aria-label="Tier"><option value="">All tiers</option>${[1, 2, 3, 4].map((t) => `<option value="${t}" ${String(t) === state.tier ? "selected" : ""}>${TIER[t]}</option>`).join("")}</select></div>
+    <div class="row gap">${yearSelect(d, "data-tour-hyear", true)}
+      <select data-tour-tier aria-label="Category"><option value="">All categories</option>${[1, 2, 3].map((t) => `<option value="${t}" ${String(t) === state.tier ? "selected" : ""}>${TIER[t]}</option>`).join("")}</select></div>
     <div id="tour-history"><p class="muted center">Loading…</p></div>`;
   if (signedIn() && accountsEnabled()) rpcCall("tour_me", { p_year: new Date(now(d)).getUTCFullYear() }).then((m) => {
     const el = $("#tour-trophies");
@@ -336,16 +415,17 @@ async function drawHistory(body, d) {
 }
 async function loadHistory() {
   const el = $("#tour-history");
-  if (!el || !accountsEnabled()) return el && (el.innerHTML = `<p class="notice">History isn't available right now.</p>`);
+  if (!el || !accountsEnabled()) return el && (el.innerHTML = `<p class="notice">History needs accounts, which aren't available right now.</p>`);
   try {
-    const list = await rpc("tour_history", { p_year: state.hyear ? Number(state.hyear) : null, p_tier: state.tier ? Number(state.tier) : null });
+    const list = await rpc("tour_history", { p_year: state.allYears || !state.year ? null : state.year, p_tier: state.tier ? Number(state.tier) : null });
     el.innerHTML = list.length
-      ? `<ol class="tour-cal">${list.map((h) => `<li class="tc-row ${TIER_CLASS[h.tier]}">${tourEmblem(h.tier, "sm")}<div class="grow"><b>${esc(h.name)} ${h.year}</b>
+      ? `<ol class="tour-cal">${list.map((h) => `<li class="tc-row ${TIER_CLASS[h.tier]}">${tourEmblem(h.tier, "sm")}<div class="grow"><b>${h.edition ? `<a href="/tour/${esc(h.edition)}" data-link>${esc(h.name)} ${h.year}</a>` : `${esc(h.name)} ${h.year}`}</b>
           <small>${h.holes} holes · ${h.entrants} entered · ${h.winners.length ? `Won by ${h.winners.map((w) => `<a href="/u/${esc(w.username)}" data-link>${esc(nameOf(w))}</a>`).join(" & ")} (${h.winners[0].strokes}, ${toPar(h.winners[0].strokes - h.par)})` : "No winner"}</small></div>
           ${h.mine ? `<span class="tc-state">${ordinal(h.mine.position)} · ${h.mine.points} pts</span>` : ""}</li>`).join("")}</ol>`
-      : `<div class="card center empty-card">${icon("history")}<p class="muted">No championships have closed yet. Results and winners appear here when they do.</p></div>`;
+      : `<div class="card center empty-card">${icon("history")}<p class="muted">No championships have closed ${state.allYears || !state.year ? "yet" : `in ${state.year} yet`}. Results and winners appear here when they do.</p></div>`;
   } catch (err) {
-    el.innerHTML = `<p class="notice">${esc(err.message)}</p>`;
+    console.error("tour_history", err);
+    failed(el, "The history", loadHistory);
   }
 }
 
@@ -368,6 +448,10 @@ async function onClick(ev) {
   const b = ev.target.closest("[data-tour-play],[data-tour-share],[data-tour-result]");
   if (!b) return;
   const d = await tourData();
+  if (b.dataset.event) {
+    const past = (await tourData(Number(b.dataset.event.slice(-4)))).editions.find((x) => x.id === b.dataset.event);
+    if (past) return confirmEntry({ ...past, ranked: false }, b.dataset.len, true);
+  }
   const e = d.live;
   if (b.dataset.tourPlay && e) return confirmEntry(e, b.dataset.len, !!b.dataset.unranked);
   if (b.dataset.tourShare && e)
@@ -382,9 +466,15 @@ function onChange(ev) {
   const t = ev.target;
   if (t.matches("[data-tour-scope]")) {
     state.scope = t.value;
-    return state.tab === "live" ? tourData().then((d) => loadBoard(d.live)) : tourData().then((d) => loadStandings(d.live?.year ?? d.year));
+    if (state.event) return draw();
+    return state.tab === "live" ? tourData().then((d) => loadBoard(d.live)) : tourData().then((d) => loadStandings(state.year ?? d.live?.year ?? d.year));
   }
-  if (t.matches("[data-tour-year]")) return (state.year = Number(t.value)), draw();
-  if (t.matches("[data-tour-hyear]")) return (state.hyear = t.value), loadHistory();
+  if (t.matches("[data-tour-year]")) return (state.year = Number(t.value)), (state.allYears = false), history.replaceState({}, "", tabUrl()), draw();
+  if (t.matches("[data-tour-hyear]")) {
+    state.allYears = !t.value;
+    if (t.value) state.year = Number(t.value);
+    history.replaceState({}, "", tabUrl());
+    return loadHistory();
+  }
   if (t.matches("[data-tour-tier]")) return (state.tier = t.value), loadHistory();
 }

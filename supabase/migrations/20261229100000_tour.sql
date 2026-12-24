@@ -18,20 +18,23 @@
 -- ---------- Tables ----------
 create table if not exists public.tour_config (
   id smallint primary key default 1 check (id = 1),
-  -- Tier multipliers, points by finishing position (best position first: [up to position, points]),
+  -- Category multipliers (1 Major, 2 Annual Championship, 3 Special Event), points by finishing position (best position first: [up to position, points]),
   -- points for every other finisher, and how long after closing a round in progress may still finish.
-  points jsonb not null default '{"multipliers": {"1": 4, "2": 3, "3": 2, "4": 1},
+  points jsonb not null default '{"multipliers": {"1": 4, "2": 2, "3": 1},
     "positions": [[1, 100], [2, 80], [3, 65], [4, 55], [5, 45], [10, 30], [25, 20]], "other": 10}',
   grace interval not null default interval '3 hours'
 );
 insert into public.tour_config (id) values (1) on conflict do nothing;
+-- An earlier draft of this file used four tiers: move its untouched defaults to the three categories.
+update public.tour_config set points = jsonb_set(points, '{multipliers}', '{"1": 4, "2": 2, "3": 1}')
+  where points -> 'multipliers' = '{"1": 4, "2": 3, "3": 2, "4": 1}'::jsonb;
 
 create table if not exists public.tour_events (
   code text primary key check (code ~ '^[A-HJ-NP-Z2-9]{6}$'),
   edition text not null,
   championship text not null,
   name text not null,
-  tier smallint not null check (tier between 1 and 4),
+  tier smallint not null check (tier between 1 and 3), -- 1 Major, 2 Annual Championship, 3 Special Event
   major text check (major in ('academy', 'hollywood', 'british', 'legends')),
   year integer not null,
   holes smallint not null check (holes in (9, 18)),
@@ -472,3 +475,6 @@ revoke all on function public.tour_standings(integer, integer, text, integer), p
 grant execute on function public.tour_standings(integer, integer, text, integer), public.tour_majors(text), public.tour_history(integer, integer),
   public.leaderboard(text, text, text, text, integer) to anon, authenticated;
 grant execute on function public.tour_me(integer), public.export_my_data() to authenticated;
+
+-- Make the new functions visible to the API at once.
+notify pgrst, 'reload schema';

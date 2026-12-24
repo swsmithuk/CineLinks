@@ -18,7 +18,7 @@ const families = () => meta.families ?? [];
 export const courseByCode = (code) => (meta.official ?? []).find((c) => c.code === code) ?? null;
 export const familyOf = (code) => families().find((f) => f.codes["9"] === code || f.codes["18"] === code || f.timed?.code === code) ?? null;
 const DIFF_ORDER = { easy: 0, medium: 1, hard: 2 };
-/** Championships easiest first (the curated order within each level). */
+/** Official Courses easiest first (the curated order within each level). */
 const byDifficulty = () => families().map((f, i) => [f, i]).sort((a, b) => (DIFF_ORDER[a[0].difficulty] ?? 1) - (DIFF_ORDER[b[0].difficulty] ?? 1) || a[1] - b[1]).map(([f]) => f);
 /** A clock length in words: "60 seconds", "2 minutes". */
 export const clockWords = (sec) => (sec % 60 ? `${sec} seconds` : `${sec / 60} minute${sec === 60 ? "" : "s"}`);
@@ -89,16 +89,12 @@ const ordinal = (n) => `${n}${["th", "st", "nd", "rd"][(n % 100 > 10 && n % 100 
 // ---------- Official Courses ----------
 export async function officialScreen() {
   track("view", "official");
-  // The Featured championship (a seasonal pick from the server) is shown once, above the list.
-  const featuredInfo = meta.featured ?? null;
-  const feat = featuredInfo ? families().find((f) => f.id === featuredInfo.family) ?? null : null;
+  // Permanent courses, in mint: always open, unlike the limited-time Tour championships.
   app.innerHTML = `<section class="screen official">
     ${topbar({ center: '<span class="tb-title">Official Courses</span>' })}
-    <p class="muted small intro">Twelve curated championships, easiest first. Each has a 9-hole and an 18-hole course with its own records and leaderboard. Everyone plays the same holes.</p>
-    ${feat ? `<section class="featured" aria-labelledby="feat-h"><h2 class="section-h" id="feat-h">${icon("sparkles")}Featured Course <small>${esc(featuredInfo.label)}</small></h2>
-      <ul class="family-list">${familyCard(feat, true)}</ul></section>` : ""}
-    ${feat ? `<h2 class="section-h">All championships</h2>` : ""}
-    <ul class="family-list" id="fam-list">${byDifficulty().filter((f) => f !== feat).map((f) => familyCard(f)).join("")}</ul>
+    <p class="muted small intro">Twelve permanent courses, easiest first. Play them whenever you like: each has a 9-hole and an 18-hole course with its own records and leaderboard, and everyone plays the same holes. Limited-time championships are on <a href="/tour" data-link>The 6° Tour</a>.</p>
+    <h2 class="section-h">All courses</h2>
+    <ul class="family-list" id="fam-list">${byDifficulty().map((f) => familyCard(f)).join("")}</ul>
   </section>`;
   loadOfficialStats();
 }
@@ -120,7 +116,7 @@ async function loadOfficialStats() {
 /** The course length the player last chose (9 or 18): carried from Official Courses to the course page and leaderboards. */
 export const lenNow = () => (store.get("officialLength") === "18" ? "18" : "9");
 export const setLen = (n) => store.set("officialLength", n === "18" ? "18" : "9");
-/** One card per championship; its page offers the 9-hole and 18-hole courses. */
+/** One card per permanent course; its page offers the 9-hole and 18-hole courses. */
 function familyCard(f, isFeatured = false) {
   const c9 = courseByCode(f.codes["9"]);
   const c18 = courseByCode(f.codes["18"]);
@@ -130,7 +126,7 @@ function familyCard(f, isFeatured = false) {
   const pill = (label, value, cls = "") => `<span class="len-pill${cls}"><small>${label}</small><b>${value}</b></span>`;
   const pills = [c9 && pill("9 holes", `Par ${c9.par}`), c18 && pill("18 holes", `Par ${c18.par}`), f.timed && pill(`${icon("timer")}Timed`, `${f.timed.seconds}s a hole`, " timed")].filter(Boolean).join("");
   return `<li class="family-card${isFeatured ? " is-featured" : ""}"><a class="row fam-head" href="/c/${esc(f.codes[sel])}" data-link data-family="${esc(f.id)}"><span class="course-ico">${icon(f.icon)}</span>
-    <div class="grow"><h3>${esc(f.name)}</h3><p class="small muted">${esc(f.description)}</p></div>${icon("chevron-right", "chev")}</a>
+    <div class="grow"><h3>${esc(f.name)}</h3><span class="anytime">${icon("infinity")}Play anytime</span><p class="small muted">${esc(f.description)}</p></div>${icon("chevron-right", "chev")}</a>
     <div class="fam-lens">${pills}</div>
     <div class="fam-stats">${stat(c9, 9)}${stat(c18, 18)}</div>
     <div class="row between fam-meta">${diffDots(f.difficulty)}<a class="small-btn ghost" href="/leaderboards?board=course&code=${esc(f.codes[sel])}" data-link>${icon("list-ordered")}Leaderboard</a></div></li>`;

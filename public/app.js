@@ -62,6 +62,7 @@ function route() {
   if (p === "/official") return officialScreen();
   if (p === "/leaderboards") return leaderboardsScreen();
   if (p === "/tour" || p === "/tour/") return tourScreen();
+  if (/^\/tour\/[a-z0-9-]+\/?$/.test(p)) return tourScreen(p.split("/")[2]);
   // Groups (formerly leagues): /l/CODE invitation links and /leagues/:id pages keep working.
   if ((m = p.match(/^\/[lg]\/([A-Za-z0-9]{6})\/?$/))) return groupInviteScreen(m[1].toUpperCase());
   if ((m = p.match(/^\/(?:groups|leagues)\/([0-9a-f-]{36})\/?$/))) return groupScreen(m[1]);
