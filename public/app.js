@@ -3,6 +3,7 @@
 // what it sends and forward the player's actions over a WebSocket.
 import { loadMeta, modal, navigate, runHomeGuard, setRouter, settingsModal, store } from "./js/core.js";
 import { enterRoom, leaveRoom } from "./js/conn.js";
+import { initDropdowns } from "./js/dropdown.js";
 import {
   dailyScreen,
   duelSetupScreen,
@@ -76,6 +77,7 @@ function route() {
   navigate("/", true);
 }
 setRouter(route);
+initDropdowns();
 window.addEventListener("popstate", route);
 
 document.addEventListener("click", (e) => {
