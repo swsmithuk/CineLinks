@@ -33,7 +33,7 @@ async function player(label, { fresh = false, viewport, desktop = false } = {}) 
   });
   const page = await ctx.newPage();
   open.push({ page, label });
-  page.on("pageerror", (e) => errors.push(`${label}: ${e.message}`));
+  page.on("pageerror", (e) => errors.push(`${label}: ${e.message}${process.env.STACKS ? "\n" + e.stack : ""}`));
   page.on("console", (m) => m.type() === "error" && !/WebSocket|Failed to load resource/.test(m.text()) && errors.push(`${label}: ${m.text()}`));
   return { ctx, page, label };
 }
@@ -2756,6 +2756,53 @@ async function sharedDaily() {
   step("any Daily's board opens from Leaderboards by number");
 }
 
+async function progression() {
+  console.log("Player progression: Player Points, levels, the 6° Handicap and points history");
+  const id = Math.random().toString(36).slice(2, 7);
+  const pat = await player("Pat");
+  await signUp(pat, `pat_${id}@example.com`, `pat_${id}`);
+  await pat.page.goto(BASE + "/profile");
+  await pat.page.waitForSelector("#pp-card .pp-card");
+  assert.match(await text(pat, "#pp-card"), /Level 1[\s\S]*The Extra[\s\S]*0\s*Player Points[\s\S]*40 PP to Level 2, Rookie Player[\s\S]*6° Handicap/);
+  assert.match(await text(pat, "#pp-card"), /0 of 5 rounds/, "no handicap until five eligible rounds");
+  // A Daily: the itemised Player Points appear under the result, with the level progress.
+  await pat.page.goto(BASE + "/daily");
+  await pat.page.click("#play-daily");
+  await submitRoute(pat, 4);
+  await pat.page.waitForSelector("#pp-round .pp-round");
+  const card = await text(pat, "#pp-round");
+  assert.match(card, /Player Points[\s\S]*Daily Challenge\s*\+15/);
+  const net = Number(card.match(/Player Points\s*\+(\d+)/)[1]);
+  assert.ok([15, 20, 25].includes(net), "participation plus at most one par bonus (+5 at par, +10 under)");
+  assert.match(card, new RegExp(`Level 1 · The Extra · ${net} PP[\\s\\S]*${40 - net} PP to Level 2`));
+  await shot(pat, "120-round-points", false);
+  step("after a round: an itemised Player Points breakdown, the net change and progress to the next level");
+  // History and the rules.
+  await pat.page.goto(BASE + "/points");
+  await pat.page.waitForSelector(".pp-history li");
+  assert.match(await text(pat, ".pp-history"), /Daily Challenge[\s\S]*Daily #\d+[\s\S]*\+15/);
+  await pat.page.waitForSelector("#how .how-pp");
+  assert.match(await text(pat, "#how"), /How progression works[\s\S]*10\. Screen Legend\s*15,000 PP[\s\S]*350 PP a week[\s\S]*best 8 of your latest 20/);
+  assert.equal(await count(pat, "#how .lv-badge"), 10, "a badge for every level");
+  await shot(pat, "121-points-history");
+  step("points history (date, reason, change, balance) and 'How progression works' from the central settings");
+  // The same account on another device shows the same server-held numbers.
+  const pad = await player("Pad", { fresh: true });
+  await signInAs(pad, `pat_${id}@example.com`, `pat_${id}`);
+  await pad.page.waitForSelector("#pp-card .pp-card");
+  assert.match(await text(pad, "#pp-card"), new RegExp(`${net}\\s*Player Points`));
+  await shot(pad, "122-profile-progression", false);
+  // Public profile and the Daily board show the level.
+  await pad.page.goto(BASE + `/u/pat_${id}`);
+  await pad.page.waitForSelector(".pl-level .lv-badge");
+  assert.match(await text(pad, ".profile-head"), /Level 1 · The Extra/);
+  await pad.page.goto(BASE + "/daily");
+  await pad.page.waitForSelector("#daily-board .lb li.me .lv-badge");
+  step("the same Player Points on every device; level badges on public profiles and leaderboards");
+  await pat.ctx.close();
+  await pad.ctx.close();
+}
+
 const only = process.env.ONLY?.split(",");
 // The 'Dad Rules' case: one account on two devices, an unfinished first round, replays, another player.
 async function courseRecords() {
@@ -2883,7 +2930,7 @@ async function heldHole() {
 
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, heldHole, publicCourses, daily, sharing, layouts, legal,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

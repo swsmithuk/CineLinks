@@ -543,17 +543,23 @@ export function removeCourseFromAccount(code) {
  * round). It reads the result from the room; this only names the game. Kept
  * and retried later if the network or Supabase is unavailable.
  */
-const claimed = new Set();
+const claimed = new Map();
+/** Record a finished result on the account; resolves once it's saved (the same promise for redraws; null for guests). */
 export function claimResult(code, hole = null) {
-  if (!signedIn() || claimed.has(`${code}:${hole}`)) return;
-  claimed.add(`${code}:${hole}`); // screens redraw; one request per result is enough
+  if (!signedIn()) return null;
+  const k = `${code}:${hole}`;
+  if (claimed.has(k)) return claimed.get(k); // screens redraw; one request per result is enough
   const s = store.get("session:" + code);
-  if (!s?.pid) return;
+  if (!s?.pid) return null;
   const claim = { room: code, playerId: s.pid, token: s.token, hole, at: Date.now() };
-  send(claim).catch(() => {
+  const p = send(claim).catch((e) => {
     const q = store.get("claims", []).filter((c) => !(c.room === code && c.hole === hole));
     store.set("claims", [...q, claim].slice(-30));
+    throw e;
   });
+  p.catch(() => {});
+  claimed.set(k, p);
+  return p;
 }
 async function send(c) {
   const r = await api("/api/account/claim", { room: c.room, playerId: c.playerId, token: c.token, hole: c.hole });

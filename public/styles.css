@@ -1671,3 +1671,42 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
 .fam-time { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
 .weekly-card .max-time, .tour-len .max-time { margin: 4px 0 2px; }
 .lb-score .play-time, .result-head .play-time { font-size: .72rem; color: var(--text-3); font-variant-numeric: tabular-nums; margin-right: 6px; }
+
+/* ---------- Player progression: levels, Player Points and the 6° Handicap ---------- */
+.lv-badge { flex: none; display: inline-block; vertical-align: middle; }
+.lv-badge text { font-family: var(--font); }
+.pp-head, .pp-summary, .pp-mini { display: flex; align-items: center; gap: 12px; }
+.pp-head h3 { margin: 0; font-size: 1.2rem; }
+.pp-head p, .pp-summary p, .pp-mini p { margin: 2px 0; }
+.pp-bar { margin: 10px 0 6px; }
+.pp-mini { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.pp-mini .pp-bar { margin: 6px 0 4px; height: 6px; }
+.pp-stats { margin: 12px 0; }
+.pp-stats .stat b { font-size: 1.25rem; }
+.pp-stats .stat small { display: block; font-size: .72rem; color: var(--text-3); margin-top: 2px; }
+.hcp-trend { display: inline-flex !important; align-items: center; gap: 3px; }
+.hcp-trend svg { width: 13px; height: 13px; }
+.hcp-trend.good { color: var(--mint) !important; }
+.hcp-trend.bad { color: var(--warn) !important; }
+.hcp-chart { margin: 4px 0 12px; }
+.hcp-chart svg { width: 100%; height: auto; display: block; }
+.hcp-chart .grid { stroke: var(--line-strong); stroke-dasharray: 3 4; }
+.hcp-chart .axis { fill: var(--text-3); font-size: 9px; font-family: var(--font); }
+.hcp-chart .line { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linejoin: round; }
+.hcp-chart .dot { fill: var(--gold); }
+.hcp-chart .prov { fill: var(--surface); stroke: var(--gold); stroke-width: 1.5; }
+.pp-round h3 { display: flex; align-items: center; gap: 6px; margin: 0; }
+.pp-items, .pp-history, .pp-rules, .pp-levels { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.pp-items li, .pp-history li, .pp-rules li, .pp-levels li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: var(--surface-2); font-size: .88rem; }
+.pp-items li small, .pp-history li small { display: block; font-size: .74rem; }
+.pp-history li > span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.pp-right { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.pp-amt { font-variant-numeric: tabular-nums; }
+.pp-amt.plus { color: var(--mint); }
+.pp-amt.minus { color: var(--red); }
+.pp-amt + s { margin-left: 6px; }
+.how-pp h4 { margin: 16px 0 4px; font-size: .95rem; color: var(--gold-hi); }
+.how-pp .pp-levels li { justify-content: flex-start; }
+.how-pp .pp-levels li b { margin-left: auto; }
+.pl-level { display: inline-flex; align-items: center; gap: 5px; }
+.lb-who b .lv-badge { margin-right: 5px; vertical-align: -3px; }

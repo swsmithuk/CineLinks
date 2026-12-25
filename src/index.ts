@@ -667,11 +667,13 @@ function withHeaders(res: Response): Response {
 }
 
 export default {
-  /** Hourly (wrangler.jsonc triggers): copy the Tour calendar to Supabase and settle closed championships. */
+  /** Hourly (wrangler.jsonc triggers): copy the Tour calendar to Supabase, settle closed championships and apply weekly PP adjustments. */
   async scheduled(_event: ScheduledController, env: Env): Promise<void> {
     if (!accountsOn(env)) return;
     await syncTour(env, true);
     console.log("tour tick", JSON.stringify(await rpc(env, "tour_tick", {})));
+    // Weekly Player Points adjustments for completed weeks (idempotent; usually nothing to do).
+    console.log("pp tick", JSON.stringify(await rpc(env, "pp_tick", {})));
   },
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);

@@ -9,6 +9,7 @@ import { achievements, rank } from "./stats.js";
 import { challengeUrl, shareSheet, track } from "./share.js";
 import { activityCard, loadWeeklyStanding, weeklyCard, sharedCard } from "./competition.js";
 import { bindGroupPick, groupPickHtml, groupsCard } from "./groups.js";
+import { hcpText, levelBadge, levelName } from "./progress.js";
 
 const nameOf = (p) => p?.display_name || p?.username || "A player";
 const handle = (p) => (p?.username ? "@" + p.username : "");
@@ -23,10 +24,11 @@ const call = (fn, args, anon) =>
     throw e;
   });
 
+// Level (and the 6° Handicap, where the player's stats are visible to you) from the server's player card.
+const levelLine = (p) => (p.level ? `<span class="pl-level">${levelBadge(p.level, 18)}${esc(levelName(p.level))}${p.hcp != null ? ` · Hcp ${hcpText(p.hcp)}` : ""}</span>` : esc(rank(p.xp).name));
 function playerRow(p, actions = "") {
-  const r = rank(p.xp);
   return `<li class="pl-row"><a class="pl-av" href="/u/${esc(p.username)}" data-link aria-label="${esc(nameOf(p))}'s profile">${icon(p.avatar || "clapperboard")}</a>
-    <div class="grow pl-info"><b>${esc(nameOf(p))}</b><span class="small muted">${esc(handle(p))} · ${esc(r.name)}</span>
+    <div class="grow pl-info"><b>${esc(nameOf(p))}</b><span class="small muted">${esc(handle(p))} · ${levelLine(p)}</span>
     ${p.finished || p.rounds ? `<span class="tiny muted">${plural(p.finished ?? 0, "challenge")} · ${plural(p.rounds ?? 0, "round")}</span>` : ""}</div>
     <div class="pl-acts">${actions}</div></li>`;
 }
@@ -126,6 +128,17 @@ const NOTE = {
   tour_award: (_, n) => `New Tour trophy: <b>${esc(tourTrophyName(n.ref))}</b>`,
   share_done: (a, n) => `<b>${esc(nameOf(a))}</b> finished the ${esc(sharedName(n.ref))} you sent`,
   share_beat: (a, n) => `<b>${esc(nameOf(a))}</b> beat your score on the ${esc(sharedName(n.ref))} you sent`,
+  pp_level: (_, n) => {
+    const [dir, lv] = n.ref.split(":");
+    return dir === "up" ? `Promoted to Level ${lv}: <b>${esc(levelName(+lv))}</b>` : `You've moved to Level ${lv}, ${esc(levelName(+lv))}. Keep playing to climb back`;
+  },
+  pp_warn: (_, n) => `You're close to dropping below Level ${esc(n.ref)}. A Daily Challenge or a round this week helps keep your place`,
+  pp_bonus: (_, n) => {
+    const [k, v, pts] = n.ref.split(":");
+    return k === "streak" ? `${esc(v)}-day Daily streak bonus: <b>+${esc(pts)} PP</b>` : `All four Majors in ${esc(v)}: <b>+${esc(pts)} PP</b>`;
+  },
+  hcp_best: (_, n) => `New career-best 6° Handicap: <b>${esc(hcpText(+n.ref))}</b>`,
+  hcp_drop: (_, n) => `Your 6° Handicap improved from ${esc(hcpText(+n.ref.split(":")[0]))} to <b>${esc(hcpText(+n.ref.split(":")[1]))}</b>`,
 };
 // What a shared challenge was: "Daily #24", "course HLLYW9", "challenge".
 const sharedName = (ref = "") => {
@@ -134,7 +147,7 @@ const sharedName = (ref = "") => {
 };
 const sharedHref = (ref = "") => (ref.startsWith("daily:") ? `/daily/${ref.slice(6)}` : ref.startsWith("course:") ? `/c/${ref.slice(7)}` : "/clubhouse#shared");
 // Group updates open the group (invitations open the Clubhouse, where they're answered).
-const noteHref = (n) => (n.kind.startsWith("share_") ? sharedHref(n.ref) : n.kind.startsWith("tour_") ? (n.kind === "tour_award" || n.kind === "tour_win" ? "/tour?tab=history" : "/tour") : n.group && n.kind !== "group_invite" ? `/groups/${n.group}` : n.kind === "group_invite" ? "/clubhouse#groups" : n.actor?.username ? `/u/${n.actor.username}` : null);
+const noteHref = (n) => (n.kind.startsWith("pp_") ? "/points" : n.kind.startsWith("hcp_") ? "/profile" : n.kind.startsWith("share_") ? sharedHref(n.ref) : n.kind.startsWith("tour_") ? (n.kind === "tour_award" || n.kind === "tour_win" ? "/tour?tab=history" : "/tour") : n.group && n.kind !== "group_invite" ? `/groups/${n.group}` : n.kind === "group_invite" ? "/clubhouse#groups" : n.actor?.username ? `/u/${n.actor.username}` : null);
 const noteRow = (n) =>
   `<li class="${n.read ? "" : "unread"}">${noteHref(n) ? `<a href="${esc(noteHref(n))}" data-link>` : "<span>"}${NOTE[n.kind]?.(n.actor, n) ?? ""}${noteHref(n) ? "</a>" : "</span>"}
    <span class="tiny muted">${esc(ago(n.at))}</span></li>`;
@@ -353,7 +366,9 @@ export async function playerScreen(username) {
     ${invited && p.relation === "guest" ? `<div class="card nudge">${icon("send")}<span><b>${esc(nameOf(p))}</b> invited you to 6° to the pin. Create a free account to add them as a friend.</span></div>` : ""}
     <div class="card profile-head"><span class="profile-avatar">${icon(p.avatar || "clapperboard")}</span>
       <div class="grow"><h2 class="profile-name">${esc(nameOf(p))}</h2><p class="small muted">${esc(handle(p))}${p.country ? ` · ${esc(countryName(p.country))}` : ""}</p>
-      <p class="rank-line"><b>${esc(r.name)}</b> · ${r.points.toLocaleString()} XP</p>
+      ${p.progress ? `<p class="rank-line pl-level">${levelBadge(p.progress.level, 22)}<b>Level ${p.progress.level} · ${esc(p.progress.name)}</b></p>
+        <p class="small muted">${r.points.toLocaleString()} XP${p.progress.handicap?.value != null ? ` · 6° Handicap <b>${hcpText(p.progress.handicap.value)}</b>${p.progress.handicap.provisional ? " (provisional)" : p.progress.handicap.inactive ? " (inactive)" : ""}` : ""}${p.progress.highest > p.progress.level ? ` · Highest: Level ${p.progress.highest}` : ""}</p>`
+        : `<p class="rank-line"><b>${esc(r.name)}</b> · ${r.points.toLocaleString()} XP</p>`}
       <p class="tiny muted">Member since ${esc(new Date(p.member_since).toLocaleDateString(undefined, { month: "long", year: "numeric" }))}</p></div></div>
     <div class="row wrap pl-main-acts">${relationActions(p)}</div>
     ${s

@@ -6,6 +6,7 @@
 import { $, resClass, api, app, esc, icon, meta, modal, navigate, segmented, bindSegmented, store, toast, topbar, toPar, maxTime, maxTimeTag, clockTime } from "./core.js";
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { rank } from "./stats.js";
+import { levelBadge } from "./progress.js";
 import { shareSheet, track } from "./share.js";
 import { openCourseRound, todayNumber } from "./home.js";
 
@@ -410,7 +411,7 @@ export function boardHtml(b, { xp = false, empty = "No results yet." } = {}) {
     xp ? `<b>${r.score.toLocaleString()} XP</b>` : `<b class="${resClass(r.score, r.par, r.completed)}">${toPar(r.score - r.par)}</b><small>${r.score}${r.completed ? "" : " · gave up a hole"}${r.secs != null ? ` · <span class="play-time" title="Active playing time">${clockTime(r.secs)}</span>` : ""}</small>`;
   const row = (r) => `<li class="${r.me ? "me" : ""}"><span class="lb-rank">${r.rank}</span>
     ${r.username ? `<a class="lb-who" href="/u/${esc(r.username)}" data-link>` : `<span class="lb-who">`}<span class="pl-av sm">${icon(r.avatar || "clapperboard")}</span>
-    <span class="grow"><b>${esc(nameOf(r))}${r.me ? " (you)" : ""}</b>${r.username ? `<small class="muted">@${esc(r.username)}</small>` : ""}</span>${r.username ? "</a>" : "</span>"}
+    <span class="grow"><b>${r.level ? levelBadge(r.level, 16) : ""}${esc(nameOf(r))}${r.me ? " (you)" : ""}</b>${r.username ? `<small class="muted">@${esc(r.username)}</small>` : ""}</span>${r.username ? "</a>" : "</span>"}
     <span class="lb-score">${cell(r)}</span></li>`;
   const mineShown = b.rows.some((r) => r.me);
   return `<div class="card lb-card"><div class="row between"><span class="small muted">${b.total} ranked</span>${b.me ? `<span class="small">You: <b>${ordinal(b.me.rank)}</b></span>` : ""}</div>

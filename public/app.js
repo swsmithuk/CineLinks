@@ -28,6 +28,7 @@ import { checkPolicies, legalScreen, updateFooter } from "./js/legal.js";
 import "./js/room.js";
 import { importMove, moveIfNeeded } from "./js/move.js";
 import { tourData, tourScreen } from "./js/tour.js";
+import { pointsScreen } from "./js/progress.js";
 
 function route() {
   modal(null);
@@ -71,6 +72,7 @@ function route() {
   if ((m = p.match(/^\/(?:groups|leagues)\/([0-9a-f-]{36})\/?$/))) return groupScreen(m[1]);
   if ((m = p.match(/^\/u\/([a-z0-9_]{3,20})\/?$/i))) return playerScreen(m[1].toLowerCase());
   if (p === "/stats" || p === "/profile") return statsScreen();
+  if (p === "/points") return pointsScreen();
   if ((m = p.match(/^\/(about|support|privacy|terms|guidelines|credits)\/?$/))) return legalScreen(m[1]);
   if (p === "/games") return gamesScreen();
   if (p === "/join") return joinCodeScreen();

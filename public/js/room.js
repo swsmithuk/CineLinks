@@ -65,6 +65,7 @@ import {
 } from "./social.js";
 import { shareButtons, sharedSource, track } from "./share.js";
 import { claimResult, saveNudge, signedIn, syncGame } from "./account.js";
+import { roundPoints } from "./progress.js";
 import { inviteFriendsToRoom, lobbyInvites } from "./clubhouse.js";
 
 const secsOf = (r) => (typeof r.ms === "number" ? Math.round(r.ms / 1000) : null);
@@ -971,7 +972,7 @@ function finalScreen(v) {
   const match = v.match?.result;
   recordFinish(v);
   checkUnlocks();
-  if (isGolf(v) && mine) claimResult(v.room.code);
+  const recorded = isGolf(v) && mine ? claimResult(v.room.code) : null;
   // A live round on a course joins the player's library (solo attempts are added when they start).
   if (v.room.course?.code && !v.room.solo && mine && !sessionStorage.getItem("libPlayed:" + v.room.code)) (sessionStorage.setItem("libPlayed:" + v.room.code, "1"), markPlayed(v.room.course.code, v.room.course.name));
   if (isGolf(v) && mine) {
@@ -1007,6 +1008,7 @@ function finalScreen(v) {
     ${shortestPicker(v)}
     ${shareCourseCard(v)}
     ${isGolf(v) ? saveNudge("Keep this round and your trophies safe with a free account.") : ""}
+    ${recorded ? '<div id="pp-round"></div>' : ""}
     ${
       v.room.course && !v.room.course.live
         ? isTourCode(v.room.course.code)
@@ -1019,6 +1021,7 @@ function finalScreen(v) {
     ${v.room.course?.live ? `<a class="btn block ghost field" href="/c/${esc(v.room.course.code)}" data-link id="course-page">${icon("map")}About this course</a>` : ""}
     <div class="field"><a class="btn block ghost" href="/" data-link>Back to home</a></div>
   </section>`;
+  if (recorded) roundPoints(v.room.code, recorded);
   // Sizes set through the CSSOM: the page's CSP refuses inline style attributes.
   document.querySelectorAll(".rb-bar > i").forEach((el) => (el.style.flexGrow = el.dataset.n));
   document.querySelectorAll(".rb-hist i").forEach((el) => (el.style.height = el.dataset.h + "%"));
@@ -1171,7 +1174,7 @@ function dailyResultScreen(v) {
   // The actors are kept with the result: the Daily page only learns them by playing.
   const record = recordDaily(n, { strokes, par, completed, route: r?.route ?? null, start: v.current.start, target: v.current.target });
   checkUnlocks();
-  if (r) claimResult(v.room.code, v.current.number);
+  const recorded = r ? claimResult(v.room.code, v.current.number) : null;
   const streakNow = currentStreak(n);
   const mineToday = record.results[n];
   const tier = scoreTier(mineToday.strokes, par, mineToday.completed);
@@ -1193,9 +1196,11 @@ function dailyResultScreen(v) {
       <p class="next-daily">Next challenge in <b id="daily-count">–</b></p>
     </div>
     ${saveNudge("Keep your streak safe on every device with a free account.")}
+    ${recorded ? '<div id="pp-round"></div>' : ""}
     ${benchmarks(v, v.current.number)}
     <div class="card"><h3>Your route</h3>${mineToday.route ? routeList(v.current.start, mineToday.route) : '<p class="muted">No route this time.</p>'}</div>
   </section>`;
+  if (recorded) roundPoints(v.room.code, recorded);
   clearInterval(dailyTick);
   const tick = () => {
     const el = $("#daily-count");
