@@ -98,7 +98,7 @@ async function onboardingAndQuickPlay() {
   // The hub lists only the guides that exist, plus a practice hole.
   await p.page.click("#how-to-play");
   await p.page.waitForSelector(".how-list");
-  assert.deepEqual(await p.page.$$eval(".how-item b, .how-item > span", (els) => els.map((e) => e.firstChild.textContent.trim())), ["Learn the game", "Explore the game", "Try a practice hole"]);
+  assert.deepEqual(await p.page.$$eval(".how-item b, .how-item > span", (els) => els.map((e) => e.firstChild.textContent.trim())), ["Learn the game", "Explore the game", "Build your career", "Try a practice hole"]);
   await p.page.click("[data-guide=learn]");
   await p.page.waitForSelector("#carousel");
   await shot(p, "01-onboarding-1", false);
@@ -146,7 +146,7 @@ async function onboardingAndQuickPlay() {
   // Explore the game: six topics, each openable on its own from the hub, each linking to its game section.
   await p.page.goto(BASE + "/how");
   await p.page.waitForSelector(".how-topics");
-  assert.deepEqual(await p.page.$$eval(".how-topics .chip", (els) => els.map((e) => e.getAttribute("href"))), ["daily", "weekly", "tour", "official", "solo", "friends"].map((k) => `/how/explore/${k}`));
+  assert.deepEqual(await p.page.$$eval(".how-topics .chip[href^='/how/explore']", (els) => els.map((e) => e.getAttribute("href"))), ["daily", "weekly", "tour", "official", "solo", "friends"].map((k) => `/how/explore/${k}`));
   await p.page.click(".how-topics .chip[href='/how/explore/tour']");
   await p.page.waitForFunction(() => document.querySelector(".slide.active h2")?.textContent === "The 6° Tour");
   assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Daily Challenge", "Weekly Challenge", "The 6° Tour", "Official Courses", "Practice and Solo Rounds", "Play with Friends"]);
@@ -157,6 +157,21 @@ async function onboardingAndQuickPlay() {
   assert.ok(await p.page.evaluate(() => [...document.querySelectorAll(".slide")].every((s) => s.scrollHeight <= s.clientHeight + 1) && document.documentElement.scrollWidth <= innerWidth), "every Explore screen fits a phone");
   await p.page.click(".slide.active .ex-go");
   await p.page.waitForURL(/\/tour$/);
+  // Build your career: four topics; the share card is drawn by the real renderer; guests here have no accounts, so no Sign up.
+  await p.page.goto(BASE + "/how/career/handicap");
+  await p.page.waitForFunction(() => document.querySelector(".slide.active h2")?.textContent === "Your 6° Handicap");
+  assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Make every round count", "Rise through the ranks", "Your 6° Handicap", "Better together"]);
+  assert.match(await text(p, ".slide.active"), /28\.0[\s\S]*Scratch[\s\S]*\+1\.3[\s\S]*Ava[\s\S]*42[\s\S]*41[\s\S]*Champion[\s\S]*Leo[\s\S]*46[\s\S]*40[\s\S]*Handicap Winner[\s\S]*Daily and Weekly are always gross/);
+  assert.equal(await count(p, ".cr-ladder .lv-badge"), 10);
+  assert.match(await text(p, ".cr-ladder"), /The Extra[\s\S]*Screen Legend/);
+  await p.page.waitForSelector("#how-card img");
+  assert.equal(await count(p, "#how-signup"), 0);
+  assert.deepEqual(await p.page.$$eval(".slide .ex-go", (els) => els.map((e) => e.getAttribute("href"))).then((h) => h.slice(-2)), ["/points#how", "/points#how"]);
+  assert.ok(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector(".ob-nav").getBoundingClientRect().bottom <= innerHeight + 1), "Career screens: no sideways scroll; Back and Next stay on screen (taller screens scroll inside)");
+  await p.page.click('.dot-btn[data-go="3"]');
+  await p.page.locator("#how-start").scrollIntoViewIfNeeded();
+  await p.page.click("#how-start");
+  await p.page.waitForSelector(".modes");
   await p.page.goto(BASE + "/");
   await p.page.waitForSelector(".modes");
   step("How to play: hub (only live guides), Learn the game in 3 screens with one verified example, progress, Next, swipe, Back, dots, Skip, Home, practice hole; never forced");
@@ -3088,7 +3103,15 @@ async function referrals() {
   console.log("Referrals: links, attribution through sign-up and e-mail verification, rewards, Profile and Clubhouse; group milestones shown");
   const id = Date.now().toString(36);
   const ref = await player("Referrer");
+  // How to play, Build your career: a guest is offered Sign up; once signed in, a link to their profile instead.
+  await ref.page.goto(BASE + "/how/career/account");
+  await ref.page.click("#how-signup");
+  await ref.page.waitForSelector(".modal");
+  await ref.page.keyboard.press("Escape");
   await signUp(ref, `ref_${id}@example.com`, `ref_${id}`);
+  await ref.page.goto(BASE + "/how/career/account");
+  await ref.page.waitForSelector(".slide .ex-go[href='/profile']");
+  assert.equal(await count(ref, "#how-signup"), 0);
   await ref.page.goto(BASE + "/profile");
   await ref.page.waitForSelector("#refer .refer-card");
   assert.match(await text(ref, "#refer"), /Refer a friend[\s\S]*\+25 PP[\s\S]*\+10 PP[\s\S]*0\s*Friends referred/);

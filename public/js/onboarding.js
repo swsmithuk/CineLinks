@@ -4,6 +4,9 @@
 // Never forced: reached from How to play links, revisitable any time.
 import { $, $$, app, esc, startTee, icon, linkBody, matchup, navigate, prefs, store, topbar } from "./core.js";
 import { golfMark } from "./scorecard.js";
+import { levelBadge, levelName } from "./progress.js";
+import { accountsEnabled, signInModal, signedIn } from "./account.js";
+import { drawCard, shareSheet } from "./share.js";
 
 /** The hole-progress bar, as in play. `from`/`to` animate the stroke count. */
 const bar = (par, from, to, extra = "") => `<div class="holebar mock-bar">
@@ -178,13 +181,95 @@ const EXPLORE = () => [
 ];
 
 /**
+ * Build your career. Checked against the progression rules (progression_rules(),
+ * the "How progression works" text in progress.js) and the share card renderer.
+ */
+const CAREER = () => {
+  const guest = !signedIn();
+  const yes = icon("check", "yes"), no = `<span class="no">–</span>`;
+  const row = (t, g) => `<tr><td>${t}</td><td>${g ? yes : no}</td><td>${yes}</td></tr>`;
+  const ladder = Array.from({ length: 10 }, (_, i) => `<li>${levelBadge(i + 1, 30)}</li>`).join("");
+  const player = (name, hcp, strokes, gross, net, tag) => `<tr><td><b>${name}</b><small>Handicap ${hcp}</small></td><td>${gross}</td><td>−${strokes}</td><td>${net}</td><td>${tag}</td></tr>`;
+  return [
+    {
+      key: "account",
+      short: "Account",
+      title: "Make every round count",
+      text: "A free account turns your rounds into a career.",
+      stage: `<div class="demo ex"><table class="cr-compare"><thead><tr><th></th><th>Guest</th><th>${icon("circle-user")}Account</th></tr></thead><tbody>
+        ${row("Play every game", true)}${row("Progress, stats and achievements on every device", false)}${row("Ranked leaderboards, 6° Handicap and levels", false)}${row("Friends, groups and referral rewards", false)}
+        </tbody></table></div>`,
+      cta: !accountsEnabled() ? "" : guest
+        ? `<button class="primary big block lets-play" id="how-signup">${icon("user-plus")}Sign up free</button>`
+        : `<a class="btn ghost block ex-go" href="/profile" data-link>${icon("circle-check")}You're signed in: view your profile${icon("chevron-right")}</a>`,
+    },
+    {
+      key: "levels",
+      short: "Levels",
+      title: "Rise through the ranks",
+      text: "Ten levels, from The Extra to Screen Legend.",
+      stage: `<div class="demo ex"><div class="cr-ladder"><ol>${ladder}</ol><div class="row between tiny muted"><span>${esc(levelName(1))}</span><span>${esc(levelName(10))}</span></div></div>
+        ${pts([
+          ["star", "<b>Player Points</b> reward taking part, playing well, regular play and growing the community. They set your level, which can rise or fall."],
+          ["trending-up", "<b>Lifetime XP</b>, trophies, records and your highest level are kept for good."],
+          ["trophy", "<b>Tour points</b> are separate: they rank The 6° Tour season."],
+        ])}</div>`,
+      cta: go("/points#how", "How progression works"),
+    },
+    {
+      key: "handicap",
+      short: "Handicap",
+      title: "Your 6° Handicap",
+      text: "It measures your ability: lower is stronger, and better competitive rounds bring it down.",
+      stage: `<div class="demo ex"><div class="cr-hcp"><span><b>28.0</b><small>Maximum</small></span><span><b>0.0</b><small>Scratch</small></span><span class="gold"><b>+1.3</b><small>Plus</small></span></div>
+        <table class="cr-net"><thead><tr><th>Par 45</th><th>Gross</th><th>Hcp</th><th>Net</th><th></th></tr></thead><tbody>
+          ${player("Ava", "2.0", 1, 42, 41, `<span class="cr-tag gold">${icon("trophy")}Champion</span>`)}
+          ${player("Leo", "12.4", 6, 46, 40, `<span class="cr-tag">${icon("award")}Handicap Winner</span>`)}
+        </tbody></table>
+        ${pts([
+          ["trophy", "Gross, the strokes you took, decides the winner. Net lets players of every ability compete fairly."],
+          ["flag", "Net scores in Official Courses, The 6° Tour and games with friends (optional). Daily and Weekly are always gross."],
+        ])}</div>`,
+      cta: go("/points#how", "Handicap rules"),
+    },
+    {
+      key: "friends",
+      short: "Friends",
+      title: "Better together",
+      lead: "Challenge your friends. See who really knows movies.",
+      text: "",
+      stage: `<div class="demo ex"><div class="cr-card" id="how-card" aria-label="A shared result card: the score, never the route"></div>
+        ${pts([
+          ["share-2", "Share results and dare friends to beat them: your score, never your route."],
+          ["users", "Create groups, share courses and compete on private leaderboards."],
+          ["gift", "Earn Player Points for referrals and group milestones."],
+        ])}</div>`,
+      cta: `<div class="ex-two cr-end"><a class="btn primary big" href="/" data-link id="how-start">${icon("play")}Start playing</a><button class="btn big" id="how-invite">${icon("send")}Invite a friend</button></div>`,
+    },
+  ];
+};
+
+/** Career actions: sign up, the example share card, and an invitation (with the referral link when signed in). */
+function mountCareer() {
+  $("#how-signup")?.addEventListener("click", () => signInModal("", "create"));
+  $("#how-invite")?.addEventListener("click", () =>
+    shareSheet({ title: "6° to the pin", text: "Connect the stars, beat the par. Think you know movies? Play me at 6° to the pin.", url: `${location.origin}/`, note: "" }),
+  );
+  const el = $("#how-card");
+  if (el)
+    drawCard({ kind: "matchup", eyebrow: "QUICK PLAY", start: "Tom Hanks", target: "John Lithgow", par: 4, strokes: 2, completed: true, chips: [], cta: "Can you beat it?" })
+      .then((c) => el.isConnected && (el.innerHTML = `<img src="${c.toDataURL("image/png")}" alt="Shared result: Tom Hanks to John Lithgow in 2 strokes, par 4. Can you beat it?">`))
+      .catch(() => el.remove());
+}
+
+/**
  * The guides on the hub, in order. A guide without screens (slides: null) is not shown, so a
  * later batch only fills in its slides here.
  */
 export const GUIDES = [
   { id: "learn", title: "Learn the game", note: "60-second guide", icon: "circle-play", slides: LEARN },
   { id: "explore", title: "Explore the game", note: "Every way to play", head: "Explore", icon: "compass", slides: EXPLORE },
-  { id: "career", title: "Build your career", note: "Levels, handicap and social features", icon: "trophy", slides: null },
+  { id: "career", title: "Build your career", note: "Levels, handicap and friends", head: "Your career", icon: "trophy", slides: CAREER, mount: mountCareer },
 ];
 const live = () => GUIDES.filter((g) => typeof g.slides === "function"); // slides are built on open, once photos are known
 
@@ -221,7 +306,7 @@ export function guideScreen(id, topic = null) {
     <div class="carousel" id="carousel" tabindex="0">
       ${SLIDES.map(
         (s, i) => `<article class="slide${i === 0 ? " active" : ""}" aria-roledescription="slide" aria-label="${i + 1} of ${n}">
-          <div class="slide-text"><p class="ob-step">${i + 1} of ${n}</p><h2>${esc(s.title)}</h2>${s.lead ? `<p class="ob-lead">${esc(s.lead)}</p>` : ""}<p>${esc(s.text)}</p></div>
+          <div class="slide-text"><p class="ob-step">${i + 1} of ${n}</p><h2>${esc(s.title)}</h2>${s.lead ? `<p class="ob-lead">${esc(s.lead)}</p>` : ""}${s.text ? `<p>${esc(s.text)}</p>` : ""}</div>
           <div class="stage">${s.stage}</div>
           ${s.cta ?? ""}
         </article>`,
@@ -270,6 +355,7 @@ export function guideScreen(id, topic = null) {
   $("#ob-next").addEventListener("click", () => goTo(index + 1));
   $("#ob-back").addEventListener("click", () => goTo(index - 1));
   $$(".dot-btn").forEach((d) => d.addEventListener("click", () => goTo(Number(d.dataset.go))));
+  guide.mount?.(); // a guide's own buttons and drawn visuals
   // A topic opened on its own (/how/explore/tour) starts on that screen.
   const first = topic ? SLIDES.findIndex((t) => t.key === topic) : -1;
   if (first > 0) requestAnimationFrame(() => (track.scrollTo({ left: first * track.clientWidth, behavior: "auto" }), setActive(first)));

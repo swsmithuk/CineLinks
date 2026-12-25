@@ -1926,3 +1926,31 @@ main:has(> .st-page) { max-width: 760px; }
 .ex .d5-opts { margin-top: 0; }
 .slide .ex-go { width: 100%; max-width: 380px; display: flex; align-items: center; justify-content: center; gap: 6px; }
 .ex-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 380px; }
+/* How to play, Build your career: guest vs account, level ladder, handicap range, gross and net, share card. */
+.cr-compare, .cr-net { width: 100%; border-collapse: separate; border-spacing: 0; border-radius: 16px; overflow: hidden; background: var(--surface); border: 1px solid var(--line-strong); font-size: .88rem; }
+.cr-compare th, .cr-compare td, .cr-net th, .cr-net td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: center; }
+.cr-compare tr:last-child td, .cr-net tr:last-child td { border-bottom: 0; }
+.cr-compare td:first-child, .cr-net td:first-child, .cr-net th:first-child { text-align: left; color: var(--text-2); }
+.cr-compare th { font-size: .78rem; color: var(--text-3); font-weight: 600; white-space: nowrap; }
+.cr-compare th:last-child { color: var(--gold); }
+.cr-compare th .i { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+.cr-compare .yes { width: 18px; height: 18px; color: var(--mint); }
+.cr-compare .no { color: var(--text-3); }
+.cr-ladder { padding: 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line-strong); }
+.cr-ladder ol { list-style: none; margin: 0 0 6px; padding: 0; display: flex; justify-content: space-between; align-items: flex-end; }
+.cr-ladder li:nth-child(n+6) .lv-badge { transform: scale(1.08); }
+.cr-hcp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cr-hcp span { display: grid; justify-items: center; padding: 10px 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.cr-hcp b { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.cr-hcp small { color: var(--text-3); font-size: .78rem; }
+.cr-hcp .gold b { color: var(--gold); }
+.cr-net th { font-size: .74rem; color: var(--text-3); font-weight: 600; }
+.cr-net td { font-variant-numeric: tabular-nums; padding: 8px 6px; }
+.cr-net td small { display: block; color: var(--text-3); font-size: .72rem; }
+.cr-net td:nth-child(4) { font-weight: 700; }
+.cr-tag { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 99px; border: 1px solid var(--line-strong); color: var(--mint); font-size: .7rem; font-weight: 600; white-space: nowrap; }
+.cr-tag.gold { color: var(--gold); border-color: var(--gold-line); }
+.cr-tag .i { width: 12px; height: 12px; }
+.cr-card img { display: block; width: 100%; max-width: 300px; margin: 0 auto; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.cr-end .btn { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.cr-card img { max-width: 220px; }
