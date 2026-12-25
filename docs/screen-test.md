@@ -70,3 +70,20 @@ Drag (mouse, touch and pen through pointer events; the board has `touch-action: 
 never scrolls the page), tap a tile next to the gap, or use the arrow keys on the focused board.
 A drag past a third of a tile snaps it into the gap; a shorter one springs back. Solving closes the
 gaps, returns the missing tile and sweeps a champagne light across the photo (reduced-motion aware).
+
+## Difficulty: Standard and Expert
+
+Two grid sizes of the same daily actor: **Standard** (4 × 4, the default) and **Expert** (5 × 5). A
+selector above the puzzle shows both grids and what each is worth; the choice is remembered. Each size
+has its own scramble (legal slides only: Standard 200 slides with at least 12 of 15 picture tiles out of
+place, Expert 400 with at least 20 of 24; the Expert stream is unchanged from launch), its own saved
+progress (device and account), and its own time, moves and personal bests. The naming question belongs
+to the day: it is asked after the first solve, at either size.
+
+Player Points: Standard +10, Expert +20; solving the second size earns only the difference (Standard
+then Expert: +10, then +10 more; Expert first: +20, Standard after adds nothing), plus +5 for naming
+the star at the first attempt: at most 25 a puzzle, within the weekly cap. Ledger reasons:
+`screen_test` (first solve), `screen_test_up` (the rise to Expert), `screen_test_id` (naming).
+Migration `20270107100000_screen_test_sizes.sql` adds `size` to `screen_tests` (key: player, puzzle,
+size; earlier rows are Expert) and the size-aware functions; `POST /api/screen-test/solve` takes
+`size` (4 or 5; 5 when absent, for older pages) and `GET` returns `boards` for both sizes.

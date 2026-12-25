@@ -1,77 +1,91 @@
 /**
- * The Daily Screen Test: a 5 × 5 sliding puzzle of a mystery actor's photo, one a day, the same for
+ * The Daily Screen Test: a 4 × 4 (Standard) or 5 × 5 (Expert) sliding puzzle of a mystery actor's photo, one a day, the same for
  * everyone. Pure functions shared by the Worker (and mirrored in public/js/screentest.js).
  *
- * Tiles are numbered 0–24 in solved order (row by row); 24 is the empty square, bottom right.
- * A board is an array of 25 tile numbers by position. A move is the direction a tile slides into
+ * Tiles are numbered in solved order (row by row); the last is the empty square, bottom right.
+ * A board is an array of tile numbers by position. A move is the direction a tile slides into
  * the empty square: U, D, L or R. A round's moves, as one string, replay from the day's scramble.
  */
 import { DAY_MS } from "./config";
 import { seededRng } from "./course";
 
-export const ST_SIZE = 5;
+/** Grid sizes: Standard (4 × 4, the default) and Expert (5 × 5). Same actor for both. */
+export const ST_SIZES = [4, 5] as const;
+export type StSize = (typeof ST_SIZES)[number];
+export const ST_SIZE: StSize = 5;
 export const ST_EMPTY = ST_SIZE * ST_SIZE - 1;
+export const isStSize = (n: unknown): n is StSize => n === 4 || n === 5;
 /** The first Daily Screen Test (#1, 25 December 2026). Days turn at UTC midnight, like the Daily Challenge. */
 export const ST_EPOCH = Date.UTC(2026, 11, 25);
 export const stNumber = (now: number) => Math.floor((now - ST_EPOCH) / DAY_MS) + 1;
 export const stNextAt = (now: number) => ST_EPOCH + stNumber(now) * DAY_MS;
-/** Player Points: solving, and naming the actor at the first attempt. */
-export const ST_POINTS = { solve: 10, identify: 5 } as const;
+/**
+ * Player Points: solving Standard 10 or Expert 20 (solving both earns only the difference, so at most
+ * 20), and naming the actor at the first attempt 5: at most 25 a puzzle.
+ */
+export const ST_POINTS = { solve: { 4: 10, 5: 20 }, identify: 5 } as const;
 // Salts keep the Screen Test independent of the Daily and Weekly Challenges' random streams.
-const PHOTO_SALT = 0x5c7e_e57, BOARD_SALT = 0x51d3_7113, CHOICE_SALT = 0xc401_ce5;
+const PHOTO_SALT = 0x5c7e_e57, BOARD_SALT = 0x51d3_7113, CHOICE_SALT = 0xc401_ce5, SMALL_SALT = 0x4b0a_4d16;
+// Scramble length and how many picture tiles must end up out of place, by size.
+const SHUFFLE: Record<StSize, { slides: number; misplaced: number }> = { 4: { slides: 200, misplaced: 12 }, 5: { slides: 400, misplaced: 20 } };
 
 export type Dir = "U" | "D" | "L" | "R";
-const STEP: Record<Dir, number> = { U: ST_SIZE, D: -ST_SIZE, L: 1, R: -1 }; // where the tile comes from, relative to the empty square
+// Where the tile comes from, relative to the empty square.
+const step = (d: Dir, n: number) => ({ U: n, D: -n, L: 1, R: -1 })[d];
 
 /** Slide the tile that moves in direction `d` into the empty square; false when no tile can. */
-export function slide(board: number[], d: Dir): boolean {
-  const e = board.indexOf(ST_EMPTY);
-  const from = e + STEP[d];
+export function slide(board: number[], d: Dir, n: number = ST_SIZE): boolean {
+  const empty = n * n - 1;
+  const e = board.indexOf(empty);
+  const from = e + step(d, n);
   if (from < 0 || from >= board.length) return false;
-  if ((d === "L" || d === "R") && Math.floor(from / ST_SIZE) !== Math.floor(e / ST_SIZE)) return false;
+  if ((d === "L" || d === "R") && Math.floor(from / n) !== Math.floor(e / n)) return false;
   board[e] = board[from];
-  board[from] = ST_EMPTY;
+  board[from] = empty;
   return true;
 }
 
-export const solvedBoard = () => Array.from({ length: ST_SIZE * ST_SIZE }, (_, i) => i);
+export const solvedBoard = (n: number = ST_SIZE) => Array.from({ length: n * n }, (_, i) => i);
 export const isSolved = (board: number[]) => board.every((t, i) => t === i);
 const OPPOSITE: Record<Dir, Dir> = { U: "D", D: "U", L: "R", R: "L" };
 
 /**
- * Day n's starting board: the solved photo shuffled by legal slides only, so it can always be
- * solved. Never an immediate undo, and at least 20 of the 24 picture tiles end up out of place.
+ * Day n's starting board at a size: the solved photo shuffled by legal slides only, so it can always
+ * be solved. Never an immediate undo, and most picture tiles end up out of place.
  */
-export function stScramble(n: number): number[] {
-  return scramble(n).board;
+export function stScramble(n: number, size: StSize = ST_SIZE): number[] {
+  return scramble(n, size).board;
 }
 /** The slides that made day n's scramble: reversed, they solve it (used by tests). */
-export function stSolution(n: number): string {
-  return [...scramble(n).moves].reverse().map((d) => OPPOSITE[d as Dir]).join("");
+export function stSolution(n: number, size: StSize = ST_SIZE): string {
+  return [...scramble(n, size).moves].reverse().map((d) => OPPOSITE[d as Dir]).join("");
 }
-function scramble(n: number): { board: number[]; moves: string } {
-  const rng = seededRng((n * 2654435761) ^ BOARD_SALT);
+function scramble(n: number, size: StSize): { board: number[]; moves: string } {
+  // The 5 × 5 stream is unchanged from launch, so saved Expert rounds still replay.
+  const rng = seededRng((n * 2654435761) ^ (size === 5 ? BOARD_SALT : SMALL_SALT));
+  const empty = size * size - 1;
+  const { slides, misplaced } = SHUFFLE[size];
   for (let attempt = 0; ; attempt++) {
-    const b = solvedBoard();
+    const b = solvedBoard(size);
     let moves = "";
     let last: Dir | null = null;
-    for (let i = 0; i < 400; ) {
+    for (let i = 0; i < slides; ) {
       const d = (["U", "D", "L", "R"] as Dir[])[Math.floor(rng() * 4)];
       if (last && d === OPPOSITE[last]) continue;
-      if (slide(b, d)) (last = d), (moves += d), i++;
+      if (slide(b, d, size)) (last = d), (moves += d), i++;
     }
     // Finish with the empty square home (bottom right), as in the solved photo.
-    while (b.indexOf(ST_EMPTY) % ST_SIZE < ST_SIZE - 1) slide(b, "L"), (moves += "L");
-    while (b.indexOf(ST_EMPTY) < ST_EMPTY) slide(b, "U"), (moves += "U");
-    if (b.filter((t, i) => t !== ST_EMPTY && t !== i).length >= 20 || attempt > 20) return { board: b, moves };
+    while (b.indexOf(empty) % size < size - 1) slide(b, "L", size), (moves += "L");
+    while (b.indexOf(empty) < empty) slide(b, "U", size), (moves += "U");
+    if (b.filter((t, i) => t !== empty && t !== i).length >= misplaced || attempt > 20) return { board: b, moves };
   }
 }
 
 /** Replay a round's moves from day n's scramble. Invalid when a move is not a legal slide. */
-export function stReplay(n: number, moves: string): { valid: boolean; solved: boolean; count: number; board: number[] } {
-  const board = stScramble(n);
+export function stReplay(n: number, moves: string, size: StSize = ST_SIZE): { valid: boolean; solved: boolean; count: number; board: number[] } {
+  const board = stScramble(n, size);
   if (!/^[UDLR]*$/.test(moves)) return { valid: false, solved: false, count: 0, board };
-  for (const d of moves) if (!slide(board, d as Dir)) return { valid: false, solved: false, count: 0, board };
+  for (const d of moves) if (!slide(board, d as Dir, size)) return { valid: false, solved: false, count: 0, board };
   return { valid: true, solved: isSolved(board), count: moves.length, board };
 }
 

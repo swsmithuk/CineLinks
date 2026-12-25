@@ -28,6 +28,26 @@ describe("The Daily Screen Test", () => {
     }
     expect(seen.size).toBe(400);
   });
+  it("Standard (4 × 4) scrambles: solvable, well mixed, different every day, and not the Expert board", () => {
+    const seen = new Set<string>();
+    for (let n = 1; n <= 400; n++) {
+      const b = stScramble(n, 4);
+      expect(b).toHaveLength(16);
+      expect(b.indexOf(15)).toBe(15);
+      // Even width: with the gap on the bottom row, a solvable board has an even number of inversions.
+      const t = b.filter((x) => x !== 15);
+      let inv = 0;
+      for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) if (t[i] > t[j]) inv++;
+      expect(inv % 2).toBe(0);
+      expect(b.filter((x, i) => x !== 15 && x !== i).length).toBeGreaterThanOrEqual(12);
+      expect(stReplay(n, stSolution(n, 4), 4).solved).toBe(true);
+      expect(stReplay(n, stSolution(n, 4), 5).solved).toBe(false);
+      seen.add(b.join());
+    }
+    expect(seen.size).toBe(400);
+    // Expert is unchanged by sizes (saved 5 × 5 rounds still replay), and the two sizes share the day's actor.
+    expect(stScramble(1, 5)).toEqual(stScramble(1));
+  });
   it("replays moves: illegal slides and unfinished rounds are not solved", () => {
     const sol = stSolution(3);
     expect(stReplay(3, sol)).toMatchObject({ valid: true, solved: true, count: sol.length });

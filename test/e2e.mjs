@@ -2900,7 +2900,10 @@ async function screenTest() {
   await g.page.waitForURL(/\/daily\/bonus$/);
   await g.page.waitForSelector(".st-board.ready");
   assert.equal(await count(g, ".cta-bar, #play-daily"), 0, "no sticky Daily Challenge buttons over the puzzle");
-  assert.equal(await count(g, ".st-tile"), 25);
+  // Standard (4 × 4) by default, with a selector showing both sizes and their rewards.
+  assert.equal(await count(g, ".st-tile"), 16);
+  assert.equal(await count(g, '.st-size.on[data-size="4"]'), 1);
+  assert.match(await text(g, "#st-sizes"), /Standard\s*4 × 4\s*\+10 PP signed in\s*Expert\s*5 × 5\s*\+20 PP signed in/);
   assert.match(await text(g, ".st-head h2"), new RegExp(`The Screen Test\\s*#${ans.n}`));
   // The empty square is solid mint, not the board behind it.
   assert.equal(await g.page.$eval(".st-blank", (b) => [getComputedStyle(b).backgroundColor, getComputedStyle(b).backgroundImage, getComputedStyle(b).visibility].join(" ")), "rgb(121, 198, 160) none visible");
@@ -2909,6 +2912,12 @@ async function screenTest() {
   await g.page.waitForSelector("#play-daily");
   await g.page.goto(BASE + "/daily/bonus");
   await g.page.waitForSelector(".st-board.ready");
+  // Two Standard moves, then Expert: its own board, from the start.
+  await stSlide(g, "DR");
+  assert.equal(await stMoves(g), 2);
+  await g.page.click('.st-size[data-size="5"]');
+  await g.page.waitForFunction(() => document.querySelectorAll(".st-tile").length === 25 && document.querySelector(".st-board.ready"));
+  assert.match(await text(g, '.st-size[data-size="4"]'), /in progress/);
   assert.equal(await stMoves(g), 0);
   const bw = await g.page.$eval("#st-board", (b) => b.getBoundingClientRect().width);
   assert.ok(bw >= 380, `the board fills the phone width (${bw}px)`);
@@ -2958,6 +2967,7 @@ async function screenTest() {
   await g.page.waitForSelector(".st-board.ready");
   assert.equal(await stMoves(g), 4);
   assert.match(await text(g, "#st-time"), /^\d+:\d\d$/);
+  assert.equal(await count(g, '.st-size.on[data-size="5"]'), 1, "the chosen size is remembered");
   step("unfinished progress is restored after a reload");
   // Solve with the keyboard: undo our moves, then the day's solution.
   await stSlide(g, undo(made) + ans.solution);
@@ -2982,9 +2992,19 @@ async function screenTest() {
   assert.ok(!shared.includes(ans.answer) && !shared.includes(ans.answer.split(" ").pop()), "the share never names the star");
   assert.match(await g.page.$eval(".st-blank", (b) => getComputedStyle(b).backgroundImage), /url\(/, "solved: the missing tile's photo returns");
   step("solving restores the full photo; the star is named only after a guess; the share keeps it secret");
+  // Standard kept its two moves; solving it too goes straight to the reveal (the star is named once a day).
+  await g.page.click("#st-other");
+  await g.page.waitForFunction(() => document.querySelectorAll(".st-tile").length === 16 && document.querySelector(".st-board.ready"));
+  assert.equal(await stMoves(g), 2, "switching size loses no progress");
+  await stSlide(g, undo("DR") + ans.solution4);
+  await g.page.waitForSelector(".st-reveal .st-name");
+  assert.equal(await count(g, ".st-ask"), 0);
+  assert.match(await text(g, ".st-reveal"), /Standard\s*4 × 4[\s\S]*Time[\s\S]*Moves/);
+  assert.match(await text(g, "#st-sizes"), /Standard[\s\S]*Solved[\s\S]*Expert[\s\S]*Solved/);
+  step("Standard and Expert keep separate progress; the star is asked once a day");
   await g.page.click("#st-back");
   await g.page.waitForSelector("#bonus-screen-test.done");
-  assert.match(await text(g, "#bonus-screen-test"), /Solved in \d+ moves/);
+  assert.match(await text(g, "#bonus-screen-test"), /Standard & Expert solved/);
   assert.equal(await count(g, "#play-daily"), 1);
   step("back on the Daily Challenge: the bonus card shows it solved, and the challenge is still to play");
   await g.page.goto(BASE + "/");
@@ -3000,14 +3020,15 @@ async function screenTest() {
 }
 
 async function screenTestAccount() {
-  console.log("Daily Screen Test (accounts): progress across devices, +10 and +5 PP once, record and streak");
+  console.log("Daily Screen Test (accounts): progress across devices, Standard +10, Expert +10 more, +5 naming, at most 25, records per size");
   const ans = await stAnswer();
   const id = Math.random().toString(36).slice(2, 7);
   const a = await player("STa");
   await signUp(a, `st_${id}@example.com`, `st_${id}`);
   await a.page.goto(BASE + "/screen-test");
   await a.page.waitForSelector(".st-board.ready");
-  assert.match(await text(a, ".st-pts"), /\+10 PP · \+5 naming/);
+  assert.match(await text(a, "#st-sizes"), /Standard\s*4 × 4\s*\+10 PP\s*Expert\s*5 × 5\s*\+20 PP/);
+  assert.match(await text(a, ".st-pts"), /Name the star: \+5 PP/);
   await stSlide(a, "DR");
   await a.page.waitForTimeout(2600); // the account copy saves two seconds after the last move
   // A second device picks up where the first left off.
@@ -3017,22 +3038,34 @@ async function screenTestAccount() {
   await b.page.waitForSelector(".st-board.ready");
   assert.equal(await stMoves(b), 2, "progress follows the account");
   step("unfinished progress continues on another device");
-  await stSlide(b, undo("DR") + ans.solution);
+  await stSlide(b, undo("DR") + ans.solution4);
   await b.page.waitForSelector(".st-ask .st-choice");
   await b.page.click(`.st-choice:has-text("${ans.answer}")`);
   await b.page.waitForSelector(".st-reveal .st-name");
   assert.match(await text(b, ".st-reveal"), /Named at the first attempt[\s\S]*\+15\s*PP earned/i);
   await b.page.waitForSelector("#st-record .stats");
   assert.match(await text(b, "#st-record"), /1\s*Solved\s*1\s*Day streak/);
-  step("solving +10 PP and naming the star first time +5 PP; record and streak shown");
+  assert.match(await text(b, "#st-sizes"), /Standard[\s\S]*Solved[\s\S]*Expert[\s\S]*\+10 more PP/);
+  step("Standard solved +10 PP and naming the star first time +5 PP; record and streak shown");
+  // Expert as well: only the difference, +10, reaching the 25 PP maximum.
+  await b.page.click("#st-other");
+  await b.page.waitForFunction(() => document.querySelectorAll(".st-tile").length === 25 && document.querySelector(".st-board.ready"));
+  await stSlide(b, ans.solution);
+  await b.page.waitForSelector(".st-reveal .st-name");
+  assert.match(await text(b, ".st-reveal"), /Expert\s*5 × 5[\s\S]*\+25\s*PP earned/i);
+  await b.page.waitForFunction(() => /Standard[\s\S]*Expert/i.test(document.querySelector("#st-record .st-bests")?.innerText || ""));
+  assert.match(await text(b, "#st-record .st-bests"), /Standard\s*4 × 4\s*1\s*\d+:\d\d\s*\d+[\s\S]*Expert\s*5 × 5\s*1\s*\d+:\d\d\s*\d+/i);
+  step("Expert solved too: +10 more (25 in all), with separate times, moves and bests for each size");
   // No second award: solving or guessing again changes nothing.
   const again = await b.page.evaluate(async (s) => {
     const { api } = await import("/js/core.js");
-    const r1 = await api("/api/screen-test/solve", { number: s.n, moves: s.solution, ms: 1000 });
-    const r2 = await api("/api/screen-test/guess", { number: s.n, moves: s.solution, choice: s.answer });
-    return [r1.awarded, r1.earned, r2.bonus, r2.earned];
+    const r1 = await api("/api/screen-test/solve", { number: s.n, size: 5, moves: s.solution, ms: 1000 });
+    const r2 = await api("/api/screen-test/solve", { number: s.n, size: 4, moves: s.solution4, ms: 1000 });
+    const r3 = await api("/api/screen-test/guess", { number: s.n, size: 4, moves: s.solution4, choice: s.answer });
+    const r4 = await api("/api/screen-test/solve", { number: s.n, size: 4, moves: s.solution, ms: 1000 }).then(() => "accepted", (e) => e.message);
+    return [r1.awarded, r2.awarded, r3.bonus, r3.earned, r4];
   }, ans);
-  assert.deepEqual(again, [0, 15, 0, 15]);
+  assert.deepEqual(again, [0, 0, 0, 25, "That isn't a solved puzzle."]);
   const bad = await b.page.evaluate(async (n) => {
     const { api } = await import("/js/core.js");
     return api("/api/screen-test/solve", { number: n, moves: "DR", ms: 1 }).then(() => "accepted", (e) => e.message);
@@ -3047,7 +3080,7 @@ async function screenTestAccount() {
   await a.page.waitForSelector("#dp-bonus.done");
   await a.page.goto(BASE + "/points");
   await a.page.waitForSelector("#pp-list li");
-  assert.match(await text(a, "#pp-list"), /Daily Screen Test solved[\s\S]*Screen Test star named first time|Screen Test star named first time[\s\S]*Daily Screen Test solved/);
+  for (const label of ["Daily Screen Test solved", "Screen Test star named first time", "Daily Screen Test: Expert solved too"]) assert.ok((await text(a, "#pp-list")).includes(label), label);
   await a.page.goto(BASE + "/profile");
   await a.page.waitForSelector("#st-record .stats");
   assert.match(await text(a, "#st-record"), /Daily Screen Test[\s\S]*1\s*Solved/);

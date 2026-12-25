@@ -1739,12 +1739,12 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
 .st-pts { color: var(--gold-hi) !important; font-size: .8rem; }
 /* The board fills the screen width (to 560px). Tiles are positioned by --c/--r; --dx/--dy follow a drag. */
 .st-frame { margin: 0 -12px; } /* main pads 16px: the board runs to 4px from the screen edges on phones */
-.st-board { --gap: 2px; position: relative; width: 100%; max-width: 560px; margin: 0 auto; aspect-ratio: 1; padding: var(--gap); box-sizing: border-box;
+.st-board { --n: 5; --gap: 2px; position: relative; width: 100%; max-width: 560px; margin: 0 auto; aspect-ratio: 1; padding: var(--gap); box-sizing: border-box;
   background: #0d1411; border-radius: 12px; border: 1px solid var(--gold-line); touch-action: none; user-select: none; -webkit-user-select: none;
   overscroll-behavior: contain; outline: none; overflow: hidden; transition: padding .5s var(--ease), border-color .5s; }
 .st-board:focus-visible { box-shadow: 0 0 0 3px var(--mint-soft), 0 0 0 1px var(--mint); }
-.st-tile { position: absolute; left: var(--gap); top: var(--gap); width: calc((100% - 6 * var(--gap)) / 5); height: calc((100% - 6 * var(--gap)) / 5);
-  background-image: var(--img); background-size: 500% 500%; background-repeat: no-repeat; background-color: var(--surface-2); border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(245,242,233,.12);
+.st-tile { position: absolute; left: var(--gap); top: var(--gap); width: calc((100% - (var(--n) + 1) * var(--gap)) / var(--n)); height: calc((100% - (var(--n) + 1) * var(--gap)) / var(--n));
+  background-image: var(--img); background-size: calc(var(--n) * 100%) calc(var(--n) * 100%); background-repeat: no-repeat; background-color: var(--surface-2); border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(245,242,233,.12);
   transform: translate(calc(var(--c) * (100% + var(--gap)) + var(--dx, 0px)), calc(var(--r) * (100% + var(--gap)) + var(--dy, 0px)));
   transition: transform .16s var(--ease), border-radius .5s, box-shadow .5s, width .5s var(--ease), height .5s var(--ease); cursor: grab; will-change: transform; opacity: 0; }
 .st-board.ready .st-tile { opacity: 1; }
@@ -1824,3 +1824,26 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
 .bonus-invite small { color: var(--text-3); }
 .bonus-invite-btn { border-color: var(--gold-line); color: var(--gold-hi); }
 main:has(> .st-page) { max-width: 760px; }
+
+/* Difficulty: Standard (4 × 4) and Expert (5 × 5), with each one's grid and reward. */
+.st-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 12px; }
+.st-size { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left;
+  padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line, rgba(245,242,233,.14)); background: var(--surface-2); color: inherit; cursor: pointer; font: inherit; min-height: 64px; }
+.st-size.on { border-color: var(--gold); background: linear-gradient(120deg, rgba(230,194,122,.16), rgba(121,198,160,.08)); box-shadow: 0 0 0 1px var(--gold) inset; }
+.ss-grid { grid-row: 1 / 3; display: grid; gap: 2px; width: 30px; height: 30px; }
+.ss-grid i { background: rgba(245,242,233,.28); border-radius: 1px; }
+.ss-grid i:last-child { background: var(--mint); }
+.st-size.on .ss-grid i:not(:last-child) { background: var(--gold-hi); }
+.ss-4 { grid-template-columns: repeat(4, 1fr); }
+.ss-5 { grid-template-columns: repeat(5, 1fr); }
+.ss-text { display: flex; flex-direction: column; line-height: 1.2; }
+.ss-text b { font-size: 1rem; }
+.ss-text small { color: var(--text-3); font-size: .74rem; }
+.ss-pts { grid-column: 2; display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; font-weight: 650; color: var(--gold-hi); }
+.ss-pts .i { width: 14px; height: 14px; }
+.st-size.done .ss-pts { color: var(--mint); }
+.st-bests { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .85rem; }
+.st-bests th, .st-bests td { padding: 6px 4px; text-align: center; border-top: 1px solid rgba(245,242,233,.08); }
+.st-bests thead th { color: var(--text-3); font-weight: 500; font-size: .72rem; border-top: 0; }
+.st-bests tbody th { text-align: left; font-weight: 650; text-transform: none; letter-spacing: 0; white-space: nowrap; }
+.st-bests small { color: var(--text-3); font-weight: 400; }
