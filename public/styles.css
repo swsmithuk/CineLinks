@@ -120,6 +120,8 @@ main:has(> .screen > .topbar) { padding-top: 0; }
 .card-btn .i { color: var(--mint); }
 .tb-title { display: block; font-weight: 600; font-size: .98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-title small { color: var(--text-3); font-weight: 500; font-size: .85em; }
+.pill.timer.tb-clock { display: flex; width: max-content; margin: 3px auto 0; padding: 2px 10px; font-size: .92rem; gap: 5px; }
+.pill.timer.tb-clock .i { width: 15px; height: 15px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: .85rem; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .pill .i { width: 15px; height: 15px; }
 /* Hole countdown: prominent; mint, gold under a minute, muted red under 15 seconds. */
@@ -396,7 +398,7 @@ input:focus { border-color: var(--gold-line); outline: none; }
 .par-chip b { font-size: 1.12rem; font-weight: 700; }
 
 /* ---------- Hole progress bar ---------- */
-.holebar { position: sticky; top: 0; z-index: 7; margin: 0 0 12px; padding: 8px 12px; border-radius: 14px; background: #19201c; border: 1px solid var(--line-strong); }
+.holebar { position: sticky; top: var(--topbar-h, 64px); z-index: 7; margin: 0 0 12px; padding: 8px 12px; border-radius: 14px; background: #19201c; border: 1px solid var(--line-strong); }
 .hb-target { display: none; align-items: center; gap: 6px; font-size: .85rem; color: var(--gold); font-weight: 600; margin-bottom: 4px; min-width: 0; }
 .hb-target span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hb-target .i { width: 15px; height: 15px; }

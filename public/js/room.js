@@ -220,6 +220,8 @@ function roomTopbar(v) {
     else if (isGolf(v)) center = `<span class="tb-title">Hole ${v.current.number}<small> of ${v.room.totalHoles}</small></span>`;
     else center = `<span class="tb-title">Challenge ${v.current.number}</span>`;
   }
+  // The hole's clock lives in the header, which stays on screen however far the route scrolls.
+  if (center && v.current.deadline && v.room.phase === "playing") center += `<span class="pill timer tb-clock" data-timer>–:––</span>`;
   const card =
     v.room.phase !== "lobby" && isGolf(v) && !isDaily(v)
       ? `<button class="small-btn ghost card-btn" data-act="scorecard" aria-label="Scorecard">${icon("clipboard-list")}<span>Card</span></button>`
@@ -666,7 +668,6 @@ function waitingScreen(v) {
     <div id="host-live"></div>
     ${matchup(v.current.start, v.current.target, v.current.par)}
     ${matchLine(v)}
-    ${v.current.deadline ? `<div class="center"><span class="pill timer" data-timer>–:––</span></div>` : ""}
     <div class="card locked center tier-${tier}">
       <p class="eyebrow">${icon("lock")}Locked in</p>
       <div class="big-score">${r.strokes}</div>
@@ -744,7 +745,17 @@ function passScreen(v) {
   updatePlayLive();
 }
 
+/** The hole bar (strokes, par, clock) pins just below the sticky header, never behind it. */
+function pinBelowHeader() {
+  const h = document.querySelector(".screen > .topbar")?.offsetHeight;
+  if (h && document.documentElement.dataset.topbarH !== String(h)) {
+    document.documentElement.dataset.topbarH = String(h);
+    document.documentElement.style.setProperty("--topbar-h", `${h}px`);
+  }
+}
+
 function updateTimers() {
+  pinBelowHeader();
   const v = room.view;
   const deadline = v?.current?.deadline;
   document.querySelectorAll("[data-timer]").forEach((el) => {

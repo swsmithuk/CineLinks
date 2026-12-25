@@ -97,7 +97,6 @@ export function holeBar(v) {
       <div class="hb-strokes"><b id="stroke-count">${build.links.length}</b><span id="stroke-word">strokes</span></div>
       <div class="hb-track" id="pips" aria-hidden="true" data-n="${build.links.length}"></div>
       <div class="hb-par"><b>${v.current.par}</b><span>par</span></div>
-      ${v.current.deadline ? `<span class="pill timer" data-timer>–:––</span>` : ""}
     </div>
   </div>`;
 }

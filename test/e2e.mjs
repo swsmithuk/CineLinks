@@ -572,6 +572,22 @@ async function quickDuel() {
   await p.page.waitForSelector("#d-movie");
   const pair = [await start(p), await target(p)];
   assert.equal(await count(p, "[data-timer]"), 1);
+  // The clock is in the header: in view however far a long route scrolls.
+  const pinned = await p.page.evaluate(async () => {
+    const pad = document.createElement("div");
+    pad.style.setProperty("height", "2000px");
+    document.querySelector("section.screen").appendChild(pad);
+    window.scrollTo(0, 600);
+    await new Promise((r) => setTimeout(r, 400));
+    const el = document.querySelector("[data-timer]");
+    const t = el.getBoundingClientRect();
+    const seen = t.top >= 0 && t.bottom <= innerHeight && el.contains(document.elementFromPoint(t.x + t.width / 2, t.y + t.height / 2));
+    const inHeader = !!el.closest(".topbar") && !document.querySelector(".holebar [data-timer]");
+    pad.remove();
+    window.scrollTo(0, 0);
+    return seen && inHeader;
+  });
+  assert.ok(pinned, "the clock sits in the header and stays visible when scrolled");
   await submitRouteNoWait(p, 2);
   await p.page.waitForSelector("[data-act=passNext]");
   assert.match(await text(p, "[data-act=passNext]"), /Pass to Bob/);
