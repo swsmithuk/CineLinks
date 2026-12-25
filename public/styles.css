@@ -1977,4 +1977,4 @@ main:has(> .st-page) { max-width: 760px; }
 .how-cards { display: grid; grid-auto-rows: 1fr; gap: 12px; }
 .how-cards .how-card { margin: 0; align-items: center; }
 .how-card .dt-text small { line-height: 1.35; }
-.how-card .how-num { min-width: 52px; padding: 0 16px; font-size: 1.15rem; font-weight: 800; border: 0; width: auto; height: auto; }
+.how-card .how-num { min-width: 52px; padding: 0 16px; font-size: 1.15rem; font-weight: 800; width: auto; height: auto; background: transparent; border: 1.5px solid var(--gold); color: var(--gold); }
