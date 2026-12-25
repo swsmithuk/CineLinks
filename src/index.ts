@@ -15,6 +15,7 @@ import { serveStatic, type Preview } from "./static";
 import { accountsConfig, accountsOn, authUser, cleanImport, deleteUser, insertIgnore, reauthenticated, rpc, select } from "./accounts";
 import { courseStub, familiesNow, featured, isOpen, legacyTimed, nextRefresh, OFFICIAL, officialList, weeklyList } from "./official";
 import { parseEdition, rankedNow } from "./editions";
+import { screenTestApi } from "./screentest";
 /** The Daily Challenge is timed at the standard 3 minutes from 25 December 2026; earlier days keep
  *  the rules they were played under (untimed). Set by the server, so it can't be changed. */
 const DAILY_TIMED_FROM = dailyNumber(Date.UTC(2026, 11, 25));
@@ -224,6 +225,9 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const actor = pickActor(inCategory(ACTORS, url.searchParams.get("category")), difficulty, secureRng(), { exclude });
     return json({ name: actor.name }, 200, { "cache-control": "no-store" });
   }
+
+  // The Daily Screen Test: GET today's puzzle; POST solve or guess (src/screentest.ts).
+  if (parts[1] === "screen-test") return screenTestApi(req, env, parts[2]);
 
   // GET /api/daily: today's Daily Challenge (the same for everyone), with its clock.
   if (parts[1] === "daily" && req.method === "GET") {

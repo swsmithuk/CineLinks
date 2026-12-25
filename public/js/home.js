@@ -45,6 +45,7 @@ import { accountsEnabled, rpcCall, bestRounds, currentUser, deleteAccountModal, 
 import { achievementList, bindAchievementShares, checkUnlocks, shareDailyChallenge, shareWeek, startChallenge, weekSummary } from "./social.js";
 import { loadTourTile, majorsStrip, tourTile } from "./tour.js";
 import { progressCard } from "./progress.js";
+import { screenTestRecord, screenTestTile } from "./screentest.js";
 
 // ---------- Games in progress (kept on this device) ----------
 const HOUR = 3600_000;
@@ -108,6 +109,11 @@ export function homeScreen() {
       <span class="dt-text"><b>Daily Challenge</b><small id="daily-sub">Same actors for everyone, every day</small></span>
       <span class="dt-go" id="daily-go">Play</span>
     </a>
+    <a class="daily-tile comp-tile st-tile" href="/screen-test" data-link id="st-tile">
+      <span class="dt-icon">${icon("puzzle")}Daily bonus</span>
+      <span class="dt-text"><b>Daily Screen Test</b><small id="st-sub">Slide the tiles, name the star</small></span>
+      <span class="dt-go" id="st-go">Play</span>
+    </a>
     ${weeklyTile()}
     ${tourTile()}
     ${newcomer ? how : ""}
@@ -133,6 +139,7 @@ export function homeScreen() {
   </section>`;
   $("[data-home=quick]").addEventListener("click", () => navigate("/quick"));
   loadDailyTile();
+  screenTestTile();
   loadTourTile();
   if (!homePulled) (homePulled = true), pullAndRedraw();
   clubBadge().then((n) => {
@@ -862,7 +869,7 @@ export function statsScreen() {
         <p class="small muted">${r.next ? `${(r.next.at - r.points).toLocaleString()} XP to ${esc(r.next.name)}` : "Top rank reached"}</p>
       </div>
     </div>
-    ${accountsEnabled() && signedIn() ? '<div id="pp-card"><p class="muted small">Loading your progression…</p></div>' : ""}
+    ${accountsEnabled() && signedIn() ? '<div id="pp-card"><p class="muted small">Loading your progression…</p></div><div id="st-record"></div>' : ""}
     <div id="account-card">${accountsEnabled() ? (signedIn() ? '<p class="muted small">Loading your account…</p>' : guestCard()) : '<p class="muted small">Kept on this device only. No account needed.</p>'}</div>
     <div class="card"><h3 class="small-h">${signedIn() ? "On this device" : "Your stats"}</h3><div class="stats">
       ${tile(s.completed, "Challenges finished")}
@@ -890,6 +897,7 @@ export function statsScreen() {
     <p class="small muted center"><a href="/credits" data-link>Actor photo credits</a></p>
   </section>`;
   progressCard($("#pp-card"));
+  screenTestRecord($("#st-record"));
   $("#xp-fill").style.width = pct + "%"; // CSSOM, allowed by the CSP (inline style attributes are not)
   document.querySelectorAll(".sd-bar > i").forEach((el) => (el.style.flexGrow = el.dataset.n));
   bindAchievementShares($("#trophies"));

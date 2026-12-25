@@ -2185,10 +2185,10 @@ async function competition() {
   // A guest finds both from Home, sees every championship in both lengths, and can open the rankings.
   const guest = await player("Guest");
   await guest.page.goto(BASE + "/");
-  // The Weekly Challenge sits right under the Daily Challenge.
+  // The Weekly Challenge sits under the Daily Challenge and its Daily Screen Test bonus.
   // Title and competition name on separate lines; week, length and time left kept.
   assert.match(await text(guest, "#weekly-tile"), new RegExp(`Week ${week.week}[\\s\\S]*left[\\s\\S]*Weekly Challenge\\n${week.name.replace(/^Weekly Challenge:\s*/i, "")}\\n${week.holes} holes`, "i"));
-  assert.equal(await guest.page.$eval("#daily-tile", (d) => d.nextElementSibling?.id), "weekly-tile");
+  assert.deepEqual(await guest.page.$eval("#daily-tile", (d) => [d.nextElementSibling?.id, d.nextElementSibling?.nextElementSibling?.id]), ["st-tile", "weekly-tile"]);
   await guest.page.click("#official-link");
   await guest.page.waitForSelector(".family-card");
   assert.equal(await count(guest, ".family-card"), 12);
@@ -2861,6 +2861,169 @@ async function handicap() {
   await hal.ctx.close();
 }
 
+// The Daily Screen Test: the day's solution and answer, from the engine (test/st-answer.ts).
+async function stAnswer() {
+  const { execFileSync } = await import("node:child_process");
+  return JSON.parse(execFileSync("npx", ["vite-node", "test/st-answer.ts"], { encoding: "utf8" }).trim().split("\n").pop());
+}
+const OPP = { U: "D", D: "U", L: "R", R: "L" };
+const undo = (moves) => [...moves].reverse().map((d) => OPP[d]).join("");
+const KEY = { U: "ArrowUp", D: "ArrowDown", L: "ArrowLeft", R: "ArrowRight" };
+const stMoves = async (p) => Number(await text(p, "#st-moves"));
+const stSlide = async (p, moves) => {
+  await p.page.focus("#st-board");
+  for (const d of moves) await p.page.keyboard.press(KEY[d]);
+};
+// The tile at board position i (0–24, row by row), from its --c/--r.
+const tileAt = (p, i) => p.page.evaluateHandle((i) => [...document.querySelectorAll(".st-tile")].find((t) => +t.style.getPropertyValue("--c") === i % 5 && +t.style.getPropertyValue("--r") === Math.floor(i / 5)), i);
+
+async function screenTest() {
+  console.log("Daily Screen Test: sliding puzzle, drag, tap, touch and keys, progress, solving and the reveal (guest)");
+  const ans = await stAnswer();
+  const g = await player("ST");
+  await g.page.goto(BASE + "/");
+  await g.page.waitForSelector("#st-tile");
+  assert.equal(await g.page.$eval("#daily-tile", (d) => d.nextElementSibling?.id), "st-tile", "the card sits right below the Daily Challenge");
+  assert.equal(await g.page.getAttribute("#st-tile", "href"), "/screen-test");
+  await g.page.goto(BASE + "/screen-test");
+  await g.page.waitForSelector(".st-board.ready");
+  assert.equal(await count(g, ".st-tile"), 25);
+  assert.match(await text(g, ".st-head h2"), new RegExp(`The Daily Screen Test\\s*#${ans.n}`));
+  assert.equal(await stMoves(g), 0);
+  const bw = await g.page.$eval("#st-board", (b) => b.getBoundingClientRect().width);
+  assert.ok(bw >= 380, `the board fills the phone width (${bw}px)`);
+  assert.equal(await g.page.$eval("#st-board", (b) => getComputedStyle(b).touchAction), "none");
+  const src = await g.page.$eval(".st-tile", (t) => t.style.backgroundImage);
+  assert.match(src, /\/img\/st\/[0-9a-f]{12}\.webp/, "the photo address names no one");
+  assert.ok(!(await g.page.innerText(".st-screen")).includes(ans.answer), "the star's name isn't shown before solving");
+  await shot(g, "140-screen-test", false);
+  // Tap: the tile above the gap (position 19) slides down; a tile away from the gap does nothing.
+  await (await tileAt(g, 0)).click();
+  assert.equal(await stMoves(g), 0, "a tile away from the gap stays put");
+  await (await tileAt(g, 19)).click();
+  await g.page.waitForFunction(() => document.querySelector("#st-moves").textContent === "1");
+  let made = "D";
+  // Keyboard: the arrow moves the tile next to the gap that way.
+  await stSlide(g, "R");
+  made += "R";
+  assert.equal(await stMoves(g), 2);
+  // Mouse drag: a short drag springs back, a long one snaps into the gap. The gap is now at 18; the tile above (13) slides down.
+  const t13 = await (await tileAt(g, 13)).asElement().boundingBox();
+  await g.page.mouse.move(t13.x + t13.width / 2, t13.y + t13.height / 2);
+  await g.page.mouse.down();
+  await g.page.mouse.move(t13.x + t13.width / 2, t13.y + t13.height / 2 + t13.height * 0.2, { steps: 4 });
+  await g.page.mouse.up();
+  assert.equal(await stMoves(g), 2, "a short drag springs back");
+  await g.page.mouse.move(t13.x + t13.width / 2, t13.y + t13.height / 2);
+  await g.page.mouse.down();
+  await g.page.mouse.move(t13.x + t13.width / 2, t13.y + t13.height * 1.4, { steps: 8 });
+  await g.page.mouse.up();
+  assert.equal(await stMoves(g), 3, "a long drag snaps the tile into the gap");
+  made += "D";
+  // Touch drag (real touch events): the tile left of the gap (now at 13: tile 12) slides right, and the page doesn't scroll.
+  await g.page.evaluate(() => window.scrollTo(0, 120));
+  const y0 = await g.page.evaluate(() => scrollY);
+  const t12 = await (await tileAt(g, 12)).asElement().boundingBox();
+  const cdp = await g.ctx.newCDPSession(g.page);
+  const pt = (x, y) => ({ touchPoints: [{ x, y, id: 1 }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", ...pt(t12.x + 10, t12.y + t12.height / 2) });
+  for (let i = 1; i <= 6; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", ...pt(t12.x + 10 + (t12.width * i) / 6, t12.y + t12.height / 2 - i * 6) });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await g.page.waitForFunction(() => document.querySelector("#st-moves").textContent === "4");
+  made += "R";
+  assert.equal(await g.page.evaluate(() => scrollY), y0, "dragging doesn't scroll the page");
+  step("puzzle: 25 tiles filling the width; tap, arrow keys, mouse and touch drags move only tiles next to the gap, with snapping");
+  // Progress survives a reload; time and moves show, with no limit.
+  await g.page.reload();
+  await g.page.waitForSelector(".st-board.ready");
+  assert.equal(await stMoves(g), 4);
+  assert.match(await text(g, "#st-time"), /^\d+:\d\d$/);
+  step("unfinished progress is restored after a reload");
+  // Solve with the keyboard: undo our moves, then the day's solution.
+  await stSlide(g, undo(made) + ans.solution);
+  await g.page.waitForSelector(".st-board.solved .st-blank");
+  await g.page.waitForSelector(".st-ask .st-choice");
+  assert.deepEqual(await g.page.$$eval(".st-choice", (b) => b.map((x) => x.textContent)), ans.choices);
+  assert.ok(!(await text(g, "#st-after")).includes("Today's star"), "the name waits for an answer");
+  const wrong = ans.choices.find((c) => c !== ans.answer);
+  await g.page.click(`.st-choice:has-text("${wrong}")`);
+  await g.page.waitForSelector(".st-choice.wrong");
+  await g.page.click(`.st-choice:has-text("${ans.answer}")`);
+  await g.page.waitForSelector(".st-reveal .st-name");
+  assert.equal(await text(g, ".st-name"), ans.answer);
+  assert.match(await text(g, ".st-reveal"), /Today's star[\s\S]*Time[\s\S]*Moves[\s\S]*Sign in/i);
+  assert.match(await text(g, "#st-credit"), /Wikimedia Commons/);
+  await shot(g, "141-screen-test-solved", false);
+  await g.page.click("#st-share");
+  await g.page.click("#sh-native");
+  await g.page.waitForFunction(() => window.__shared);
+  const shared = await g.page.evaluate(() => window.__shared);
+  assert.match(shared, new RegExp(`The Daily Screen Test #${ans.n}[\\s\\S]*moves`));
+  assert.ok(!shared.includes(ans.answer) && !shared.includes(ans.answer.split(" ").pop()), "the share never names the star");
+  step("solving restores the full photo; the star is named only after a guess; the share keeps it secret");
+  await g.page.goto(BASE + "/");
+  await g.page.waitForFunction(() => /Solved in/.test(document.querySelector("#st-sub")?.textContent || ""));
+  step("Home shows today's Screen Test as solved");
+  await g.ctx.close();
+}
+
+async function screenTestAccount() {
+  console.log("Daily Screen Test (accounts): progress across devices, +10 and +5 PP once, record and streak");
+  const ans = await stAnswer();
+  const id = Math.random().toString(36).slice(2, 7);
+  const a = await player("STa");
+  await signUp(a, `st_${id}@example.com`, `st_${id}`);
+  await a.page.goto(BASE + "/screen-test");
+  await a.page.waitForSelector(".st-board.ready");
+  assert.match(await text(a, ".st-pts"), /\+10 PP · \+5 naming/);
+  await stSlide(a, "DR");
+  await a.page.waitForTimeout(2600); // the account copy saves two seconds after the last move
+  // A second device picks up where the first left off.
+  const b = await player("STb");
+  await signInAs(b, `st_${id}@example.com`, `st_${id}`);
+  await b.page.goto(BASE + "/screen-test");
+  await b.page.waitForSelector(".st-board.ready");
+  assert.equal(await stMoves(b), 2, "progress follows the account");
+  step("unfinished progress continues on another device");
+  await stSlide(b, undo("DR") + ans.solution);
+  await b.page.waitForSelector(".st-ask .st-choice");
+  await b.page.click(`.st-choice:has-text("${ans.answer}")`);
+  await b.page.waitForSelector(".st-reveal .st-name");
+  assert.match(await text(b, ".st-reveal"), /Named at the first attempt[\s\S]*\+15\s*PP earned/i);
+  await b.page.waitForSelector("#st-record .stats");
+  assert.match(await text(b, "#st-record"), /1\s*Solved\s*1\s*Day streak/);
+  step("solving +10 PP and naming the star first time +5 PP; record and streak shown");
+  // No second award: solving or guessing again changes nothing.
+  const again = await b.page.evaluate(async (s) => {
+    const { api } = await import("/js/core.js");
+    const r1 = await api("/api/screen-test/solve", { number: s.n, moves: s.solution, ms: 1000 });
+    const r2 = await api("/api/screen-test/guess", { number: s.n, moves: s.solution, choice: s.answer });
+    return [r1.awarded, r1.earned, r2.bonus, r2.earned];
+  }, ans);
+  assert.deepEqual(again, [0, 15, 0, 15]);
+  const bad = await b.page.evaluate(async (n) => {
+    const { api } = await import("/js/core.js");
+    return api("/api/screen-test/solve", { number: n, moves: "DR", ms: 1 }).then(() => "accepted", (e) => e.message);
+  }, ans.n);
+  assert.match(bad, /isn't a solved puzzle/);
+  step("awards are once per puzzle; unsolved rounds are refused by the server");
+  // The first device sees it solved (and named); points history and profile record.
+  await a.page.goto(BASE + "/screen-test");
+  await a.page.waitForSelector(".st-reveal .st-name");
+  assert.equal(await text(a, ".st-name"), ans.answer);
+  await a.page.goto(BASE + "/");
+  await a.page.waitForFunction(() => /\+15 PP earned/.test(document.querySelector("#st-sub")?.textContent || ""));
+  await a.page.goto(BASE + "/points");
+  await a.page.waitForSelector("#pp-list li");
+  assert.match(await text(a, "#pp-list"), /Daily Screen Test solved[\s\S]*Screen Test star named first time|Screen Test star named first time[\s\S]*Daily Screen Test solved/);
+  await a.page.goto(BASE + "/profile");
+  await a.page.waitForSelector("#st-record .stats");
+  assert.match(await text(a, "#st-record"), /Daily Screen Test[\s\S]*1\s*Solved/);
+  step("the other device, Home, points history and profile all show the result");
+  await a.ctx.close();
+  await b.ctx.close();
+}
+
 const only = process.env.ONLY?.split(",");
 // The 'Dad Rules' case: one account on two devices, an unfinished first round, replays, another player.
 async function courseRecords() {
@@ -2987,8 +3150,8 @@ async function heldHole() {
 }
 
 const suites = {
-  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, heldHole, publicCourses, daily, sharing, layouts, legal,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression, handicap } : {}),
+  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, heldHole, publicCourses, daily, screenTest, sharing, layouts, legal,
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression, handicap, screenTestAccount } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

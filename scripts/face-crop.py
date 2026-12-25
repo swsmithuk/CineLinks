@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Square-crop an actor photo around their face (used by photo-coverage.mjs).
 
-    python3 -I scripts/face-crop.py IN OUT SIZE MODE
+    python3 -I scripts/face-crop.py IN OUT SIZE MODE [MIN_SIDE]
 
 MODE "strict": the photo must show exactly one prominent face (no face, or a
 group, is refused). MODE "loose": a group is refused, but a photo where no
 face is found is still cropped (top of a portrait, centre of a landscape).
 MODE "top" or "center": no face detection; a plain crop (set in an override
 when the detector picks the wrong spot).
+MIN_SIDE (optional): refuse a crop whose square in the source is smaller than
+this many pixels (keeps upscaled, blurry crops out of The Daily Screen Test).
 Prints JSON: {"ok": true, "faces": n} or {"ok": false, "reason": "..."}.
 Local OpenCV Haar cascades only: no network, no AI service.
 Needs: pip install opencv-python-headless==4.10.0.84
@@ -20,6 +22,8 @@ import cv2
 
 def main():
     src, out, size, mode = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4]
+    global MIN_SIDE
+    MIN_SIDE = int(sys.argv[5]) if len(sys.argv) > 5 else 0
     img = cv2.imread(src, cv2.IMREAD_COLOR)
     if img is None:
         return {"ok": False, "reason": "unreadable image"}
@@ -70,9 +74,14 @@ def main():
     return write(img[y : y + side, x : x + side], out, size, len(prominent))
 
 
+MIN_SIDE = 0
+
+
 def write(square, out, size, faces):
-    crop = cv2.resize(square, (size, size), interpolation=cv2.INTER_AREA)
-    if not cv2.imwrite(out, crop, [cv2.IMWRITE_WEBP_QUALITY, 72]):
+    if square.shape[0] < MIN_SIDE:
+        return {"ok": False, "reason": f"crop too small ({square.shape[0]}px)"}
+    crop = cv2.resize(square, (size, size), interpolation=cv2.INTER_AREA if square.shape[0] >= size else cv2.INTER_CUBIC)
+    if not cv2.imwrite(out, crop, [cv2.IMWRITE_WEBP_QUALITY, 72 if size <= 160 else 76]):
         return {"ok": False, "reason": "could not write"}
     return {"ok": True, "faces": faces}
 
