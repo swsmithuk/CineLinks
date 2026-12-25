@@ -26,7 +26,7 @@ select pg_temp.ok(public.cl_week('2026-12-21 00:00:00+00') = 1 and public.cl_wee
   and public.cl_week('2026-12-28 00:00:00+00') = 2, 'weeks run Monday to Monday (UTC)');
 select pg_temp.ok(public.cl_week_code(1) = 'WEEKAB' and public.cl_week_code(33) = 'WEEKBB', 'weekly course codes');
 
--- ---------- Courses: first competitive round ranks; practice is a personal best only ----------
+-- ---------- Replayable courses: each player's best verified round ranks (practice included) ----------
 select public.record_game(:F, '{"attempt_key":"c-f1","mode":"course","course_code":"TSTCRS","official":true,"hole_count":18,"strokes":80,"par":90,"completed":true,"competitive":true,"finished_at":"2026-12-21T10:00:00Z"}');
 select public.record_game(:F, '{"attempt_key":"c-f2","mode":"course","course_code":"TSTCRS","official":true,"hole_count":18,"strokes":70,"par":90,"completed":true,"competitive":false,"finished_at":"2026-12-21T11:00:00Z"}');
 select public.record_game(:G, '{"attempt_key":"c-g1","mode":"course","course_code":"TSTCRS","official":true,"hole_count":18,"strokes":75,"par":90,"completed":true,"competitive":true,"finished_at":"2026-12-21T12:00:00Z"}');
@@ -45,15 +45,16 @@ select public.record_game(:G, '{"attempt_key":"o-g1","mode":"course","course_cod
 
 set role anon;
 select pg_temp.as_user('');
-select pg_temp.ok((select jsonb_agg(r ->> 'username' order by (r ->> 'rank')::int) from jsonb_array_elements(public.leaderboard('course', 'TSTCRS') -> 'rows') r) = '["gus","fay"]',
-  'course board: first competitive rounds, public players only');
-select pg_temp.ok((public.leaderboard('course', 'TSTCRS') -> 'rows' -> 1 ->> 'score')::int = 80, 'practice rounds never rank');
+select pg_temp.ok((select jsonb_agg(r ->> 'username' order by (r ->> 'rank')::int) from jsonb_array_elements(public.leaderboard('course', 'TSTCRS') -> 'rows') r) = '["fay","gus"]',
+  'course board: best verified round per player, public players only');
+select pg_temp.ok((public.leaderboard('course', 'TSTCRS') -> 'rows' -> 0 ->> 'score')::int = 70 and (public.leaderboard('course', 'TSTCRS') -> 'rows' -> 1 ->> 'score')::int = 75,
+  'a replay that beats the first round counts; one row per player');
 select pg_temp.ok(public.leaderboard('course', 'TSTCRS') -> 'me' = 'null' and (public.leaderboard('course', 'TSTCRS') ->> 'total')::int = 2, 'visitors see the board, no position');
 select pg_temp.ok((select jsonb_agg((r ->> 'username') || ':' || (r ->> 'score') order by (r ->> 'rank')::int) from jsonb_array_elements(public.leaderboard('course', 'HLLYW9') -> 'rows') r) = '["fay:38","gus:40"]',
   'official board: best verified round per player (unfinished and replayed attempt keys ignored); 18 holes separate');
 select pg_temp.ok((select count(*) from jsonb_array_elements(public.leaderboard('course', 'HLLYWD') -> 'rows') r where r ->> 'username' = 'gus' and (r ->> 'score')::int = 80) = 1, 'the 18-hole board is its own board');
-select pg_temp.ok(not public.cl_best_counts('WEEKAB') and not public.cl_best_counts('TSTCRS') and public.cl_best_counts('hllyw9'), 'best-round rule: official championships only');
-select pg_temp.ok(public.course_stats(array['TSTCRS']) -> 'TSTCRS' -> 'record' ->> 'username' = 'gus'
+select pg_temp.ok(not public.cl_best_counts('WEEKAB') and public.cl_best_counts('TSTCRS') and public.cl_best_counts('hllyw9') and not public.cl_best_counts('UHWAA9') and not public.cl_best_counts('RHWAA9'), 'best-round rule: every replayable course; not Weekly, Casual or monthly Competitive editions');
+select pg_temp.ok(public.course_stats(array['TSTCRS']) -> 'TSTCRS' -> 'record' ->> 'username' = 'fay'
   and (public.course_stats(array['TSTCRS']) -> 'TSTCRS' ->> 'rounds')::int = 4, 'course record and completed rounds');
 select pg_temp.refused($$select public.leaderboard('course', 'TSTCRS', 'friends')$$, 'friends boards need an account');
 
@@ -64,12 +65,12 @@ reset role;
 set role authenticated;
 select pg_temp.as_user(:F);
 select pg_temp.ok((public.course_stats(array['TSTCRS']) -> 'TSTCRS' -> 'mine' ->> 'best')::int = 70
-  and (public.course_stats(array['TSTCRS']) -> 'TSTCRS' -> 'mine' -> 'ranked' ->> 'strokes')::int = 80
-  and (public.course_stats(array['TSTCRS']) -> 'TSTCRS' -> 'mine' ->> 'rounds')::int = 2, 'personal best (70) is separate from the ranked round (80)');
+  and (public.course_stats(array['TSTCRS']) -> 'TSTCRS' -> 'mine' -> 'ranked' ->> 'strokes')::int = 70
+  and (public.course_stats(array['TSTCRS']) -> 'TSTCRS' -> 'mine' ->> 'rounds')::int = 2, 'personal best (70) is the ranked round; both rounds kept');
 select pg_temp.ok((public.leaderboard('course', 'TSTCRS', 'friends') ->> 'total')::int = 2
-  and (public.leaderboard('course', 'TSTCRS', 'friends') -> 'me' ->> 'rank')::int = 2, 'friends board: F and G, with F''s position');
+  and (public.leaderboard('course', 'TSTCRS', 'friends') -> 'me' ->> 'rank')::int = 1, 'friends board: F and G, with F''s position');
 select pg_temp.as_user(:H);
-select pg_temp.ok((public.leaderboard('course', 'TSTCRS') -> 'me' ->> 'rank')::int = 1, 'a private player still sees their own position');
+select pg_temp.ok((public.leaderboard('course', 'TSTCRS') -> 'me' ->> 'rank')::int = 2, 'a private player still sees their own position');
 reset role;
 
 -- ---------- Weekly Challenge: first finished round in the week ----------

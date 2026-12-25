@@ -3,7 +3,7 @@
 // actors); rankings, standings, history and trophies from Supabase. A player's
 // first round of each course is their ranked round (registered by the server);
 // guests and replays play unranked.
-import { $, api, app, bindSegmented, esc, icon, meta, modal, navigate, segmented, store, toast, timerLabel, toPar, topbar } from "./core.js";
+import { $, resClass, api, app, bindSegmented, esc, icon, meta, modal, navigate, segmented, store, toast, timerLabel, toPar, topbar } from "./core.js";
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { boardHtml, clockWords } from "./competition.js";
 import { openCourseRound } from "./home.js";
@@ -247,7 +247,7 @@ async function drawLive(body, d, onPage = false) {
     const open = openCourseRound(code);
     const en = entry(len);
     const status = en?.finished
-      ? `Ranked round: <b class="${en.strokes < en.par ? "under" : en.strokes === en.par ? "even" : "over"}">${en.strokes} (${toPar(en.strokes - en.par)})</b>`
+      ? `Ranked round: <b class="${resClass(en.strokes, en.par)}">${en.strokes} (${toPar(en.strokes - en.par)})</b>`
       : en ? (open ? "Ranked round in progress" : "Ranked round started (unfinished rounds have no score)") : signedIn() ? "Your first round is ranked" : "Guests play unranked";
     const btn = open
       ? `<a class="btn primary block" href="/room/${esc(open.code)}" data-link>${icon("circle-play")}Continue Championship</a>`

@@ -75,6 +75,21 @@ async function readJson(req: Request, max = 4096): Promise<Record<string, unknow
 }
 
 /** The device's pseudonymous player id: a hash of its private key, or "" if it sent none. */
+/** The signed-in account behind a request (verified with Supabase, remembered briefly per token). */
+const authSeen = new Map<string, { id: string | null; at: number }>();
+async function accountOf(env: Env, req: Request): Promise<string | null> {
+  const t = req.headers.get("x-auth") ?? "";
+  if (!t || !accountsOn(env)) return null;
+  const hit = authSeen.get(t);
+  if (hit && Date.now() - hit.at < 5 * 60_000) return hit.id;
+  const id = (await authUser(env, req).catch(() => null))?.id ?? null;
+  if (authSeen.size > 500) authSeen.clear();
+  authSeen.set(t, { id, at: Date.now() });
+  return id;
+}
+const withAccount = (viewer: string, account: string | null) =>
+  viewer ? `?viewer=${viewer}${account ? `&account=${account}` : ""}` : "";
+
 async function playerHash(req: Request): Promise<string> {
   const key = req.headers.get("x-player-key") ?? "";
   return KEY_RE.test(key) ? sha256(key) : "";
@@ -139,11 +154,12 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   // GET /api/courses/summary?codes=A,B: short summaries for the My Courses list.
   if (parts[1] === "courses" && parts[2] === "summary" && req.method === "GET") {
     const viewer = await playerHash(req);
+    const account = await accountOf(env, req);
     const codes = [...new Set((url.searchParams.get("codes") ?? "").toUpperCase().split(","))].filter((c) => COURSE_RE.test(c) && isOpen(c)).slice(0, 40);
     const out: Record<string, unknown> = {};
     await Promise.all(
       codes.map(async (c) => {
-        const res = await (await courseStub(env, c)).fetch(`https://course/summary${viewer ? `?viewer=${viewer}` : ""}`);
+        const res = await (await courseStub(env, c)).fetch(`https://course/summary${withAccount(viewer, account)}`);
         out[c] = res.ok ? await res.json() : { missing: true };
       }),
     );
@@ -340,7 +356,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
 
     // GET: summary and leaderboard; holes and routes only once you've finished it.
     if (parts.length === 3 && req.method === "GET")
-      return withHeaders(await stub.fetch(`https://course/info${viewer ? `?viewer=${viewer}` : ""}`));
+      return withHeaders(await stub.fetch(`https://course/info${withAccount(viewer, await accountOf(env, req))}`));
 
     // POST .../attempts: start an attempt, played in a solo room of its own.
     if (parts[3] === "attempts" && req.method === "POST") {
@@ -374,7 +390,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         }
         const started = await stub.fetch("https://course/attempt", {
           method: "POST",
-          body: JSON.stringify({ playerHash: viewer, name, roomCode, ...(ranked ? { allowCompetitive: ranked.ranked } : edition ? { allowCompetitive: rankedNow(edition) } : {}) }),
+          body: JSON.stringify({ playerHash: viewer, account: await accountOf(env, req), name, roomCode, ...(ranked ? { allowCompetitive: ranked.ranked } : edition ? { allowCompetitive: rankedNow(edition) } : {}) }),
         });
         if (!started.ok) return withHeaders(started);
         const { attemptId, competitive, course } = (await started.json()) as {

@@ -5,7 +5,7 @@
 // existing Daily and Weekly boards scoped to the group, so members' results
 // appear without separate attempts; group challenges reuse the one-to-one
 // challenge payloads and the same verified results.
-import { $, app, esc, icon, meta, modal, navigate, store, toast, topbar, toPar, segmented, bindSegmented , courseTitle } from "./core.js";
+import { $, resClass, app, esc, icon, meta, modal, navigate, store, toast, topbar, toPar, segmented, bindSegmented , courseTitle } from "./core.js";
 import { rpcCall, signedIn } from "./account.js";
 import { rank, achievements } from "./stats.js";
 import { challengeUrl, shareSheet, track } from "./share.js";
@@ -223,7 +223,7 @@ function challengesHtml(d) {
     return `<div class="card center empty-card">${icon("swords")}<p class="muted">No group challenges yet. Challenge everyone to a course, a practice pair or a live game.</p><button class="primary" data-g="challenge">Challenge the group</button></div>`;
   const entry = (e, c) => {
     const r = e.result;
-    const res = r ? `<b class="${!r.completed ? "over" : r.strokes < r.par ? "under" : r.strokes === r.par ? "even" : "over"}">${r.completed ? toPar(r.strokes - r.par) : "DNF"}</b><small>${r.strokes}</small>` : `<span class="tag">${c.status === "open" ? "To play" : "No entry"}</span>`;
+    const res = r ? `<b class="${resClass(r.strokes, r.par, r.completed)}">${r.completed ? toPar(r.strokes - r.par) : "DNF"}</b><small>${r.strokes}</small>` : `<span class="tag">${c.status === "open" ? "To play" : "No entry"}</span>`;
     return `<li class="${e.me ? "me" : ""}">${av(e)}<span class="grow">${esc(nameOf(e))}${e.me ? " (you)" : ""}</span><span class="lb-score">${res}</span></li>`;
   };
   return d.challenges

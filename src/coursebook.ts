@@ -12,12 +12,13 @@ import { OFFICIAL } from "./official";
 import { TOUR_COURSES } from "./tour";
 import { parseEdition } from "./editions";
 
-/** Official courses rank each player's best round (a monthly edition: best Ranked round, an Untimed
- *  edition none); Weekly Challenges and player courses the first. */
+/** Replayable courses (official and player-made) rank each player's best finished round (a monthly
+ *  edition: best Ranked round, a Casual edition none). Competitions (Weekly Challenges and Tour
+ *  championships) rank each player's first attempt. */
 const bestCounts = (code: string): boolean | "competitive" => {
   const e = parseEdition(code);
   if (e) return e.kind === "R" ? "competitive" : false;
-  return Boolean(OFFICIAL.get(code) && !OFFICIAL.get(code)?.week && !TOUR_COURSES.has(code));
+  return !OFFICIAL.get(code)?.week && !TOUR_COURSES.has(code);
 };
 import type { Env } from "./env";
 
@@ -35,7 +36,7 @@ export class CourseBook extends DurableObject<Env> {
       case "/init":
         return this.init(body);
       case "/info":
-        return this.info(url.searchParams.get("viewer"));
+        return this.info(url.searchParams.get("viewer"), url.searchParams.get("account"));
       case "/attempt":
         return this.startAttempt(body);
       case "/progress":
@@ -45,7 +46,7 @@ export class CourseBook extends DurableObject<Env> {
       case "/rename":
         return this.rename(body);
       case "/summary":
-        return this.summary(url.searchParams.get("viewer"));
+        return this.summary(url.searchParams.get("viewer"), url.searchParams.get("account"));
       case "/import":
         return this.importRound(body);
       case "/visibility":
@@ -63,6 +64,21 @@ export class CourseBook extends DurableObject<Env> {
   private async attempts(): Promise<C.Attempt[]> {
     const map = await this.ctx.storage.list<C.Attempt>({ prefix: "a:" });
     return [...map.values()];
+  }
+
+  /**
+   * Rounds grouped by player: a signed-in account is one player on every device it has used.
+   * The Worker passes the account it verified; the device is remembered as that account's.
+   */
+  private async players(viewer: string | null, account: string | null) {
+    const links = (await this.ctx.storage.get<Record<string, string>>("links")) ?? {};
+    if (viewer && account && /^[0-9a-f-]{36}$/.test(account) && links[viewer] !== account) {
+      links[viewer] = account;
+      await this.ctx.storage.put("links", links);
+    }
+    const g = C.byPlayer(await this.attempts(), links);
+    const creator = (await this.ctx.storage.get<string>("creator")) ?? "";
+    return { attempts: g.attempts, viewerId: g.id(viewer), creatorId: g.id(creator) ?? "", creatorHash: creator };
   }
 
   private async init(body: Record<string, unknown>) {
@@ -88,19 +104,19 @@ export class CourseBook extends DurableObject<Env> {
    * scores only). The holes, every scorecard and every route are only sent
    * to the creator and to players who have finished the course themselves.
    */
-  private async info(viewer: string | null) {
+  private async info(device: string | null, account: string | null) {
     const course = await this.course();
     if (!course) return json({ error: "Course not found" }, 404);
-    const creatorHash = (await this.ctx.storage.get<string>("creator")) ?? "";
-    const attempts = await this.attempts();
-    const isCreator = viewer !== null && viewer === creatorHash;
+    const { attempts, viewerId: viewer, creatorId, creatorHash } = await this.players(device, account);
+    const isCreator = device !== null && (device === creatorHash || viewer === creatorId);
     const finished = C.hasFinished(attempts, viewer);
     const mine = attempts
       .filter((a) => viewer !== null && a.playerHash === viewer)
       .sort((a, b) => b.startedAt - a.startedAt)
       .map((a) => ({
         id: a.id,
-        roomCode: a.roomCode,
+        // An unfinished round resumes on the device that started it.
+        roomCode: a.device === device || a.finishedAt ? a.roomCode : null,
         competitive: a.competitive,
         finishedAt: a.finishedAt,
         holesDone: a.scores.filter((n) => n !== null).length,
@@ -112,7 +128,7 @@ export class CourseBook extends DurableObject<Env> {
       isCreator,
       finished,
       mine,
-      board: C.courseBoard(course, attempts, creatorHash, viewer, bestCounts(course.code)),
+      board: C.courseBoard(course, attempts, creatorId, viewer, bestCounts(course.code)),
       bestCounts: bestCounts(course.code),
       holes: reveal ? course.holes : null,
       // Scorecards and routes, only for players who have played it through.
@@ -127,16 +143,18 @@ export class CourseBook extends DurableObject<Env> {
     if (!course) return json({ error: "Course not found" }, 404);
     if (course.archived) return json({ error: "The creator has stopped sharing this course" }, 410);
     const playerHash = String(body.playerHash);
-    const attempts = await this.attempts();
+    const account = typeof body.account === "string" && /^[0-9a-f-]{36}$/.test(body.account) ? body.account : null;
+    const { attempts, viewerId } = await this.players(playerHash, account);
     const now = Date.now();
     const attempt: C.Attempt = {
       id: crypto.randomUUID(),
       playerHash,
+      ...(account ? { account } : {}),
       name: String(body.name),
       roomCode: String(body.roomCode),
       // The Worker may rule a round unranked (a Tour round that isn't the player's ranked entry).
       // A monthly edition: the Worker decides (Ranked, this month), and every ranked round counts toward the best.
-      competitive: parseEdition(course.code) ? body.allowCompetitive === true : body.allowCompetitive !== false && !attempts.some((a) => a.playerHash === playerHash),
+      competitive: parseEdition(course.code) ? body.allowCompetitive === true : body.allowCompetitive !== false && !attempts.some((a) => a.playerHash === viewerId),
       startedAt: now,
       updatedAt: now,
       finishedAt: null,
@@ -177,7 +195,8 @@ export class CourseBook extends DurableObject<Env> {
     const justFinished = Boolean(body.finished && !attempt.finishedAt && attempt.scores.every((n) => n !== null));
     if (justFinished) attempt.finishedAt = attempt.updatedAt;
     await this.ctx.storage.put("a:" + id, attempt);
-    if (justFinished && attempt.competitive) {
+    // The directory shows every finished round, so any finish refreshes it.
+    if (justFinished) {
       const course = await this.course();
       if (course) await this.syncDirectory(course);
     }
@@ -185,18 +204,17 @@ export class CourseBook extends DurableObject<Env> {
   }
 
   /** A short summary for the My Courses list: no actors, no routes. */
-  private async summary(viewer: string | null) {
+  private async summary(device: string | null, account: string | null) {
     const course = await this.course();
     if (!course) return json({ error: "Course not found" }, 404);
-    const creatorHash = (await this.ctx.storage.get<string>("creator")) ?? "";
-    const attempts = await this.attempts();
-    const board = C.courseBoard(course, attempts, creatorHash, viewer, bestCounts(course.code));
+    const { attempts, viewerId: viewer, creatorId, creatorHash } = await this.players(device, account);
+    const board = C.courseBoard(course, attempts, creatorId, viewer, bestCounts(course.code));
     const leader = board.ranked[0];
     const mineDone = viewer ? board.ranked.find((r) => r.you) ?? board.practice.filter((r) => r.you && r.finishedAt).sort((a, b) => a.strokes - b.strokes)[0] : undefined;
     const mineLive = viewer ? [...board.inProgress, ...board.practice].find((r) => r.you && !r.finishedAt) : undefined;
     return json({
       ...C.publicInfo(course, attempts),
-      isCreator: viewer !== null && viewer === creatorHash,
+      isCreator: device !== null && (device === creatorHash || viewer === creatorId),
       leader: leader ? { name: leader.name, strokes: leader.strokes, toPar: leader.toPar, tied: board.ranked.filter((r) => r.rank === 1).length } : null,
       mine: mineDone
         ? { strokes: mineDone.strokes, toPar: mineDone.toPar, rank: mineDone.rank, finished: true, rounds: attempts.filter((a) => a.playerHash === viewer && a.finishedAt).length }
@@ -205,7 +223,7 @@ export class CourseBook extends DurableObject<Env> {
           : null,
       resume: viewer
         ? attempts
-            .filter((a) => a.playerHash === viewer && !a.finishedAt)
+            .filter((a) => a.device === device && !a.finishedAt)
             .sort((a, b) => b.updatedAt - a.updatedAt)[0]?.roomCode ?? null
         : null,
     });

@@ -3,7 +3,7 @@
 // act only as the signed-in player; challenges reuse the existing game flows
 // (challenge links, courses and live rooms), never a parallel game system.
 import { profileMajors, tourName, tourTrophyName } from "./tour.js";
-import { $, app, esc, icon, modal, navigate, store, toast, topbar, toPar, meta , courseTitle } from "./core.js";
+import { $, resClass, app, esc, icon, modal, navigate, store, toast, topbar, toPar, meta , courseTitle } from "./core.js";
 import { accountsEnabled, myUsername, rpcCall, signedIn } from "./account.js";
 import { achievements, rank } from "./stats.js";
 import { challengeUrl, shareSheet, track } from "./share.js";
@@ -364,7 +364,7 @@ export async function playerScreen(username) {
           ${tile(s.multiplayer_wins, "Multiplayer wins")}${tile(s.multiplayer_games, "Multiplayer games")}</div></div>
         ${p.form.length ? `<div class="card"><h3 class="small-h">Recent form</h3><ol class="form-strip">${p.form.map((x) => `<li class="${x < 0 ? "under" : x === 0 ? "even" : "over"}">${toPar(x)}</li>`).join("")}</ol></div>` : ""}
         ${p.recent.length ? `<div class="card"><h3 class="small-h">${icon("history")} Recent games</h3><ul class="history">${p.recent
-          .map((g) => `<li><span>${esc(MODE_NAME[g.mode] ?? g.mode)}${g.daily ? ` #${g.daily}` : ""}${g.outcome ? ` · ${esc(g.outcome)}` : ""}</span><b class="${g.strokes < g.par ? "under" : g.strokes === g.par ? "even" : "over"}">${g.completed ? `${g.strokes} (${toPar(g.strokes - g.par)})` : "DNF"}</b></li>`)
+          .map((g) => `<li><span>${esc(MODE_NAME[g.mode] ?? g.mode)}${g.daily ? ` #${g.daily}` : ""}${g.outcome ? ` · ${esc(g.outcome)}` : ""}</span><b class="${resClass(g.strokes, g.par, g.completed)}">${g.completed ? `${g.strokes} (${toPar(g.strokes - g.par)})` : "DNF"}</b></li>`)
           .join("")}</ul></div>` : ""}`
       : `<div class="card"><p class="muted small">${icon("lock")} ${esc(nameOf(p))} keeps their stats private.</p></div>`}
     <div id="pl-majors"></div>

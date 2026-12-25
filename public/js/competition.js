@@ -3,7 +3,7 @@
 // (Supabase); course records, round counts and personal bests come from each
 // course's own book, so guests see them too. Nothing here is made up: a board
 // with no results says so.
-import { $, api, app, esc, icon, meta, modal, navigate, segmented, bindSegmented, store, toast, topbar, toPar } from "./core.js";
+import { $, resClass, api, app, esc, icon, meta, modal, navigate, segmented, bindSegmented, store, toast, topbar, toPar } from "./core.js";
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { rank } from "./stats.js";
 import { shareSheet, track } from "./share.js";
@@ -367,7 +367,7 @@ export async function sharedResults(el, kind, ref) {
 export function sharedCard(s, title = "Players you sent this to") {
   const row = (p) => `<li><a class="lb-who" href="/u/${esc(p.player.username)}" data-link><span class="pl-av sm">${icon(p.player.avatar || "clapperboard")}</span>
       <span class="grow"><b>${esc(p.player.display_name || p.player.username)}</b><small class="muted">@${esc(p.player.username)}</small></span></a>
-      <span class="lb-score">${p.finished ? `<b class="${p.strokes < p.par ? "under" : p.strokes === p.par ? "even" : "over"}">${p.completed ? toPar(p.strokes - p.par) : "DNF"}</b><small>${p.completed ? p.strokes : "gave up"}${s.mine?.completed && p.completed && p.strokes < s.mine.strokes ? " · beat you" : ""}</small>` : `<small class="muted">Not finished yet</small>`}</span></li>`;
+      <span class="lb-score">${p.finished ? `<b class="${resClass(p.strokes, p.par, p.completed)}">${p.completed ? toPar(p.strokes - p.par) : "DNF"}</b><small>${p.completed ? p.strokes : "gave up"}${s.mine?.completed && p.completed && p.strokes < s.mine.strokes ? " · beat you" : ""}</small>` : `<small class="muted">Not finished yet</small>`}</span></li>`;
   return `<div class="card shared-results"><h3>${icon("send")}${esc(title)}</h3>
     <p class="small muted">${s.opened} opened your link · ${s.finished} finished${s.mine ? ` · you: ${s.mine.completed ? `${s.mine.strokes} (${toPar(s.mine.strokes - s.mine.par)})` : "didn't finish"}` : ""}</p>
     ${s.players.length ? `<ol class="lb">${s.players.map(row).join("")}</ol>` : ""}
@@ -406,7 +406,7 @@ function emptyText() {
 export function boardHtml(b, { xp = false, empty = "No results yet." } = {}) {
   if (!b.rows.length) return `<div class="card center empty-card">${icon("trophy")}<p class="muted">${esc(empty)}</p></div>`;
   const cell = (r) =>
-    xp ? `<b>${r.score.toLocaleString()} XP</b>` : `<b class="${r.score < r.par ? "under" : r.score === r.par ? "even" : "over"}">${toPar(r.score - r.par)}</b><small>${r.score}${r.completed ? "" : " · gave up a hole"}</small>`;
+    xp ? `<b>${r.score.toLocaleString()} XP</b>` : `<b class="${resClass(r.score, r.par, r.completed)}">${toPar(r.score - r.par)}</b><small>${r.score}${r.completed ? "" : " · gave up a hole"}</small>`;
   const row = (r) => `<li class="${r.me ? "me" : ""}"><span class="lb-rank">${r.rank}</span>
     ${r.username ? `<a class="lb-who" href="/u/${esc(r.username)}" data-link>` : `<span class="lb-who">`}<span class="pl-av sm">${icon(r.avatar || "clapperboard")}</span>
     <span class="grow"><b>${esc(nameOf(r))}${r.me ? " (you)" : ""}</b>${r.username ? `<small class="muted">@${esc(r.username)}</small>` : ""}</span>${r.username ? "</a>" : "</span>"}

@@ -505,8 +505,42 @@ describe("course challenge", () => {
     expect(hasFinished(attempts, "h-dee")).toBe(false);
     expect(hasFinished(attempts, "h-cal")).toBe(true);
     const info = publicInfo(r.value, attempts);
-    expect(info).toMatchObject({ players: 4, completed: 3, holeCount: 9, par: 48 });
+    expect(info).toMatchObject({ players: 4, completed: 4, holeCount: 9, par: 48 });
     expect(JSON.stringify(info)).not.toContain("Target");
+  });
+
+  it("counts one player per signed-in account across devices; an unfinished first round no longer hides the best (the 'Dad Rules' case)", async () => {
+    const { customCourse, courseBoard, publicInfo, byPlayer, hasFinished } = await C();
+    const r = customCourse(holes9("Tom Hanks", nine), actors, "DADRUL", 0);
+    if (!r.ok) throw new Error(r.error);
+    const att = (id: string, hash: string, scores: (number | null)[], finishedAt: number | null, competitive: boolean, account?: string) => ({
+      id, playerHash: hash, ...(account ? { account } : {}), name: "Steve", roomCode: "AAAAA", competitive, startedAt: finishedAt ?? 1, updatedAt: 1, finishedAt,
+      scores, statuses: scores.map(() => null), routes: scores.map(() => null),
+    });
+    const all = (n: number) => Array(9).fill(n);
+    // Before the fix: first round (Safari) left unfinished; later rounds on Safari and Chrome finished.
+    const raw = [
+      att("s1", "h-safari", [4, 4, null, null, null, null, null, null, null], null, true),
+      att("s2", "h-safari", all(5), 20, false),
+      att("c1", "h-chrome", all(4), 30, true),
+      att("c2", "h-chrome", all(6), 40, false),
+      att("x1", "h-kim", all(5), 25, true),
+    ];
+    const old = courseBoard(r.value, raw, "h-safari", "h-safari", false);
+    // Two entries for one person (each device's first round), the Safari one stuck unfinished; the best (s2) is practice.
+    expect([...old.ranked, ...old.inProgress].filter((x) => x.attemptId !== "x1").map((x) => x.attemptId)).toEqual(["c1", "s1"]);
+    expect(publicInfo(r.value, raw.map((a) => ({ ...a, competitive: a.id === "s1" })))).toMatchObject({ completed: 4 });
+    // Now: both devices belong to one account (Safari linked on a visit, Chrome round started signed in).
+    const g = byPlayer(raw.map((a) => (a.playerHash === "h-chrome" ? { ...a, account: "acc-steve" } : a)), { "h-safari": "acc-steve" });
+    const b = courseBoard(r.value, g.attempts, g.id("h-safari")!, g.id("h-safari"), true);
+    expect(b.ranked.map((x) => [x.attemptId, x.strokes, x.rank, x.you])).toEqual([["c1", 36, 1, true], ["x1", 45, 2, false]]);
+    expect(b.ranked.filter((x) => x.you)).toHaveLength(1);
+    expect(b.practice.map((x) => x.attemptId).sort()).toEqual(["c2", "s1", "s2"]); // every round kept, listed apart
+    const info = publicInfo(r.value, g.attempts);
+    expect(info).toMatchObject({ players: 2, completed: 4 }); // all finished rounds; one player per account
+    expect(hasFinished(g.attempts, g.id("h-safari"))).toBe(true);
+    // Untouched devices stay separate players.
+    expect(g.id("h-kim")).toBe("h-kim");
   });
 
   it("ranks each player's best round when the best counts (Official Championships)", async () => {

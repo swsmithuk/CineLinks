@@ -172,6 +172,19 @@ export function scoreTier(strokes, par, completed = true) {
 }
 export const toPar = (n) => (n === 0 ? "E" : n > 0 ? `+${n}` : `−${-n}`);
 export const parClass = (n) => (n < 0 ? "under" : n > 0 ? "over" : "even");
+/**
+ * One set of result colours everywhere (scorecards, profile, history, boards): hole in one champagne
+ * gold, under par mint, par silver/cream, over par muted red. A hole or round that wasn't completed
+ * (unfinished, conceded, timed out) is "dnf": never coloured as a success. `hole` marks a single hole,
+ * where one stroke is a hole in one.
+ */
+export function resClass(strokes, par, completed = true, hole = false) {
+  if (!completed) return "dnf";
+  if (hole && strokes === 1) return "under ace";
+  return strokes < par ? "under" : strokes === par ? "even" : "over";
+}
+/** A hole's result bucket for breakdowns: ace, under (holes in one apart), par, over, or not completed. */
+export const holeKind = (strokes, par, completed = true) => (!completed ? "dnf" : strokes === 1 ? "ace" : strokes < par ? "under" : strokes === par ? "par" : "over");
 
 /** Daily Challenge #1 was 1 December 2026 (UTC), as on the server. */
 export const DAILY_EPOCH = Date.UTC(2026, 11, 1);
@@ -513,7 +526,7 @@ export function routeList(start, steps, { complete = true, summary = "", label =
   const list = steps || [];
   const n = list.length;
   return `<ol class="route static" aria-label="${esc(label)}">
-    <li class="r-node r-start">${avatar(start, "sm start")}<span class="r-who"><small>Start</small><b>${esc(start)}</b></span></li>
+    <li class="r-node r-start">${avatar(start, "sm start", true)}<span class="r-who"><small>Start</small><b>${esc(start)}</b></span></li>
     ${list
       .map(
         (s, i) => `<li class="r-link${complete && i === n - 1 ? " goal" : ""}"><span class="r-num" aria-hidden="true">${i + 1}</span>

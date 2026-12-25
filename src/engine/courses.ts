@@ -63,6 +63,10 @@ export interface Attempt {
   id: string;
   /** SHA-256 of the player's device key: the same device = the same player. */
   playerHash: string;
+  /** The signed-in account that played it (if any): one player across all their devices. */
+  account?: string;
+  /** Only on grouped copies (byPlayer): the device that played it, for resuming its room. */
+  device?: string;
   name: string;
   roomCode: string;
   /** The first attempt on a device counts; later ones are practice rounds. */
@@ -244,7 +248,8 @@ export function publicInfo(c: CourseDef, attempts: Attempt[]) {
     icon: courseIcon(c),
     basedOn: c.basedOn ?? null,
     players: new Set(attempts.filter((a) => a.competitive).map((a) => a.playerHash)).size,
-    completed: attempts.filter((a) => a.competitive && a.finishedAt).length,
+    // Every finished round (practice included): the course's "Finished" count.
+    completed: attempts.filter((a) => a.finishedAt).length,
   };
 }
 
@@ -336,6 +341,15 @@ export function bestAttempts(attempts: Attempt[]): Set<string> {
     if (better) pick.set(a.playerHash, a);
   }
   return new Set([...pick.values()].map((a) => a.id));
+}
+
+/**
+ * One player per person: a signed-in account across all its devices. A device seen signed in to
+ * an account (links) counts as that account for its older rounds too. Others stay one per device.
+ */
+export function byPlayer(attempts: Attempt[], links: Record<string, string>) {
+  const id = (hash: string, account?: string) => (account ? `u:${account}` : links[hash] ? `u:${links[hash]}` : hash);
+  return { attempts: attempts.map((a) => ({ ...a, device: a.playerHash, playerHash: id(a.playerHash, a.account) })), id: (h: string | null) => (h ? id(h) : h) };
 }
 
 /** Has this device finished at least one attempt? Then it may see others' routes. */

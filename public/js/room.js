@@ -26,6 +26,8 @@ import {
   navigate,
   norm,
   parClass,
+  holeKind,
+  resClass,
   routeList,
   scoreName,
   scoreTier,
@@ -972,7 +974,7 @@ function finalScreen(v) {
     ${matchCard(v)}
     ${isGolf(v) ? roomScorecard(v) : `<div class="card"><h3>Challenges</h3>${challengeList(v)}</div>`}
     ${solo || isGolf(v) ? "" : `<div class="card"><h3>Final leaderboard</h3>${standingsTable(v)}</div>`}
-    <div class="card"><h3>${solo ? "Your round" : "Round stats"}</h3><div class="stats">${summaryStats(v)}</div></div>
+    ${roundBreakdown(v)}
     ${shortestPicker(v)}
     ${shareCourseCard(v)}
     ${isGolf(v) ? saveNudge("Keep this round and your trophies safe with a free account.") : ""}
@@ -988,6 +990,9 @@ function finalScreen(v) {
     ${v.room.course?.live ? `<a class="btn block ghost field" href="/c/${esc(v.room.course.code)}" data-link id="course-page">${icon("map")}About this course</a>` : ""}
     <div class="field"><a class="btn block ghost" href="/" data-link>Back to home</a></div>
   </section>`;
+  // Sizes set through the CSSOM: the page's CSP refuses inline style attributes.
+  document.querySelectorAll(".rb-bar > i").forEach((el) => (el.style.flexGrow = el.dataset.n));
+  document.querySelectorAll(".rb-hist i").forEach((el) => (el.style.height = el.dataset.h + "%"));
   // The round-complete fanfare, once per round on this device.
   const done = `round:${v.room.code}:${v.room.round}`;
   const fresh = !alreadyPlayed(done);
@@ -1065,30 +1070,65 @@ function shareCourseModal() {
   });
 }
 
-function summaryStats(v) {
-  let birdies = 0, holeInOnes = 0, pars = 0, incompletes = 0, best = null;
-  for (const h of v.holes) {
-    for (const [pid, r] of Object.entries(v.results[h.number] || {})) {
-      const s = r.override ?? r.strokes;
-      const completed = r.status === "completed" && r.resolution !== "rejected";
-      if (!completed) {
-        incompletes++;
-        continue;
-      }
-      if (s === 1) holeInOnes++;
-      if (s < h.par) birdies++;
-      if (s === h.par) pars++;
-      if (!best || s - h.par < best.diff) best = { diff: s - h.par, pid, hole: h.number };
-    }
+/**
+ * Your round: every hole you played in one result bucket. Only completed holes (not disputed away)
+ * are scored as hole in one, under par, par or over par; unfinished, conceded and timed-out holes
+ * are listed apart and never drawn as connections made.
+ */
+export function holeOutcomes(v, pid) {
+  return v.holes.map((h) => {
+    const r = (v.results[h.number] || {})[pid];
+    const ok = Boolean(r && r.status === "completed" && r.resolution !== "rejected");
+    const strokes = r ? r.override ?? r.strokes : null;
+    const kind = ok ? holeKind(strokes, h.par) : "dnf";
+    const miss = ok ? null : !r || r.resolution === "rejected" || r.status === "incomplete" && !r.auto ? "unfinished" : r.status === "gave-up" ? "conceded" : "timeout";
+    return { h, ok, strokes, kind, miss };
+  });
+}
+
+function roundBreakdown(v) {
+  const rows = holeOutcomes(v, v.you.id);
+  const total = rows.length;
+  if (!total) return "";
+  const n = (k) => rows.filter((r) => r.kind === k).length;
+  const pct = (c) => (!c ? "0%" : c * 100 < total ? "<1%" : `${Math.round((c * 100) / total)}%`);
+  const bands = [
+    ["ace", "Hole in one", n("ace")],
+    ["under", "Under par", n("under")],
+    ["par", "Par", n("par")],
+    ["over", "Over par", n("over")],
+    ["dnf", "Not completed", n("dnf")],
+  ];
+  const misses = ["unfinished", "conceded", "timeout"].map((m) => [m, rows.filter((r) => r.miss === m).length]).filter(([, c]) => c);
+  const missName = { unfinished: "unfinished", conceded: "conceded", timeout: v.room.settings.timer ? "out of time" : "closed" };
+  const bar = `<div class="rb-bar" role="img" aria-label="${esc(bands.filter((b) => b[2]).map(([, l, c]) => `${l}: ${c} of ${total}`).join(", "))}">${bands
+    .filter((b) => b[2])
+    .map(([k, l, c]) => `<i class="rb-${k}" data-n="${c}" title="${esc(l)}: ${c}"></i>`)
+    .join("")}</div>`;
+  const legend = `<ul class="rb-legend">${bands
+    .filter(([k, , c]) => k !== "dnf" || c)
+    .map(([k, l, c]) => `<li class="${c ? "" : "zero"}"><span class="rb-sw rb-${k}"></span><span class="rb-l">${l}</span><b>${c}</b><span class="rb-p">${pct(c)}</span></li>`)
+    .join("")}</ul>`;
+  const missLine = misses.length
+    ? `<p class="rb-misses">Not completed: ${misses.map(([m, c]) => `${c} ${missName[m]}`).join(", ")}. These holes take the penalty score and aren't counted as connections.</p>`
+    : "";
+  const done = rows.filter((r) => r.ok);
+  let hist = "";
+  if (done.length) {
+    const top = Math.max(4, ...done.map((r) => r.strokes));
+    const counts = Array.from({ length: top }, (_, i) => done.filter((r) => r.strokes === i + 1).length);
+    const most = Math.max(...counts);
+    hist = `<h4 class="rb-sub">Strokes per completed hole</h4><div class="rb-hist" role="img" aria-label="${esc(counts.map((c, i) => `${i + 1} ${i ? "strokes" : "stroke"}: ${c}`).join(", "))}">${counts
+      .map((c, i) => `<div class="${c ? "" : "zero"}"><b>${c}</b><i data-h="${most ? Math.round((c / most) * 100) : 0}"></i><span>${i + 1}</span></div>`)
+      .join("")}</div>`;
   }
-  const stat = (n, label) => `<div class="stat"><b>${esc(n)}</b>${esc(label)}</div>`;
-  return [
-    stat(birdies, "Birdies or better"),
-    stat(pars, "Pars"),
-    stat(holeInOnes, "Holes in one"),
-    stat(incompletes, "Unfinished"),
-    best ? stat(toPar(best.diff), `Best: ${v.room.solo ? "" : nameOf(best.pid) + ", "}#${best.hole}`) : "",
-  ].join("");
+  const best = done.slice().sort((a, b) => a.strokes - a.h.par - (b.strokes - b.h.par) || a.strokes - b.strokes || a.h.number - b.h.number)[0];
+  const bestHtml = best
+    ? `<h4 class="rb-sub">Best hole</h4><div class="rb-best ${resClass(best.strokes, best.h.par, true, true)}" id="rb-best"><span class="rb-hole"><span><small>HOLE</small>${best.h.number}</span></span>
+        <span class="rb-who"><b>${esc(best.h.start)}</b><span class="small muted">to ${esc(best.h.target)}</span></span>
+        <span class="rb-score"><b>${toPar(best.strokes - best.h.par)}</b>${best.strokes} ${best.strokes === 1 ? "stroke" : "strokes"} · par ${best.h.par}</span></div>`
+    : "";
+  return `<div class="card round-breakdown" id="round-breakdown"><h3>Your round</h3>${bar}${legend}${missLine}${hist}${bestHtml}</div>`;
 }
 
 // ---------- Daily Challenge result ----------

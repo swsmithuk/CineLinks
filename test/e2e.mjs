@@ -704,13 +704,17 @@ async function photos() {
     await p.page.waitForFunction(() => document.querySelector(".actor-card .avatar.photo img")?.naturalWidth > 0);
     await p.page.waitForSelector(".photo-credit a[href='/credits']");
   }
-  assert.equal(await count(p, ".r-node .avatar.photo"), 0); // photos only on start and target cards
+  // The start actor on each route list wears the same photo (targets and links stay initials).
+  if (name === "Tom Hanks") await p.page.waitForSelector(".r-node.r-start .avatar.photo img");
+  assert.equal(await count(p, ".r-node:not(.r-start) .avatar.photo"), 0);
   const q = await player("NoPhoto");
   await q.page.route("**/img/actors/*.webp", (r) => r.abort());
   await q.page.goto(BASE + "/how");
   await q.page.waitForSelector(".actor-card .avatar");
   if (name === "Tom Hanks") await q.page.waitForSelector(".actor-card .avatar.mono:text('TH')");
   assert.equal(await count(q, ".actor-card .avatar img"), 0);
+  await q.page.waitForSelector(".r-node.r-start .avatar.mono", { state: "attached" });
+  assert.equal(await count(q, ".r-node.r-start .avatar img"), 0, "route-list start photo falls back to initials");
   step("photo with credit on the cards; a photo that fails to load falls back to initials");
   for (const x of [p, q]) await x.ctx.close();
 }
@@ -947,9 +951,11 @@ async function courseChallenge() {
   await bob.page.click("#play-course-btn");
   await playCourse(bob, [1, 1, 1, 1, 1, 1, 1, 1, 1]);
   await bob.page.goto(`${BASE}/c/${code}`);
-  await bob.page.waitForSelector(".board-sub:has-text('Practice')");
-  assert.match(await text(bob, "#leaderboard tbody tr:nth-child(2)"), /Bob/, "first attempt still ranked");
-  step("a second attempt counts as practice; the first stays ranked");
+  await bob.page.waitForSelector(".board-sub:has-text('Other rounds')");
+  assert.match(await text(bob, "#leaderboard tbody tr:nth-child(1)"), /Bob[\s\S]*\b9\b/, "his best round ranks");
+  assert.equal(await count(bob, "#leaderboard tbody tr"), 2, "one entry per player");
+  assert.match(await text(bob, ".board-sub + ul, .board-sub ~ ul"), /Bob/, "the earlier round is kept, listed apart");
+  step("a replay that beats the first round ranks; one entry per player; every round kept");
 
   // Ann archives the course: no new rounds, results kept.
   await ann.page.reload();
@@ -966,11 +972,11 @@ async function courseChallenge() {
   // My Courses: listed with status, leader and your result; removing only affects this device.
   await bob.page.goto(`${BASE}/courses/mine`);
   const card = `.course-card[data-code="${code}"]`;
-  await bob.page.waitForSelector(`${card} .cc-stats:has-text('52')`);
+  await bob.page.waitForSelector(`${card} .cc-stats:has-text('Your best')`);
   const stats = await text(bob, `${card} .cc-stats`);
-  assert.match(stats, /Finished\s*2/i);
-  assert.match(stats, /Record\s*\d+/i);
-  assert.match(stats, /Your best\s*52/i);
+  assert.match(stats, /Finished\s*3/i);
+  assert.match(stats, /Record\s*9\b/i);
+  assert.match(stats, /Your best\s*9\b/i);
   assert.match(await text(bob, card), /9 holes · Par \d+[\s\S]*Private/);
   await bob.page.click("[data-seg=show] [data-value=created]");
   await bob.page.waitForSelector(".empty:has-text('created a course')");
@@ -2712,9 +2718,80 @@ async function sharedDaily() {
 }
 
 const only = process.env.ONLY?.split(",");
+// The 'Dad Rules' case: one account on two devices, an unfinished first round, replays, another player.
+async function courseRecords() {
+  console.log("Course records: one best entry per account across devices and replays");
+  const run = String(Date.now()).slice(-6);
+  const d1 = await player("Dee");
+  await signUp(d1, `dee${run}@example.com`, `dee${run}`);
+  const code = await inPage(d1, async () => {
+    const { api } = await import("/js/core.js");
+    const list = Array.from({ length: 9 }, (_, i) => ({ target: `Course Star ${i + 1}`, par: 4 }));
+    const r = await api("/api/courses", { kind: "custom", creator: "Dee", name: "Dad Rules", holes: 9, timer: 0, start: "Tom Hanks", holeList: list, visibility: "private" });
+    return r.code;
+  });
+  assert.match(code, /^[A-Z0-9]{6}$/);
+  // First round left unfinished after two holes.
+  await startCourse(d1, code);
+  for (let h = 1; h <= 2; h++) {
+    await topbarHas(d1, new RegExp(`Hole ${h}\\b`));
+    await submitRoute(d1, 3);
+    await d1.page.click("[data-act=advance]");
+  }
+  await topbarHas(d1, /Hole 3\b/);
+  // Abandoned: its session lapses on this device, as an old unfinished round's does.
+  await inPage(d1, () => Object.keys(localStorage).filter((k) => k.startsWith("cinelinks:session:")).forEach((k) => localStorage.removeItem(k)));
+  // A full replay on the same device, then a better one on a second device signed in to the same account.
+  await d1.page.goto(`${BASE}/c/${code}`);
+  await d1.page.click("#play-course-btn");
+  await playCourse(d1, [4, 4, 4, 4, 4, 4, 4, 4, 4]);
+  const d2 = await player("Dee2");
+  await signInAs(d2, `dee${run}@example.com`, `dee${run}`);
+  await startCourse(d2, code);
+  await playCourse(d2, [3, 3, 3, 3, 3, 3, 3, 3, 3]);
+  // Another player, another account.
+  const rio = await player("Rio");
+  await signUp(rio, `rio${run}@example.com`, `rio${run}`);
+  await startCourse(rio, code);
+  await playCourse(rio, [2, 4, 4, 4, 4, 4, 4, 4, 4]);
+  step("Dee: unfinished first round + replay on one device, best round on another; Rio one round");
+
+  for (const p of [d1, d2]) {
+    await p.page.goto(`${BASE}/c/${code}`);
+    await p.page.waitForSelector("#leaderboard table");
+    const rows = await p.page.$$eval("#leaderboard tbody tr", (r) => r.map((x) => x.innerText.replace(/\s+/g, " ")));
+    assert.equal(rows.length, 2, "one ranked entry per player: " + rows.join(" | "));
+    assert.match(rows[0], /^1 .*Dee2.*\(you\).* 27 /, "Dee's best round, from either device");
+    assert.match(rows[1], /^2 .*Rio.* 34 /);
+    assert.equal(await count(p, "#leaderboard tbody .muted:has-text('(you)')"), 1);
+  }
+  assert.match(await text(d1, "#leaderboard"), /Other rounds[\s\S]*Dee/, "Dee's other rounds are kept");
+  step("leaderboard: one best entry per account on both devices; other rounds kept");
+
+  await d1.page.goto(`${BASE}/courses/mine`);
+  const card = `.course-card[data-code="${code}"]`;
+  await d1.page.waitForSelector(`${card} .cc-stats:has-text('Your best')`);
+  const stats = await text(d1, `${card} .cc-stats`);
+  assert.match(stats, /Finished\s*3/i, stats);
+  assert.match(stats, /Record\s*27\b/i, stats);
+  assert.match(stats, /Your best\s*27\b/i, stats);
+  step("course card: Finished 3 (every finished round), record 27, your best 27");
+
+  // The round breakdown on the last finished round: colour-coded counts, strokes chart, best hole.
+  await rio.page.waitForSelector("#round-breakdown");
+  const rb = await text(rio, "#round-breakdown");
+  assert.match(rb, /Under par\s*1\s*11%[\s\S]*Par\s*8\s*89%/, rb);
+  assert.equal(await count(rio, "#round-breakdown .rb-bar i"), 2);
+  assert.match(await text(rio, "#rb-best"), /HOLE\s*1[\s\S]*Tom Hanks[\s\S]*Course Star 1[\s\S]*−2[\s\S]*2 strokes · par 4/);
+  assert.equal(await count(rio, ".rb-hist div"), 4);
+  await rio.page.$eval("#round-breakdown", (e) => e.scrollIntoView());
+  await shot(rio, "90-round-breakdown", false);
+  step("Your round: segmented bar, counts and percentages, strokes chart, best hole");
+}
+
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts, legal,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, recovery, library, resume, header, tour } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

@@ -505,7 +505,7 @@ export async function startCourseAttempt(code, name, btn) {
     const ed = editionOf(familyOf(code), code);
     if (ed && !ed.ranked) toast("Casual round: it counts towards your stats, XP and trophies, not the leaderboard");
     else if (ed && !r.competitive) toast("This edition has ended: a practice round, off its leaderboard");
-    else if (!r.competitive && !ed) toast(officialCourse(code) && !code.startsWith("WEEK") ? "Your best round on this course counts on the leaderboard" : "Practice round: your first result stays on the leaderboard");
+    else if (!r.competitive && !ed) toast(code.startsWith("WEEK") || isTourCode(code) ? "Practice round: your first result stays on the leaderboard" : "Your best round on this course counts on the leaderboard");
     navigate(`/room/${r.code}`);
   } catch (err) {
     toast(err.message, "error");

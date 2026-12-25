@@ -30,6 +30,7 @@ import {
   toast,
   topbar,
   toPar,
+  resClass,
 } from "./core.js";
 import { messageScreen, saveSession } from "./conn.js";
 import { filmFrames, tidyOldRoutes } from "./builder.js";
@@ -699,7 +700,7 @@ function weekCard(today) {
   const w = weekSummary(today);
   if (w.played < 2) return "";
   const cell = (d) =>
-    !d ? "<li></li>" : `<li class="${!d.result ? "none" : !d.result.completed ? "dnf" : d.result.strokes < d.result.par ? "under" : d.result.strokes === d.result.par ? "even" : "over"}"><small>#${d.n}</small><b>${d.result ? (d.result.completed ? d.result.strokes : "✕") : "–"}</b><em>${d.result?.completed ? toPar(d.result.strokes - d.result.par) : ""}</em></li>`;
+    !d ? "<li></li>" : `<li class="${!d.result ? "none" : resClass(d.result.strokes, d.result.par, d.result.completed, true)}"><small>#${d.n}</small><b>${d.result ? (d.result.completed ? d.result.strokes : "✕") : "–"}</b><em>${d.result?.completed ? toPar(d.result.strokes - d.result.par) : ""}</em></li>`;
   return `<div class="card week-card"><div class="row between"><h3>This week</h3><span class="small muted">${w.played} of 7 played${w.done ? ` · ${toPar(w.toPar)}` : ""}</span></div>
     <ul class="week">${w.days.map(cell).join("")}</ul>
     <button class="small-btn ghost block" id="share-week">${icon("share-2")}Share your week</button></div>`;
@@ -718,7 +719,7 @@ function pastDailies(today) {
   // added after the gold par mark. The numbers stay alongside, and the label reads it all out.
   const line = (n, r) => {
     const d = r.strokes - r.par;
-    const cls = d < 0 ? "under" : d > 0 ? "over" : "even";
+    const cls = resClass(r.strokes, r.par, true, true);
     const said = r.completed ? `${r.strokes} ${r.strokes === 1 ? "stroke" : "strokes"}, ${toPar(d)} against par ${r.par}` : `Didn't finish, par ${r.par}`;
     const score = r.completed
       ? `<span class="pd-strokes">${r.strokes}</span><b class="${cls}">${toPar(d)}</b>`
@@ -995,7 +996,7 @@ async function showAccount(tile) {
     </div>${pr.imported_xp ? `<p class="small muted">Includes ${pr.imported_xp.toLocaleString()} XP brought in from guest play. Imported results never count on leaderboards.</p>` : ""}</div>
     ${games.length ? `<div class="card"><h3 class="small-h">${icon("history")} Recent games</h3><ul class="history">${games
       .map((g) => `<li><span>${esc(modeName[g.mode] ?? g.mode)}${g.daily_number ? ` #${g.daily_number}` : ""}${g.course_code ? ` · ${esc(g.course_code)}` : ""}${g.outcome ? ` · ${esc(g.outcome)}` : ""}</span>
-        <b class="${g.strokes < g.par ? "under" : g.strokes === g.par ? "even" : "over"}">${g.completed ? `${g.strokes} (${toPar(g.strokes - g.par)})` : "DNF"}</b></li>`)
+        <b class="${resClass(g.strokes, g.par, g.completed)}">${g.completed ? `${g.strokes} (${toPar(g.strokes - g.par)})` : "DNF"}</b></li>`)
       .join("")}</ul></div>` : ""}
     ${daily.some((d) => d.verification === "imported") ? `<p class="small muted">${daily.filter((d) => d.verification === "imported").length} Daily results imported from this or another device.</p>` : ""}`;
 }

@@ -213,7 +213,7 @@ export function renderBuilder() {
       </div>
     </div>
     <ol class="route${build.done ? " complete" : ""}">
-      <li class="r-node r-start">${avatar(v.current.start, "sm start")}<span class="r-who"><small>Start</small><b>${esc(v.current.start)}</b></span></li>
+      <li class="r-node r-start">${avatar(v.current.start, "sm start", true)}<span class="r-who"><small>Start</small><b>${esc(v.current.start)}</b></span></li>
       ${links}
       ${draft}
       ${end}

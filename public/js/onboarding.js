@@ -13,7 +13,7 @@ const bar = (par, from, to, extra = "") => `<div class="holebar mock-bar">
     <div class="hb-par"><b>${par}</b><span>par</span></div>${extra}
   </div></div>`;
 
-const start = (name) => `<li class="r-node r-start">${avatar(name, "sm start")}<span class="r-who"><small>Start</small><b>${esc(name)}</b></span></li>`;
+const start = (name) => `<li class="r-node r-start">${avatar(name, "sm start", true)}<span class="r-who"><small>Start</small><b>${esc(name)}</b></span></li>`;
 const link = (n, movie, actor, goal = false) => `<div class="r-link${goal ? " goal" : ""}"><span class="r-num">${n}</span>
   <div class="r-body"><div class="r-chips">${linkBody(movie, actor, goal)}</div></div></div>`;
 const movieSlot = (text, typed = true) => `<div class="slot movie">${icon("clapperboard", "ico")}<span class="fake-input">${
