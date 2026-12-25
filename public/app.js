@@ -19,7 +19,7 @@ import {
   statsScreen,
 } from "./js/home.js";
 import { builderScreen, coursePage, coursesScreen, exploreScreen, friendsScreen, myCoursesScreen } from "./js/courses.js";
-import { onboardingScreen } from "./js/onboarding.js";
+import { guideScreen, howHub } from "./js/onboarding.js";
 import { challengeScreen } from "./js/social.js";
 import { authCallback, onAuthChange } from "./js/account.js";
 import { clubhouseScreen, playerScreen } from "./js/clubhouse.js";
@@ -43,11 +43,10 @@ function route() {
   if (!roomMatch) leaveRoom();
   let m;
   if (p === "/" || p === "/index.html") {
-    // New players see the tutorial first (once). They can skip it.
-    if (!store.get("onboarded")) return onboardingScreen(true);
     return homeScreen();
   }
-  if (p === "/how") return onboardingScreen(false);
+  if (p === "/how") return howHub();
+  if ((m = p.match(/^\/how\/([a-z]+)\/?$/))) return guideScreen(m[1]);
   if (p === "/quick") return quickSetupScreen();
   if (p === "/golf" || p === "/play") return golfSetupScreen();
   if (p === "/create") return friendsSetupScreen();

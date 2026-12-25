@@ -88,41 +88,62 @@ async function submitRoute(p, n) {
 async function onboardingAndQuickPlay() {
   console.log("Onboarding, then instant Quick Play and the route builder");
   const p = await player("Q", { fresh: true });
+  // Never forced: a new player lands on Home, with How to play offered.
   await p.page.goto(BASE + "/");
+  await p.page.waitForSelector(".modes");
+  assert.equal(await count(p, "#carousel"), 0);
+  await p.page.waitForSelector("#daily-tile");
+  await shot(p, "03-home", false);
+  assert.match(await text(p, ".tagline"), /Connect the stars\. Beat the par\./);
+  // The hub lists only the guides that exist, plus a practice hole.
+  await p.page.click("#how-to-play");
+  await p.page.waitForSelector(".how-list");
+  assert.deepEqual(await p.page.$$eval(".how-item b, .how-item > span", (els) => els.map((e) => e.firstChild.textContent.trim())), ["Learn the game", "Try a practice hole"]);
+  await p.page.click("[data-guide=learn]");
   await p.page.waitForSelector("#carousel");
   await shot(p, "01-onboarding-1", false);
-  assert.equal(await count(p, ".slide"), 5);
-  assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Connect the stars", "Build your route", "Beat the par", "Challenge your friends", "Choose your game"]);
-  // One valid worked example throughout: Tom Cruise → A Few Good Men → Kevin Bacon → Apollo 13 → Tom Hanks, 2 strokes on par 4.
-  const demo = await p.page.$eval(".slide:nth-child(2) .P4", (e) => e.textContent);
-  for (const w of ["Tom Cruise", "A Few Good Men", "Kevin Bacon", "Apollo 13", "Tom Hanks", "2 strokes"]) assert.ok(demo.includes(w), w);
+  assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Connect the stars", "Make your connections", "Beat the par"]);
+  // One verified example throughout: Tom Hanks → Apollo 13 → Kevin Bacon → Footloose → John Lithgow, 2 strokes on par 4.
+  for (const i of [1, 2]) {
+    const t = await p.page.$eval(`.slide:nth-child(${i})`, (e) => e.textContent);
+    for (const w of ["Tom Hanks", "Apollo 13", "Kevin Bacon", "Footloose", "John Lithgow", "2 strokes"]) assert.ok(t.includes(w), `${i}: ${w}`);
+  }
   assert.match(await text(p, ".slide:nth-child(1) .par-chip"), /Par\s*4/i);
+  assert.match(await text(p, ".slide:nth-child(2) .d2-steps"), /Add actor[\s\S]*Hit target[\s\S]*Submit/);
   const active = (i) => p.page.waitForFunction((i) => document.querySelectorAll(".slide")[i].classList.contains("active"), i);
+  assert.match(await text(p, ".slide.active .ob-step"), /^1 of 3$/i);
+  assert.equal(await count(p, ".ob-progress i.on"), 1);
   await p.page.click("#ob-next");
   await active(1);
-  // Swipe: scroll the carousel by a slide, as a finger would.
+  assert.equal(await count(p, ".ob-progress i.on"), 2);
+  // Swipe: scroll the carousel by a screen, as a finger would.
   await p.page.evaluate(() => { const c = document.querySelector("#carousel"); c.scrollTo({ left: c.clientWidth * 2, behavior: "instant" }); });
   await active(2);
   await p.page.click("#ob-back");
   await active(1);
-  await p.page.click('.dot-btn[data-go="4"]');
-  await active(4);
-  await p.page.waitForSelector("#ob-play");
+  await p.page.click('.dot-btn[data-go="2"]');
+  await active(2);
+  assert.ok(await p.page.$eval("#ob-next", (b) => b.hidden), "no Next on the last screen");
+  // Mobile: every screen fits without sideways scroll, and Back/Next stay on screen.
+  assert.ok(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector(".ob-nav").getBoundingClientRect().bottom <= innerHeight + 1));
   await shot(p, "02-onboarding-5", false);
-  await p.page.click("#ob-play");
-  await p.page.waitForSelector(".modes");
-  await p.page.reload();
-  await p.page.waitForSelector(".modes");
-  assert.equal(await count(p, "#carousel"), 0);
-  step("five-slide How to Play with one worked example: Next, swipe, Back, dots, Let's Play; not shown again");
-  await p.page.waitForSelector("#daily-tile");
-  await shot(p, "03-home", false);
-  assert.match(await text(p, ".tagline"), /Connect the stars\. Beat the par\./);
-  await p.page.goto(BASE + "/how");
-  await p.page.waitForSelector("#carousel");
+  // Skip returns to the hub; the Home button leaves at any time.
   await p.page.click("#ob-skip");
+  await p.page.waitForSelector(".how-list");
+  await p.page.goto(BASE + "/how/learn");
+  await p.page.waitForSelector("#carousel");
+  await p.page.click(".topbar a[href='/']");
   await p.page.waitForSelector(".modes");
-  step("How to play reopens the carousel any time");
+  await p.page.goto(BASE + "/how/nothing");
+  await p.page.waitForSelector(".how-list");
+  // The last screen's button starts a practice hole.
+  await p.page.goto(BASE + "/how/learn");
+  await p.page.click('.dot-btn[data-go="2"]');
+  await p.page.click("#ob-play");
+  await p.page.waitForSelector("#start-quick");
+  await p.page.goto(BASE + "/");
+  await p.page.waitForSelector(".modes");
+  step("How to play: hub (only live guides), Learn the game in 3 screens with one verified example, progress, Next, swipe, Back, dots, Skip, Home, practice hole; never forced");
 
   // Quick Play (Practice): a short setup (Medium, All actors, 3 minutes a hole for new players), no name needed.
   await p.page.click("[data-home=quick]");
@@ -714,8 +735,8 @@ async function photos() {
   assert.match(await text(p, "#legal-doc"), /Wikidata[\s\S]*Outfit[\s\S]*Lucide/);
   assert.ok((await count(p, "#credits-list li")) >= Object.keys(credits).length);
   assert.match(await text(p, "#credits-list"), new RegExp(c.licence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  // The tutorial's first card pairs Tom Hanks with Kevin Bacon.
-  await p.page.goto(BASE + "/how");
+  // The guide's first card pairs Tom Hanks with John Lithgow.
+  await p.page.goto(BASE + "/how/learn");
   if (name === "Tom Hanks") {
     await p.page.waitForSelector(".actor-card .avatar.photo img");
     await p.page.waitForFunction(() => document.querySelector(".actor-card .avatar.photo img")?.naturalWidth > 0);
@@ -726,7 +747,7 @@ async function photos() {
   assert.equal(await count(p, ".r-node .avatar"), 0);
   const q = await player("NoPhoto");
   await q.page.route("**/img/actors/*.webp", (r) => r.abort());
-  await q.page.goto(BASE + "/how");
+  await q.page.goto(BASE + "/how/learn");
   await q.page.waitForSelector(".actor-card .avatar");
   if (name === "Tom Hanks") await q.page.waitForSelector(".actor-card .avatar.mono:text('TH')");
   assert.equal(await count(q, ".actor-card .avatar img"), 0);
@@ -2877,10 +2898,7 @@ async function handicap() {
   await hal.page.goto(BASE + "/points#how");
   await hal.page.waitForSelector("#how .how-pp");
   assert.match(await text(hal, "#how"), /maximum is 28\.0[\s\S]*Gross and net scores[\s\S]*Champion[\s\S]*Handicap Winner/);
-  await hal.page.goto(BASE + "/how");
-  await hal.page.waitForSelector(".onboard, .carousel, section");
-  assert.ok((await hal.page.content()).includes("your net score is gross minus your handicap strokes"), "How to Play explains gross and net");
-  step("the profile guide and How to Play explain gross, net and the maximum handicap of 28");
+  step("the profile guide explains gross, net and the maximum handicap of 28");
   await hal.ctx.close();
 }
 

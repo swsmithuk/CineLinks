@@ -672,9 +672,9 @@ td.name, th.name { text-align: left; }
 }
 
 /* ---------- How to play ---------- */
-.onboarding { display: flex; flex-direction: column; min-height: calc(100vh - 30px); min-height: calc(100dvh - 30px); }
+.onboarding { display: flex; flex-direction: column; height: calc(100vh - 30px); height: calc(100dvh - 30px); }
 .ob-top { margin-bottom: 0; }
-.carousel { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; margin: 0 -16px; }
+.carousel { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; margin: 0 -16px; }
 .carousel::-webkit-scrollbar { display: none; }
 .carousel:focus-visible { outline: none; }
 .slide { position: relative; flex: 0 0 100%; scroll-snap-align: center; scroll-snap-stop: always; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 18px; text-align: center; padding: 4px 18px; }
@@ -1861,3 +1861,39 @@ main:has(> .st-page) { max-width: 760px; }
 .refer-card .stats { margin: 10px 0 4px; }
 .group-rewards li.done b { color: var(--mint); display: inline-flex; align-items: center; gap: 4px; }
 .group-rewards li.done b .i { width: 14px; height: 14px; }
+/* How to play: hub and guide template (progress, step label, lead, CTA). */
+.how-list { display: grid; gap: 10px; }
+.how-item.gold > .i:first-child { color: var(--gold); }
+.ob-progress { display: flex; gap: 6px; margin: 2px 0 6px; }
+.ob-progress i { flex: 1; height: 4px; border-radius: 99px; background: var(--line-strong); transition: background .3s var(--ease); }
+.ob-progress i.on { background: var(--gold); }
+.slide { overflow-y: auto; justify-content: flex-start; gap: 14px; padding-top: 10px; }
+.ob-step { color: var(--text-3); font-size: .78rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 4px; }
+.slide-text .ob-lead { color: var(--gold); font-weight: 600; margin-bottom: 4px; }
+.slide .lets-play { width: 100%; max-width: 380px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.d1 { display: grid; gap: 12px; }
+.d1-route { padding: 10px 12px; }
+.d3-time { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: var(--text-2); font-size: .9rem; }
+.d3-time .i { flex: none; width: 18px; height: 18px; color: var(--mint); margin-top: 2px; }
+/* Screen 2: the four steps, each lit while its snapshot plays (same 12 s loop). */
+.d2-steps { width: 100%; max-width: 380px; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; text-align: left; counter-reset: st; }
+.d2-steps li { counter-increment: st; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); color: var(--text-3); font-size: .9rem; }
+.d2-steps li::before { content: counter(st); flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 99px; background: var(--surface-2); font-weight: 700; font-size: .8rem; }
+.d2-steps b { color: var(--text-2); font-weight: 600; }
+.d2-steps .i { width: 15px; height: 15px; vertical-align: -2px; }
+.slide.active .d2-steps .S1 { animation: ph1s 12s infinite both; }
+.slide.active .d2-steps .S2 { animation: ph2s 12s infinite both; }
+.slide.active .d2-steps .S3 { animation: ph3s 12s infinite both; }
+.slide.active .d2-steps .S4 { animation: ph4s 12s infinite both; }
+@keyframes ph1s { 0%, 24% { color: var(--text); border-color: var(--mint); background: var(--mint-soft); } 25%, 100% { color: var(--text-3); } }
+@keyframes ph2s { 0%, 24% { color: var(--text-3); } 25%, 43% { color: var(--text); border-color: var(--mint); background: var(--mint-soft); } 44%, 100% { color: var(--text-3); } }
+@keyframes ph3s { 0%, 43% { color: var(--text-3); } 44%, 69% { color: var(--text); border-color: var(--gold-line); background: var(--gold-soft); } 70%, 100% { color: var(--text-3); } }
+@keyframes ph4s { 0%, 69% { color: var(--text-3); } 70%, 100% { color: var(--text); border-color: var(--mint); background: var(--mint-soft); } }
+@media (prefers-reduced-motion: reduce) { .d2-steps li { color: var(--text-2); } }
+.d2-steps { gap: 4px; }
+.d2-steps li { padding: 6px 10px; font-size: .86rem; }
+.slide { gap: 10px; }
+.d3-total { margin: 0; color: var(--text-2); font-size: .95rem; text-align: center; }
+.d3-total b { color: var(--mint); }
+.demo.d2 { padding: 8px 10px; }
+.d2 .mock-submit { margin-top: 6px; }
