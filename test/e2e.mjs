@@ -119,7 +119,7 @@ async function onboardingAndQuickPlay() {
   assert.equal(await count(p, ".slide:nth-child(2) .co"), 4);
   assert.match(await p.page.$eval(".slide:nth-child(2) .d2", (e) => e.textContent), /1Find a movie with Tom Hanks[\s\S]*Add actor[\s\S]*2Pick a co-star[\s\S]*3Footloose features Kevin Bacon and John Lithgow[\s\S]*4So tap Hit target[\s\S]*5Submit your connection/);
   const active = (i) => p.page.waitForFunction((i) => document.querySelectorAll(".slide")[i].classList.contains("active"), i);
-  assert.match(await text(p, ".slide.active .ob-step"), /^1 of 3$/i);
+  assert.match(await text(p, ".slide.active .ob-step"), /^Learn the game · 1 of 3$/i);
   assert.equal(await count(p, ".ob-progress i.on"), 1);
   await p.page.click("#ob-next");
   await active(1);
@@ -135,8 +135,9 @@ async function onboardingAndQuickPlay() {
   // Mobile: every screen fits without sideways scroll, and Back/Next stay on screen.
   assert.ok(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector(".ob-nav").getBoundingClientRect().bottom <= innerHeight + 1));
   await shot(p, "02-onboarding-5", false);
-  // Skip returns to the hub; the Home button leaves at any time.
-  await p.page.click("#ob-skip");
+  // The How to play menu button returns to the hub; the Home button leaves at any time.
+  assert.match(await text(p, "#ob-menu"), /How to play/);
+  await p.page.click("#ob-menu");
   await p.page.waitForSelector(".how-cards");
   await p.page.goto(BASE + "/how/learn");
   await p.page.waitForSelector("#carousel");

@@ -1978,3 +1978,6 @@ main:has(> .st-page) { max-width: 760px; }
 .how-cards .how-card { margin: 0; align-items: center; }
 .how-card .dt-text small { line-height: 1.35; }
 .how-card .how-num { min-width: 52px; padding: 0 16px; font-size: 1.15rem; font-weight: 800; width: auto; height: auto; background: transparent; border: 1.5px solid var(--gold); color: var(--gold); }
+/* Tutorial header: a labelled way back to the How to play menu. */
+.ob-menu { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ob-menu .i { width: 16px; height: 16px; }

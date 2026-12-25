@@ -46,7 +46,7 @@ const LEARN = () => [
   {
     title: "Connect the stars",
     lead: "Six degrees of separation meets golf.",
-    text: "Connect two actors through movies they've appeared in together, using as few connections as possible.",
+    text: "Connect two actors through movies they've appeared in together, using as few connections as possible. In golf, you aim to reach the hole. Here, you aim to reach the target actor.",
     stage: `<div class="demo d1">${matchup(EX.start, EX.target, EX.par)}
       <div class="mock d1-route"><ol class="route">${start(EX.start)}<li>${link(1, EX.m1, EX.via)}</li><li>${link(2, EX.m2, EX.target, true)}</li>${endFlag(done)}</ol></div></div>`,
   },
@@ -67,11 +67,11 @@ const LEARN = () => [
   },
   {
     title: "Beat the par",
-    text: "Every connection is a stroke. Each actor pairing is a hole, and courses have 9 or 18. Par is the target: go under it to gain, over it and you drop shots.",
+    text: "In golf, every shot counts as a stroke. Here, every connection counts as a stroke. Par is the expected number of strokes: here, the target number of connections to beat.",
     stage: `<div class="demo d3">
       ${bar(EX.par, 2, 2)}
-      <p class="d3-total">Two strokes on this par 4: an <b>eagle</b>, two under par. Add up every hole: lowest total wins.</p>
-      <div class="d4-terms"><span>${golfMark(1, 4)}Hole in one</span><span>${golfMark(2, 4)}Eagle −2</span><span>${golfMark(3, 4)}Birdie −1</span><span>${golfMark(4, 4)}Par</span><span>${golfMark(5, 4)}Bogey +1</span></div>
+      <p class="d3-total">Two strokes on this par 4 is an <b>eagle</b>: two under par, scored −2. Under par is negative and good, over par is positive. Add up every hole: the lowest total wins.</p>
+      <div class="d4-terms"><span>${golfMark(1, 4)}Hole in one</span><span>${golfMark(2, 4)}Eagle −2</span><span>${golfMark(3, 4)}Birdie −1 (one under)</span><span>${golfMark(4, 4)}Par 0</span><span>${golfMark(5, 4)}Bogey +1 (one over)</span></div>
       <p class="d3-time">${icon("timer")}<span>In timed competitions every hole has a clock, and on equal scores the faster time wins.</span></p>
     </div>`,
     cta: `<a class="btn primary big block lets-play" id="ob-play" href="/quick" data-link>${icon("zap")}Try a practice hole</a>`,
@@ -128,7 +128,7 @@ const EXPLORE = () => [
       ${pts([
         ["calendar-days", "Each championship is open for a limited time: enter while it's live."],
         ["chart-column", "Earn Tour points across the season."],
-        ["award", "Gross scores crown the champion; handicap winners are recognised separately."],
+        ["award", "Actual (gross) scores crown the champion; handicap winners are recognised separately."],
       ])}</div>`,
     cta: go("/tour", "Open The 6° Tour"),
   },
@@ -233,14 +233,15 @@ const CAREER = () => {
       key: "handicap",
       short: "Handicap",
       title: "Your 6° Handicap",
-      text: "It measures your ability: lower is stronger, and better competitive rounds bring it down.",
+      text: "In golf, a handicap takes strokes off your score so players of any ability can compete. Lower is stronger: 0.0 (scratch) gets none, plus is better still.",
       stage: `<div class="demo ex"><div class="cr-hcp"><span><b>28.0</b><small>Maximum</small></span><span><b>0.0</b><small>Scratch</small></span><span class="gold"><b>+1.3</b><small>Plus</small></span></div>
         <table class="cr-net"><thead><tr><th>Par 45</th><th>Gross</th><th>Hcp</th><th>Net</th><th></th></tr></thead><tbody>
           ${player("Ava", "2.0", 1, 42, 41, `<span class="cr-tag gold">${icon("trophy")}Champion</span>`)}
           ${player("Leo", "12.4", 6, 46, 40, `<span class="cr-tag">${icon("award")}Handicap Winner</span>`)}
         </tbody></table>
         ${pts([
-          ["trophy", "Gross, the strokes you took, decides the winner. Net lets players of every ability compete fairly."],
+          ["trophy", "Gross is the strokes you actually took. It decides the Champion."],
+          ["users", "Net is gross minus your handicap strokes (Leo: 46 − 6 = 40), so every ability can compete fairly."],
           ["flag", "Net scores in Official Courses, The 6° Tour and games with friends (optional). Daily and Weekly are always gross."],
         ])}</div>`,
       cta: go("/points#how", "Handicap rules"),
@@ -312,14 +313,14 @@ export function guideScreen(id, topic = null) {
   if (!guide) return navigate("/how", true);
   const SLIDES = guide.slides();
   const n = SLIDES.length;
-  const bar = topbar({ center: `<span class="tb-title">${esc(guide.head ?? guide.title)}</span>`, right: `<button class="small-btn ghost" id="ob-skip">Skip</button>` });
+  const bar = topbar({ right: `<button class="small-btn ghost ob-menu" id="ob-menu" aria-label="How to play menu">${icon("list-ordered")}<span>How to play</span></button>` });
   app.innerHTML = `<section class="onboarding" aria-roledescription="carousel" aria-label="${esc(guide.title)}">
     ${bar.replace('class="topbar"', 'class="topbar ob-top"')}
     <div class="ob-progress" aria-hidden="true">${SLIDES.map(() => "<i></i>").join("")}</div>
     <div class="carousel" id="carousel" tabindex="0">
       ${SLIDES.map(
         (s, i) => `<article class="slide${i === 0 ? " active" : ""}" aria-roledescription="slide" aria-label="${i + 1} of ${n}">
-          <div class="slide-text"><p class="ob-step">${i + 1} of ${n}</p><h2>${esc(s.title)}</h2>${s.lead ? `<p class="ob-lead">${esc(s.lead)}</p>` : ""}${s.text ? `<p>${esc(s.text)}</p>` : ""}</div>
+          <div class="slide-text"><p class="ob-step">${esc(guide.title)} · ${i + 1} of ${n}</p><h2>${esc(s.title)}</h2>${s.lead ? `<p class="ob-lead">${esc(s.lead)}</p>` : ""}${s.text ? `<p>${esc(s.text)}</p>` : ""}</div>
           <div class="stage">${s.stage}</div>
           ${s.cta ?? ""}
         </article>`,
@@ -364,7 +365,7 @@ export function guideScreen(id, topic = null) {
     if (e.key === "ArrowRight") goTo(index + 1);
     if (e.key === "ArrowLeft") goTo(index - 1);
   });
-  $("#ob-skip").addEventListener("click", () => navigate("/how"));
+  $("#ob-menu").addEventListener("click", () => navigate("/how"));
   $("#ob-next").addEventListener("click", () => goTo(index + 1));
   $("#ob-back").addEventListener("click", () => goTo(index - 1));
   $$(".dot-btn").forEach((d) => d.addEventListener("click", () => goTo(Number(d.dataset.go))));
