@@ -114,8 +114,10 @@ const REASON = {
   streak: "Daily streak", daily_low: "Daily Challenges missed", daily_mid: "Daily Challenges missed", missed_weekly: "Weekly Challenge missed",
   inactive: "No rounds in a week", poor_form: "Form adjustment",
   screen_test: "Daily Screen Test solved", screen_test_id: "Screen Test star named first time", screen_test_up: "Daily Screen Test: Expert solved too", screen_test_up4: "Daily Screen Test: Standard solved too",
+  referral: "A friend joined with your link", referred: "Joined with a friend's link", group_milestone: "Group milestone",
 };
 function what(e) {
+  if (e.reason === "group_milestone") return `Group milestone: ${e.ref} active members`;
   if (e.reason === "streak") return `${e.ref.split(":")[1]}-day Daily streak`;
   return REASON[e.reason] ?? e.reason;
 }
@@ -204,6 +206,8 @@ function howItWorks(r) {
     <p class="tiny muted">Once per challenge, course version and length: your first eligible round counts. Practice, untimed and repeat rounds earn XP but no PP. A round earns one participation award only.</p>
     <h4>Playing well</h4><ul class="pp-rules">${li("Finish at par", `+${X.at_par}`)}${li("Finish under par", `+${X.under_par}`)}${li("A stroke a hole under par, on average (9 or more holes)", `+${X.under_per_hole}`)}${li("Each hole in one", `+${X.ace}`)}${li("A new personal best on an official course", `+${X.personal_best}`)}${li("Win a Tour championship (once results are final)", `+${X.tour_win}`)}${li("Win a Major (instead of the championship bonus)", `+${X.major_win}`)}</ul>
     <p class="tiny muted">Only the best par bonus applies. You can earn up to ${r.weekly_cap} PP a week from rounds and bonuses; loyalty bonuses don't count towards the limit.</p>
+    <h4>Friends and groups</h4><ul class="pp-rules">${li("A friend joins with your referral link and verifies their email (up to four a week)", "+25")}${li("Joining with a friend's referral link", "+10")}${li("A group you created reaches 3 active members", "+25")}${li("…5 active members", "+25")}${li("…10 active members", "+50")}</ul>
+    <p class="tiny muted">Referrals count only for genuinely new accounts. Active members are verified accounts that have played a game since joining; each group milestone is awarded once per creator, across all your groups. Creating a group earns nothing by itself. These count towards the weekly limit.</p>
     <h4>Loyalty</h4><ul class="pp-rules">${Object.entries(L.streaks).map(([d, n]) => li(`${d}-day Daily streak`, `+${n.toLocaleString()}`)).join("")}${li("Play all four Majors in a season", `+${L.all_majors}`)}</ul>
     <h4>Weekly adjustments</h4><ul class="pp-rules">${li(`Daily Challenges: ${D.daily_full} or more of 7`, "0")}${li(`Daily Challenges: ${D.daily_mid} to ${D.daily_full - 1}`, signed(D.daily_mid_pp))}${li(`Daily Challenges: fewer than ${D.daily_mid}`, signed(D.daily_low_pp))}${li("Weekly Challenge missed", signed(D.missed_weekly))}${li("A week with no rounds at all", D.inactive.map(signed).join(", then "))}</ul>
     <p class="tiny muted">Checked when each week ends (Monday, 00:00 UTC). A week with no rounds replaces the other adjustments, rising for consecutive weeks. New players have ${D.grace_days} days' grace. After ${F.rounds} rounds in a row averaging a stroke a hole over par, rounds cost ${-F.pp} PP instead of earning participation until a better round. PP never fall below zero; if your total drops under a level's threshold, you move down a level.</p>

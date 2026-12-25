@@ -46,6 +46,7 @@ import { achievementList, bindAchievementShares, checkUnlocks, shareDailyChallen
 import { loadTourTile, majorsStrip, tourTile } from "./tour.js";
 import { progressCard } from "./progress.js";
 import { screenTestRecord, screenTestStatus } from "./screentest.js";
+import { referCard } from "./referrals.js";
 
 // ---------- Games in progress (kept on this device) ----------
 const HOUR = 3600_000;
@@ -939,7 +940,7 @@ export function statsScreen() {
         <p class="small muted">${r.next ? `${(r.next.at - r.points).toLocaleString()} XP to ${esc(r.next.name)}` : "Top rank reached"}</p>
       </div>
     </div>
-    ${accountsEnabled() && signedIn() ? '<div id="pp-card"><p class="muted small">Loading your progression…</p></div><div id="st-record"></div>' : ""}
+    ${accountsEnabled() && signedIn() ? '<div id="pp-card"><p class="muted small">Loading your progression…</p></div><div id="refer"></div><div id="st-record"></div>' : ""}
     <div id="account-card">${accountsEnabled() ? (signedIn() ? '<p class="muted small">Loading your account…</p>' : guestCard()) : '<p class="muted small">Kept on this device only. No account needed.</p>'}</div>
     <div class="card"><h3 class="small-h">${signedIn() ? "On this device" : "Your stats"}</h3><div class="stats">
       ${tile(s.completed, "Challenges finished")}
@@ -968,6 +969,7 @@ export function statsScreen() {
   </section>`;
   progressCard($("#pp-card"));
   screenTestRecord($("#st-record"));
+  referCard($("#refer"), { record: true });
   $("#xp-fill").style.width = pct + "%"; // CSSOM, allowed by the CSP (inline style attributes are not)
   document.querySelectorAll(".sd-bar > i").forEach((el) => (el.style.flexGrow = el.dataset.n));
   bindAchievementShares($("#trophies"));

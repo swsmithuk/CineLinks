@@ -195,7 +195,7 @@ export function signInModal(reason = "", mode = "create") {
         return await afterSignIn();
       }
       const username = $("#au-user").value;
-      const d = await auth(`signup?redirect_to=${encodeURIComponent(callbackUrl())}`, { body: { email, password, data: { username, ...acceptanceData() } } });
+      const d = await auth(`signup?redirect_to=${encodeURIComponent(callbackUrl())}`, { body: { email, password, data: { username, ...acceptanceData(), ...(store.get("ref:from") ? { ref: store.get("ref:from") } : {}) } } });
       store.set("pending:username", username);
       if (d.access_token) {
         saveSession(d);
@@ -281,6 +281,9 @@ async function afterSignIn() {
     toast(err.message, "error");
   }
   await claimUsername().catch(() => {});
+  // Referrals: the code this account was referred with is spent; this player's own code goes on their shared links.
+  store.del("ref:from");
+  await rpcCall("my_referrals").then((r) => r?.code && store.set("ref:mine", r.code)).catch(() => {});
   await rest(`profiles?select=avatar&id=eq.${currentUser()?.id}`).then((r) => rememberAvatar(r?.[0]?.avatar)).catch(() => {});
   await syncCourses().catch(() => {});
   // Games in progress on this device become available on the player's others, and vice versa.
@@ -307,6 +310,7 @@ function localSummary() {
 
 export async function signOut() {
   store.del("account:avatar");
+  store.del("ref:mine");
   const t = session()?.access_token;
   store.del("auth");
   store.del("account:username");
@@ -350,6 +354,7 @@ export function deleteAccountModal(after) {
       store.del("auth");
       store.del("account:username");
       store.del("account:avatar");
+      store.del("ref:mine");
       modal(null);
       toast("Your account has been deleted");
       after?.();

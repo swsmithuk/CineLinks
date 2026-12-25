@@ -3027,6 +3027,93 @@ async function screenTest() {
   await g.ctx.close();
 }
 
+async function referrals() {
+  console.log("Referrals: links, attribution through sign-up and e-mail verification, rewards, Profile and Clubhouse; group milestones shown");
+  const id = Date.now().toString(36);
+  const ref = await player("Referrer");
+  await signUp(ref, `ref_${id}@example.com`, `ref_${id}`);
+  await ref.page.goto(BASE + "/profile");
+  await ref.page.waitForSelector("#refer .refer-card");
+  assert.match(await text(ref, "#refer"), /Refer a friend[\s\S]*\+25 PP[\s\S]*\+10 PP[\s\S]*0\s*Friends referred/);
+  const link = await text(ref, "#ref-url");
+  const code = link.match(/\?ref=([A-HJ-NP-Z2-9]{8})$/)[1];
+  // The player's shared links carry the code automatically.
+  const shared = await ref.page.evaluate(async () => (await import("/js/core.js")).withRef(location.origin + "/daily/3?x=1"));
+  assert.match(shared, new RegExp(`/daily/3\\?x=1&ref=${code}$`));
+  await ref.page.goto(BASE + "/clubhouse");
+  await ref.page.waitForSelector("#refer .refer-card #ref-share");
+  step("every player has a referral link, in Profile and the Clubhouse; shared links carry it");
+
+  // A friend follows a shared challenge link, then creates an account: rewarded at once (verified).
+  const f1 = await player("Friend1");
+  await f1.page.goto(BASE + `/daily?ref=${code}`);
+  await f1.page.waitForFunction(() => !location.search.includes("ref="));
+  assert.equal(await f1.page.evaluate(() => JSON.parse(localStorage.getItem("cinelinks:ref:from"))), code);
+  await signUp(f1, `f1_${id}@example.com`, `f1_${id}`);
+  await f1.page.goto(BASE + "/points");
+  await f1.page.waitForSelector("#pp-list li");
+  assert.match(await text(f1, "#pp-list"), /Joined with a friend's link[\s\S]*\+10/);
+  step("a friend's sign-up keeps the attribution from the link; they get +10 PP");
+
+  // Another friend must confirm their e-mail first: pending until then.
+  const f2 = await player("Friend2");
+  await f2.page.goto(BASE + `/?ref=${code}`);
+  await f2.page.goto(BASE + "/profile");
+  await f2.page.click("[data-act-acc=signin]");
+  await f2.page.fill("#au-user", `f2_${id}`);
+  await f2.page.fill("#au-email", `f2_${id}+confirm@example.com`);
+  await f2.page.fill("#au-pass", "correct-horse-1");
+  await f2.page.fill("#au-pass2", "correct-horse-1");
+  await f2.page.check("#au-agree");
+  await f2.page.click("#au-go");
+  await f2.page.waitForSelector(":text('Check your e-mail')");
+  await ref.page.goto(BASE + "/profile");
+  await ref.page.waitForSelector("#refer .stats");
+  assert.match(await text(ref, "#refer"), /1\s*Friends referred\s*\+25\s*PP from referrals\s*1\s*Awaiting verification/i);
+  const confirm = (await (await fetch(`${MOCK}/auth/v1/__confirm_link?email=${encodeURIComponent(`f2_${id}+confirm@example.com`)}`, { headers: { apikey: "sb_publishable_test" } })).json()).url;
+  await f2.page.goto(confirm);
+  await f2.page.waitForSelector("#toast:has-text('Welcome to 6° to the pin')");
+  await ref.page.goto(BASE + "/profile");
+  await ref.page.waitForSelector("#refer .stats");
+  assert.match(await text(ref, "#refer"), /2\s*Friends referred\s*\+50\s*PP from referrals/i);
+  assert.ok(!/Awaiting/.test(await text(ref, "#refer")));
+  step("attribution survives e-mail verification; rewarded once verified");
+
+  // The referrer's own alias is refused; the points history and notifications show the rewards.
+  const self = await player("SelfRef");
+  await self.page.goto(BASE + `/?ref=${code}`);
+  await signUp(self, `ref_${id}+alt@example.com`, `alt_${id}`);
+  await ref.page.goto(BASE + "/profile");
+  await ref.page.waitForSelector("#refer .stats");
+  assert.match(await text(ref, "#refer"), /2\s*Friends referred/i);
+  await ref.page.goto(BASE + "/points");
+  await ref.page.waitForSelector("#pp-list li");
+  assert.equal((await text(ref, "#pp-list")).match(/A friend joined with your link/g)?.length, 2);
+  await ref.page.goto(BASE + "/clubhouse");
+  await ref.page.waitForSelector(".notes");
+  assert.match(await text(ref, ".notes"), /A friend joined with your referral link: \+25 PP/);
+  // Signed out, no code is added to links.
+  const plain = await f1.page.evaluate(async () => {
+    localStorage.removeItem("cinelinks:auth");
+    return (await import("/js/core.js")).withRef(location.origin + "/daily");
+  });
+  assert.ok(!plain.includes("ref="));
+  step("self-referral refused; rewards in the points history and notifications");
+
+  // A group shows its milestone progress.
+  await ref.page.goto(BASE + "/clubhouse");
+  const gid = await ref.page.evaluate(async () => {
+    const { rpcCall } = await import("/js/account.js");
+    const g = await rpcCall("create_league", { p_name: "Growth crew" });
+    return g.id ?? g;
+  });
+  await ref.page.goto(BASE + `/groups/${gid}`);
+  await ref.page.waitForSelector("#g-rewards .group-rewards");
+  assert.match(await text(ref, "#g-rewards"), /Group milestones\s*0 active members · 3 more to the next milestone[\s\S]*3 active members\s*\+25 PP[\s\S]*5 active members\s*\+25 PP[\s\S]*10 active members\s*\+50 PP[\s\S]*You earn/);
+  step("a group shows its milestone progress");
+  for (const p of [ref, f1, f2, self]) await p.ctx.close();
+}
+
 async function screenTestAccount() {
   console.log("Daily Screen Test (accounts): progress across devices, the first size completed earns PP, others for fun, records per size");
   const ans = await stAnswer();
@@ -3305,7 +3392,7 @@ async function heldHole() {
 
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, heldHole, publicCourses, daily, screenTest, sharing, layouts, legal,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression, handicap, screenTestAccount, dailyReveal } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression, handicap, screenTestAccount, dailyReveal, referrals } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

@@ -36,10 +36,10 @@ function session(email) {
   refresh.set(r, email);
   return { access_token: jwt({ sub: u.id, role: "authenticated", email, amr: [{ method: "password", timestamp: Math.floor(Date.now() / 1000) }] }), token_type: "bearer", expires_in: 3600, refresh_token: r, user: { id: u.id, email, user_metadata: u.meta } };
 }
-function createUser(email, password, meta = {}) {
+function createUser(email, password, meta = {}, confirmed = true) {
   const id = randomUUID();
-  psql(`insert into auth.users (id, email, raw_user_meta_data) values ('${id}', '${email.replace(/'/g, "''")}', '${JSON.stringify(meta).replace(/'/g, "''")}')`);
-  users.set(email, { id, password, meta, confirmed: true });
+  psql(`insert into auth.users (id, email, raw_user_meta_data, email_confirmed_at) values ('${id}', '${email.replace(/'/g, "''")}', '${JSON.stringify(meta).replace(/'/g, "''")}', ${confirmed ? "now()" : "null"})`);
+  users.set(email, { id, password, meta, confirmed });
   return id;
 }
 
@@ -86,7 +86,7 @@ createServer(async (req, res) => {
   const p = url.pathname.replace("/auth/v1/", "");
   if (p === "signup") {
     if (users.has(body.email)) return send(res, 422, { msg: "User already registered" });
-    createUser(body.email, body.password, body.data ?? {});
+    createUser(body.email, body.password, body.data ?? {}, !body.email.includes("+confirm"));
     // Addresses with "+confirm" behave like the live project: confirm by e-mail first.
     if (body.email.includes("+confirm")) {
       const u = users.get(body.email);
@@ -121,6 +121,7 @@ createServer(async (req, res) => {
     const u = users.get(url.searchParams.get("email"));
     if (!u) return send(res, 404, {});
     u.confirmed = true;
+    psql(`update auth.users set email_confirmed_at = now() where id = '${u.id}'`);
     const s = session(url.searchParams.get("email"));
     return send(res, 200, { url: `${u.redirect}#access_token=${s.access_token}&refresh_token=${s.refresh_token}&expires_in=3600&token_type=bearer&type=signup` });
   }

@@ -5,6 +5,7 @@ import {
   $,
   api,
   app,
+  withRef,
   avatar,
   bindSegmented,
   categories,
@@ -332,7 +333,7 @@ function giveUpModal() {
 }
 
 // ---------- Invites ----------
-const inviteUrl = () => `${location.origin}/join/${room.code}`;
+const inviteUrl = () => withRef(`${location.origin}/join/${room.code}`);
 async function copyText(text, done) {
   try {
     await navigator.clipboard.writeText(text);

@@ -6,6 +6,7 @@
 // appear without separate attempts; group challenges reuse the one-to-one
 // challenge payloads and the same verified results.
 import { $, resClass, app, esc, icon, meta, modal, navigate, store, toast, topbar, toPar, segmented, bindSegmented , courseTitle } from "./core.js";
+import { groupRewards } from "./referrals.js";
 import { rpcCall, signedIn } from "./account.js";
 import { rank, achievements } from "./stats.js";
 import { challengeUrl, shareSheet, track } from "./share.js";
@@ -172,12 +173,14 @@ export async function groupScreen(id) {
     <div class="share-row"><button class="primary" id="g-challenge">${icon("swords")}<span class="two-line"><span>Challenge</span> <span>the group</span></span></button>
       <button id="g-invite">${icon("user-plus")}<span class="two-line"><span>Invite</span> <span>friends</span></span></button></div>
     ${d.members.length <= 2 ? `<p class="notice small">${icon("info")}<span>Groups work with two: you'll share Daily and Weekly leaderboards, challenges and records. Invite more friends any time.</span></p>` : ""}
+    <div id="g-rewards"></div>
     <div class="chips-scroll" id="g-tabs">${segmented("gtab", Object.keys(TABS), tab, (t) => (t === "challenges" && myTurn ? `${TABS[t]} (${myTurn})` : TABS[t]))}</div>
     <div id="g-body"></div>`;
   bindSegmented($("#g-tabs"), (_, v) => (store.set("groupTab", v), drawTab(d, v)));
   $("#g-challenge").addEventListener("click", () => groupChallengeModal(d));
   $("#g-invite").addEventListener("click", () => inviteModal(d));
   $("#g-edit")?.addEventListener("click", () => editModal(d));
+  groupRewards($("#g-rewards"), d.id);
   drawTab(d, tab);
 }
 

@@ -40,6 +40,35 @@ export const store = {
   },
 };
 
+// ---------- Referrals ----------
+// A link carrying ?ref=CODE (a player's referral code) is remembered on a guest's device until they
+// create an account, which sends it with the sign-up; the parameter is then tidied from the address.
+(() => {
+  try {
+    const u = new URL(location.href);
+    const r = (u.searchParams.get("ref") || "").toUpperCase();
+    if (!u.searchParams.has("ref")) return;
+    if (/^[A-HJ-NP-Z2-9]{8}$/.test(r) && !store.get("auth") && r !== store.get("ref:mine")) store.set("ref:from", r);
+    u.searchParams.delete("ref");
+    history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+  } catch {
+    /* an odd address: nothing to remember */
+  }
+})();
+/** A link to this site with the signed-in player's referral code added (shared challenges, results and invitations). */
+export function withRef(url) {
+  const code = store.get("ref:mine");
+  if (!url || !code || !store.get("auth")) return url;
+  try {
+    const u = new URL(url, location.origin);
+    if (u.origin !== location.origin) return url;
+    u.searchParams.set("ref", code);
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
 // ---------- Preferences: sound and motion ----------
 const systemCalm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 export const prefs = {

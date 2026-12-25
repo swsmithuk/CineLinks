@@ -1851,3 +1851,11 @@ main:has(> .st-page) { max-width: 760px; }
 .st-bests thead th { color: var(--text-3); font-weight: 500; font-size: .72rem; border-top: 0; }
 .st-bests tbody th { text-align: left; font-weight: 650; text-transform: none; letter-spacing: 0; white-space: nowrap; }
 .st-bests small { color: var(--text-3); font-weight: 400; }
+
+/* ---------- Refer a friend and group milestones ---------- */
+.refer-card h3, .group-rewards h3 { display: flex; align-items: center; gap: 8px; }
+.ref-link { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px dashed var(--gold-line); overflow-wrap: anywhere; }
+.ref-link code { font-size: .85rem; color: var(--gold-hi); }
+.refer-card .stats { margin: 10px 0 4px; }
+.group-rewards li.done b { color: var(--mint); display: inline-flex; align-items: center; gap: 4px; }
+.group-rewards li.done b .i { width: 14px; height: 14px; }

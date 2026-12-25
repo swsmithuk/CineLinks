@@ -2,7 +2,7 @@
 // copy text, save image) and branded, spoiler-free result cards drawn on a
 // canvas from local files only (logo, font, actor photos), so nothing leaves
 // the device until the player chooses to share it.
-import { $, actorPhoto, esc, icon, initials, modal, scoreName, store, toast, toPar } from "./core.js";
+import { $, actorPhoto, esc, icon, initials, modal, scoreName, store, toast, toPar, withRef } from "./core.js";
 import { ICONS } from "./icons.js";
 import { currentUser, rpcCall, signedIn } from "./account.js";
 
@@ -124,6 +124,7 @@ export const sharedSource = (code) => store.get("via:" + code, null);
  */
 // group: { kind, ref } offers "Share with a group" (signed-in players): the server attaches the player's verified result.
 export async function shareSheet({ title, text, url, card = null, file = "6-to-the-pin.png", note = "Shows your score, never your route.", group = null }) {
+  url = withRef(url); // signed-in players' links carry their referral code
   const full = url ? `${text}\n${url}` : text;
   modal(`<div class="share-sheet">
     <h2>${esc(title)}</h2>

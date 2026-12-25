@@ -4,6 +4,7 @@
 // (challenge links, courses and live rooms), never a parallel game system.
 import { profileMajors, tourName, tourTrophyName } from "./tour.js";
 import { $, resClass, app, esc, icon, modal, navigate, store, toast, topbar, toPar, meta , courseTitle } from "./core.js";
+import { referCard } from "./referrals.js";
 import { accountsEnabled, myUsername, rpcCall, signedIn } from "./account.js";
 import { achievements, rank } from "./stats.js";
 import { challengeUrl, shareSheet, track } from "./share.js";
@@ -85,6 +86,7 @@ export async function clubhouseScreen() {
     <div class="card" id="find"><h3>${icon("search")} Find players</h3>
       <input id="find-q" type="search" placeholder="Search by username" autocapitalize="off" autocomplete="off" maxlength="21">
       <ul class="pl-list" id="find-results"></ul></div>
+    <div id="refer"></div>
     ${myName ? `<div class="card"><h3>${icon("send")} Invite friends</h3><p class="small muted">Send your link: friends who join can add you in one tap.</p>
       <button class="block" data-cl="invite">${icon("share-2")}Share my invite link</button></div>` : ""}`;
   const friends = new Map([...social.friends, ...social.incoming, ...social.outgoing].map((p) => [p.id, p]));
@@ -99,6 +101,7 @@ export async function clubhouseScreen() {
   loadWeeklyStanding();
   groupsCard($("#groups"));
   sharedCards($("#shared"));
+  referCard($("#refer"));
   activityCard($("#activity"), new Map(achievements().map((a) => [a.key, a])));
 }
 
@@ -137,6 +140,10 @@ const NOTE = {
   pp_bonus: (_, n) => {
     const [k, v, pts] = n.ref.split(":");
     return k === "streak" ? `${esc(v)}-day Daily streak bonus: <b>+${esc(pts)} PP</b>` : `All four Majors in ${esc(v)}: <b>+${esc(pts)} PP</b>`;
+  },
+  pp_reward: (_, n) => {
+    const [k, pts, x] = n.ref.split(":");
+    return k === "referral" ? `A friend joined with your referral link: <b>+${esc(pts)} PP</b>` : k === "referred" ? `Welcome bonus for joining with a friend's link: <b>+${esc(pts)} PP</b>` : `Your group reached ${esc(x)} active members: <b>+${esc(pts)} PP</b>`;
   },
   hcp_best: (_, n) => `New career-best 6° Handicap: <b>${esc(hcpText(+n.ref))}</b>`,
   hcp_drop: (_, n) => `Your 6° Handicap improved from ${esc(hcpText(+n.ref.split(":")[0]))} to <b>${esc(hcpText(+n.ref.split(":")[1]))}</b>`,
