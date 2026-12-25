@@ -2,8 +2,8 @@
  * The Daily Screen Test API. Today's puzzle (photo address, scrambled board and four names), checked
  * solutions and the identification question. The actor's name never leaves the Worker until the
  * player has sent a solved round and named them (or asked for the answer). Photo files have random
- * ids, so their addresses say nothing. Player Points are awarded in Supabase, once per player and day (Standard 10, Expert 20, at most 20 for
- * solving both, and 5 for naming the actor first time).
+ * ids, so their addresses say nothing. Player Points are awarded in Supabase, once per player and day (Easy 5, Standard 10, Expert 20, a harder
+ * size earning only the difference, and 5 for naming the actor first time: at most 25).
  */
 import data from "../data/screen-test.json";
 import { accountsOn, authUser, rpc } from "./accounts";
@@ -32,8 +32,8 @@ export async function screenTestApi(req: Request, env: Env, sub: string | undefi
   if (!sub && req.method === "GET") {
     const { photo, choices } = stPuzzle(today);
     return json(
-      // One actor, two boards: Standard (4 × 4) and Expert (5 × 5). `board` stays the 5 × 5 one for older pages.
-      { number: today, nextAt: stNextAt(now), photo: `/img/st/${photo.id}.webp`, boards: { 4: stScramble(today, 4), 5: stScramble(today, 5) }, board: stScramble(today, 5), choices, credit: credit(photo, false), points: ST_POINTS },
+      // One actor, three boards: Easy (3 × 3), Standard (4 × 4) and Expert (5 × 5). `board` stays the 5 × 5 one for older pages.
+      { number: today, nextAt: stNextAt(now), photo: `/img/st/${photo.id}.webp`, boards: { 3: stScramble(today, 3), 4: stScramble(today, 4), 5: stScramble(today, 5) }, board: stScramble(today, 5), choices, credit: credit(photo, false), points: ST_POINTS },
       200,
       { "cache-control": "public, max-age=60" },
     );
@@ -41,7 +41,7 @@ export async function screenTestApi(req: Request, env: Env, sub: string | undefi
   if (req.method !== "POST" || (sub !== "solve" && sub !== "guess")) return json({ error: "Not found" }, 404);
   const body = (await req.json().catch(() => null)) as { number?: number; size?: number; moves?: string; ms?: number; choice?: string; reveal?: boolean } | null;
   const size = body?.size === undefined ? 5 : Number(body.size); // older pages sent 5 × 5 rounds without a size
-  if (!isStSize(size)) return json({ error: "Choose Standard or Expert." }, 400);
+  if (!isStSize(size)) return json({ error: "Choose Easy, Standard or Expert." }, 400);
   const n = Number(body?.number);
   // Today's puzzle, or yesterday's for a round that ran past midnight.
   if (!Number.isInteger(n) || n < Math.max(1, today - 1) || n > today) return json({ error: "That Screen Test is closed." }, 400);

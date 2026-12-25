@@ -1826,20 +1826,21 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
 main:has(> .st-page) { max-width: 760px; }
 
 /* Difficulty: Standard (4 × 4) and Expert (5 × 5), with each one's grid and reward. */
-.st-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 12px; }
-.st-size { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left;
-  padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line, rgba(245,242,233,.14)); background: var(--surface-2); color: inherit; cursor: pointer; font: inherit; min-height: 64px; }
+.st-sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0 12px; }
+.st-size { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  padding: 10px 6px; border-radius: 14px; border: 1px solid var(--line, rgba(245,242,233,.14)); background: var(--surface-2); color: inherit; cursor: pointer; font: inherit; min-height: 64px; }
 .st-size.on { border-color: var(--gold); background: linear-gradient(120deg, rgba(230,194,122,.16), rgba(121,198,160,.08)); box-shadow: 0 0 0 1px var(--gold) inset; }
-.ss-grid { grid-row: 1 / 3; display: grid; gap: 2px; width: 30px; height: 30px; }
+.ss-grid { display: grid; gap: 2px; width: 30px; height: 30px; }
 .ss-grid i { background: rgba(245,242,233,.28); border-radius: 1px; }
 .ss-grid i:last-child { background: var(--mint); }
 .st-size.on .ss-grid i:not(:last-child) { background: var(--gold-hi); }
+.ss-3 { grid-template-columns: repeat(3, 1fr); }
 .ss-4 { grid-template-columns: repeat(4, 1fr); }
 .ss-5 { grid-template-columns: repeat(5, 1fr); }
-.ss-text { display: flex; flex-direction: column; line-height: 1.2; }
+.ss-text { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
 .ss-text b { font-size: 1rem; }
 .ss-text small { color: var(--text-3); font-size: .74rem; }
-.ss-pts { grid-column: 2; display: inline-flex; align-items: center; gap: 4px; font-size: .78rem; font-weight: 650; color: var(--gold-hi); }
+.ss-pts { display: inline-flex; justify-content: center; flex-wrap: wrap; line-height: 1.2; align-items: center; gap: 4px; font-size: .78rem; font-weight: 650; color: var(--gold-hi); }
 .ss-pts .i { width: 14px; height: 14px; }
 .st-size.done .ss-pts { color: var(--mint); }
 .st-bests { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .85rem; }

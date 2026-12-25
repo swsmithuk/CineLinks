@@ -48,6 +48,23 @@ describe("The Daily Screen Test", () => {
     // Expert is unchanged by sizes (saved 5 × 5 rounds still replay), and the two sizes share the day's actor.
     expect(stScramble(1, 5)).toEqual(stScramble(1));
   });
+  it("Easy (3 × 3) scrambles: solvable, well mixed and its own board", () => {
+    const seen = new Set<string>();
+    for (let n = 1; n <= 400; n++) {
+      const b = stScramble(n, 3);
+      expect(b).toHaveLength(9);
+      expect(b.indexOf(8)).toBe(8);
+      // Odd width with the gap home: a solvable board has an even number of inversions.
+      const t = b.filter((x) => x !== 8);
+      let inv = 0;
+      for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) if (t[i] > t[j]) inv++;
+      expect(inv % 2).toBe(0);
+      expect(b.filter((x, i) => x !== 8 && x !== i).length).toBeGreaterThanOrEqual(6);
+      expect(stReplay(n, stSolution(n, 3), 3).solved).toBe(true);
+      seen.add(b.join());
+    }
+    expect(seen.size).toBeGreaterThan(300); // only 20,160 solvable 3 × 3 boards with the gap home: some days share one
+  });
   it("replays moves: illegal slides and unfinished rounds are not solved", () => {
     const sol = stSolution(3);
     expect(stReplay(3, sol)).toMatchObject({ valid: true, solved: true, count: sol.length });

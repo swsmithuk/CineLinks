@@ -1,5 +1,5 @@
-// The Daily Screen Test: a daily sliding puzzle of a mystery actor's photo, at Standard (4 × 4, the
-// default) or Expert (5 × 5): the same actor either way. Slide the tiles back into place (drag, tap or
+// The Daily Screen Test: a daily sliding puzzle of a mystery actor's photo, at Easy (3 × 3), Standard
+// (4 × 4, the default) or Expert (5 × 5): the same actor at every size. Slide the tiles back into place (drag, tap or
 // arrow keys), then name the star. The puzzle, the checks and the Player Points live on the server
 // (src/screentest.ts, Supabase); this file draws and plays it. Tiles are numbered in solved order; the
 // last is the empty square. Moves are the directions tiles slide (U, D, L, R), saved as one string per
@@ -8,7 +8,8 @@ import { $, api, app, clockTime, esc, icon, store, toast, topbar } from "./core.
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { shareSheet, track } from "./share.js";
 
-const SIZES = { 4: "Standard", 5: "Expert" };
+const SIZES = { 3: "Easy", 4: "Standard", 5: "Expert" };
+const ALL = [3, 4, 5];
 const VEC = { U: [0, -1], D: [0, 1], L: [-1, 0], R: [1, 0] };
 const KEYS = { ArrowUp: "U", ArrowDown: "D", ArrowLeft: "L", ArrowRight: "R" };
 
@@ -61,14 +62,14 @@ async function puzzle() {
 /** The player's day: this device's saves, brought up to date with the account's (any device), whichever is later. */
 async function dayState(d) {
   const p = loadP(d.number);
-  const sizes = { 4: loadS(d.number, 4), 5: loadS(d.number, 5) };
+  const sizes = { 3: loadS(d.number, 3), 4: loadS(d.number, 4), 5: loadS(d.number, 5) };
   let stats = null;
   if (accountsEnabled() && signedIn()) {
     const r = await rpcCall("st_me", { p_number: d.number }).catch(() => null);
     if (r) {
       stats = r.stats;
       Object.assign(p, { named: r.named || p.named, identified: r.identified || p.identified, earned: r.earned });
-      for (const size of [4, 5]) {
+      for (const size of ALL) {
         const v = r.sizes?.[size];
         if (v && (v.solved || (v.progress && Date.parse(v.updated_at) > (sizes[size].at || 0))))
           sizes[size] = { ...sizes[size], moves: v.progress || sizes[size].moves, ms: v.solved ? v.ms : v.elapsed_ms, solved: v.solved, result: v.solved ? { moves: v.moves, ms: v.ms } : sizes[size].result };
@@ -83,7 +84,7 @@ async function dayState(d) {
 export async function screenTestStatus() {
   const d = await puzzle();
   const { p, sizes } = await dayState(d);
-  const done = [4, 5].filter((s) => sizes[s].solved);
+  const done = ALL.filter((s) => sizes[s].solved);
   const got = done.length ? Math.max(...done.map((s) => solvePts(d, s))) : 0;
   return {
     number: d.number,
@@ -94,7 +95,7 @@ export async function screenTestStatus() {
     solved: done.length > 0,
     solvedSizes: done.map((s) => SIZES[s]),
     named: !!p.named,
-    moves: Math.max(sizes[4].moves?.length ?? 0, sizes[5].moves?.length ?? 0),
+    moves: Math.max(...ALL.map((z) => sizes[z].moves?.length ?? 0)),
     earned: p.earned ?? 0,
     result: done.length ? sizes[done[done.length - 1]].result : null,
   };
@@ -114,7 +115,7 @@ const recordHtml = (s) => `<div class="stats">
   <div class="stat"><b>${s.best_streak}</b><span>Best streak</span></div>
   <div class="stat"><b>${s.identified}</b><span>Named first time</span></div></div>
   <table class="st-bests"><thead><tr><th></th><th>Solved</th><th>Best time</th><th>Fewest moves</th></tr></thead><tbody>
-  ${[4, 5].map((z) => `<tr><th>${SIZES[z]} <small>${z} × ${z}</small></th><td>${best(s, z, "solved") ?? 0}</td><td>${best(s, z, "best_ms") != null ? fmt(best(s, z, "best_ms")) : "–"}</td><td>${best(s, z, "best_moves") ?? "–"}</td></tr>`).join("")}
+  ${ALL.map((z) => `<tr><th>${SIZES[z]} <small>${z} × ${z}</small></th><td>${best(s, z, "solved") ?? 0}</td><td>${best(s, z, "best_ms") != null ? fmt(best(s, z, "best_ms")) : "–"}</td><td>${best(s, z, "best_moves") ?? "–"}</td></tr>`).join("")}
   </tbody></table>`;
 
 // ---------- The puzzle ----------
@@ -134,7 +135,7 @@ export async function mountScreenTest(root) {
   if (!root.isConnected) return;
   root.classList.add("st-screen");
   root.innerHTML = `<div class="st-head"><h2>The Screen Test <span class="st-num">#${d.number}</span></h2>
-      <p class="muted small">Slide the tiles to restore today's mystery star, then name them. Same star at both sizes; no clock to beat.</p></div>
+      <p class="muted small">Slide the tiles to restore today's mystery star, then name them. Same star at every size; no clock to beat.</p></div>
     <div class="st-sizes" role="radiogroup" aria-label="Difficulty" id="st-sizes"></div>
     <div id="st-play"></div>
     <p class="tiny muted st-credit" id="st-credit">Photo: ${esc(d.credit.photographer)}, <a href="${esc(d.credit.licenceUrl)}" target="_blank" rel="noopener">${esc(d.credit.licence)}</a>, via Wikimedia Commons. The full credit appears with the answer.</p>
@@ -142,9 +143,9 @@ export async function mountScreenTest(root) {
 
   // The selector: each size, its grid and what it's worth now (solving both earns only the difference).
   const drawSizes = (current) => {
-    const done = [4, 5].filter((s) => day.sizes[s].solved);
+    const done = ALL.filter((s) => day.sizes[s].solved);
     const got = done.length ? Math.max(...done.map((s) => solvePts(d, s))) : 0;
-    $("#st-sizes").innerHTML = [4, 5]
+    $("#st-sizes").innerHTML = ALL
       .map((size) => {
         const sol = day.sizes[size].solved;
         const worth = Math.max(0, solvePts(d, size) - got);
@@ -334,16 +335,17 @@ async function playSize(d, day, size, me, redraw) {
       return;
     }
     const r = day.sizes[N].result ?? { moves: st.moves.length, ms: st.ms };
-    const other = N === 4 ? 5 : 4;
-    const got = Math.max(...[4, 5].filter((z) => day.sizes[z].solved).map((z) => solvePts(d, z)));
-    const more = day.sizes[other].solved ? 0 : Math.max(0, solvePts(d, other) - got);
+    // The next harder size still to solve, if any (from Expert, or with every harder one done, none).
+    const other = ALL.find((z) => z > N && !day.sizes[z].solved);
+    const got = Math.max(...ALL.filter((z) => day.sizes[z].solved).map((z) => solvePts(d, z)));
+    const more = other ? Math.max(0, solvePts(d, other) - got) : 0;
     box.innerHTML = `<div class="card st-reveal">
       <p class="st-eyebrow">${p.identified ? `${icon("badge-check")}Named at the first attempt` : "Today's star"}</p>
       <h3 class="st-name">${esc(p.name ?? "")}</h3>
       <div class="st-sum"><span><b>${SIZES[N]}</b>${N} × ${N}</span><span><b>${fmt(r.ms)}</b>Time</span><span><b>${r.moves}</b>Moves</span>${me ? `<span><b>+${p.earned ?? 0}</b>PP earned</span>` : ""}</div>
       ${me ? "" : `<p class="small muted">${icon("award")} <a href="/profile" data-link>Sign in</a> to earn up to +${maxPts(d)} Player Points a day and keep your streak.</p>`}
       <a class="btn primary block big" href="/daily" data-link id="st-back">${icon("calendar-days")}Back to the Daily Challenge</a>
-      ${day.sizes[other].solved ? "" : `<button class="btn block field" id="st-other">${icon("puzzle")}Try ${SIZES[other]} (${other} × ${other})${me && more ? ` · +${more} PP more` : ""}</button>`}
+      ${!other ? "" : `<button class="btn block field" id="st-other">${icon("puzzle")}Try ${SIZES[other]} (${other} × ${other})${me && more ? ` · +${more} PP more` : ""}</button>`}
       <button class="btn block field" id="st-share">${icon("share-2")}Share your result</button>
       <p class="tiny muted">A new Screen Test every day at midnight UTC.</p></div>`;
     if (p.credit) $("#st-credit").innerHTML = `Photo: <a href="${esc(p.credit.source)}" target="_blank" rel="noopener">${esc(p.credit.attribution)}</a>`;

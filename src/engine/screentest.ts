@@ -9,25 +9,26 @@
 import { DAY_MS } from "./config";
 import { seededRng } from "./course";
 
-/** Grid sizes: Standard (4 × 4, the default) and Expert (5 × 5). Same actor for both. */
-export const ST_SIZES = [4, 5] as const;
+/** Grid sizes: Easy (3 × 3), Standard (4 × 4, the default) and Expert (5 × 5). Same actor for all. */
+export const ST_SIZES = [3, 4, 5] as const;
 export type StSize = (typeof ST_SIZES)[number];
 export const ST_SIZE: StSize = 5;
 export const ST_EMPTY = ST_SIZE * ST_SIZE - 1;
-export const isStSize = (n: unknown): n is StSize => n === 4 || n === 5;
+export const isStSize = (n: unknown): n is StSize => n === 3 || n === 4 || n === 5;
 /** The first Daily Screen Test (#1, 25 December 2026). Days turn at UTC midnight, like the Daily Challenge. */
 export const ST_EPOCH = Date.UTC(2026, 11, 25);
 export const stNumber = (now: number) => Math.floor((now - ST_EPOCH) / DAY_MS) + 1;
 export const stNextAt = (now: number) => ST_EPOCH + stNumber(now) * DAY_MS;
 /**
- * Player Points: solving Standard 10 or Expert 20 (solving both earns only the difference, so at most
- * 20), and naming the actor at the first attempt 5: at most 25 a puzzle.
+ * Player Points: solving Easy 5, Standard 10 or Expert 20 (a harder size earns only the difference, so at
+ * most 20), and naming the actor at the first attempt 5: at most 25 a puzzle.
  */
-export const ST_POINTS = { solve: { 4: 10, 5: 20 }, identify: 5 } as const;
+export const ST_POINTS = { solve: { 3: 5, 4: 10, 5: 20 }, identify: 5 } as const;
 // Salts keep the Screen Test independent of the Daily and Weekly Challenges' random streams.
-const PHOTO_SALT = 0x5c7e_e57, BOARD_SALT = 0x51d3_7113, CHOICE_SALT = 0xc401_ce5, SMALL_SALT = 0x4b0a_4d16;
+const PHOTO_SALT = 0x5c7e_e57, BOARD_SALT = 0x51d3_7113, CHOICE_SALT = 0xc401_ce5, SMALL_SALT = 0x4b0a_4d16, EASY_SALT = 0x3e45_9a11;
+const SALT: Record<StSize, number> = { 3: EASY_SALT, 4: SMALL_SALT, 5: BOARD_SALT };
 // Scramble length and how many picture tiles must end up out of place, by size.
-const SHUFFLE: Record<StSize, { slides: number; misplaced: number }> = { 4: { slides: 200, misplaced: 12 }, 5: { slides: 400, misplaced: 20 } };
+const SHUFFLE: Record<StSize, { slides: number; misplaced: number }> = { 3: { slides: 100, misplaced: 6 }, 4: { slides: 200, misplaced: 12 }, 5: { slides: 400, misplaced: 20 } };
 
 export type Dir = "U" | "D" | "L" | "R";
 // Where the tile comes from, relative to the empty square.
@@ -61,8 +62,8 @@ export function stSolution(n: number, size: StSize = ST_SIZE): string {
   return [...scramble(n, size).moves].reverse().map((d) => OPPOSITE[d as Dir]).join("");
 }
 function scramble(n: number, size: StSize): { board: number[]; moves: string } {
-  // The 5 × 5 stream is unchanged from launch, so saved Expert rounds still replay.
-  const rng = seededRng((n * 2654435761) ^ (size === 5 ? BOARD_SALT : SMALL_SALT));
+  // Each size has its own stream; the 4 × 4 and 5 × 5 ones are unchanged, so saved rounds still replay.
+  const rng = seededRng((n * 2654435761) ^ SALT[size]);
   const empty = size * size - 1;
   const { slides, misplaced } = SHUFFLE[size];
   for (let attempt = 0; ; attempt++) {

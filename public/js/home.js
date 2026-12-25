@@ -671,7 +671,7 @@ async function fillDailyBonus(mainDone) {
     // Which size is solved, the PP earned, and what's still on offer (Standard 10, Expert 20, +5 naming).
     st.textContent = s.solved
       ? `${s.solvedSizes.join(" & ")} solved${me ? ` · +${s.earned} PP${s.points ? ` · +${s.points} more available` : ""}` : ""}`
-      : s.moves ? `In progress · ${s.moves} moves${me ? ` · up to +${s.points} PP` : ""}` : me ? `Standard +10 · Expert +20 · +5 naming the star` : "Standard 4 × 4 or Expert 5 × 5";
+      : s.moves ? `In progress · ${s.moves} moves${me ? ` · up to +${s.points} PP` : ""}` : me ? `Easy +5 · Standard +10 · Expert +20 · +5 naming` : "Easy 3 × 3, Standard 4 × 4 or Expert 5 × 5";
     go.innerHTML = s.solved ? `${icon("check")}<span class="sr-only">Solved</span>` : s.moves ? "Continue" : "Play";
   }
   if (mainDone) bonusInvite();

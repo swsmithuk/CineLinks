@@ -71,19 +71,21 @@ never scrolls the page), tap a tile next to the gap, or use the arrow keys on th
 A drag past a third of a tile snaps it into the gap; a shorter one springs back. Solving closes the
 gaps, returns the missing tile and sweeps a champagne light across the photo (reduced-motion aware).
 
-## Difficulty: Standard and Expert
+## Difficulty: Easy, Standard and Expert
 
-Two grid sizes of the same daily actor: **Standard** (4 × 4, the default) and **Expert** (5 × 5). A
-selector above the puzzle shows both grids and what each is worth; the choice is remembered. Each size
-has its own scramble (legal slides only: Standard 200 slides with at least 12 of 15 picture tiles out of
-place, Expert 400 with at least 20 of 24; the Expert stream is unchanged from launch), its own saved
-progress (device and account), and its own time, moves and personal bests. The naming question belongs
-to the day: it is asked after the first solve, at either size.
+Three grid sizes of the same daily actor: **Easy** (3 × 3), **Standard** (4 × 4, the default) and
+**Expert** (5 × 5). A selector above the puzzle shows each grid and what it's worth; the choice is
+remembered, and a player can drop to Easy without losing progress elsewhere. Each size has its own
+scramble (legal slides only: Easy 100 slides with at least 6 of 8 picture tiles out of place, Standard
+200 with at least 12 of 15, Expert 400 with at least 20 of 24; the Standard and Expert streams are
+unchanged), its own saved progress (device and account), and its own time, moves and personal bests.
+The naming question belongs to the day: it is asked after the first solve, at any size.
 
-Player Points: Standard +10, Expert +20; solving the second size earns only the difference (Standard
-then Expert: +10, then +10 more; Expert first: +20, Standard after adds nothing), plus +5 for naming
-the star at the first attempt: at most 25 a puzzle, within the weekly cap. Ledger reasons:
-`screen_test` (first solve), `screen_test_up` (the rise to Expert), `screen_test_id` (naming).
-Migration `20270107100000_screen_test_sizes.sql` adds `size` to `screen_tests` (key: player, puzzle,
-size; earlier rows are Expert) and the size-aware functions; `POST /api/screen-test/solve` takes
-`size` (4 or 5; 5 when absent, for older pages) and `GET` returns `boards` for both sizes.
+Player Points: Easy +5, Standard +10, Expert +20; solving a harder size than one already solved earns
+only the difference (Easy, Standard, Expert: +5, +5, +10), and an easier one afterwards adds nothing;
+plus +5 once for naming the star at the first attempt: at most 25 a puzzle, within the weekly cap.
+Ledger reasons: `screen_test` (first solve), `screen_test_up4` (rising to Standard), `screen_test_up`
+(rising to Expert), `screen_test_id` (naming). Migrations `20270107100000_screen_test_sizes.sql` (the
+`size` column; earlier rows are Expert) and `20270108100000_screen_test_easy.sql` (Easy).
+`POST /api/screen-test/solve` takes `size` (3, 4 or 5; 5 when absent, for older pages) and `GET`
+returns `boards` for every size.

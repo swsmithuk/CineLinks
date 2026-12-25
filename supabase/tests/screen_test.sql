@@ -1,5 +1,5 @@
--- The Daily Screen Test: saved progress per size, awards per player and puzzle (Standard +10, Expert +20,
--- only the difference for a second size, +5 naming the actor first time: at most 25), the weekly cap,
+-- The Daily Screen Test: saved progress per size, awards per player and puzzle (Easy +5, Standard +10,
+-- Expert +20, only the difference for a harder size, +5 naming the actor first time: at most 25), the weekly cap,
 -- stats and streaks, and who may call what.
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -22,7 +22,8 @@ grant execute on all functions in schema pg_temp to public;
 \set C '''00000000-0000-0000-0000-00000005ec01'''
 \set D '''00000000-0000-0000-0000-00000005ed01'''
 \set E '''00000000-0000-0000-0000-00000005ee01'''
-insert into auth.users (id, email) values (:A, 'sta@example.com'), (:B, 'stb@example.com'), (:C, 'stc@example.com'), (:D, 'std@example.com'), (:E, 'ste@example.com');
+\set F '''00000000-0000-0000-0000-00000005ef01'''
+insert into auth.users (id, email) values (:A, 'sta@example.com'), (:B, 'stb@example.com'), (:C, 'stc@example.com'), (:D, 'std@example.com'), (:E, 'ste@example.com'), (:F, 'stf@example.com');
 select public.cl_st_number() as today \gset
 
 select pg_temp.ok(public.cl_st_number('2026-12-25 00:00:00+00') = 1 and public.cl_st_number('2026-12-25 23:59:59+00') = 1
@@ -72,12 +73,34 @@ select public.st_save(:today, 'UUU', 1, 5);
 select pg_temp.ok((public.st_me() -> 'sizes' -> '5' ->> 'progress') = 'UDLRUD' and (public.st_me() ->> 'solved')::boolean, 'a solved puzzle is not reopened by a late save');
 reset role;
 
+-- Easy (3 × 3): its own progress; Easy +5, then Standard +5, then Expert +10, naming +5: 25 in all.
+set role authenticated;
+select pg_temp.as_user(:F);
+select public.st_save(:today, 'DR', 700, 3);
+select public.st_save(:today, 'D', 300, 4);
+select pg_temp.ok((public.st_me() -> 'sizes' -> '3' ->> 'progress') = 'DR' and (public.st_me() -> 'sizes' -> '4' ->> 'progress') = 'D', 'Easy progress saved separately');
+reset role;
+select public.cl_st_complete(:F, :today, 20, 15000, 'RD', 3) as r \gset
+select pg_temp.ok((:'r'::jsonb ->> 'awarded')::integer = 5 and pg_temp.pp(:F, 'screen_test', :today) = 5 and (:'r'::jsonb -> 'sizes' -> '3' ->> 'solved')::boolean
+  and (:'r'::jsonb -> 'sizes' -> '4' ->> 'progress') = 'D', 'Easy solved: +5 PP, Standard progress untouched');
+select public.cl_st_complete(:F, :today, 80, 60000, '', 4) as r \gset
+select pg_temp.ok((:'r'::jsonb ->> 'awarded')::integer = 5 and (:'r'::jsonb ->> 'earned')::integer = 10, 'then Standard: +5 more (10 in all)');
+select public.cl_st_complete(:F, :today, 200, 160000, '', 5) as r \gset
+select pg_temp.ok((:'r'::jsonb ->> 'awarded')::integer = 10 and (:'r'::jsonb ->> 'earned')::integer = 20, 'then Expert: +10 more (20 in all)');
+select public.cl_st_guess(:F, :today, true, false) as r \gset
+select pg_temp.ok((:'r'::jsonb ->> 'bonus')::integer = 5 and (:'r'::jsonb ->> 'earned')::integer = 25 and (select count(*) from public.pp_events where user_id = :F and reason = 'screen_test_id') = 1,
+  'naming first time: +5 once (25, the maximum)');
+select pg_temp.refused(format($$select public.cl_st_complete(%L, %s, 1, 1, '', 6)$$, :F, :today), 'a size that does not exist');
+
 -- Expert first: +20; Standard afterwards adds nothing.
 select public.cl_st_complete(:E, :today, 300, 200000, '', 5) as r \gset
 select pg_temp.ok((:'r'::jsonb ->> 'awarded')::integer = 20 and pg_temp.pp(:E, 'screen_test', :today) = 20, 'Expert first: +20 PP');
 select public.cl_st_complete(:E, :today, 90, 70000, '', 4) as r \gset
 select pg_temp.ok((:'r'::jsonb ->> 'first')::boolean and (:'r'::jsonb ->> 'awarded')::integer = 0 and (:'r'::jsonb ->> 'earned')::integer = 20
   and (:'r'::jsonb -> 'sizes' -> '4' ->> 'solved')::boolean, 'then Standard: recorded, no more PP');
+select public.cl_st_complete(:E, :today, 15, 9000, '', 3) as r \gset
+select pg_temp.ok((:'r'::jsonb ->> 'first')::boolean and (:'r'::jsonb ->> 'awarded')::integer = 0 and (:'r'::jsonb ->> 'earned')::integer = 20
+  and (:'r'::jsonb -> 'sizes' -> '3' ->> 'solved')::boolean, 'and Easy: recorded, no more PP');
 
 -- Naming the actor: +5 only at the first attempt, once a puzzle (both sizes share the question).
 select public.cl_st_guess(:A, :today, true, false) as r \gset
@@ -114,15 +137,16 @@ select pg_temp.ok(not exists (select 1 from public.handicap_history h join auth.
 
 -- Stats: per-size bests, puzzles solved and streaks, as of a given day (puzzles 100, 99 and 97 solved).
 insert into public.screen_tests (user_id, number, size, moves, ms, solved_at, identified)
-values (:C, 100, 5, 250, 150000, now(), true), (:C, 100, 4, 70, 40000, now(), true), (:C, 99, 4, 90, 50000, now(), false), (:C, 97, 5, 400, 500000, now(), false);
+values (:C, 100, 5, 250, 150000, now(), true), (:C, 100, 4, 70, 40000, now(), true), (:C, 98, 3, 20, 9000, now(), false), (:C, 99, 4, 90, 50000, now(), false), (:C, 97, 5, 400, 500000, now(), false);
 select public.cl_st_stats(:C, 100) as st \gset
-select pg_temp.ok((:'st'::jsonb ->> 'streak')::integer = 2 and (:'st'::jsonb ->> 'best_streak')::integer = 2 and (:'st'::jsonb ->> 'solved')::integer = 4
+select pg_temp.ok((:'st'::jsonb ->> 'streak')::integer = 4 and (:'st'::jsonb ->> 'best_streak')::integer = 4 and (:'st'::jsonb ->> 'solved')::integer = 5
+  and (:'st'::jsonb -> 'sizes' -> '3' ->> 'best_moves')::integer = 20 and (:'st'::jsonb -> 'sizes' -> '3' ->> 'solved')::integer = 1
   and (:'st'::jsonb -> 'sizes' -> '5' ->> 'best_ms')::integer = 60000 and (:'st'::jsonb -> 'sizes' -> '5' ->> 'best_moves')::integer = 100
   and (:'st'::jsonb -> 'sizes' -> '4' ->> 'best_ms')::integer = 40000 and (:'st'::jsonb -> 'sizes' -> '4' ->> 'best_moves')::integer = 70
   and (:'st'::jsonb -> 'sizes' -> '4' ->> 'solved')::integer = 2 and (:'st'::jsonb ->> 'identified')::integer = 1,
   'stats: puzzles solved, best time and fewest moves for each size, current and best streak');
-select pg_temp.ok((public.cl_st_stats(:C, 101) ->> 'streak')::integer = 2, 'the streak still counts while today is unplayed');
-select pg_temp.ok((public.cl_st_stats(:C, 102) ->> 'streak')::integer = 0 and (public.cl_st_stats(:C, 102) ->> 'best_streak')::integer = 2, 'a missed day ends the streak (best kept)');
+select pg_temp.ok((public.cl_st_stats(:C, 101) ->> 'streak')::integer = 4, 'the streak still counts while today is unplayed');
+select pg_temp.ok((public.cl_st_stats(:C, 102) ->> 'streak')::integer = 0 and (public.cl_st_stats(:C, 102) ->> 'best_streak')::integer = 4, 'a missed day ends the streak (best kept)');
 set role authenticated;
 select pg_temp.as_user(:A);
 select pg_temp.ok((public.st_me() -> 'stats' ->> 'solved')::integer = 1 and (public.st_me() -> 'stats' ->> 'streak')::integer = 1, 'a player reads their own record');

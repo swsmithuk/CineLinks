@@ -113,7 +113,7 @@ const REASON = {
   personal_best: "Personal best", tour_win: "Tour event win", major_win: "Major win", all_majors: "All four Majors in a season",
   streak: "Daily streak", daily_low: "Daily Challenges missed", daily_mid: "Daily Challenges missed", missed_weekly: "Weekly Challenge missed",
   inactive: "No rounds in a week", poor_form: "Form adjustment",
-  screen_test: "Daily Screen Test solved", screen_test_id: "Screen Test star named first time", screen_test_up: "Daily Screen Test: Expert solved too",
+  screen_test: "Daily Screen Test solved", screen_test_id: "Screen Test star named first time", screen_test_up: "Daily Screen Test: Expert solved too", screen_test_up4: "Daily Screen Test: Standard solved too",
 };
 function what(e) {
   if (e.reason === "streak") return `${e.ref.split(":")[1]}-day Daily streak`;
