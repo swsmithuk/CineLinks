@@ -4,7 +4,7 @@
 //   3. confirm the actor with the tick, and the next movie box appears.
 // Hit target is the player's own declaration: nothing here checks film
 // facts. Routes are reviewed by the other players after each hole.
-import { $, avatar, confirmModal, esc, icon, linkBody, norm, scoreName, sfx, store, toast } from "./core.js";
+import { $, startTee, confirmModal, esc, icon, linkBody, norm, scoreName, sfx, store, toast } from "./core.js";
 import { room, send } from "./conn.js";
 
 const blankDraft = () => ({ movie: "", actor: "", step: "movie" });
@@ -213,7 +213,7 @@ export function renderBuilder() {
       </div>
     </div>
     <ol class="route${build.done ? " complete" : ""}">
-      <li class="r-node r-start">${avatar(v.current.start, "sm start", true)}<span class="r-who"><small>Start</small><b>${esc(v.current.start)}</b></span></li>
+      <li class="r-node r-start">${startTee()}<span class="r-who"><small>Start</small><b>${esc(v.current.start)}</b></span></li>
       ${links}
       ${draft}
       ${end}

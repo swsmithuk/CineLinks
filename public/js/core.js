@@ -522,11 +522,14 @@ export function linkBody(movie, actor, goal = false) {
  * A route as numbered rows, exactly as it looks while playing. Used on
  * results, the waiting screen, the Daily page and in the tutorial.
  */
+/** The start of a route: the Start card's tee, in the same round slot as the target's flag. */
+export const startTee = () => `<span class="start-tee" aria-hidden="true">${icon("tee")}</span>`;
+
 export function routeList(start, steps, { complete = true, summary = "", label = "Route as entered by the player" } = {}) {
   const list = steps || [];
   const n = list.length;
   return `<ol class="route static" aria-label="${esc(label)}">
-    <li class="r-node r-start">${avatar(start, "sm start", true)}<span class="r-who"><small>Start</small><b>${esc(start)}</b></span></li>
+    <li class="r-node r-start">${startTee()}<span class="r-who"><small>Start</small><b>${esc(start)}</b></span></li>
     ${list
       .map(
         (s, i) => `<li class="r-link${complete && i === n - 1 ? " goal" : ""}"><span class="r-num" aria-hidden="true">${i + 1}</span>

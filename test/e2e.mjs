@@ -704,17 +704,15 @@ async function photos() {
     await p.page.waitForFunction(() => document.querySelector(".actor-card .avatar.photo img")?.naturalWidth > 0);
     await p.page.waitForSelector(".photo-credit a[href='/credits']");
   }
-  // The start actor on each route list wears the same photo (targets and links stay initials).
-  if (name === "Tom Hanks") await p.page.waitForSelector(".r-node.r-start .avatar.photo img");
-  assert.equal(await count(p, ".r-node:not(.r-start) .avatar.photo"), 0);
+  // Route lists mark the start with the Start card's tee, not a photo or initials.
+  await p.page.waitForSelector(".r-node.r-start .start-tee .i", { state: "attached" });
+  assert.equal(await count(p, ".r-node .avatar"), 0);
   const q = await player("NoPhoto");
   await q.page.route("**/img/actors/*.webp", (r) => r.abort());
   await q.page.goto(BASE + "/how");
   await q.page.waitForSelector(".actor-card .avatar");
   if (name === "Tom Hanks") await q.page.waitForSelector(".actor-card .avatar.mono:text('TH')");
   assert.equal(await count(q, ".actor-card .avatar img"), 0);
-  await q.page.waitForSelector(".r-node.r-start .avatar.mono", { state: "attached" });
-  assert.equal(await count(q, ".r-node.r-start .avatar img"), 0, "route-list start photo falls back to initials");
   step("photo with credit on the cards; a photo that fails to load falls back to initials");
   for (const x of [p, q]) await x.ctx.close();
 }
@@ -1229,7 +1227,8 @@ async function records() {
   await soloCustomChallenge(a, S, T, true);
   // Every mode uses the same matchup: the par pill sits on the connector between the cards.
   assert.equal(await a.page.getAttribute(".matchup .par-chip", "aria-label"), `Par ${await text(a, ".hb-par b")}`);
-  assert.equal(await count(a, ".avatar.start"), 2);
+  assert.equal(await count(a, ".avatar.start"), 1); // the Start card's photo or initials
+  assert.equal(await count(a, ".route .r-start .start-tee .i"), 1); // the route starts at the tee
   assert.equal(await count(a, ".matchup .avatar.target"), 1);
   await playSteps(a, [[`Film One ${id}`, X], [`Film Two ${id}`, Y], [`Film Three ${id}`, T]]);
   await a.page.waitForSelector("#benchmarks .ach:has-text('First route recorded')");
