@@ -98,7 +98,7 @@ async function onboardingAndQuickPlay() {
   // The hub lists only the guides that exist, plus a practice hole.
   await p.page.click("#how-to-play");
   await p.page.waitForSelector(".how-list");
-  assert.deepEqual(await p.page.$$eval(".how-item b, .how-item > span", (els) => els.map((e) => e.firstChild.textContent.trim())), ["Learn the game", "Try a practice hole"]);
+  assert.deepEqual(await p.page.$$eval(".how-item b, .how-item > span", (els) => els.map((e) => e.firstChild.textContent.trim())), ["Learn the game", "Explore the game", "Try a practice hole"]);
   await p.page.click("[data-guide=learn]");
   await p.page.waitForSelector("#carousel");
   await shot(p, "01-onboarding-1", false);
@@ -141,6 +141,22 @@ async function onboardingAndQuickPlay() {
   await p.page.click('.dot-btn[data-go="2"]');
   await p.page.click("#ob-play");
   await p.page.waitForSelector("#start-quick");
+  await p.page.goto(BASE + "/");
+  await p.page.waitForSelector(".modes");
+  // Explore the game: six topics, each openable on its own from the hub, each linking to its game section.
+  await p.page.goto(BASE + "/how");
+  await p.page.waitForSelector(".how-topics");
+  assert.deepEqual(await p.page.$$eval(".how-topics .chip", (els) => els.map((e) => e.getAttribute("href"))), ["daily", "weekly", "tour", "official", "solo", "friends"].map((k) => `/how/explore/${k}`));
+  await p.page.click(".how-topics .chip[href='/how/explore/tour']");
+  await p.page.waitForFunction(() => document.querySelector(".slide.active h2")?.textContent === "The 6° Tour");
+  assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Daily Challenge", "Weekly Challenge", "The 6° Tour", "Official Courses", "Practice and Solo Rounds", "Play with Friends"]);
+  assert.match(await text(p, ".slide.active"), /3 of 6[\s\S]*4 Majors[\s\S]*Annual Championships[\s\S]*Special Events[\s\S]*handicap winners/i);
+  assert.equal(await count(p, ".ob-progress i.on"), 3);
+  assert.deepEqual(await p.page.$$eval(".slide .ex-go", (els) => els.map((e) => e.getAttribute("href"))), ["/daily", "/leaderboards", "/tour", "/official", "/quick", "/golf", "/friends", "/clubhouse"]);
+  assert.match(await p.page.$eval(".slide:nth-child(1)", (e) => e.textContent), /5:00[\s\S]*Screen Test[\s\S]*Easy, Standard or Expert/);
+  assert.ok(await p.page.evaluate(() => [...document.querySelectorAll(".slide")].every((s) => s.scrollHeight <= s.clientHeight + 1) && document.documentElement.scrollWidth <= innerWidth), "every Explore screen fits a phone");
+  await p.page.click(".slide.active .ex-go");
+  await p.page.waitForURL(/\/tour$/);
   await p.page.goto(BASE + "/");
   await p.page.waitForSelector(".modes");
   step("How to play: hub (only live guides), Learn the game in 3 screens with one verified example, progress, Next, swipe, Back, dots, Skip, Home, practice hole; never forced");

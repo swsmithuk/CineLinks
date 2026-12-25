@@ -78,13 +78,112 @@ const LEARN = () => [
   },
 ];
 
+/** Up to three short points with icons, under a screen's visual. */
+const pts = (items) => `<ul class="ex-pts">${items.map(([ic, t]) => `<li>${icon(ic)}<span>${t}</span></li>`).join("")}</ul>`;
+/** A recognisable copy of a Home card: icon, name, a short line and chips. */
+const card = (ic, name, note, chips = [], gold = false) => `<div class="ex-card${gold ? " gold" : ""}"><span class="mt-icon">${icon(ic)}</span>
+  <div><b>${name}</b><small>${note}</small></div>${chips.length ? `<div class="ex-chips">${chips.map((c) => `<span>${c}</span>`).join("")}</div>` : ""}</div>`;
+const go = (href, label) => `<a class="btn ghost block ex-go" href="${href}" data-link>${label}${icon("chevron-right")}</a>`;
+
+/**
+ * Explore the game: one screen per way to play (checked against the app:
+ * clocks in src/engine/config.ts and data files, ranking rules in docs/featured-courses.md).
+ */
+const EXPLORE = () => [
+  {
+    key: "daily",
+    short: "Daily",
+    title: "Daily Challenge",
+    text: "A new actor pairing every day, the same for everyone.",
+    stage: `<div class="demo ex">${card("calendar-days", "Daily Challenge", "One pairing · 5 minutes to connect them", [`${icon("timer")}5:00`, "1 ranked attempt", `${icon("flame")}Streaks`])}
+      ${pts([
+        ["trophy", "Your first attempt ranks on the Daily leaderboards."],
+        ["flame", "Play every day to build your streak."],
+        ["puzzle", "<b>The Screen Test</b>: an optional photo puzzle, Easy, Standard or Expert, for bonus Player Points."],
+      ])}</div>`,
+    cta: go("/daily", "Open the Daily Challenge"),
+  },
+  {
+    key: "weekly",
+    short: "Weekly",
+    title: "Weekly Challenge",
+    text: "A new course each week, shared by every player.",
+    stage: `<div class="demo ex">${card("medal", "Weekly Challenge", "One course for everyone, all week", [`${icon("timer")}3 min a hole`, "1 ranked attempt"], true)}
+      ${pts([
+        ["timer", "Three minutes on each hole's clock."],
+        ["target", "Your first attempt is the one that counts."],
+        ["users", "Compare with friends, your groups and every player."],
+      ])}</div>`,
+    cta: go("/leaderboards", "See the leaderboards"),
+  },
+  {
+    key: "tour",
+    short: "Tour",
+    title: "The 6° Tour",
+    text: "Limited-time championships through the year.",
+    stage: `<div class="demo ex"><div class="ex-tiers">
+        <span class="t-gold">${icon("trophy")}<b>4 Majors</b><small>Points ×4</small></span>
+        <span class="t-silver">${icon("trophy")}<b>Annual Championships</b><small>Points ×2</small></span>
+        <span class="t-bronze">${icon("trophy")}<b>Special Events</b><small>Points ×1</small></span></div>
+      ${pts([
+        ["calendar-days", "Each championship is open for a limited time: enter while it's live."],
+        ["chart-column", "Earn Tour points across the season."],
+        ["award", "Gross scores crown the champion; handicap winners are recognised separately."],
+      ])}</div>`,
+    cta: go("/tour", "Open The 6° Tour"),
+  },
+  {
+    key: "official",
+    short: "Official",
+    title: "Official Courses",
+    text: "Themed 9- and 18-hole courses, refreshed every month.",
+    stage: `<div class="demo ex"><div class="ex-pair">
+        ${card("trophy", "Competitive", "3 min a hole · leaderboards", [], true)}
+        ${card("popcorn", "Casual", "Untimed · no leaderboard")}</div>
+      ${pts([
+        ["rotate-cw", "A fresh edition of every theme each month."],
+        ["trophy", "Your best Competitive round of the month ranks."],
+        ["timer", "Lowest score wins; on equal scores, the faster round."],
+      ])}</div>`,
+    cta: go("/official", "Browse Official Courses"),
+  },
+  {
+    key: "solo",
+    short: "Practice",
+    title: "Practice and Solo Rounds",
+    text: "Sharpen your movie knowledge at your own pace.",
+    stage: `<div class="demo ex"><div class="ex-pair">
+        ${card("zap", "Practice", "One pairing at a time")}
+        ${card("flag", "Solo Round", "9 or 18 holes")}</div>
+      <div class="d5-opts"><span>Easy · Medium · Hard</span><span>Actor categories</span><span>${icon("timer")}Off, 1, 2, 3 or 5 min</span></div>
+      ${pts([
+        ["zap", "Practice single connections: choose the difficulty, actors and clock."],
+        ["flag", "Play a complete round of 9 or 18 holes."],
+        ["trending-up", "Learn the films that link the stars."],
+      ])}</div>`,
+    cta: `<div class="ex-two">${go("/quick", "Practice")}${go("/golf", "Solo Round")}</div>`,
+  },
+  {
+    key: "friends",
+    short: "Friends",
+    title: "Play with Friends",
+    text: "Live together, or in your own time.",
+    stage: `<div class="demo ex">
+      <div class="d6-mode"><span class="cc-icon">${icon("radio")}</span><div><b>Live round</b><small>Same hole, same time</small></div></div>
+      <div class="d6-mode"><span class="cc-icon">${icon("map")}</span><div><b>My Courses</b><small>Create a course and share it</small></div></div>
+      <div class="d6-mode"><span class="cc-icon">${icon("users")}</span><div><b>Clubhouse</b><small>Friends, groups and their leaderboards</small></div></div>
+      ${pts([["sliders-horizontal", "Play with or without handicaps where the game offers it."]])}</div>`,
+    cta: `<div class="ex-two">${go("/friends", "Play with friends")}${go("/clubhouse", "Clubhouse")}</div>`,
+  },
+];
+
 /**
  * The guides on the hub, in order. A guide without screens (slides: null) is not shown, so a
  * later batch only fills in its slides here.
  */
 export const GUIDES = [
   { id: "learn", title: "Learn the game", note: "60-second guide", icon: "circle-play", slides: LEARN },
-  { id: "explore", title: "Explore the game", note: "Game formats", icon: "compass", slides: null },
+  { id: "explore", title: "Explore the game", note: "Every way to play", head: "Explore", icon: "compass", slides: EXPLORE },
   { id: "career", title: "Build your career", note: "Levels, handicap and social features", icon: "trophy", slides: null },
 ];
 const live = () => GUIDES.filter((g) => typeof g.slides === "function"); // slides are built on open, once photos are known
@@ -96,7 +195,13 @@ export function howHub() {
     <p class="muted lead">Short visual guides. Dip in any time.</p>
     <nav class="how-list" aria-label="Guides">
       ${live()
-        .map((g) => `<a class="nav-bar how-item" href="/how/${g.id}" data-link data-guide="${g.id}">${icon(g.icon)}<span>${esc(g.title)}<small>${esc(g.note)}</small></span>${icon("chevron-right", "chev")}</a>`)
+        .map((g) => {
+          // A guide whose screens are topics lists them, so any one can be opened directly.
+          const topics = g.slides().filter((t) => t.key);
+          return `<a class="nav-bar how-item" href="/how/${g.id}" data-link data-guide="${g.id}">${icon(g.icon)}<span>${esc(g.title)}<small>${esc(g.note)}</small></span>${icon("chevron-right", "chev")}</a>${
+            topics.length ? `<div class="how-topics">${topics.map((t) => `<a class="chip" href="/how/${g.id}/${t.key}" data-link>${esc(t.short)}</a>`).join("")}</div>` : ""
+          }`;
+        })
         .join("")}
       <a class="nav-bar how-item gold" href="/quick" data-link id="how-practice">${icon("zap")}<span>Try a practice hole<small>One hole, at your own pace</small></span>${icon("chevron-right", "chev")}</a>
     </nav>
@@ -104,12 +209,12 @@ export function howHub() {
 }
 
 /** One guide, in the reusable screen template: progress, Back, Next, Skip and swipe. */
-export function guideScreen(id) {
+export function guideScreen(id, topic = null) {
   const guide = live().find((g) => g.id === id);
   if (!guide) return navigate("/how", true);
   const SLIDES = guide.slides();
   const n = SLIDES.length;
-  const bar = topbar({ center: `<span class="tb-title">${esc(guide.title)}</span>`, right: `<button class="small-btn ghost" id="ob-skip">Skip</button>` });
+  const bar = topbar({ center: `<span class="tb-title">${esc(guide.head ?? guide.title)}</span>`, right: `<button class="small-btn ghost" id="ob-skip">Skip</button>` });
   app.innerHTML = `<section class="onboarding" aria-roledescription="carousel" aria-label="${esc(guide.title)}">
     ${bar.replace('class="topbar"', 'class="topbar ob-top"')}
     <div class="ob-progress" aria-hidden="true">${SLIDES.map(() => "<i></i>").join("")}</div>
@@ -132,7 +237,7 @@ export function guideScreen(id) {
   const track = $("#carousel");
   const slides = $$(".slide", track);
   let index = 0;
-  const go = (i) => {
+  const goTo = (i) => {
     i = Math.max(0, Math.min(n - 1, i));
     track.scrollTo({ left: i * track.clientWidth, behavior: prefs.calm ? "auto" : "smooth" });
     setActive(i);
@@ -158,12 +263,15 @@ export function guideScreen(id) {
     raf = requestAnimationFrame(() => setActive(Math.round(track.scrollLeft / track.clientWidth)));
   });
   track.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight") go(index + 1);
-    if (e.key === "ArrowLeft") go(index - 1);
+    if (e.key === "ArrowRight") goTo(index + 1);
+    if (e.key === "ArrowLeft") goTo(index - 1);
   });
   $("#ob-skip").addEventListener("click", () => navigate("/how"));
-  $("#ob-next").addEventListener("click", () => go(index + 1));
-  $("#ob-back").addEventListener("click", () => go(index - 1));
-  $$(".dot-btn").forEach((d) => d.addEventListener("click", () => go(Number(d.dataset.go))));
+  $("#ob-next").addEventListener("click", () => goTo(index + 1));
+  $("#ob-back").addEventListener("click", () => goTo(index - 1));
+  $$(".dot-btn").forEach((d) => d.addEventListener("click", () => goTo(Number(d.dataset.go))));
+  // A topic opened on its own (/how/explore/tour) starts on that screen.
+  const first = topic ? SLIDES.findIndex((t) => t.key === topic) : -1;
+  if (first > 0) requestAnimationFrame(() => (track.scrollTo({ left: first * track.clientWidth, behavior: "auto" }), setActive(first)));
   update();
 }

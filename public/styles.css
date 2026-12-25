@@ -1897,3 +1897,32 @@ main:has(> .st-page) { max-width: 760px; }
 .d3-total b { color: var(--mint); }
 .demo.d2 { padding: 8px 10px; }
 .d2 .mock-submit { margin-top: 6px; }
+/* How to play, Explore the game: Home-card copies, tier trophies, points, topic chips. */
+.how-topics { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 6px 44px; }
+.how-topics .chip { text-decoration: none; }
+.ex { display: grid; gap: 10px; }
+.ex-card { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 8px; align-items: center; padding: 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line-strong); }
+.ex-card .mt-icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--mint-soft); color: var(--mint); }
+.ex-card.gold .mt-icon { background: var(--gold-soft); color: var(--gold); }
+.ex-card.gold { border-color: var(--gold-line); }
+.ex-card b { display: block; font-size: 1rem; }
+.ex-card small { display: block; color: var(--text-3); font-size: .82rem; line-height: 1.25; }
+.ex-chips { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.ex-chips span { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line-strong); color: var(--text-2); font-size: .8rem; }
+.ex-chips .i, .ex-pts .i { width: 15px; height: 15px; }
+.ex-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ex-pair .ex-card { grid-template-columns: 1fr; text-align: center; justify-items: center; padding: 12px 8px; }
+.ex-pts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ex-pts li { display: flex; gap: 10px; align-items: flex-start; color: var(--text-2); font-size: .92rem; line-height: 1.35; }
+.ex-pts li .i { flex: none; margin-top: 2px; color: var(--mint); width: 17px; height: 17px; }
+.ex-pts b { color: var(--text); }
+.ex-tiers { display: grid; gap: 6px; }
+.ex-tiers span { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.ex-tiers small { color: var(--text-3); font-size: .8rem; }
+.ex-tiers .t-gold .i { color: var(--gold); }
+.ex-tiers .t-silver .i { color: #cfd3d6; }
+.ex-tiers .t-bronze .i { color: #c48a5a; }
+.ex .d6-mode { width: auto; }
+.ex .d5-opts { margin-top: 0; }
+.slide .ex-go { width: 100%; max-width: 380px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+.ex-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 380px; }

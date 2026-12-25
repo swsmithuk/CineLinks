@@ -46,7 +46,7 @@ function route() {
     return homeScreen();
   }
   if (p === "/how") return howHub();
-  if ((m = p.match(/^\/how\/([a-z]+)\/?$/))) return guideScreen(m[1]);
+  if ((m = p.match(/^\/how\/([a-z]+)(?:\/([a-z]+))?\/?$/))) return guideScreen(m[1], m[2] ?? null);
   if (p === "/quick") return quickSetupScreen();
   if (p === "/golf" || p === "/play") return golfSetupScreen();
   if (p === "/create") return friendsSetupScreen();
