@@ -13,7 +13,7 @@ import { cleanName } from "./engine/route";
 import type { Env } from "./env";
 import { serveStatic, type Preview } from "./static";
 import { accountsConfig, accountsOn, authUser, cleanImport, deleteUser, insertIgnore, reauthenticated, rpc, select } from "./accounts";
-import { courseStub, familiesNow, featured, isOpen, nextRefresh, OFFICIAL, officialList, weeklyList } from "./official";
+import { courseStub, familiesNow, featured, isOpen, legacyTimed, nextRefresh, OFFICIAL, officialList, weeklyList } from "./official";
 import { parseEdition, rankedNow } from "./editions";
 /** The Daily Challenge is timed at the standard 3 minutes from 25 December 2026; earlier days keep
  *  the rules they were played under (untimed). Set by the server, so it can't be changed. */
@@ -416,7 +416,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         }
         const started = await stub.fetch("https://course/attempt", {
           method: "POST",
-          body: JSON.stringify({ playerHash: viewer, account: await accountOf(env, req), name, roomCode, ...(ranked ? { allowCompetitive: ranked.ranked } : edition ? { allowCompetitive: rankedNow(edition) } : {}) }),
+          body: JSON.stringify({ playerHash: viewer, account: await accountOf(env, req), name, roomCode, ...(ranked ? { allowCompetitive: ranked.ranked } : edition ? { allowCompetitive: rankedNow(edition) } : legacyTimed(code) ? { allowCompetitive: false } : {}) }),
         });
         if (!started.ok) return withHeaders(started);
         const { attemptId, competitive, course } = (await started.json()) as {

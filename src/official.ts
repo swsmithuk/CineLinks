@@ -58,6 +58,14 @@ const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 /** The same codes as cl_week_code() in the database. */
 export const weekCode = (w: number) => `WEEK${ALPHABET[Math.floor(w / 32) % 32]}${ALPHABET[w % 32]}`;
 
+/** A launch "Against the Clock" course (2 minutes a hole, one at 60 seconds): its leaderboard is kept
+ *  as history, but new rounds are unranked. Competitive timing is now 3 minutes a hole everywhere
+ *  (the monthly Ranked editions, Weekly Challenges and The 6° Tour); the Daily keeps 5 minutes. */
+export const legacyTimed = (code: string) => {
+  const c = OFFICIAL.get(code);
+  return !!c && !c.week && !parseEdition(code) && !TOUR_COURSES.has(code) && c.settings.timer > 0 && c.settings.timer !== RULES.standardTimer;
+};
+
 /** A course that may be opened now: a weekly course only from the start of its week. */
 export const isOpen = (code: string, now = Date.now()) => {
   if (TOUR_COURSES.has(code)) return tourOpen(code, now);

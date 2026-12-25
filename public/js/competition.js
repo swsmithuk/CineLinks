@@ -52,7 +52,7 @@ export const clockWords = (sec) => (sec % 60 ? `${sec} seconds` : `${sec / 60} m
 /** Short form: "90s", "3 min". */
 export const clockShort = (sec) => (sec % 60 ? `${sec}s` : `${sec / 60} min`);
 /** The longest a timed round can take: every hole's clock run out (the clock resets each hole). */
-export const maxPlayWords = (sec) => (sec ? `Up to ${Math.round((9 * sec) / 60)} minutes for 9 holes, ${Math.round((18 * sec) / 60)} for 18.` : "");
+export const maxPlayWords = (sec) => (sec ? `${maxTime(sec, 9)} for 9 holes, ${maxTime(sec, 18)} for 18. Each hole has its own clock: unused time never carries over.` : "");
 const nameOf = (r) => r.display_name || r.username || "Player";
 // The Leaderboards course picker: this month's Ranked board, earlier months, and the launch boards (kept as they were).
 const edOptions = (f) => [

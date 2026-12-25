@@ -782,3 +782,38 @@ describe("live rounds with handicaps", () => {
     expect(play(false).handicap).toBeUndefined();
   });
 });
+
+describe("competitive timing standard", () => {
+  it("3 minutes a hole for every Tour event, Weekly and Ranked edition not yet underway; the Daily keeps 5", async () => {
+    const tour = (await import("../data/tour.json")).default as { editions: { id: string; timer: number; startsAt: number }[] };
+    const cutoff = Date.UTC(2026, 11, 26);
+    const future = tour.editions.filter((e) => e.startsAt >= cutoff);
+    expect(future.length).toBeGreaterThan(50);
+    expect(future.filter((e) => e.timer !== 180)).toEqual([]);
+    expect(future.filter((e) => new Date(e.startsAt).getUTCFullYear() === 2027).length).toBeGreaterThan(20);
+    const { secondsFor } = await import("../src/editions");
+    expect(secondsFor(0)).toBe(120); // December 2026, already underway
+    for (let i = 1; i < 60; i++) expect(secondsFor(i)).toBe(180);
+    const { OFFICIAL, WEEKLY_TIMED_FROM, legacyTimed } = await import("../src/official");
+    const weeks = [...OFFICIAL.values()].filter((c) => c.week && c.week >= WEEKLY_TIMED_FROM);
+    expect(weeks.length).toBeGreaterThan(40);
+    expect(weeks.every((c) => c.settings.timer === 180)).toBe(true);
+    expect(RULES.dailyTimer).toBe(300);
+    expect(RULES.standardTimer).toBe(180);
+    // Launch "Against the Clock" courses at 60 or 120 seconds no longer rank new rounds.
+    const legacy = [...OFFICIAL.keys()].filter(legacyTimed);
+    expect(legacy.length).toBe(24);
+    expect(legacyTimed("HLWDC9") && !legacyTimed("HLLYW9") && !legacyTimed(weeks[0].code)).toBe(true);
+  });
+  it("each hole has its own clock: unused time never carries over", () => {
+    const s = G.createState("CLOCK", G.sanitizeSettings({ mode: "nine", timer: 180 }), false, 0);
+    s.fixed = Array.from({ length: 2 }, (_, i) => ({ number: i + 1, par: 4 as const, start: i ? "Next Star 1" : "Tom Hanks", target: `Next Star ${i + 1}` }));
+    s.holdFirst = false;
+    G.addPlayer(s, "Ann", "a", "t", 0);
+    G.startGame(s, "a", actors, seededRng(1), 1000);
+    expect(s.deadline).toBe(181_000);
+    G.submitRoute(s, "a", [{ movie: "M1", actor: "Mid" }, { movie: "M2", actor: "Next Star 1" }], 11_000); // 170 s unused
+    G.advance(s, "a", 20_000);
+    expect(s.deadline).toBe(200_000);
+  });
+});

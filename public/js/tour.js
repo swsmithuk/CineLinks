@@ -111,7 +111,7 @@ export async function loadTourTile() {
       <div class="grow"><p class="tt-eyebrow">The 6° Tour · <span class="tt-tier">${TIER[e.tier]}</span></p>
         <h2 class="tt-name">${esc(e.name)}</h2>
         <p class="tt-desc">${esc(e.description)}</p></div></div>
-    <p class="tt-meta"><span>${icon("flag")}9 or 18 holes</span><span>${icon("timer")}${timerLabel(e.timer)} a hole</span><span>${icon("clock")}${maxTime(e.timer, 9)} (9) · ${maxTime(e.timer, 18).replace("Max ", "")} (18)</span>
+    <p class="tt-meta"><span>${icon("flag")}9 or 18 holes</span><span>${icon("timer")}${timerLabel(e.timer)} a hole</span><span>${icon("clock")}${maxTime(e.timer, 9)} (9 holes) · ${maxTime(e.timer, 18)} (18 holes)</span>
       <span>${icon("hourglass")}${e.ranked ? `<b data-tour-ends="${e.endsAt}">${left(e.endsAt - now(d))}</b> left` : "Replay"}</span></p>
     <div class="tt-actions">
       ${open ? `<a class="btn primary grow" href="/room/${esc(open.code)}" data-link>${icon("circle-play")}Continue Championship</a>`

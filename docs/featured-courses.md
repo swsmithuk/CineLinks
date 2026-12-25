@@ -29,7 +29,7 @@ scheduled job, no paid service, no AI.
   `9`/`X` (18 holes), e.g. `RHWAB9`. Each is its own course and leaderboard.
 - **Untimed** (`U…`, default): no clock; counts towards stats, XP and trophies (Grand tour counts
   any edition); never on a leaderboard.
-- **Ranked** (`R…`): 120 seconds a hole; the month's leaderboard ranks each player's best ranked
+- **Ranked** (`R…`): 180 seconds a hole (December 2026, already underway, keeps 120); the month's leaderboard ranks each player's best ranked
   round (replays can improve it). Only a round started during its month is ranked: the Worker
   decides when the round starts (`rankedNow`), so a round finished after the rollover still counts
   for its own month, and a new round on an old edition is practice.
@@ -73,6 +73,7 @@ never plays them twice.
 - **Daily Challenge:** 3 minutes from Daily of 25 December 2026; earlier Dailies keep their untimed rules.
 - **Weekly Challenge:** 3 minutes a hole from week 2 (28 December 2026); week 1 keeps its untimed rules.
 - **The 6° Tour:** every championship not yet started is 3 minutes a hole; the live Festive Opener keeps 90 seconds (frozen once started).
+- **Timing standard (audited December 2026):** every competitive round is 3 minutes a hole (`RULES.standardTimer`): all Tour events (Majors, Annual Championships, Special Events), Weekly Challenges from week 2 and the Ranked monthly editions from January 2027. The Daily Challenge keeps 5 minutes (`RULES.dailyTimer`). That is Max 27 mins for 9 holes and Max 54 mins for 18; each hole has its own clock and unused time never carries over. The launch "Against the Clock" courses (2 minutes a hole, one at 60 seconds) keep their leaderboards as history, and new rounds on them are unranked (`legacyTimed` in `src/official.ts`). Competitions already underway when the standard was set keep the rules they opened with: the December 2026 edition (2 minutes) and the Festive Opener 2026 (90 seconds). Casual rounds stay untimed, and Practice and custom games keep their own timer choices.
 - **Practice (Quick Play):** untimed, 1, 2, 3 or 5 minutes a hole, 3 by default. Golf Mode, live rounds, duels and custom courses keep their configurable timers.
 - **Enforcement:** the clock comes from the course or the server (never the browser): Daily rooms are created with the server's timer, course rooms with the stored course's timer, and only a Competitive round of the live edition can rank (`rankedNow`). Deadlines are server timestamps, so a returning player sees the true time left.
 - **Countdown:** mint green, gold below 60 seconds, muted red below 15 seconds.

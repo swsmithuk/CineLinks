@@ -2256,7 +2256,7 @@ async function competition() {
   assert.match(await text(guest, ".edition-line"), new RegExp(`${TE.label} edition\\.\\s*Next refresh`));
   assert.equal(await guest.page.getAttribute("[data-play-len='18']", "data-code"), TE.untimed["18"]);
   await guest.page.click("[data-seg=clock] [data-value='on']");
-  assert.match(await text(guest, "#mode-note"), /Competitive: 2 minutes a hole\.\s*Up to 18 minutes for 9 holes, 36 for 18\.[\s\S]*best verified round this month[\s\S]*Replay to improve it/);
+  assert.match(await text(guest, "#mode-note"), /Competitive: (2 minutes a hole\.\s*Max 18 mins for 9 holes, Max 36 mins for 18|3 minutes a hole\.\s*Max 27 mins for 9 holes, Max 54 mins for 18)\. Each hole has its own clock[\s\S]*best verified round this month[\s\S]*Replay to improve it/);
   assert.equal(await guest.page.getAttribute("[data-play-len='9']", "data-code"), TE.ranked["9"]);
   assert.equal(await guest.page.getAttribute("[data-play-len='18']", "data-code"), TE.ranked["18"]);
   assert.match(await text(guest, "[data-play-len='18']"), /Play 18-hole course\s*Competitive · 2 minutes a hole/);
