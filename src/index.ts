@@ -8,7 +8,7 @@ import { normalizeName } from "./engine/actors";
 import { COURSE_PARS, RULES, type Difficulty } from "./engine/config";
 import { COURSE_ICONS, cleanVisibility, courseFromRound, customCourse, generatedCourse } from "./engine/courses";
 import { dailyHole, dailyNumber, generateCourse, nextDailyAt, pickActor, secureRng } from "./engine/course";
-import { DUEL_STYLES, initialsOf, sanitizeSettings, type DuelStyle } from "./engine/game";
+import { DUEL_STYLES, initialsOf, sanitizeSettings, type DuelStyle, type Settings } from "./engine/game";
 import { cleanName } from "./engine/route";
 import type { Env } from "./env";
 import { serveStatic, type Preview } from "./static";
@@ -307,8 +307,8 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       const res = await (await courseStub(env, courseCode)).fetch("https://course/def");
       if (!res.ok) return withHeaders(res);
       const c = (await res.json()) as { code: string; name: string; settings: { holes: number; timer: number }; holes: unknown[] };
-      const format = (body.settings as { format?: unknown } | undefined)?.format;
-      settings = sanitizeSettings({ mode: c.settings.holes === 18 ? "eighteen" : "nine", difficulty: "medium", timer: c.settings.timer, format });
+      const { format, handicap } = (body.settings as { format?: unknown; handicap?: unknown } | undefined) ?? {};
+      settings = sanitizeSettings({ mode: c.settings.holes === 18 ? "eighteen" : "nine", difficulty: "medium", timer: c.settings.timer, format, handicap } as Partial<Settings>);
       fixed = c.holes;
       courseRef = { code: c.code, name: c.name, attemptId: "", live: true };
     }

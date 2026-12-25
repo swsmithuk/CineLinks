@@ -58,7 +58,7 @@ const SLIDES = [
   },
   {
     title: "Beat the par",
-    text: "Every movie is one stroke. Two strokes on a par 4 is an eagle, two under par. Fewest strokes over the round wins.",
+    text: "Every movie is one stroke. Two strokes on a par 4 is an eagle, two under par. Fewest strokes over the round wins: your gross score. With a 6° Handicap (up to 28), your net score is gross minus your handicap strokes.",
     stage: `<div class="demo d3">
       ${bar(EX.par, 2, 2)}
       <div class="d4-terms"><span>${golfMark(1, 4)}Hole in one</span><span>${golfMark(2, 4)}Eagle −2</span><span>${golfMark(3, 4)}Birdie −1</span><span>${golfMark(4, 4)}Par</span><span>${golfMark(5, 4)}Bogey +1</span></div>

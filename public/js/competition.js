@@ -6,7 +6,7 @@
 import { $, resClass, api, app, esc, icon, meta, modal, navigate, segmented, bindSegmented, store, toast, topbar, toPar, maxTime, maxTimeTag, clockTime } from "./core.js";
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { rank } from "./stats.js";
-import { levelBadge } from "./progress.js";
+import { NET_EMPTY, NET_NOTE, grossNetSwitch, levelBadge, playingText } from "./progress.js";
 import { shareSheet, track } from "./share.js";
 import { openCourseRound, todayNumber } from "./home.js";
 
@@ -386,14 +386,17 @@ async function load() {
   const key = lb.board === "daily" ? String(lb.day ?? todayNumber()) : lb.board === "weekly" ? String(lb.week ?? weekNumber()) : lb.board === "course" ? f && edBoardCode(f, lb.length, lb.ed) : null;
   let b;
   try {
-    b = await rpcCall("leaderboard", { p_board: lb.board, p_key: key, p_scope: lb.scope, p_period: lb.board === "course" || lb.board === "xp" ? lb.period : "all", p_limit: 50 }, true);
+    b = await rpcCall("leaderboard", { p_board: lb.board, p_key: key, p_scope: lb.scope, p_period: lb.board === "course" || lb.board === "xp" ? lb.period : "all", p_limit: 50, ...(lb.board === "course" && lb.net ? { p_net: true } : {}) }, true);
   } catch (e) {
     if (seq === loadSeq) body.innerHTML = `<p class="notice">${esc(e.message || "Couldn't load this leaderboard.")}</p>`;
     return;
   }
   if (seq !== loadSeq || !$("#lb-body")) return;
   tick();
-  body.innerHTML = boardHtml(b, { xp: lb.board === "xp", empty: emptyText() }) + (lb.board === "weekly" ? `<div id="wk-archive"></div>` : "");
+  // Official courses: Gross (the default) or Net. Daily and Weekly Challenges are gross only.
+  body.innerHTML = (lb.board === "course" ? grossNetSwitch(lb.net) : "") + boardHtml(b, { xp: lb.board === "xp", empty: emptyText() }) + (lb.board === "weekly" ? `<div id="wk-archive"></div>` : "");
+  const gn = body.querySelector(".gn-switch");
+  if (gn) bindSegmented(gn, (k, v) => k === "score" && ((lb.net = v === "net"), load()));
   if (lb.board === "weekly") loadArchive();
 }
 function emptyText() {
@@ -406,17 +409,19 @@ function emptyText() {
 
 /** A leaderboard table: rank, player, score to par (or XP); your row highlighted and pinned. */
 export function boardHtml(b, { xp = false, empty = "No results yet." } = {}) {
-  if (!b.rows.length) return `<div class="card center empty-card">${icon("trophy")}<p class="muted">${esc(empty)}</p></div>`;
+  if (!b.rows.length) return `<div class="card center empty-card">${icon("trophy")}<p class="muted">${esc(b.net ? NET_EMPTY : empty)}</p></div>`;
+  const time = (r) => (r.secs != null ? ` · <span class="play-time" title="Active playing time">${clockTime(r.secs)}</span>` : "");
   const cell = (r) =>
-    xp ? `<b>${r.score.toLocaleString()} XP</b>` : `<b class="${resClass(r.score, r.par, r.completed)}">${toPar(r.score - r.par)}</b><small>${r.score}${r.completed ? "" : " · gave up a hole"}${r.secs != null ? ` · <span class="play-time" title="Active playing time">${clockTime(r.secs)}</span>` : ""}</small>`;
+    xp ? `<b>${r.score.toLocaleString()} XP</b>` : b.net ? `<b class="${resClass(r.score, r.par, r.completed)}">${toPar(r.score - r.par)}</b><small>Net ${r.score} · Gross ${r.gross} · Hcp ${playingText(r.hcp)}${time(r)}</small>` : `<b class="${resClass(r.score, r.par, r.completed)}">${toPar(r.score - r.par)}</b><small>${r.score}${r.completed ? "" : " · gave up a hole"}${r.secs != null ? ` · <span class="play-time" title="Active playing time">${clockTime(r.secs)}</span>` : ""}</small>`;
   const row = (r) => `<li class="${r.me ? "me" : ""}"><span class="lb-rank">${r.rank}</span>
     ${r.username ? `<a class="lb-who" href="/u/${esc(r.username)}" data-link>` : `<span class="lb-who">`}<span class="pl-av sm">${icon(r.avatar || "clapperboard")}</span>
     <span class="grow"><b>${r.level ? levelBadge(r.level, 16) : ""}${esc(nameOf(r))}${r.me ? " (you)" : ""}</b>${r.username ? `<small class="muted">@${esc(r.username)}</small>` : ""}</span>${r.username ? "</a>" : "</span>"}
     <span class="lb-score">${cell(r)}</span></li>`;
   const mineShown = b.rows.some((r) => r.me);
-  return `<div class="card lb-card"><div class="row between"><span class="small muted">${b.total} ranked</span>${b.me ? `<span class="small">You: <b>${ordinal(b.me.rank)}</b></span>` : ""}</div>
+  return `<div class="card lb-card${b.net ? " net" : ""}"><div class="row between"><span class="small muted">${b.total} ranked${b.net ? " on net" : ""}</span>${b.me ? `<span class="small">You: <b>${ordinal(b.me.rank)}</b></span>` : ""}</div>
     <ol class="lb">${b.rows.map(row).join("")}</ol>
-    ${b.me && !mineShown ? `<ol class="lb mine">${row({ ...b.me, me: true, username: null, display_name: "You", avatar: null })}</ol>` : ""}</div>`;
+    ${b.me && !mineShown ? `<ol class="lb mine">${row({ ...b.me, me: true, username: null, display_name: "You", avatar: null })}</ol>` : ""}
+    ${b.net ? `<p class="tiny muted net-note">${esc(NET_NOTE)}</p>` : ""}</div>`;
 }
 
 async function loadArchive() {

@@ -2,7 +2,7 @@
 // chart, the points history page and the after-round breakdown. Every number is
 // calculated by the database (my_progress, my_points_history, my_round_points); the
 // thresholds come from progression_rules(), so nothing here decides a result.
-import { $, app, esc, icon, store, topbar } from "./core.js";
+import { $, app, esc, icon, resClass, segmented, store, toPar, topbar } from "./core.js";
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 
 // Fallback names only (used until the rules have loaded once); the database holds the real table.
@@ -44,6 +44,11 @@ export function levelBadge(level = 1, size = 40) {
 
 /** Golf convention: a handicap better than scratch is written with a plus sign ("+1.3"). */
 export const hcpText = (v) => (v == null ? "–" : v < 0 ? `+${(-v).toFixed(1)}` : Number(v).toFixed(1));
+/** Strokes a playing handicap gives: "12", "0" (scratch) or "+2" (a plus handicap gives strokes back). */
+export const playingText = (n) => (n == null ? "–" : n < 0 ? `+${-n}` : String(n));
+export const grossNetSwitch = (net) => `<div class="gn-switch">${segmented("score", ["gross", "net"], net ? "net" : "gross", (o) => (o === "gross" ? "Gross" : "Net"))}</div>`;
+export const NET_EMPTY = "No net scores yet. A net score needs an established, active 6° Handicap when the round starts.";
+export const NET_NOTE = "Net = gross strokes minus the playing handicap locked when the round started (the full handicap for 18 holes, half for 9). Gross decides the Champion, rankings and Tour points.";
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : "0");
 const dateText = (d) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
@@ -60,7 +65,7 @@ export async function progressCard(el) {
   const h = p.handicap;
   const pct = p.next ? Math.min(100, Math.round(((p.pp - p.floor) / (p.next.pp - p.floor)) * 100)) : 100;
   const tile = (v, label, extra = "") => `<div class="stat"><b>${v}</b>${esc(label)}${extra}</div>`;
-  const hcpTag = h.value == null ? `<small>${h.rounds} of ${h.needed} rounds</small>` : h.inactive ? "<small>Inactive</small>" : h.provisional ? "<small>Provisional</small>" : "";
+  const hcpTag = h.value == null ? `<small>${h.rounds} of ${h.needed} rounds</small>` : h.inactive ? "<small>Inactive</small>" : h.provisional ? "<small>Provisional</small>" : h.capped ? `<small>Maximum ${Number(h.max).toFixed(1)}</small>` : "";
   const trend = h.trend ? `<small class="hcp-trend ${h.trend < 0 ? "good" : "bad"}">${icon(h.trend < 0 ? "trending-down" : "trending-up")}${Math.abs(h.trend).toFixed(1)}</small>` : "";
   el.innerHTML = `<div class="card pp-card">
     <div class="pp-head">${levelBadge(p.level, 60)}<div class="grow"><span class="tiny muted">Level ${p.level}</span><h3>${esc(p.name)}</h3>
@@ -69,12 +74,12 @@ export async function progressCard(el) {
     <p class="small muted">${p.next ? `${(p.next.pp - p.pp).toLocaleString()} PP to Level ${p.next.level}, ${esc(p.next.name)}` : "Top level reached"} · ${p.week.earned} of ${p.week.cap} PP earned this week</p>
     ${p.form ? `<p class="notice small">${icon("info")} Your last three rounds averaged a stroke a hole over par, so rounds cost 5 PP until a better one.</p>` : ""}
     <div class="stats pp-stats">
-      ${tile(hcpText(h.value), "6° Handicap", hcpTag + trend)}
+      ${tile(h.value == null ? '<span class="hcp-none">Not yet established</span>' : hcpText(h.value), "6° Handicap", hcpTag + trend)}
       ${tile(h.best == null ? "–" : hcpText(h.best), "Best handicap")}
       ${tile(`${p.highest}`, "Highest level", `<small>${esc(p.highest_name)}</small>`)}
       ${tile(p.xp.toLocaleString(), "Lifetime XP")}
       ${tile(p.streak, "Daily streak", `<small>Best ${p.best_streak}</small>`)}
-      ${tile(p.tour.points.toLocaleString(), "Tour points", `<small>${p.tour.wins} wins · ${p.tour.majors} Majors</small>`)}
+      ${tile(p.tour.points.toLocaleString(), "Tour points", `<small>${p.tour.wins} wins · ${p.tour.majors} Majors${p.tour.hcp_wins ? ` · ${p.tour.hcp_wins} Handicap ${p.tour.hcp_wins === 1 ? "win" : "wins"}` : ""}</small>`)}
     </div>
     ${h.history?.length > 1 ? `<h3 class="small-h">Handicap history</h3>${hcpChart(h.history)}` : ""}
     <div class="row"><a class="btn grow" href="/points" data-link>${icon("history")}Points history</a><a class="btn grow ghost" href="/points#how" data-link>${icon("circle-help")}How it works</a></div>
@@ -132,7 +137,10 @@ export async function roundPoints(code, recorded) {
     const el = $("#pp-round");
     if (!el || !r?.found) return;
     const pct = r.next ? Math.min(100, Math.round(((r.pp - r.floor) / (r.next.pp - r.floor)) * 100)) : 100;
-    el.innerHTML = `<div class="card pp-round"><div class="row between"><h3>${icon("award")}Player Points</h3>${r.items.length ? amountHtml(r.net, r.net) : ""}</div>
+    const g = r.score;
+    // A round with a locked playing handicap: gross (the official score) and net side by side.
+    const gn = g?.net != null ? `<p class="small gn-line">Gross <b>${g.strokes}</b> (${toPar(g.strokes - g.par)}) · Net <b>${g.net}</b> (${toPar(g.net - g.par)}) · playing handicap ${playingText(g.hcp)}</p>` : "";
+    el.innerHTML = `<div class="card pp-round">${gn}<div class="row between"><h3>${icon("award")}Player Points</h3>${r.items.length ? amountHtml(r.net, r.net) : ""}</div>
       ${r.items.length ? `<ul class="pp-items">${r.items.map((e) => `<li><span>${esc(what(e))}${e.note ? `<small class="muted">${esc(e.note)}</small>` : ""}</span>${amountHtml(e.amount, e.requested)}</li>`).join("")}</ul>`
         : `<p class="small muted">This round earns XP but no Player Points: practice rounds, repeats of a course you've already played and untimed rounds don't count.</p>`}
       <div class="pp-mini">${levelBadge(r.level, 34)}<div class="grow"><p class="small"><b>Level ${r.level} · ${esc(r.name)}</b> · ${r.pp.toLocaleString()} PP</p>
@@ -199,6 +207,49 @@ function howItWorks(r) {
     <h4>Weekly adjustments</h4><ul class="pp-rules">${li(`Daily Challenges: ${D.daily_full} or more of 7`, "0")}${li(`Daily Challenges: ${D.daily_mid} to ${D.daily_full - 1}`, signed(D.daily_mid_pp))}${li(`Daily Challenges: fewer than ${D.daily_mid}`, signed(D.daily_low_pp))}${li("Weekly Challenge missed", signed(D.missed_weekly))}${li("A week with no rounds at all", D.inactive.map(signed).join(", then "))}</ul>
     <p class="tiny muted">Checked when each week ends (Monday, 00:00 UTC). A week with no rounds replaces the other adjustments, rising for consecutive weeks. New players have ${D.grace_days} days' grace. After ${F.rounds} rounds in a row averaging a stroke a hole over par, rounds cost ${-F.pp} PP instead of earning participation until a better round. PP never fall below zero; if your total drops under a level's threshold, you move down a level.</p>
     <h4>The 6° Handicap</h4>
-    <p class="small">Your average score against par over your best ${H.best} of your latest ${H.window} eligible rounds: verified, timed 9 or 18-hole rounds, your first result on each course version and length, including penalty and timeout strokes. 9-hole scores count double, as an 18-hole equivalent. It appears as provisional after ${H.provisional_min} rounds (using your best ${Math.round(H.provisional_share * 100)}%) until you have ${H.window}. A handicap better than scratch shows a plus sign, as in golf (+1.3). It's marked inactive after ${H.inactive_days} days without an eligible round, and keeps its last value.</p>
+    <p class="small">Your average score against par over your best ${H.best} of your latest ${H.window} eligible rounds: verified, timed 9 or 18-hole rounds, your first result on each course version and length, including penalty and timeout strokes. 9-hole scores count double, as an 18-hole equivalent. It appears as provisional after ${H.provisional_min} rounds (using your best ${Math.round(H.provisional_share * 100)}%) until you have ${H.window}. A handicap better than scratch shows a plus sign, as in golf (+1.3). It's marked inactive after ${H.inactive_days} days without an eligible round, and keeps its last value. The maximum is ${Number(H.max ?? 28).toFixed(1)}: higher averages count as ${Number(H.max ?? 28).toFixed(1)}. Until you have ${H.provisional_min} eligible rounds it shows as "Not yet established".</p>
+    <h4>Gross and net scores</h4>
+    <p class="small"><b>Gross</b> is the strokes you actually took. It decides every Champion, ranking and Tour points. <b>Net</b> is gross minus your playing handicap: your full 6° Handicap for 18 holes (at most ${H.max_playing_18 ?? 28} strokes) or half of it for 9 (at most ${H.max_playing_9 ?? 14}), rounded to the nearest stroke. A handicap of 12.4 gives 12 strokes over 18 holes and 6 over 9; a plus handicap of +2 adds 2 strokes. Your handicap is locked when each round starts.</p>
+    <p class="small">Official courses and The 6° Tour have Gross and Net leaderboards. Net places need an established (${H.window}-round), active handicap. At each Tour championship the best gross score is the <b>Champion</b> and the best net score is the <b>Handicap Winner</b>, a permanent honour on your profile. Games with friends, groups and leagues can be set up with or without handicaps. Daily and Weekly Challenges are always gross, and equal scores are split by the faster verified playing time.</p>
   </div>`;
+}
+
+// ---------- Net results of a live round with friends played with handicaps ----------
+const netShown = new Map();
+export async function netRound(code, recorded) {
+  if (!accountsEnabled() || !signedIn()) return;
+  const paint = (rows) => {
+    const el = $("#net-round");
+    if (!el || !rows?.length) return;
+    let n = 0, prev = null;
+    const li = rows.map((r, i) => {
+      if (r.net != null) {
+        const k = `${r.completed}|${r.net}|${r.secs}`;
+        if (k !== prev) (n = i + 1), (prev = k);
+      }
+      const name = esc(r.display_name || r.username);
+      const score = r.net != null
+        ? `<b class="${resClass(r.net, r.par, r.completed)}">${toPar(r.net - r.par)}</b><small>Net ${r.net} · Gross ${r.strokes} · Hcp ${playingText(r.hcp)}</small>`
+        : `<b class="${resClass(r.strokes, r.par, r.completed)}">${toPar(r.strokes - r.par)}</b><small>Gross ${r.strokes} · no handicap</small>`;
+      return `<li class="${r.me ? "me" : ""}"><span class="lb-rank">${r.net != null ? n : "–"}</span><a class="lb-who" href="/u/${esc(r.username)}" data-link><span class="pl-av sm">${icon(r.avatar || "clapperboard")}</span>
+        <span class="grow"><b>${name}${r.me ? " (you)" : ""}</b></span></a><span class="lb-score">${score}</span></li>`;
+    });
+    el.innerHTML = `<div class="card net-card"><h3>${icon("award")}Net results</h3><ol class="lb">${li.join("")}</ol>
+      <p class="tiny muted">${esc(NET_NOTE)} Players appear as their rounds are saved; net places need an established, active 6° Handicap.</p></div>`;
+  };
+  if (netShown.has(code)) return paint(netShown.get(code));
+  netShown.set(code, null);
+  try {
+    await recorded;
+    // Friends' rounds are saved from their own devices: look again a few times.
+    for (const wait of [0, 4000, 10000, 20000]) {
+      await new Promise((r) => setTimeout(r, wait));
+      if (!$("#net-round")) return;
+      const rows = await rpcCall("room_net", { p_room: code });
+      netShown.set(code, rows);
+      paint(rows);
+    }
+  } catch {
+    netShown.delete(code);
+  }
 }

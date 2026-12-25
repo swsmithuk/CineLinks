@@ -10,6 +10,7 @@ import { rpcCall, signedIn } from "./account.js";
 import { rank, achievements } from "./stats.js";
 import { challengeUrl, shareSheet, track } from "./share.js";
 import { boardHtml, thisWeek, weekNumber, courseByCode } from "./competition.js";
+import { playingText } from "./progress.js";
 import { todayNumber } from "./home.js";
 
 export const GROUP_ICONS = ["medal", "trophy", "clapperboard", "popcorn", "film", "star", "crown", "flame", "rocket", "ghost", "drama", "gem", "music", "heart", "flag", "target"];
@@ -217,13 +218,17 @@ async function drawBoards(d, el) {
       .join("")}</ol></div>`;
 }
 
-const challengeName = (c) => (c.kind === "quick" ? `${c.payload.s} → ${c.payload.t} · par ${c.payload.p}` : c.kind === "course" ? courseTitle(c.payload.code, c.payload.name) : `${c.payload.mode || "Live game"} · room ${c.payload.code}`);
+const challengeName = (c) => (c.kind === "quick" ? `${c.payload.s} → ${c.payload.t} · par ${c.payload.p}` : (c.kind === "course" ? courseTitle(c.payload.code, c.payload.name) : `${c.payload.mode || "Live game"} · room ${c.payload.code}`) + (c.payload.hcp ? " · with handicaps" : ""));
+// With handicaps: net results first (by net, then time), then players without an eligible handicap.
+const byNet = (a, b) => (a.result?.net == null) - (b.result?.net == null) || (b.result?.completed ?? false) - (a.result?.completed ?? false) || (a.result?.net ?? 0) - (b.result?.net ?? 0) || (a.result?.secs ?? 1e9) - (b.result?.secs ?? 1e9);
 function challengesHtml(d) {
   if (!d.challenges.length)
     return `<div class="card center empty-card">${icon("swords")}<p class="muted">No group challenges yet. Challenge everyone to a course, a practice pair or a live game.</p><button class="primary" data-g="challenge">Challenge the group</button></div>`;
   const entry = (e, c) => {
     const r = e.result;
-    const res = r ? `<b class="${resClass(r.strokes, r.par, r.completed)}">${r.completed ? toPar(r.strokes - r.par) : "DNF"}</b><small>${r.strokes}</small>` : `<span class="tag">${c.status === "open" ? "To play" : "No entry"}</span>`;
+    const res = !r ? `<span class="tag">${c.status === "open" ? "To play" : "No entry"}</span>`
+      : c.payload.hcp && r.net != null ? `<b class="${resClass(r.net, r.par, r.completed)}">${r.completed ? toPar(r.net - r.par) : "DNF"}</b><small>Net ${r.net} · Gross ${r.strokes} · Hcp ${playingText(r.hcp)}</small>`
+      : `<b class="${resClass(r.strokes, r.par, r.completed)}">${r.completed ? toPar(r.strokes - r.par) : "DNF"}</b><small>${c.payload.hcp ? `Gross ${r.strokes} · no handicap` : r.strokes}</small>`;
     return `<li class="${e.me ? "me" : ""}">${av(e)}<span class="grow">${esc(nameOf(e))}${e.me ? " (you)" : ""}</span><span class="lb-score">${res}</span></li>`;
   };
   return d.challenges
@@ -234,7 +239,7 @@ function challengesHtml(d) {
       const state = c.status === "completed" ? `<span class="tag gold">Complete</span>` : c.status === "closed" ? `<span class="tag">Closed</span>` : `<span class="tag">${done} of ${c.entries.length} played</span>`;
       return `<div class="card gch"><div class="row between"><span class="small muted">${icon(c.kind === "room" ? "radio" : c.kind === "course" ? "map" : "zap")}${esc(nameOf(c.from))} · ${esc(ago(c.at))}</span>${state}</div>
         <h3>${esc(challengeName(c))}</h3>
-        <ol class="gch-entries">${c.entries.map((e) => entry(e, c)).join("")}</ol>
+        <ol class="gch-entries">${(c.payload.hcp ? [...c.entries].sort(byNet) : c.entries).map((e) => entry(e, c)).join("")}</ol>
         <div class="row">${canPlay ? `<button class="grow primary" data-g="play" data-ch="${c.id}">${icon("play")}${c.kind === "room" ? "Join the game" : "Play"}</button>` : ""}
           ${c.status === "open" && (c.mine || d.admin) ? `<button class="ghost small-btn" data-g="cancel-ch" data-ch="${c.id}">Cancel</button>` : ""}</div></div>`;
     })
@@ -453,6 +458,7 @@ export function groupChallengeModal(d) {
     <h3 class="small-h field">${icon("map")} Or a course, played whenever each member likes</h3>
     <form class="row" id="gc-code-f"><input id="gc-code" class="grow" maxlength="6" autocapitalize="characters" placeholder="Course code" aria-label="Course code"><button class="primary">Send</button></form>
     <p class="tiny muted"><a href="/create" data-link>Create a custom course</a>, then challenge the group from its page.</p>
+    <label class="check field hcp-check"><input type="checkbox" id="gc-hcp"> <span>Play with handicaps: net scores (gross minus each player's handicap) are shown and decide the result</span></label>
     <ul class="pick-list">${courses.map((c) => `<li><button data-code="${esc(c.code)}" data-name="${esc(c.name)}"><span class="grow">${esc(c.name)}</span><span class="tag">${esc(c.tag)}</span></button></li>`).join("")}</ul>
     <button class="ghost block" data-close>Cancel</button>`);
   $("#gc-live").addEventListener("click", () => {
@@ -465,9 +471,9 @@ export function groupChallengeModal(d) {
     e.preventDefault();
     const code = $("#gc-code").value.trim().toUpperCase();
     if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return toast("Course codes are 6 letters and numbers", "error");
-    sendGroupChallenge(d, "course", { code, name: courseByCode(code)?.name ?? code });
+    sendGroupChallenge(d, "course", { code, name: courseByCode(code)?.name ?? code, hcp: $("#gc-hcp").checked });
   });
-  document.querySelectorAll(".pick-list [data-code]").forEach((b) => b.addEventListener("click", () => sendGroupChallenge(d, "course", { code: b.dataset.code, name: b.dataset.name })));
+  document.querySelectorAll(".pick-list [data-code]").forEach((b) => b.addEventListener("click", () => sendGroupChallenge(d, "course", { code: b.dataset.code, name: b.dataset.name, hcp: $("#gc-hcp").checked })));
 }
 
 export async function sendGroupChallenge(g, kind, payload) {

@@ -22,6 +22,8 @@ export interface HoleRecord {
 export interface GameRecord {
   attempt_key: string;
   mode: "quick" | "daily" | "golf" | "duel" | "live_golf" | "match" | "course";
+  /** Live stroke play with friends set to use handicaps. */
+  handicap?: boolean;
   room_code: string;
   round: number;
   course_code: string | null;
@@ -97,6 +99,8 @@ export function gameRecord(s: GameState, pid: string, opts: { hole?: number; off
     players: players.length,
     started_at: new Date(s.createdAt).toISOString(),
     finished_at: now,
+    // Net results for live rounds with friends set to use handicaps (the database locks and applies them).
+    ...(s.settings.handicap && !s.solo && s.settings.format !== "match" ? { handicap: true } : {}),
   };
   const key = `${s.code}-${s.createdAt}:${s.round}`;
 

@@ -48,6 +48,19 @@ The differential is (strokes − par) × 18 / holes. The handicap is the average
 
 Ready for handicap-adjusted competitions later: `cl_hcp_calc(user, at)` gives the handicap as it stood at any moment. Net scores are not implemented.
 
+## Gross and net scoring
+
+Migration `20270105100000_handicap_scoring.sql` (settings in `progression_config.settings -> 'handicap'`):
+
+- **Maximum handicap 28.0** (`max`), for provisional and established handicaps alike. `handicap_history.raw` keeps the uncapped calculation; the value shown and used is `least(raw, max)`. Handicaps improve through scratch (0.0) to plus (shown as +n).
+- **Playing handicap**: the full handicap for 18 holes (at most `max_playing_18` = 28), `nine_share` (half) for 9 holes (at most `max_playing_9` = 14), rounded half away from zero: 12.4 gives 12 over 18 and 6 over 9; −2.6 (a plus 2.6) gives +3. **Net = gross − playing handicap.**
+- **Locked at the start**: a BEFORE INSERT trigger on `games` stores `hcp_index`, `hcp_provisional`, `playing_hcp` and `net_strokes` from the latest handicap before the round's `started_at`. Gross `strokes` is never changed.
+- **Net eligibility**: an established (20-round, not provisional; `net_allow_provisional` can relax this) and active handicap at the start, a verified 9- or 18-hole course, Tour or Live Golf round. Daily and Weekly Challenges are gross only, and Practice is unaffected.
+- **Boards**: `leaderboard(..., p_net => true)` for official course and Tour boards only (Gross is the default). Rows carry `gross` and `hcp`; ties on net go to the faster verified active time.
+- **Tour**: gross decides positions, the Champion and Tour points. When a championship is decided, `cl_tour_net` stores each entrant's playing handicap, net and `net_position`; net position 1 is the **Handicap Winner** (a `tour_hcp_win` notification and the permanent `tour_handicap_winner` honour, counted as `hcp_wins` on profiles). `tour_history` lists `hcp_winners`.
+- **Friends, groups and leagues**: group and friend challenges carry `hcp` in their payload, and Live Golf rooms a `handicap` setting chosen in the lobby (stroke play only; handicap match play is a later refinement). Results show net, gross and the playing handicap, with `room_net(p_room)` for a room's players.
+- **No backfill**: rounds and championships decided before the migration keep no net score, and no result was changed.
+
 ## Notifications
 
 `pp_level` (promotion or demotion), `pp_warn` (within 25 PP of a level floor after a deduction), `pp_bonus` (streak and all-Majors bonuses), `hcp_best` (new career best) and `hcp_drop` (an improvement of 1.0 or more). `cl_pp_note` suppresses repeats of the same update within a week.

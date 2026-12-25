@@ -5,10 +5,11 @@
 // ones it has created or opened, and its private player key.
 import { courseUrl, markShared, shareSheet, track } from "./share.js";
 import { isTourCode, tourData } from "./tour.js";
-import { accountsEnabled, removeCourseFromAccount, saveCourseToAccount, signedIn, syncCourses } from "./account.js";
-import { clockWords, courseByCode, editionLabel, editionOf, famCode, familyOf, isTimedCode, nextRefreshWords, setLen, clockShort, maxPlayWords } from "./competition.js";
+import { rpcCall, accountsEnabled, removeCourseFromAccount, saveCourseToAccount, signedIn, syncCourses } from "./account.js";
+import { boardHtml, clockWords, courseByCode, editionLabel, editionOf, famCode, familyOf, isTimedCode, nextRefreshWords, setLen, clockShort, maxPlayWords } from "./competition.js";
 import { openCourseRound } from "./home.js";
 import { sendToFriend } from "./clubhouse.js";
+import { grossNetSwitch } from "./progress.js";
 import {
   $,
   $$,
@@ -1133,7 +1134,8 @@ export async function coursePage(code) {
     ${c.isCreator ? creatorPanel(c, code) : ""}
     <div class="card" id="leaderboard"><h3>${icon("trophy", "gold")} Leaderboard${fam && !weekly ? ` <span class="muted small">· ${esc(ed ? editionLabel(fam, code) ?? "" : "Launch edition")} · ${c.holeCount} holes</span>` : ""}</h3>
       ${fam && !weekly ? officialBoardNav(fam, code, c, ed, timedPage) : ""}
-      ${ed && !ed.ranked ? `<p class="muted small">Casual rounds count towards your stats, XP and trophies, not the leaderboard.</p><a class="btn block" href="/c/R${esc(code.slice(1))}#leaderboard" data-link>${icon("list-ordered")}${esc(editionLabel(fam, code) ?? "")} Ranked leaderboard</a>` : boardTable(c)}
+      ${ed && !ed.ranked ? `<p class="muted small">Casual rounds count towards your stats, XP and trophies, not the leaderboard.</p><a class="btn block" href="/c/R${esc(code.slice(1))}#leaderboard" data-link>${icon("list-ordered")}${esc(editionLabel(fam, code) ?? "")} Ranked leaderboard</a>`
+        : official && !weekly && accountsEnabled() ? `${grossNetSwitch(false)}<div id="gross-board">${boardTable(c)}</div><div id="net-board" hidden></div>` : boardTable(c)}
       ${(official || weekly) && accountsEnabled() ? `<a class="btn block field" href="/leaderboards?${weekly ? `board=weekly` : `board=course&code=${esc(code)}`}" data-link>${icon("list-ordered")}Verified rankings: everyone and friends</a>` : ""}</div>
     ${c.finished ? compareSection(c) : `<p class="muted small center">${played ? "Finish the course" : "Play the course"} to compare scorecards and see everyone's routes.</p>`}
   </section>`;
@@ -1159,6 +1161,22 @@ export async function coursePage(code) {
       $("#mode-note").innerHTML = modeNote(fam, v === "on");
     });
   $("#ed-pick")?.addEventListener("change", (e) => navigate(`/c/${e.target.value}#leaderboard`));
+  // Official courses: Gross (the course board) or Net (verified rounds with an established handicap).
+  const gn = $("#leaderboard .gn-switch");
+  if (gn)
+    bindSegmented(gn, async (k, v) => {
+      if (k !== "score") return;
+      const net = v === "net", el = $("#net-board");
+      $("#gross-board").hidden = net;
+      el.hidden = !net;
+      if (!net) return;
+      el.innerHTML = `<p class="muted center small">Loading…</p>`;
+      try {
+        el.innerHTML = boardHtml(await rpcCall("leaderboard", { p_board: "course", p_key: code, p_scope: "global", p_period: "all", p_limit: 50, p_net: true }, true));
+      } catch (err) {
+        el.innerHTML = `<p class="notice">${esc(err.message || "Couldn't load the net leaderboard.")}</p>`;
+      }
+    });
   $("#play-course")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const nameInput = $("#pc-name");

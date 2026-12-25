@@ -65,7 +65,7 @@ import {
 } from "./social.js";
 import { shareButtons, sharedSource, track } from "./share.js";
 import { claimResult, saveNudge, signedIn, syncGame } from "./account.js";
-import { roundPoints } from "./progress.js";
+import { netRound, roundPoints } from "./progress.js";
 import { inviteFriendsToRoom, lobbyInvites } from "./clubhouse.js";
 
 const secsOf = (r) => (typeof r.ms === "number" ? Math.round(r.ms / 1000) : null);
@@ -117,7 +117,7 @@ export function renderRoom(force = false) {
   const caret = focusId ? active.selectionStart : null;
   room.screenKey = key;
   // A friend invited from the Clubhouse gets the invite once this game exists.
-  if (v.you.isHost && !v.room.solo && !v.room.daily) lobbyInvites(v.room.code, roomModeName(v));
+  if (v.you.isHost && !v.room.solo && !v.room.daily) lobbyInvites(v.room.code, roomModeName(v), hcpOn(v.room.settings));
 
   if (v.room.phase === "lobby") lobbyScreen(v);
   else if (v.room.phase === "playing")
@@ -365,7 +365,8 @@ function settingsChips(s) {
     ${s.category && s.category !== "all" ? `<span class="chip">${icon("users")}${esc(categoryLabel(s.category))}</span>` : ""}
     <span class="chip">${icon("timer")}${s.timer ? timerLabel(s.timer) : "No timer"}</span>
     <span class="chip">${icon("clock")}${maxTime(s.timer, holesOf(s))}</span>
-    ${s.format === "match" && s.mode !== "quick" ? `<span class="chip">${icon("swords")}Match play</span>` : ""}</div>`;
+    ${s.format === "match" && s.mode !== "quick" ? `<span class="chip">${icon("swords")}Match play</span>` : ""}
+    ${hcpOn(s) ? `<span class="chip">${icon("award")}With handicaps</span>` : ""}</div>`;
 }
 
 // ---------- Match play ----------
@@ -374,6 +375,8 @@ export const FORMAT_HINT = {
   stroke: "Fewest strokes over the round wins. Any number of players.",
   match: "Two players. Each hole is won by the fewer strokes (1 point) or halved (½ each). Most holes won takes the match.",
 };
+export const HCP_HINT = "Net results use each signed-in player's 6° Handicap, locked when the round starts (full for 18 holes, half for 9). Gross scores are always shown too.";
+const hcpOn = (s) => s.handicap && s.format !== "match" && s.mode !== "quick";
 const half = (n) => (n % 1 ? `${Math.floor(n) || ""}½` : String(n));
 /** What happened on one hole of a match, from the viewer's side. */
 function matchHoleLine(m, number) {
@@ -443,7 +446,7 @@ function lobbyScreen(v) {
   const onCourse = v.room.course;
   const settingsBlock = onCourse
     ? `<div class="card" id="lobby-course"><h3>${icon("map")} ${esc(onCourse.name)}</h3>
-        <div class="chips"><span class="chip">${icon("flag")}${MODE_LABEL[s.mode]}</span><span class="chip">${icon("timer")}${s.timer ? timerLabel(s.timer) : "No timer"}</span><span class="chip">${icon("clock")}${maxTime(s.timer, holesOf(s))}</span></div>
+        <div class="chips"><span class="chip">${icon("flag")}${MODE_LABEL[s.mode]}</span><span class="chip">${icon("timer")}${s.timer ? timerLabel(s.timer) : "No timer"}</span><span class="chip">${icon("clock")}${maxTime(s.timer, holesOf(s))}</span>${hcpOn(s) ? `<span class="chip">${icon("award")}With handicaps</span>` : ""}</div>
         <p class="muted small">Saved course ${esc(onCourse.code)}: its actors, pars, hole order and timer, exactly as published.</p></div>`
     : isHost
     ? `<details class="card settings-card" ${s.mode === "quick" ? "" : "open"}><summary><h3>Game settings</h3>${settingsChips(s)}</summary>
@@ -454,7 +457,9 @@ function lobbyScreen(v) {
           .join("")}</select></div>
         <div class="field"><label>Timer per ${s.mode === "quick" ? "challenge" : "hole"}</label>${segmented("timer", meta.rules.timerOptions, s.timer, timerLabel)}</div>
         ${s.mode === "quick" ? "" : `<div class="field"><label>Scoring</label>${segmented("format", ["stroke", "match"], s.format ?? "stroke", (o) => FORMAT_LABEL[o])}
-          <p class="small muted hint-line">${FORMAT_HINT[s.format ?? "stroke"]}</p></div>`}
+          <p class="small muted hint-line">${FORMAT_HINT[s.format ?? "stroke"]}</p></div>
+          ${s.format === "match" ? "" : `<div class="field"><label>Handicaps</label>${segmented("handicap", ["off", "on"], s.handicap ? "on" : "off", (o) => (o === "on" ? "Gross and net" : "Gross only"))}
+          <p class="small muted hint-line">${HCP_HINT}</p></div>`}`}
       </details>`
     : `<div class="card"><h3>Game settings</h3>${settingsChips(s)}</div>`;
   app.innerHTML = `<section class="screen lobby">
@@ -498,7 +503,7 @@ const challengeDraft = { start: "", target: "", par: 6 };
 
 const onSegment = (settings) => (k, val) => {
   if (k === "cpar") challengeDraft.par = Number(val);
-  else send({ type: "settings", settings: { ...settings, [k]: k === "timer" ? Number(val) : val } });
+  else send({ type: "settings", settings: { ...settings, [k]: k === "timer" ? Number(val) : k === "handicap" ? val === "on" : val } });
 };
 
 function challengePanel(v, next) {
@@ -1008,6 +1013,7 @@ function finalScreen(v) {
     ${shortestPicker(v)}
     ${shareCourseCard(v)}
     ${isGolf(v) ? saveNudge("Keep this round and your trophies safe with a free account.") : ""}
+    ${recorded && !solo && hcpOn(v.room.settings) ? '<div id="net-round"></div>' : ""}
     ${recorded ? '<div id="pp-round"></div>' : ""}
     ${
       v.room.course && !v.room.course.live
@@ -1022,6 +1028,7 @@ function finalScreen(v) {
     <div class="field"><a class="btn block ghost" href="/" data-link>Back to home</a></div>
   </section>`;
   if (recorded) roundPoints(v.room.code, recorded);
+  if (recorded && !solo && hcpOn(v.room.settings)) netRound(v.room.code, recorded);
   // Sizes set through the CSSOM: the page's CSP refuses inline style attributes.
   document.querySelectorAll(".rb-bar > i").forEach((el) => (el.style.flexGrow = el.dataset.n));
   document.querySelectorAll(".rb-hist i").forEach((el) => (el.style.height = el.dataset.h + "%"));

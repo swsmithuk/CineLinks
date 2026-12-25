@@ -1710,3 +1710,14 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
 .how-pp .pp-levels li b { margin-left: auto; }
 .pl-level { display: inline-flex; align-items: center; gap: 5px; }
 .lb-who b .lv-badge { margin-right: 5px; vertical-align: -3px; }
+
+/* ---------- Gross and net ---------- */
+.gn-switch { margin: 0 0 10px; }
+.gn-switch .segmented { max-width: 240px; }
+.gn-line { margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.net-note { margin: 10px 0 0; }
+.hcp-check span { font-size: .85rem; color: var(--text-2); }
+.hcp-win b, .hcp-honour { color: var(--gold-hi); }
+.hcp-win { align-items: center; }
+.hcp-none { font-size: .95rem; }
+.net-card h3 { display: flex; align-items: center; gap: 6px; }

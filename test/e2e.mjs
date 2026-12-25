@@ -2803,6 +2803,64 @@ async function progression() {
   await pad.ctx.close();
 }
 
+// Local stack only: seed the database directly (a handicap history and a verified round) through psql.
+const sql = async (q) => {
+  const { execFileSync } = await import("node:child_process");
+  return execFileSync("psql", ["-h", process.env.PGSOCK || "/var/tmp/cinelinks-supabase", "-p", "5497", "-U", "postgres", "-d", "t", "-Atc", q]).toString().trim();
+};
+async function handicap() {
+  console.log("Handicap scoring: Gross and Net boards, live rounds with handicaps, guides");
+  const id = Math.random().toString(36).slice(2, 7);
+  const hal = await player("Hal");
+  await signUp(hal, `hal_${id}@example.com`, `hal_${id}`);
+  await hal.page.goto(BASE + "/profile");
+  await hal.page.waitForSelector("#pp-card .pp-card");
+  assert.match(await text(hal, "#pp-card"), /Not yet established\s*6° Handicap\s*0 of 5 rounds/);
+  // An established, active handicap of 12.4, then a verified round on an official course.
+  const c = await inPage(hal, async () => (await import("/js/core.js")).meta.official.find((x) => x.holes === 9));
+  const uid = await sql(`select id from public.profiles where username = 'hal_${id}'`);
+  await sql(`insert into public.handicap_history (user_id, value, raw, rounds, provisional, at) values ('${uid}', 12.4, 12.4, 20, false, now() - interval '1 day')`);
+  await sql(`select public.record_game('${uid}', '{"attempt_key": "hal-${id}", "mode": "course", "course_code": "${c.code}", "course_version": "${c.code}@e2e", "official": true, "timer_seconds": 180, "hole_count": 9, "strokes": ${c.par + 4}, "par": ${c.par}, "completed": true, "competitive": true, "room_code": "H${id.slice(0, 4).toUpperCase()}", "started_at": "${new Date(Date.now() - 600000).toISOString()}"}'::jsonb)`);
+  assert.equal(await sql(`select playing_hcp || '/' || net_strokes from public.games where attempt_key = 'hal-${id}'`), `6/${c.par - 2}`, "half of 12.4 for 9 holes: 6 strokes");
+  // The course page: Gross by default, Net on request with gross and the playing handicap.
+  await hal.page.goto(BASE + `/c/${c.code}#leaderboard`);
+  await hal.page.waitForSelector("#leaderboard .gn-switch [data-value=gross][aria-pressed=true]");
+  await hal.page.click("#leaderboard .gn-switch [data-value=net]");
+  await hal.page.waitForSelector(`#net-board .lb li:has-text('@hal_${id}')`);
+  assert.match(await text(hal, "#net-board"), new RegExp(`−2[\\s\\S]*Net ${c.par - 2} · Gross ${c.par + 4} · Hcp 6`));
+  assert.match(await text(hal, "#net-board"), /Gross decides the Champion/);
+  await shot(hal, "130-net-board", false);
+  // The Leaderboards page has the same switch for official courses, not for the Daily.
+  await hal.page.goto(BASE + `/leaderboards?board=course&code=${c.code}`);
+  await hal.page.waitForSelector("#lb-body .gn-switch");
+  await hal.page.click("#lb-body .gn-switch [data-value=net]");
+  await hal.page.waitForSelector(`#lb-body .lb-card.net li:has-text('@hal_${id}')`);
+  await hal.page.goto(BASE + "/leaderboards?board=daily");
+  await hal.page.waitForSelector("#lb-body .card");
+  assert.equal(await count(hal, "#lb-body .gn-switch"), 0, "Daily boards are gross only");
+  step("official courses: Gross (default) and Net boards; net = gross − playing handicap (half for 9 holes), locked and stored with the round");
+  // Live Golf with friends: handicaps chosen before the start (stroke play only).
+  await hal.page.goto(BASE + "/create");
+  await hal.page.waitForSelector("#hcp-field");
+  await hal.page.fill("#name", "Hal");
+  await hal.page.click("#hcp-field [data-value=on]");
+  await hal.page.click("#setup [data-seg=format] [data-value=match]");
+  assert.ok(await hal.page.$eval("#hcp-field", (e) => e.hidden), "not offered for match play");
+  await hal.page.click("#setup [data-seg=format] [data-value=stroke]");
+  await hal.page.click("#setup button[type=submit]");
+  await hal.page.waitForSelector(".lobby .chip:has-text('With handicaps')");
+  await shot(hal, "131-lobby-handicaps", false);
+  step("live rounds with friends are set up with or without handicaps before starting");
+  await hal.page.goto(BASE + "/points#how");
+  await hal.page.waitForSelector("#how .how-pp");
+  assert.match(await text(hal, "#how"), /maximum is 28\.0[\s\S]*Gross and net scores[\s\S]*Champion[\s\S]*Handicap Winner/);
+  await hal.page.goto(BASE + "/how");
+  await hal.page.waitForSelector(".onboard, .carousel, section");
+  assert.ok((await hal.page.content()).includes("your net score is gross minus your handicap strokes"), "How to Play explains gross and net");
+  step("the profile guide and How to Play explain gross, net and the maximum handicap of 28");
+  await hal.ctx.close();
+}
+
 const only = process.env.ONLY?.split(",");
 // The 'Dad Rules' case: one account on two devices, an unfinished first round, replays, another player.
 async function courseRecords() {
@@ -2930,7 +2988,7 @@ async function heldHole() {
 
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, heldHole, publicCourses, daily, sharing, layouts, legal,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression, handicap } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

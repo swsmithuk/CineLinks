@@ -6,6 +6,7 @@
 import { $, resClass, api, app, bindSegmented, esc, icon, meta, modal, navigate, segmented, store, toast, timerLabel, toPar, topbar, maxTime, maxTimeTag } from "./core.js";
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { boardHtml, clockWords } from "./competition.js";
+import { grossNetSwitch } from "./progress.js";
 import { openCourseRound } from "./home.js";
 import { saveSession } from "./conn.js";
 import { shareSheet, track } from "./share.js";
@@ -46,7 +47,11 @@ export const tourName = (code) => {
 };
 const TROPHY_NAMES = { tour_finisher: "Tour Debut", tour_winner: "Championship Winner", tour_major_academy: "Academy Masters Champion", tour_major_hollywood: "Hollywood Champion",
   tour_major_british: "British Open Champion", tour_major_legends: "Legends Classic Champion", tour_grand_slam_9: "Grand Slam (9 holes)", tour_grand_slam_18: "Grand Slam (18 holes)",
-  tour_career_slam_9: "Career Grand Slam (9 holes)", tour_career_slam_18: "Career Grand Slam (18 holes)", tour_season_champion: "Season Tour Champion", tour_group_champion: "Group Tour Champion" };
+  tour_career_slam_9: "Career Grand Slam (9 holes)", tour_career_slam_18: "Career Grand Slam (18 holes)", tour_season_champion: "Season Tour Champion", tour_group_champion: "Group Tour Champion",
+  tour_handicap_winner: "Handicap Winner" };
+// The best net score at a closed championship (gross decides the Champion).
+const hcpWin = (h) => (h.hcp_winners?.length ? `Handicap Winner: ${h.hcp_winners.map((w) => `<a href="/u/${esc(w.username)}" data-link>${esc(nameOf(w))}</a>`).join(" & ")} (net ${h.hcp_winners[0].net}, ${toPar(h.hcp_winners[0].net - h.par)})` : "");
+const netPos = (m) => (m?.net_position ? ` · ${ordinal(m.net_position)} net` : "");
 export const tourTrophyName = (key) => TROPHY_NAMES[key] ?? "a Tour trophy";
 export const isTourCode = (code) => !!cache?.data && [...cache.data.editions, cache.data.live, cache.data.next].some((e) => e && (e.codes["9"] === code || e.codes["18"] === code));
 
@@ -223,8 +228,8 @@ async function drawEvent(body, d) {
     try {
       const list = (await rpc("tour_history", { p_year: e.year, p_tier: e.tier })).filter((h) => h.code === e.codes["9"] || h.code === e.codes["18"]);
       el.innerHTML = list.length
-        ? `<div class="card"><h3>Winners</h3><ul class="history">${list.map((h) => `<li><span>${h.holes} holes · ${h.entrants} entered</span><b>${h.winners.length ? h.winners.map((w) => `<a href="/u/${esc(w.username)}" data-link>${esc(nameOf(w))}</a>`).join(" & ") + ` (${h.winners[0].strokes}, ${toPar(h.winners[0].strokes - h.par)})` : "No winner"}</b></li>`).join("")}</ul>
-          ${list.some((h) => h.mine) ? `<h3 class="small-h">Your results</h3><ul class="history">${list.filter((h) => h.mine).map((h) => `<li><span>${h.holes} holes</span><b>${ordinal(h.mine.position)} of ${h.entrants} · ${h.mine.points} pts</b></li>`).join("")}</ul>` : ""}</div>`
+        ? `<div class="card"><h3>Winners</h3><ul class="history">${list.map((h) => `<li><span>${h.holes} holes · ${h.entrants} entered</span><b>${h.winners.length ? "Champion: " + h.winners.map((w) => `<a href="/u/${esc(w.username)}" data-link>${esc(nameOf(w))}</a>`).join(" & ") + ` (${h.winners[0].strokes}, ${toPar(h.winners[0].strokes - h.par)})` : "No winner"}</b></li>${hcpWin(h) ? `<li class="hcp-win"><span>${icon("award")}</span><b>${hcpWin(h)}</b></li>` : ""}`).join("")}</ul>
+          ${list.some((h) => h.mine) ? `<h3 class="small-h">Your results</h3><ul class="history">${list.filter((h) => h.mine).map((h) => `<li><span>${h.holes} holes</span><b>${ordinal(h.mine.position)} of ${h.entrants}${netPos(h.mine)} · ${h.mine.points} pts</b></li>`).join("")}</ul>` : ""}</div>`
         : `<div class="card center empty-card">${icon("trophy")}<p class="muted">The final results are being confirmed. They appear here shortly after the championship closes.</p></div>`;
     } catch (err) {
       console.error("tour_history", err);
@@ -297,10 +302,13 @@ async function loadBoard(e) {
   if (!el) return;
   if (!accountsEnabled()) return (el.innerHTML = `<p class="notice">Leaderboards aren't available right now.</p>`);
   try {
-    const b = await rpc("leaderboard", { p_board: "tour", p_key: e.codes[state.len], p_scope: state.scope, p_period: "all", p_limit: 50 });
-    if ($("#tour-board")) $("#tour-board").innerHTML = boardHtml(b, { empty: e.endsAt <= Date.now() + lastSkew ? "No ranked rounds were finished." : "No ranked rounds yet. Be the first on the board." });
+    const b = await rpc("leaderboard", { p_board: "tour", p_key: e.codes[state.len], p_scope: state.scope, p_period: "all", p_limit: 50, ...(state.net ? { p_net: true } : {}) });
+    if (!$("#tour-board")) return;
+    $("#tour-board").innerHTML = grossNetSwitch(state.net) + boardHtml(b, { empty: e.endsAt <= Date.now() + lastSkew ? "No ranked rounds were finished." : "No ranked rounds yet. Be the first on the board." });
+    bindSegmented($("#tour-board .gn-switch"), (k, v) => k === "score" && ((state.net = v === "net"), loadBoard(e)));
   } catch (err) {
     console.error("tour leaderboard", err);
+    if (state.net) return (state.net = false), loadBoard(e);
     failed(el, "The leaderboard", () => loadBoard(e));
   }
 }
@@ -412,7 +420,7 @@ async function drawHistory(body, d) {
     const res = m.results ?? [];
     el.innerHTML = `<div class="card"><h3>Your Majors</h3>${majorsStrip(m.majors)}
       ${m.seasons?.length ? `<p class="small">${icon("crown")} Season Tour Champion: ${m.seasons.map((s) => `${s.year} (${s.holes} holes)`).join(", ")}</p>` : ""}
-      ${res.length ? `<h3 class="small-h">Your results</h3><ul class="history">${res.slice(0, 12).map((r) => `<li><span>${esc(r.name)} ${r.year} · ${r.holes} holes</span><b>${ordinal(r.position)} of ${r.entrants} · ${r.points} pts</b></li>`).join("")}</ul>` : `<p class="small muted">Your results appear here when championships you've finished close.</p>`}</div>`;
+      ${res.length ? `<h3 class="small-h">Your results</h3><ul class="history">${res.slice(0, 12).map((r) => `<li><span>${esc(r.name)} ${r.year} · ${r.holes} holes</span><b>${ordinal(r.position)} of ${r.entrants}${netPos(r)} · ${r.points} pts</b></li>`).join("")}</ul>` : `<p class="small muted">Your results appear here when championships you've finished close.</p>`}</div>`;
   }).catch(() => {});
   loadHistory();
 }
@@ -423,8 +431,8 @@ async function loadHistory() {
     const list = await rpc("tour_history", { p_year: state.allYears || !state.year ? null : state.year, p_tier: state.tier ? Number(state.tier) : null });
     el.innerHTML = list.length
       ? `<ol class="tour-cal">${list.map((h) => `<li class="tc-row ${TIER_CLASS[h.tier]}">${tourEmblem(h.tier, "sm")}<div class="grow"><b>${h.edition ? `<a href="/tour/${esc(h.edition)}" data-link>${esc(h.name)} ${h.year}</a>` : `${esc(h.name)} ${h.year}`}</b>
-          <small>${h.holes} holes · ${h.entrants} entered · ${h.winners.length ? `Won by ${h.winners.map((w) => `<a href="/u/${esc(w.username)}" data-link>${esc(nameOf(w))}</a>`).join(" & ")} (${h.winners[0].strokes}, ${toPar(h.winners[0].strokes - h.par)})` : "No winner"}</small></div>
-          ${h.mine ? `<span class="tc-state">${ordinal(h.mine.position)} · ${h.mine.points} pts</span>` : ""}</li>`).join("")}</ol>`
+          <small>${h.holes} holes · ${h.entrants} entered · ${h.winners.length ? `Champion: ${h.winners.map((w) => `<a href="/u/${esc(w.username)}" data-link>${esc(nameOf(w))}</a>`).join(" & ")} (${h.winners[0].strokes}, ${toPar(h.winners[0].strokes - h.par)})` : "No winner"}${hcpWin(h) ? ` · ${hcpWin(h)}` : ""}</small></div>
+          ${h.mine ? `<span class="tc-state">${ordinal(h.mine.position)}${netPos(h.mine)} · ${h.mine.points} pts</span>` : ""}</li>`).join("")}</ol>`
       : `<div class="card center empty-card">${icon("history")}<p class="muted">No championships have closed ${state.allYears || !state.year ? "yet" : `in ${state.year} yet`}. Results and winners appear here when they do.</p></div>`;
   } catch (err) {
     console.error("tour_history", err);

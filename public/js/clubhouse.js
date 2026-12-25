@@ -9,7 +9,7 @@ import { achievements, rank } from "./stats.js";
 import { challengeUrl, shareSheet, track } from "./share.js";
 import { activityCard, loadWeeklyStanding, weeklyCard, sharedCard } from "./competition.js";
 import { bindGroupPick, groupPickHtml, groupsCard } from "./groups.js";
-import { hcpText, levelBadge, levelName } from "./progress.js";
+import { hcpText, levelBadge, levelName, playingText } from "./progress.js";
 
 const nameOf = (p) => p?.display_name || p?.username || "A player";
 const handle = (p) => (p?.username ? "@" + p.username : "");
@@ -124,7 +124,8 @@ const NOTE = {
   group_removed: (_, n) => `You're no longer in <b>${esc(n.ref)}</b>`,
   tour_new: (_, n) => `A new championship is live on The 6° Tour: <b>${esc(tourName(n.ref).replace(/ \(18 holes\)$/, ""))}</b>`,
   tour_major: (_, n) => `A Major starts soon on The 6° Tour: <b>${esc(tourName(n.ref).replace(/ \(18 holes\)$/, ""))}</b>`,
-  tour_win: (_, n) => `You won <b>${esc(tourName(n.ref))}</b> on The 6° Tour!`,
+  tour_win: (_, n) => `You're the Champion of <b>${esc(tourName(n.ref))}</b> on The 6° Tour!`,
+  tour_hcp_win: (_, n) => `You're the Handicap Winner of <b>${esc(tourName(n.ref))}</b> on The 6° Tour: the best net score`,
   tour_award: (_, n) => `New Tour trophy: <b>${esc(tourTrophyName(n.ref))}</b>`,
   share_done: (a, n) => `<b>${esc(nameOf(a))}</b> finished the ${esc(sharedName(n.ref))} you sent`,
   share_beat: (a, n) => `<b>${esc(nameOf(a))}</b> beat your score on the ${esc(sharedName(n.ref))} you sent`,
@@ -147,7 +148,7 @@ const sharedName = (ref = "") => {
 };
 const sharedHref = (ref = "") => (ref.startsWith("daily:") ? `/daily/${ref.slice(6)}` : ref.startsWith("course:") ? `/c/${ref.slice(7)}` : "/clubhouse#shared");
 // Group updates open the group (invitations open the Clubhouse, where they're answered).
-const noteHref = (n) => (n.kind.startsWith("pp_") ? "/points" : n.kind.startsWith("hcp_") ? "/profile" : n.kind.startsWith("share_") ? sharedHref(n.ref) : n.kind.startsWith("tour_") ? (n.kind === "tour_award" || n.kind === "tour_win" ? "/tour?tab=history" : "/tour") : n.group && n.kind !== "group_invite" ? `/groups/${n.group}` : n.kind === "group_invite" ? "/clubhouse#groups" : n.actor?.username ? `/u/${n.actor.username}` : null);
+const noteHref = (n) => (n.kind.startsWith("pp_") ? "/points" : n.kind.startsWith("hcp_") ? "/profile" : n.kind.startsWith("share_") ? sharedHref(n.ref) : n.kind.startsWith("tour_") ? (["tour_award", "tour_win", "tour_hcp_win"].includes(n.kind) ? "/tour?tab=history" : "/tour") : n.group && n.kind !== "group_invite" ? `/groups/${n.group}` : n.kind === "group_invite" ? "/clubhouse#groups" : n.actor?.username ? `/u/${n.actor.username}` : null);
 const noteRow = (n) =>
   `<li class="${n.read ? "" : "unread"}">${noteHref(n) ? `<a href="${esc(noteHref(n))}" data-link>` : "<span>"}${NOTE[n.kind]?.(n.actor, n) ?? ""}${noteHref(n) ? "</a>" : "</span>"}
    <span class="tiny muted">${esc(ago(n.at))}</span></li>`;
@@ -159,8 +160,8 @@ function ago(at) {
 function challengeLabel(c) {
   const p = c.payload;
   if (c.kind === "quick") return `${p.s} → ${p.t} · par ${p.p}`;
-  if (c.kind === "course") return `${courseTitle(p.code, p.name)}`;
-  return `${p.mode || "Live game"} · room ${p.code}`;
+  if (c.kind === "course") return `${courseTitle(p.code, p.name)}${p.hcp ? " · with handicaps" : ""}`;
+  return `${p.mode || "Live game"} · room ${p.code}${p.hcp ? " · with handicaps" : ""}`;
 }
 function challengeRow(c) {
   const who = nameOf(c.other);
@@ -168,8 +169,11 @@ function challengeRow(c) {
   if (c.status === "pending" && c.incoming) act = `<button class="small-btn primary" data-cl="play" data-ch="${c.id}">Play</button><button class="small-btn ghost" data-cl="decline-ch" data-ch="${c.id}">Decline</button>`;
   else if (c.status === "pending") act = c.kind === "room" ? `<button class="small-btn" data-cl="play" data-ch="${c.id}">Lobby</button>` : `<span class="tag">Waiting</span><button class="small-btn ghost" data-cl="cancel-ch" data-ch="${c.id}">Cancel</button>`;
   else if (c.status === "completed" && c.mine && c.theirs) {
-    const r = c.mine.strokes < c.theirs.strokes ? "Won" : c.mine.strokes > c.theirs.strokes ? "Lost" : "Tied";
-    act = `<span class="tag ${r === "Won" ? "gold" : ""}">${r} ${c.mine.strokes}–${c.theirs.strokes}</span>`;
+    // With handicaps, net scores decide (when both players had an eligible handicap); otherwise gross.
+    const net = c.payload?.hcp && c.mine.net != null && c.theirs.net != null;
+    const [a, b] = net ? [c.mine.net, c.theirs.net] : [c.mine.strokes, c.theirs.strokes];
+    const r = a < b ? "Won" : a > b ? "Lost" : "Tied";
+    act = `<span class="tag ${r === "Won" ? "gold" : ""}">${r} ${a}–${b}${net ? " net" : c.payload?.hcp ? " gross" : ""}</span>`;
   }
   // A finished challenge with a friend: one tap to play them again.
   if (c.status === "completed" && c.other?.id)
@@ -254,6 +258,7 @@ export function challengeModal(friend) {
   modal(`<h2>Challenge ${esc(nameOf(friend))}</h2>
     <button class="block big primary" id="ch-live">${icon("radio")}Live game<small>Quick Duel, golf or match play. ${esc(nameOf(friend))} gets an invite when your lobby opens.</small></button>
     <h3 class="small-h field">${icon("map")} Or a course, played whenever you like</h3>
+    <label class="check field hcp-check"><input type="checkbox" id="ch-hcp"> <span>Play with handicaps: net scores (gross minus each player's handicap) are shown and decide the result</span></label>
     <ul class="pick-list">${courses.map((c) => `<li><button data-code="${esc(c.code)}" data-name="${esc(c.name)}"><span class="grow">${esc(c.name)}</span><span class="tag">${esc(c.tag)}</span></button></li>`).join("")}</ul>
     <button class="ghost block" data-close>Cancel</button>`);
   $("#ch-live").addEventListener("click", () => {
@@ -263,7 +268,7 @@ export function challengeModal(friend) {
     navigate("/friends");
   });
   document.querySelectorAll(".pick-list [data-code]").forEach((b) =>
-    b.addEventListener("click", () => sendChallenge(friend, "course", { code: b.dataset.code, name: b.dataset.name })),
+    b.addEventListener("click", () => sendChallenge(friend, "course", { code: b.dataset.code, name: b.dataset.name, hcp: $("#ch-hcp").checked })),
   );
 }
 
@@ -298,17 +303,17 @@ export async function sendToFriend(kind, payload, fallback) {
 }
 
 /** In a lobby I host: send the invite I set up from the Clubhouse, and offer more. */
-export function lobbyInvites(code, mode) {
+export function lobbyInvites(code, mode, hcp = false) {
   if (!signedIn()) return;
   const pending = store.get("inviteTo", null);
   if (pending && Date.now() - pending.at < 30 * 60_000) {
     store.del("inviteTo");
     // A whole group: one group challenge to the live room (members are notified).
     if (pending.group)
-      return rpcCall("challenge_group", { p_id: pending.group, p_kind: "room", p_payload: { code, mode } })
+      return rpcCall("challenge_group", { p_id: pending.group, p_kind: "room", p_payload: { code, mode, hcp } })
         .then(() => (toast(`${pending.name} has been invited`, "good"), track("invite", "room")))
         .catch((e) => toast(e.message, "error"));
-    rpcCall("send_challenge", { p_user: pending.id, p_kind: "room", p_payload: { code, mode } })
+    rpcCall("send_challenge", { p_user: pending.id, p_kind: "room", p_payload: { code, mode, hcp } })
       .then(() => (toast(`${pending.name} has been invited`, "good"), track("invite", "room")))
       .catch((e) => toast(e.message, "error"));
   }
@@ -367,7 +372,8 @@ export async function playerScreen(username) {
     <div class="card profile-head"><span class="profile-avatar">${icon(p.avatar || "clapperboard")}</span>
       <div class="grow"><h2 class="profile-name">${esc(nameOf(p))}</h2><p class="small muted">${esc(handle(p))}${p.country ? ` · ${esc(countryName(p.country))}` : ""}</p>
       ${p.progress ? `<p class="rank-line pl-level">${levelBadge(p.progress.level, 22)}<b>Level ${p.progress.level} · ${esc(p.progress.name)}</b></p>
-        <p class="small muted">${r.points.toLocaleString()} XP${p.progress.handicap?.value != null ? ` · 6° Handicap <b>${hcpText(p.progress.handicap.value)}</b>${p.progress.handicap.provisional ? " (provisional)" : p.progress.handicap.inactive ? " (inactive)" : ""}` : ""}${p.progress.highest > p.progress.level ? ` · Highest: Level ${p.progress.highest}` : ""}</p>`
+        <p class="small muted">${r.points.toLocaleString()} XP${p.progress.handicap?.value != null ? ` · 6° Handicap <b>${hcpText(p.progress.handicap.value)}</b>${p.progress.handicap.provisional ? " (provisional)" : p.progress.handicap.inactive ? " (inactive)" : ""}` : ""}${p.progress.highest > p.progress.level ? ` · Highest: Level ${p.progress.highest}` : ""}</p>
+        ${p.progress.hcp_wins ? `<p class="small hcp-honour">${icon("award")} Handicap Winner${p.progress.hcp_wins > 1 ? ` ×${p.progress.hcp_wins}` : ""} on The 6° Tour</p>` : ""}`
         : `<p class="rank-line"><b>${esc(r.name)}</b> · ${r.points.toLocaleString()} XP</p>`}
       <p class="tiny muted">Member since ${esc(new Date(p.member_since).toLocaleDateString(undefined, { month: "long", year: "numeric" }))}</p></div></div>
     <div class="row wrap pl-main-acts">${relationActions(p)}</div>

@@ -36,7 +36,7 @@ import {
 } from "./core.js";
 import { messageScreen, saveSession } from "./conn.js";
 import { filmFrames, tidyOldRoutes } from "./builder.js";
-import { FORMAT_HINT, FORMAT_LABEL, shareDailyResult } from "./room.js";
+import { FORMAT_HINT, FORMAT_LABEL, HCP_HINT, shareDailyResult } from "./room.js";
 import { achievements, currentStreak, getDaily, getStats, rank, saveRecordsCache } from "./stats.js";
 import { markShared, track } from "./share.js";
 import { clubBadge } from "./clubhouse.js";
@@ -381,6 +381,7 @@ export function friendsSetupScreen() {
     category: fixCategory(prefs.category),
     timer: prefs.ftimer ?? 120,
     format: prefs.fformat === "match" ? "match" : "stroke",
+    handicap: prefs.fhcp === true,
   };
   const preset = courseCodeFrom(new URLSearchParams(location.search).get("course") ?? "");
   let source = preset ? "course" : "random";
@@ -403,6 +404,8 @@ export function friendsSetupScreen() {
       </div>
       <div class="field"><label>Scoring</label>${segmented("format", ["stroke", "match"], s.format, (o) => FORMAT_LABEL[o])}
         <p class="small muted hint-line" id="format-hint">${FORMAT_HINT[s.format]}</p></div>
+      <div class="field" id="hcp-field" ${s.format === "match" ? "hidden" : ""}><label>Handicaps</label>${segmented("handicap", ["off", "on"], s.handicap ? "on" : "off", (o) => (o === "on" ? "Gross and net" : "Gross only"))}
+        <p class="small muted hint-line">${HCP_HINT}</p></div>
       <div class="field"><button class="primary block big" type="submit">Create room</button></div>
     </form>
   </section>`;
@@ -411,7 +414,9 @@ export function friendsSetupScreen() {
     if (k === "format") {
       s.format = v;
       $("#format-hint").textContent = FORMAT_HINT[v];
+      $("#hcp-field").hidden = v === "match"; // handicap match play is a later refinement
     }
+    if (k === "handicap") s.handicap = v === "on";
     if (k === "source") {
       source = v;
       $("#src-random").hidden = v !== "random";
@@ -426,7 +431,7 @@ export function friendsSetupScreen() {
     btn.disabled = true;
     try {
       store.set("name", name);
-      store.set("prefs", { ...prefs, fmode: s.mode, ftimer: s.timer, fformat: s.format, difficulty: s.difficulty, category: s.category });
+      store.set("prefs", { ...prefs, fmode: s.mode, ftimer: s.timer, fformat: s.format, fhcp: s.handicap, difficulty: s.difficulty, category: s.category });
       let course;
       if (source === "course") {
         course = courseCodeFrom($("#fc-code").value);

@@ -23,6 +23,8 @@ export interface Settings {
   category?: Category;
   /** Golf scoring: total strokes (default) or two-player match play. */
   format?: Format;
+  /** Live stroke play with friends: also rank by net scores (handicaps locked and applied by the database). */
+  handicap?: boolean;
 }
 export type Format = "stroke" | "match";
 
@@ -135,6 +137,7 @@ export function sanitizeSettings(raw: unknown, base: Settings = defaultSettings(
     timer: (RULES.timerOptions as readonly number[]).includes(Number(r.timer)) ? Number(r.timer) : base.timer,
     category: r.category === undefined ? (base.category ?? "all") : cleanCategory(r.category),
     format: r.format === "match" || r.format === "stroke" ? r.format : (base.format ?? "stroke"),
+    handicap: (r.handicap === undefined ? base.handicap === true : r.handicap === true) && r.format !== "match" && (r.mode ?? base.mode) !== "quick",
   };
 }
 

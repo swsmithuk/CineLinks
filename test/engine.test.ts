@@ -753,3 +753,32 @@ describe("official courses", () => {
     expect(weekly[0].code).toBe("WEEKAB");
   });
 });
+
+describe("live rounds with handicaps", () => {
+  it("is a stroke-play setting only, kept through lobby changes", () => {
+    expect(G.sanitizeSettings({ mode: "nine", handicap: true }).handicap).toBe(true);
+    expect(G.sanitizeSettings({ mode: "nine" }).handicap).toBe(false);
+    expect(G.sanitizeSettings({ mode: "nine", format: "match", handicap: true }).handicap).toBe(false);
+    expect(G.sanitizeSettings({ mode: "quick", handicap: true }).handicap).toBe(false);
+    const base = G.sanitizeSettings({ mode: "eighteen", handicap: true });
+    expect(G.sanitizeSettings({ timer: 60 }, base).handicap).toBe(true);
+    expect(G.sanitizeSettings({ handicap: false }, base).handicap).toBe(false);
+  });
+  it("marks the game record so the database applies the locked handicaps (gross unchanged)", () => {
+    const fixed = Array.from({ length: 2 }, (_, i) => ({ number: i + 1, par: 4 as const, start: i ? "Next Star 1" : "Tom Hanks", target: `Next Star ${i + 1}` }));
+    const play = (handicap: boolean) => {
+      const s = G.createState("HCAPS", G.sanitizeSettings({ mode: "nine", timer: 0, handicap }), false, 0);
+      s.fixed = fixed;
+      G.addPlayer(s, "Ann", "a", "t", 0);
+      G.addPlayer(s, "Bea", "b", "t", 0);
+      G.startGame(s, "a", actors, seededRng(1), 1000);
+      for (const n of [1, 2]) {
+        for (const p of ["a", "b"]) G.submitRoute(s, p, [{ movie: "M1", actor: "Mid" }, { movie: "M2", actor: `Next Star ${n}` }], 2000 * n);
+        G.advance(s, "a", 2000 * n + 500);
+      }
+      return gameRecord(s, "a", { now: 10_000 })!;
+    };
+    expect(play(true)).toMatchObject({ handicap: true, strokes: 4 });
+    expect(play(false).handicap).toBeUndefined();
+  });
+});
