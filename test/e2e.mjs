@@ -2885,7 +2885,8 @@ async function screenTest() {
   // No separate card: the Daily Challenge card shows the challenge and the bonus separately.
   await g.page.waitForSelector("#daily-tile #dp-bonus");
   assert.equal(await count(g, "#st-tile"), 0);
-  assert.match(await text(g, "#daily-parts"), /Challenge[\s\S]*Bonus/);
+  assert.match(await text(g, "#daily-parts"), /Challenge\s*To play\s*Bonus\s*To play/i);
+  assert.equal(await count(g, "#daily-go"), 0, "no single tick or Play button: two badges instead");
   assert.equal(await count(g, "#dp-main.done, #dp-bonus.done"), 0);
   // The Daily page: a compact, optional warm-up card above the actor cards; the challenge stays playable.
   await g.page.goto(BASE + "/daily");
@@ -2989,6 +2990,7 @@ async function screenTest() {
   await g.page.goto(BASE + "/");
   await g.page.waitForSelector("#dp-bonus.done");
   assert.equal(await count(g, "#dp-main.done"), 0, "the challenge is still to play");
+  assert.match(await text(g, "#daily-parts"), /Challenge\s*To play\s*Bonus\s*Done/i);
   assert.ok(!/streak/.test(await text(g, "#daily-sub")), "the bonus doesn't start a Daily streak");
   // Old /screen-test links open the puzzle screen.
   await g.page.goto(BASE + "/screen-test");

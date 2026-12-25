@@ -106,9 +106,8 @@ export function homeScreen() {
     }
     <a class="daily-tile comp-tile" href="/daily" data-link id="daily-tile">
       <span class="dt-icon">${icon("calendar-days")}Today</span>
-      <span class="dt-text"><b>Daily Challenge</b><small id="daily-sub">Same actors for everyone, every day</small>
-        <span class="dt-parts" id="daily-parts"><span class="dt-part" id="dp-main">${icon("circle")}Challenge</span><span class="dt-part" id="dp-bonus">${icon("circle")}Bonus</span></span></span>
-      <span class="dt-go" id="daily-go">Play</span>
+      <span class="dt-text"><b>Daily Challenge</b><small id="daily-sub">Same actors for everyone, every day</small></span>
+      <span class="dt-checks" id="daily-parts">${dtCheck("dp-main", false, "Challenge")}${dtCheck("dp-bonus", false, "Bonus")}</span>
     </a>
     ${weeklyTile()}
     ${tourTile()}
@@ -159,7 +158,6 @@ async function loadDailyTile() {
   const streak = currentStreak(dailyInfo.number);
   const streakText = streak ? ` · ${streak}-day streak` : "";
   if (done) {
-    $("#daily-go").innerHTML = `${icon("check")}<span class="sr-only">Done</span>`;
     $("#daily-tile").classList.add("done");
     clearInterval(homeTick);
     const tick = () => {
@@ -692,12 +690,15 @@ export async function bonusInvite(el = $("#bonus-invite"), link = false) {
     ? `<a class="card bonus-invite" href="${g.href}" data-link>${icon("puzzle")}<span><b>Now try the Daily bonus</b><small>${esc(g.name)}: ${esc(g.blurb)}${pts}</small></span>${icon("chevron-right", "chev")}</a>`
     : `<a class="btn block field bonus-invite-btn" href="${g.href}" data-link>${icon("puzzle")}Now try the Daily bonus${pts}</a>`;
 }
-/** A Home Daily card indicator: the challenge or bonus, done or still to play. */
+/** A Home Daily card badge: the challenge or the bonus, ticked when done, a play mark while still to do. */
+const dtCheckInner = (done, label) =>
+  `<span class="dc-mark">${icon(done ? "check" : "play")}</span><span class="dc-label">${label}</span><span class="dc-state">${done ? "Done" : "To play"}</span>`;
+const dtCheck = (id, done, label) => `<span class="dt-check${done ? " done" : ""}" id="${id}">${dtCheckInner(done, label)}</span>`;
 function partDone(sel, done, label) {
   const el = $(sel);
   if (!el) return;
   el.classList.toggle("done", done);
-  el.innerHTML = `${icon(done ? "circle-check" : "circle")}${label}<span class="sr-only">${done ? " done" : " to play"}</span>`;
+  el.innerHTML = dtCheckInner(done, label);
 }
 
 export async function dailyScreen(asked = null) {

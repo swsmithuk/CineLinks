@@ -1785,11 +1785,17 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
 }
 
 /* ---------- Daily bonus (on the Daily Challenge page) and the Home card's two indicators ---------- */
-.dt-parts { display: flex; gap: 10px; margin-top: 6px; }
-.dt-part { display: inline-flex; align-items: center; gap: 4px; font-size: .74rem; color: var(--text-3); }
-.dt-part .i { width: 14px; height: 14px; }
-.dt-part.done { color: var(--mint); }
-#dp-bonus.done { color: var(--gold-hi); }
+/* Home Daily card: two badges, the challenge (mint) and the bonus (gold): a tick when done, a play mark to do. */
+.dt-checks { display: flex; gap: 10px; justify-self: end; }
+.dt-check { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 56px; --c: var(--mint); }
+#dp-bonus { --c: var(--gold-hi); }
+.dc-mark { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 2px dashed var(--c); color: var(--c); }
+.dc-mark .i { width: 16px; height: 16px; }
+.dt-check.done .dc-mark { border-style: solid; background: var(--c); color: var(--mint-ink); }
+.dt-check.done .dc-mark .i { width: 19px; height: 19px; stroke-width: 3; }
+.dc-label { font-size: .7rem; font-weight: 650; color: var(--white); line-height: 1.1; }
+.dc-state { font-size: .62rem; color: var(--c); text-transform: uppercase; letter-spacing: .06em; line-height: 1.1; }
+.dt-check:not(.done) .dc-state { color: var(--text-3); }
 /* Daily page: compact warm-up cards above the actor cards. */
 .daily-bonus { margin: 4px 0 14px; display: grid; gap: 8px; }
 .bonus-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; text-decoration: none; color: inherit;
