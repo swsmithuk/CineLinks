@@ -36,6 +36,9 @@ import {
   topbar,
   toPar,
   courseTitle,
+  clockTime,
+  maxTime,
+  maxTimeTag,
 } from "./core.js";
 import { messageScreen, saveSession } from "./conn.js";
 import { scorecard } from "./scorecard.js";
@@ -266,7 +269,7 @@ async function loadExplore(more = false) {
 function exploreRow(c) {
   return `<li class="game-row ex-row" data-code="${esc(c.code)}">
     <div class="gr-text"><b>${esc(c.name)}</b>
-      <span>by ${esc(c.creator)} · ${c.holes} holes · Par ${c.par}${c.timer ? ` · ${timerLabel(c.timer)}` : ""}</span>
+      <span>by ${esc(c.creator)} · ${c.holes} holes · Par ${c.par} · ${maxTime(c.timer, c.holes)}</span>
       ${c.description ? `<small class="ex-desc">${esc(c.description)}</small>` : ""}
       <small>${c.completed ? `${c.completed} finished` : "No finished rounds yet"} · published ${ago(c.publishedAt)}</small></div>
     <div class="gr-actions">
@@ -391,7 +394,7 @@ function draftCard(d) {
   return `<li class="course-card draft" data-draft="${esc(d.id)}">
     <div class="cc-top"><span class="course-ico">${icon("file-pen-line")}</span>
       <div class="cc-main"><b>${esc(d.name || "Untitled course")}</b>
-        <span class="cc-meta">${d.holes} holes · Par ${par} <span class="tag wait">Draft · not published</span></span></div>
+        <span class="cc-meta">${d.holes} holes · Par ${par} · ${maxTime(d.timer, d.holes)} <span class="tag wait">Draft · not published</span></span></div>
       <button class="icon-btn small quiet" data-more-draft="${esc(d.id)}" aria-label="More actions for draft ${esc(d.name || "Untitled course")}">${icon("ellipsis")}</button></div>
     <p class="cc-note">${filled} of ${d.holes} targets set · saved ${ago(d.updatedAt || Date.now())}</p>
     <div class="cc-actions"><a class="btn primary grow" href="/courses/build?draft=${esc(d.id)}" data-link>${icon("pencil")}Continue editing</a></div></li>`;
@@ -422,7 +425,7 @@ function courseCard(c, info, st) {
   return `<li class="course-card${st.live ? " live" : ""}" data-code="${esc(c.code)}">
     <div class="cc-top"><span class="course-ico">${icon(info.icon || "flag")}</span>
       <div class="cc-main"><b>${esc(name)}</b>
-        <span class="cc-meta">${info.holeCount} holes · Par ${info.par} ${st.cats.includes("official") ? `<span class="tag mint">Official</span>` : visTag(info.visibility)}${st.created ? "" : ` <span class="muted">by ${esc(info.creator)}</span>`}${c.from ? ` <span class="muted">· from @${esc(c.from)}</span>` : ""}${st.plays ? ` <span class="muted">· you played ${st.plays}×</span>` : ""}</span></div>
+        <span class="cc-meta">${info.holeCount} holes · Par ${info.par} · ${maxTime(info.settings?.timer, info.holeCount)} ${st.cats.includes("official") ? `<span class="tag mint">Official</span>` : visTag(info.visibility)}${st.created ? "" : ` <span class="muted">by ${esc(info.creator)}</span>`}${c.from ? ` <span class="muted">· from @${esc(c.from)}</span>` : ""}${st.plays ? ` <span class="muted">· you played ${st.plays}×</span>` : ""}</span></div>
       <button class="icon-btn small quiet${c.fav ? " fav-on" : ""}" data-fav="${esc(c.code)}" aria-pressed="${Boolean(c.fav)}" aria-label="${c.fav ? "Remove from favourites" : "Add to favourites"}">${icon("star")}</button>
       <button class="icon-btn small quiet" data-more="${esc(c.code)}" aria-label="More actions for ${esc(name)}">${icon("ellipsis")}</button></div>
     <dl class="cc-stats">
@@ -980,7 +983,7 @@ export async function builderScreen() {
     const issues = problems();
     modal(
       `<div class="row between"><h2>${esc(d.name || "Untitled course")}</h2><button class="icon-btn" data-close aria-label="Close">${icon("x")}</button></div>
-      <p class="muted small">${d.holes} holes · Par ${total} · Timer ${timerLabel(d.timer).toLowerCase()} · ${VIS_LABEL[d.visibility === "public" ? "public" : "private"]}</p>
+      <p class="muted small">${d.holes} holes · Par ${total} · Timer ${timerLabel(d.timer).toLowerCase()} · ${maxTime(d.timer, d.holes)} · ${VIS_LABEL[d.visibility === "public" ? "public" : "private"]}</p>
       ${d.description ? `<p>${esc(d.description)}</p>` : ""}
       <ol class="preview-list">${list}</ol>
       ${issues.length ? `<div class="notice small">${issues.map(esc).join("<br>")}</div>` : ""}
@@ -1104,6 +1107,7 @@ export async function coursePage(code) {
         <div><b>${s.timer ? timerLabel(s.timer) : "Off"}</b><span>timer</span></div>
         <div><b>${c.completed}</b><span>finished</span></div>
       </div>
+      <p class="center">${maxTimeTag(s.timer, c.holeCount)}</p>
       <p class="muted small center">${s.difficulty ? `${DIFF_LABEL[s.difficulty]} · generated` : "Custom course"} · created ${ago(c.createdAt)}${c.basedOn ? ` · new version of ${esc(c.basedOn)}` : ""}</p>
     </div>
     ${weekly ? `<p class="notice small">${icon("info")}Your first finished round this week counts in the Weekly Challenge. The week closes on Monday at 00:00 UTC.</p>` : ""}
@@ -1212,8 +1216,8 @@ function lenButtons(fam, timed, code, c, open) {
     const round = cc === code && open ? { code: open.roomCode } : openCourseRound(cc);
     const clock = timed ? `<em>Competitive · ${clockWords(secsOf(fam))} a hole</em>` : "";
     if (round)
-      return `<a class="btn primary block big len-play" href="/room/${esc(round.code)}" data-link data-resume-len="${n}">${icon("circle-play")}<span>Continue ${n}-hole${timed ? " ranked" : ""} round${clock}</span><small>Par ${info.par}</small></a>`;
-    return `<button class="${n === "9" ? "primary " : ""}block big len-play${timed ? " timed" : ""}" type="submit" data-play-len="${n}" data-code="${esc(cc)}">${icon(timed ? "timer" : "flag")}<span>Play ${n}-hole course${clock}</span><small>Par ${info.par}</small></button>`;
+      return `<a class="btn primary block big len-play" href="/room/${esc(round.code)}" data-link data-resume-len="${n}">${icon("circle-play")}<span>Continue ${n}-hole${timed ? " ranked" : ""} round${clock}</span><small>Par ${info.par} · ${maxTime(timed ? secsOf(fam) : 0, Number(n))}</small></a>`;
+    return `<button class="${n === "9" ? "primary " : ""}block big len-play${timed ? " timed" : ""}" type="submit" data-play-len="${n}" data-code="${esc(cc)}">${icon(timed ? "timer" : "flag")}<span>Play ${n}-hole course${clock}</span><small>Par ${info.par} · ${maxTime(timed ? secsOf(fam) : 0, Number(n))}</small></button>`;
   }).join("");
 }
 
@@ -1275,7 +1279,7 @@ function boardTable(c) {
         .map(
           (r) => `<tr class="${r.you ? "me" : ""}${r.leader ? " leader" : ""}"><td>${r.rank}</td>
           <td class="name"><span class="pl">${avatar(r.name, "sm")}<span><b>${esc(r.name)}</b>${r.you ? ' <span class="muted">(you)</span>' : ""}<span class="tags">${tags(r)}</span></span></span></td>
-          <td><b>${r.strokes}</b></td><td class="${parClassOf(r.toPar)}">${toPar(r.toPar)}</td><td class="muted small">${ago(r.finishedAt)}</td></tr>`,
+          <td><b>${r.strokes}</b></td><td class="${parClassOf(r.toPar)}">${toPar(r.toPar)}</td><td class="muted small">${r.secs != null ? `<span class="play-time" title="Active playing time">${clockTime(r.secs)}</span><br>` : ""}${ago(r.finishedAt)}</td></tr>`,
         )
         .join("")}</tbody></table>`
     : "";

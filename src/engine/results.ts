@@ -5,7 +5,7 @@
  * so recording the same game twice changes nothing.
  */
 import { holeKey } from "./contrib";
-import { activePlayers, isMatchPlay, leaderboard, matchView, type GameState } from "./game";
+import { activePlayers, byScoreThenTime, isMatchPlay, leaderboard, matchView, sameScoreAndTime, type GameState } from "./game";
 import { finalStrokes, type HoleResult } from "./route";
 
 export interface HoleRecord {
@@ -16,6 +16,8 @@ export interface HoleRecord {
   strokes: number;
   status: "completed" | "gave-up" | "incomplete" | "rejected";
   connections: number;
+  /** Server-measured active time on the hole (ms); null when not measured. Ranks ties. */
+  duration_ms: number | null;
 }
 export interface GameRecord {
   attempt_key: string;
@@ -34,6 +36,8 @@ export interface GameRecord {
   strokes: number;
   par: number;
   completed: boolean;
+  /** Server-measured active playing time (whole seconds); null when not measured. */
+  active_seconds: number | null;
   players: number;
   rank: number | null;
   outcome: "win" | "loss" | "halved" | "tie" | null;
@@ -59,6 +63,7 @@ function holeRecord(s: GameState, i: number, pid: string): HoleRecord | null {
     strokes: finalStrokes(r),
     status: statusOf(r),
     connections: r.status === "completed" && r.route ? r.route.length : 0,
+    duration_ms: typeof r.ms === "number" ? Math.round(r.ms) : null,
   };
 }
 
@@ -99,10 +104,13 @@ export function gameRecord(s: GameState, pid: string, opts: { hole?: number; off
     const i = (opts.hole ?? 0) - 1;
     const hole = holeRecord(s, i, pid);
     if (!hole) return null;
-    // Multiplayer: the hole's best score wins; a shared best is a tie.
-    const scores = players.map((p) => s.results[i]?.[p.id]).filter(Boolean).map((r) => finalStrokes(r!));
-    const best = Math.min(...scores);
-    const outcome = players.length < 2 ? null : hole.strokes > best ? "loss" : scores.filter((n) => n === best).length > 1 ? "tie" : "win";
+    // Multiplayer: the best score wins, the faster active time breaking a tie; equal on both is a tie.
+    const secsOf = (r: HoleResult) => (typeof r.ms === "number" ? Math.round(r.ms / 1000) : null);
+    const entries = players.map((p) => s.results[i]?.[p.id]).filter(Boolean).map((r) => ({ strokes: finalStrokes(r!), secs: secsOf(r!) }));
+    const me = { strokes: hole.strokes, secs: secsOf(s.results[i][pid]) };
+    const ahead = entries.filter((e) => byScoreThenTime(e, me) < 0).length;
+    const level = entries.filter((e) => sameScoreAndTime(e, me)).length;
+    const outcome = players.length < 2 ? null : ahead > 0 ? "loss" : level > 1 ? "tie" : "win";
     return {
       ...base,
       attempt_key: `${key}:${i}:${pid}`,
@@ -117,7 +125,8 @@ export function gameRecord(s: GameState, pid: string, opts: { hole?: number; off
       strokes: hole.strokes,
       par: hole.par,
       completed: hole.status === "completed",
-      rank: players.length < 2 ? null : 1 + scores.filter((n) => n < hole.strokes).length,
+      active_seconds: me.secs,
+      rank: players.length < 2 ? null : 1 + ahead,
       outcome,
       competitive: !s.dailyReplay,
       holes: [hole],
@@ -151,6 +160,7 @@ export function gameRecord(s: GameState, pid: string, opts: { hole?: number; off
     strokes: mine.strokes,
     par: mine.par,
     completed: holes.every((h) => h!.status === "completed"),
+    active_seconds: mine.secs,
     rank: players.length < 2 ? null : mine.rank,
     outcome,
     // A course counts once per player: later rounds on it are practice.

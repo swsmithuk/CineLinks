@@ -31,6 +31,8 @@ import {
   topbar,
   toPar,
   resClass,
+  maxTime,
+  maxTimeTag,
 } from "./core.js";
 import { messageScreen, saveSession } from "./conn.js";
 import { filmFrames, tidyOldRoutes } from "./builder.js";
@@ -161,7 +163,7 @@ async function loadDailyTile() {
     tick();
     homeTick = setInterval(tick, 1000);
   } else {
-    sub.textContent = `#${dailyInfo.number} · Par ${dailyInfo.par}${dailyInfo.timer ? ` · ${timerLabel(dailyInfo.timer)}` : ""}${streakText}`;
+    sub.textContent = `#${dailyInfo.number} · Par ${dailyInfo.par}${dailyInfo.timer ? ` · ${maxTime(dailyInfo.timer)}` : ""}${streakText}`;
   }
 }
 
@@ -657,7 +659,7 @@ export async function dailyScreen(asked = null) {
             <button class="primary block big field" id="share-daily">${icon("share-2")}Share result</button>
             <p class="small muted">Your share shows your score, not your route.</p></div>
           ${mine.route ? `<div class="card"><h3>Your route</h3>${routeList(mine.start || "Start", mine.route)}</div>` : ""}`
-        : `<p class="small muted center">${d.timer ? `${icon("timer")} ${timerLabel(d.timer)} on the clock. ` : ""}Both actors are revealed when you press Play, and the clock starts. One attempt counts; everyone gets the same actors today.</p>`
+        : `<p class="small muted center">${maxTimeTag(d.timer)} Both actors are revealed when you press Play, and the clock starts. One attempt counts; everyone gets the same actors today.</p>`
     }
     <div class="card daily-meta">
       <div><b>${icon("flame")}${streak}</b><span>day streak</span></div>
@@ -936,7 +938,7 @@ function weeklyTile() {
   return `<a class="weekly-tile comp-tile" href="${open ? `/room/${esc(open.code)}` : `/c/${esc(w.code)}`}" data-link id="weekly-tile">
       <span class="dt-icon">${icon("trophy")}Week ${w.week} · ${left === 1 ? "last day" : `${left} days left`}</span>
       <span class="dt-text"><b>Weekly Challenge</b><small class="wt-name">${esc(w.name.replace(/^Weekly Challenge:\s*/i, ""))}</small>
-        <small>${open?.game?.hole ? `Hole ${open.game.hole} of ${w.holes} · in progress` : `${w.holes} holes · Par ${w.par}`}</small></span>
+        <small>${open?.game?.hole ? `Hole ${open.game.hole} of ${w.holes} · in progress` : `${w.holes} holes · Par ${w.par} · ${maxTime(w.timer, w.holes)}`}</small></span>
       <span class="dt-go">${open ? "Continue" : "Play"}</span></a>`;
 }
 const guestCard = () => `<div class="card account-cta">${icon("shield-check")}<div class="grow"><b>Playing as a guest</b>

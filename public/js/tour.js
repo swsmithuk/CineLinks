@@ -3,7 +3,7 @@
 // actors); rankings, standings, history and trophies from Supabase. A player's
 // first round of each course is their ranked round (registered by the server);
 // guests and replays play unranked.
-import { $, resClass, api, app, bindSegmented, esc, icon, meta, modal, navigate, segmented, store, toast, timerLabel, toPar, topbar } from "./core.js";
+import { $, resClass, api, app, bindSegmented, esc, icon, meta, modal, navigate, segmented, store, toast, timerLabel, toPar, topbar, maxTime, maxTimeTag } from "./core.js";
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { boardHtml, clockWords } from "./competition.js";
 import { openCourseRound } from "./home.js";
@@ -106,7 +106,7 @@ export async function loadTourTile() {
       <div class="grow"><p class="tt-eyebrow">The 6° Tour · <span class="tt-tier">${TIER[e.tier]}</span></p>
         <h2 class="tt-name">${esc(e.name)}</h2>
         <p class="tt-desc">${esc(e.description)}</p></div></div>
-    <p class="tt-meta"><span>${icon("flag")}9 or 18 holes</span><span>${icon("timer")}${timerLabel(e.timer)} a hole</span><span>${icon("hourglass")}Up to ${Math.round((9 * e.timer) / 60)} min (9) · ${Math.round((18 * e.timer) / 60)} min (18)</span>
+    <p class="tt-meta"><span>${icon("flag")}9 or 18 holes</span><span>${icon("timer")}${timerLabel(e.timer)} a hole</span><span>${icon("clock")}${maxTime(e.timer, 9)} (9) · ${maxTime(e.timer, 18).replace("Max ", "")} (18)</span>
       <span>${icon("hourglass")}${e.ranked ? `<b data-tour-ends="${e.endsAt}">${left(e.endsAt - now(d))}</b> left` : "Replay"}</span></p>
     <div class="tt-actions">
       ${open ? `<a class="btn primary grow" href="/room/${esc(open.code)}" data-link>${icon("circle-play")}Continue Championship</a>`
@@ -206,7 +206,7 @@ async function drawEvent(body, d) {
     body.innerHTML = `${eventCard(e, d, true)}
       <div class="card tour-soon">${icon("hourglass")}<div class="grow"><b>${startsIn(e.startsAt - now(d))}</b>
         <p class="small muted">The courses open when the championship starts, ${dates(e).split(" – ")[0]} (UTC). The actors are revealed hole by hole, never in advance.</p></div></div>
-      <div class="tour-lens">${["9", "18"].map((len) => `<div class="card tour-len"><div class="row between"><h3>${len} holes</h3><span class="par-pill">Par ${e.pars[len]}</span></div><p class="small muted">${signedIn() ? "Your first round will be ranked" : "Guests play unranked"}</p></div>`).join("")}</div>`;
+      <div class="tour-lens">${["9", "18"].map((len) => `<div class="card tour-len"><div class="row between"><h3>${len} holes</h3><span class="par-pill">Par ${e.pars[len]}</span></div>${maxTimeTag(e.timer, Number(len))}<p class="small muted">${signedIn() ? "Your first round will be ranked" : "Guests play unranked"}</p></div>`).join("")}</div>`;
     return;
   }
   // Completed: winners and final standings for each length, and the player's own result.
@@ -254,7 +254,7 @@ async function drawLive(body, d, onPage = false) {
       : en || !e.ranked ? `<button class="block" data-tour-play="${code}" data-len="${len}" data-unranked="1">${icon("rotate-cw")}Play again (unranked)</button>`
       : `<button class="primary block" data-tour-play="${code}" data-len="${len}">${icon("trophy")}Enter Championship</button>`;
     return `<div class="card tour-len"><div class="row between"><h3>${len} holes</h3><span class="par-pill">Par ${e.pars[len]}</span></div>
-      <p class="small muted">${status}</p>${btn}</div>`;
+      ${maxTimeTag(e.timer, Number(len))}<p class="small muted">${status}</p>${btn}</div>`;
   };
   body.className = TIER_CLASS[e.tier]; // the entry buttons wear the championship's colour
   body.innerHTML = `
@@ -263,7 +263,7 @@ async function drawLive(body, d, onPage = false) {
     ${signedIn() ? "" : `<div class="card nudge">${icon("trophy")}<span>Guests can play every championship unranked. Create a free account to be ranked, earn Tour points and win trophies.</span><button class="small-btn primary" data-auth="create">Join</button></div>`}
     <details class="card tour-rules"><summary>${icon("info")}Rules</summary><ul class="small">
       <li>Every hole is timed: ${clockWords(e.timer)}. When the clock runs out, your best saved route counts, or the hole takes the incomplete penalty (${meta.rules?.incompletePenalty ?? 11} strokes).</li>
-      <li>Stroke play: lowest total wins. Ties share a place.</li>
+      <li>Stroke play: lowest total wins. Equal totals go to the faster active playing time; equal on both share the place and its points.</li>
       <li>9 and 18 holes are separate competitions. Your first round of each is your one ranked round: it can't be restarted, and leaving doesn't stop the clock. A round you don't finish has no score.</li>
       <li>You can resume an unfinished round on any signed-in device. Replays after your ranked round are unranked.</li>
       <li>Each hole starts at the previous hole's target. The actors are revealed hole by hole, never in advance.</li>
@@ -310,6 +310,7 @@ function confirmEntry(e, len, unranked) {
   const ranked = signedIn() && !unranked && e.ranked;
   modal(`<div class="tour-confirm ${TIER_CLASS[e.tier]}">${tourEmblem(e.tier)}<h2>${esc(e.name)}</h2>
     <p class="small muted">${len} holes · Par ${e.pars[len]} · ${DIFF[e.difficulty]} · ${clockWords(e.timer)} a hole</p>
+    <p>${maxTimeTag(e.timer, Number(len))}</p>
     <ul class="small">${ranked
       ? `<li><b>This is your ranked round.</b> It can't be restarted, and the clock keeps running if you leave.</li><li>A hole that runs out of time takes your best saved route, or the incomplete penalty.</li>`
       : `<li>${signedIn() ? "This round is unranked: your ranked round is already played or started." : "You're playing as a guest: this round is unranked. Create a free account to be ranked."}</li>`}</ul>
@@ -343,7 +344,7 @@ function drawCalendar(body, d) {
   const next = d.next;
   const badge = (e) => ({ completed: `<span class="tc-state done">Completed</span>`, live: `<span class="tc-state live">Live</span>`, upcoming: `<span class="tc-state">${startsIn(e.startsAt - t)}</span>` })[status(e, t)];
   const row = (e) => `<li><a class="tc-row ${TIER_CLASS[e.tier]} ${status(e, t) === "live" ? "is-live" : ""}" href="/tour/${esc(e.id)}" data-link>
-    ${tourEmblem(e.tier, "sm")}<div class="grow"><b>${esc(e.name)}</b><small>${dates(e)} · ${TIER[e.tier]} · ${timerLabel(e.timer)} a hole</small></div>${badge(e)}</a></li>`;
+    ${tourEmblem(e.tier, "sm")}<div class="grow"><b>${esc(e.name)}</b><small>${dates(e)} · ${TIER[e.tier]} · ${timerLabel(e.timer)} a hole · ${maxTime(e.timer, 9)} (9)</small></div>${badge(e)}</a></li>`;
   const months = new Map();
   for (const e of d.editions.filter((x) => x.year === d.year)) {
     const m = new Date(e.startsAt).getUTCMonth();

@@ -168,3 +168,27 @@ begin
   assert n = 0, 'untimed edition never ranks';
   raise notice 'monthly editions: passed';
 end $$;
+
+-- ---------- Ties: lowest score, then the fastest verified active time; equal on both share; no time ranks after ----------
+do $$
+declare a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); c uuid := gen_random_uuid(); d uuid := gen_random_uuid(); r jsonb;
+begin
+  insert into auth.users (id, email) values (a, 'ta@example.com'), (b, 'tb@example.com'), (c, 'tc@example.com'), (d, 'td@example.com');
+  update public.profiles set username = 'tie' || substr(id::text, 1, 6), is_public = true where id in (a, b, c, d);
+  perform public.record_game(a, '{"attempt_key":"t-a","mode":"course","course_code":"TIECRS","hole_count":2,"strokes":8,"par":8,"completed":true,"competitive":true,
+    "holes":[{"hole_number":1,"start_actor":"x","target_actor":"y","par":4,"strokes":4,"status":"completed","duration_ms":61000},{"hole_number":2,"start_actor":"y","target_actor":"z","par":4,"strokes":4,"status":"completed","duration_ms":60200}]}');
+  perform public.record_game(b, '{"attempt_key":"t-b","mode":"course","course_code":"TIECRS","hole_count":2,"strokes":8,"par":8,"completed":true,"competitive":true,
+    "holes":[{"hole_number":1,"start_actor":"x","target_actor":"y","par":4,"strokes":4,"status":"completed","duration_ms":40000},{"hole_number":2,"start_actor":"y","target_actor":"z","par":4,"strokes":4,"status":"completed","duration_ms":50000}]}');
+  perform public.record_game(c, '{"attempt_key":"t-c","mode":"course","course_code":"TIECRS","hole_count":2,"strokes":8,"par":8,"completed":true,"competitive":true,
+    "holes":[{"hole_number":1,"start_actor":"x","target_actor":"y","par":4,"strokes":4,"status":"completed","duration_ms":90000},{"hole_number":2,"start_actor":"y","target_actor":"z","par":4,"strokes":4,"status":"completed","duration_ms":31200}]}');
+  -- d: same score, recorded without times (as every older game): never given one, ranks after timed rounds.
+  perform public.record_game(d, '{"attempt_key":"t-d","mode":"course","course_code":"TIECRS","hole_count":2,"strokes":8,"par":8,"completed":true,"competitive":true,
+    "holes":[{"hole_number":1,"start_actor":"x","target_actor":"y","par":4,"strokes":4,"status":"completed"},{"hole_number":2,"start_actor":"y","target_actor":"z","par":4,"strokes":4,"status":"completed"}]}');
+  assert public.cl_game_secs((select id from public.games where attempt_key = 't-a')) = 121, 'secs rounded from hole times';
+  assert public.cl_game_secs((select id from public.games where attempt_key = 't-d')) is null, 'no fabricated time';
+  r := public.leaderboard('course', 'TIECRS');
+  assert (select jsonb_agg(jsonb_build_array(x ->> 'rank', x ->> 'secs') order by (x ->> 'rank')::int, x ->> 'secs')
+          from jsonb_array_elements(r -> 'rows') x) = '[["1","90"],["2","121"],["2","121"],["4",null]]'::jsonb,
+    'score then time; identical score and time share; untimed last, got ' || (r -> 'rows')::text;
+  raise notice 'time tiebreak: passed';
+end $$;

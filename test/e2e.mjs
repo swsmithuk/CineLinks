@@ -1079,13 +1079,14 @@ async function daily() {
   assert.equal(await text(p, ".actor-card.target .avatar"), api.initials.target);
   assert.match(await text(p, ".actor-card.start .name"), /^[—\s]+$/);
   assert.equal(await count(p, ".matchup img"), 0, "no photographs before Play");
-  const cardBox = await p.page.$eval(".actor-card.start", (e) => e.getBoundingClientRect().height);
+  assert.equal(await text(p, ".max-time"), `Max ${api.timer / 60} mins`, "Daily: maximum playing time from its timer");
+  const cardBox = await p.page.$eval(".actor-card.start", (e) => Math.round(e.getBoundingClientRect().height));
   await p.page.click("#play-daily");
   await p.page.waitForSelector("#d-movie");
   await topbarHas(p, new RegExp(`Daily #${api.number}`));
   const named = await start(p);
   assert.ok(named.length > 2 && !/—/.test(named), "revealed on Play");
-  assert.equal(await p.page.$eval(".actor-card.start", (e) => e.getBoundingClientRect().height), cardBox, "cards keep their size on reveal");
+  assert.equal(await p.page.$eval(".actor-card.start", (e) => Math.round(e.getBoundingClientRect().height)), cardBox, "cards keep their size on reveal");
   // Opening today's Daily again (refresh, a new tab, Play again) returns the same room on the same clock.
   const code = p.page.url().split("/").pop();
   const again = await inPage(p, async () => (await import("/js/core.js")).api("/api/rooms", { daily: true, name: "D" }));
@@ -2642,7 +2643,7 @@ async function tour() {
   await guest.page.waitForSelector(".tour-facts");
   assert.match(await text(guest, "#tour-body"), new RegExp(`${e.timer} seconds a hole|${e.timer / 60} minute`));
   await guest.page.click(".tour-rules summary");
-  assert.match(await text(guest, ".tour-rules"), /incomplete penalty[\s\S]*Ties share/);
+  assert.match(await text(guest, ".tour-rules"), /incomplete penalty[\s\S]*faster active playing time; equal on both share the place/);
   assert.match(await tourEnter(guest, "9"), /guest[\s\S]*unranked/i);
   assert.ok(await guest.page.$(".holebar, #d-movie"));
   await guest.ctx.close();
@@ -2727,7 +2728,11 @@ async function sharedDaily() {
   await rob.page.waitForTimeout(800);
   await rob.page.goto(BASE + "/daily");
   await rob.page.waitForSelector("#daily-standing:not([hidden])");
-  assert.match(await text(rob, "#daily-standing"), /3\s*your score[\s\S]*3\s*best score[\s\S]*1\s*your rank/);
+  // Other 3-stroke rounds on today's Daily (earlier runs) may be faster: equal scores are split by time.
+  const standing = await text(rob, "#daily-standing");
+  assert.match(standing, /3\s*your score[\s\S]*3\s*best score[\s\S]*\d+\s*your rank/);
+  const [robRank, ranked] = [/(\d+)\s*your rank/, /(\d+)\s*players ranked/].map((re) => Number(standing.match(re)[1]));
+  assert.ok(robRank >= 1 && robRank < ranked, "Rob ranks ahead of Sal (more strokes)");
   assert.equal(await count(rob, "#daily-shared .shared-results"), 0, "Rob sees nothing of Sal's other recipients");
   step("each Daily has its board (Everyone or Friends); after playing: score, to par, best score, rank and players ranked; routes never shown");
 
@@ -2833,8 +2838,12 @@ async function heldHole() {
     const list = Array.from({ length: 9 }, (_, i) => ({ target: `Course Star ${i + 1}`, par: 4 }));
     return (await api("/api/courses", { kind: "custom", creator: "Hal", name: "Clock Test", holes: 9, timer: 180, start: "Tom Hanks", holeList: list, visibility: "private" })).code;
   });
+  await p.page.goto(BASE + `/c/${code}`);
+  await p.page.waitForSelector(".course-facts");
+  assert.match(await text(p, ".hero .max-time, .max-time"), /Max 27 mins/, "course page: 9 holes × 3 min");
   await startCourse(p, code);
   await p.page.waitForSelector("#play-hole");
+  assert.equal(await text(p, ".max-time"), "Max 27 mins", "pre-round screen shows the maximum playing time");
   assert.equal(await count(p, ".matchup.concealed"), 1);
   assert.equal(await text(p, ".actor-card.start .avatar"), "TH");
   assert.equal(await text(p, ".actor-card.target .avatar"), "C1");
@@ -2844,11 +2853,11 @@ async function heldHole() {
   await shot(p, "95-held-hole", false);
   await p.page.reload(); // waiting survives a refresh: still held, still no clock
   await p.page.waitForSelector("#play-hole");
-  const box = await p.page.$eval(".actor-card.start", (e) => e.getBoundingClientRect().height);
+  const box = await p.page.$eval(".actor-card.start", (e) => Math.round(e.getBoundingClientRect().height));
   await p.page.click("#play-hole");
   await p.page.waitForSelector("#d-movie");
   assert.equal(await start(p), "Tom Hanks");
-  assert.equal(await p.page.$eval(".actor-card.start", (e) => e.getBoundingClientRect().height), box, "no layout shift on reveal");
+  assert.equal(await p.page.$eval(".actor-card.start", (e) => Math.round(e.getBoundingClientRect().height)), box, "no layout shift on reveal");
   const secs = async () => {
     await p.page.waitForFunction(() => /\d+:\d\d/.test(document.querySelector("[data-timer]")?.textContent || ""));
     const [m, s2] = (await text(p, "[data-timer]")).match(/(\d+):(\d\d)/).slice(1).map(Number);

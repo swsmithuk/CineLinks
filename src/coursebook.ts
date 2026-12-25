@@ -207,6 +207,15 @@ export class CourseBook extends DurableObject<Env> {
     });
     attempt.statuses = attempt.statuses.map((old, i) => (statuses[i] as HoleStatus) ?? old);
     attempt.routes = attempt.routes.map((old, i) => (routes[i] as Step[] | null) ?? old);
+    // Active time per hole, measured by the room. Set once per hole, never changed afterwards.
+    const ms = Array.isArray(body.ms) ? body.ms : [];
+    if (ms.some((t) => typeof t === "number")) {
+      const cur = attempt.ms ?? attempt.scores.map(() => null);
+      attempt.ms = cur.map((old, i) => {
+        const t = Number(ms[i]);
+        return old ?? (ms[i] !== null && Number.isFinite(t) && t >= 0 && t <= 86_400_000 ? Math.round(t) : null);
+      });
+    }
     attempt.updatedAt = Date.now();
     const justFinished = Boolean(body.finished && !attempt.finishedAt && attempt.scores.every((n) => n !== null));
     if (justFinished) attempt.finishedAt = attempt.updatedAt;

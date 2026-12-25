@@ -56,6 +56,9 @@ export interface HoleResult {
   auto?: boolean;
   disputedBy?: string[];
   resolution?: "upheld" | "rejected" | "adjusted";
+  /** Active playing time on the hole (ms), measured by the server from the hole's start (or the
+   *  player's own start) to the result, capped at the hole's time limit. Absent in older rooms. */
+  ms?: number;
 }
 
 export function finalStrokes(r: HoleResult): number {

@@ -6,6 +6,8 @@ import { normalizeName, parseActorsCsv } from "../src/engine/actors";
 import { AWAY_GRACE_MS, COURSE_PARS, DAILY_PARS, RULES, scoreName } from "../src/engine/config";
 import { dailyHole, dailyNumber, dailyPool, generateCourse, nextDailyAt, seededRng } from "../src/engine/course";
 import * as G from "../src/engine/game";
+import { gameRecord } from "../src/engine/results";
+import { courseBoard } from "../src/engine/courses";
 import { checkRoute } from "../src/engine/route";
 import { withTags } from "../src/engine/categories";
 
@@ -634,6 +636,53 @@ describe("held first hole (timed course rounds)", () => {
     const s = room(0);
     expect(G.viewFor(s, "a", new Set(["a"]), 2000).current).toMatchObject({ start: "Tom Hanks", deadline: null, held: null });
     expect(G.initialsOf("Samuel L. Jackson")).toBe("SJ");
+  });
+});
+
+describe("active playing time and the tiebreak", () => {
+  const fixed = Array.from({ length: 2 }, (_, i) => ({ number: i + 1, par: 4 as const, start: i ? "Next Star 1" : "Tom Hanks", target: `Next Star ${i + 1}` }));
+  const route = (t: string) => [{ movie: "M1", actor: "Mid" }, { movie: "M2", actor: t }];
+  it("times each hole from the reveal to the result, never between holes or before Play; ties go to the faster player", () => {
+    const s = G.createState("TIMES", G.sanitizeSettings({ mode: "nine", timer: 180 }), false, 0);
+    s.fixed = fixed;
+    s.holdFirst = false;
+    G.addPlayer(s, "Ann", "a", "t", 0);
+    G.addPlayer(s, "Bea", "b", "t", 0);
+    expect(G.startGame(s, "a", actors, seededRng(1), 10_000).ok).toBe(true);
+    G.submitRoute(s, "a", route("Next Star 1"), 40_000); // 30 s
+    G.submitRoute(s, "b", route("Next Star 1"), 20_000); // 10 s
+    expect(s.results[0].a.ms).toBe(30_000);
+    G.advance(s, "a", 500_000); // five minutes on the scorecard: not counted
+    G.submitRoute(s, "a", route("Next Star 2"), 510_000); // 10 s
+    G.submitRoute(s, "b", route("Next Star 2"), 540_000); // 40 s
+    expect(G.activeSeconds(s, "a")).toBe(40);
+    expect(G.activeSeconds(s, "b")).toBe(50);
+    const board = G.leaderboard(s);
+    expect(board.map((r) => [r.name, r.rank, r.secs])).toEqual([["Ann", 1, 40], ["Bea", 2, 50]]);
+    G.advance(s, "a", 600_000);
+    expect(s.phase).toBe("finished");
+    const rec = gameRecord(s, "a", { now: 600_000 })!;
+    expect(rec).toMatchObject({ rank: 1, outcome: "win", active_seconds: 40 });
+    expect(rec.holes.map((h) => h.duration_ms)).toEqual([30_000, 10_000]);
+  });
+  it("caps a timed-out hole at its limit and shares a place only when score and time are identical", () => {
+    const s = G.createState("TIMEZ", G.sanitizeSettings({ mode: "nine", timer: 60 }), false, 0);
+    s.fixed = fixed.slice(0, 1).concat(fixed.slice(1));
+    G.addPlayer(s, "Ann", "a", "t", 0);
+    G.addPlayer(s, "Bea", "b", "t", 0);
+    G.startGame(s, "a", actors, seededRng(1), 0);
+    G.onDeadline(s, 75_000); // the alarm ran late: still 60 s each
+    expect([s.results[0].a.ms, s.results[0].b.ms]).toEqual([60_000, 60_000]);
+    G.advance(s, "a", 90_000);
+    G.giveUp(s, "a", 95_000);
+    G.giveUp(s, "b", 95_000);
+    expect(G.leaderboard(s).map((r) => r.rank)).toEqual([1, 1]);
+  });
+  it("course boards rank equal strokes by time; rounds with no time rank after", () => {
+    const c = { holes: fixed } as never;
+    const at = (id: string, ms?: (number | null)[]) => ({ id, playerHash: id, name: id, roomCode: "R", competitive: true, startedAt: 1, updatedAt: 2, finishedAt: 2, scores: [4, 4], statuses: [], routes: [], ms });
+    const b = courseBoard(c, [at("old"), at("slow", [60_000, 60_000]), at("fast", [30_000, 40_000]), at("same", [35_000, 35_000])] as never, "", null);
+    expect(b.ranked.map((r) => [r.name, r.rank, r.secs])).toEqual([["fast", 1, 70], ["same", 1, 70], ["slow", 3, 120], ["old", 4, null]]);
   });
 });
 

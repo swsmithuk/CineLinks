@@ -3,7 +3,7 @@
 // (Supabase); course records, round counts and personal bests come from each
 // course's own book, so guests see them too. Nothing here is made up: a board
 // with no results says so.
-import { $, resClass, api, app, esc, icon, meta, modal, navigate, segmented, bindSegmented, store, toast, topbar, toPar } from "./core.js";
+import { $, resClass, api, app, esc, icon, meta, modal, navigate, segmented, bindSegmented, store, toast, topbar, toPar, maxTime, maxTimeTag, clockTime } from "./core.js";
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { rank } from "./stats.js";
 import { shareSheet, track } from "./share.js";
@@ -109,7 +109,7 @@ export function weeklyCard({ compact = false } = {}) {
     <div class="row between"><p class="eyebrow">${icon("calendar-check")}Week ${w.week}</p>
       <span class="tag gold">${icon("timer")}<span data-ends="${weekEnds(w.week)}">${countdown(weekEnds(w.week))}</span> left</span></div>
     <div class="row wk-head"><span class="course-ico">${icon(w.icon)}</span><div class="grow"><h3>${esc(w.name)}</h3>
-      <p class="small muted">${w.holes} holes · par ${w.par}${fam ? ` · ${esc(fam.name)} theme` : ""}</p></div></div>
+      <p class="small muted">${w.holes} holes · par ${w.par}${fam ? ` · ${esc(fam.name)} theme` : ""}</p>${maxTimeTag(w.timer, w.holes)}</div></div>
     ${compact ? "" : `<p class="small muted">New holes every Monday. Your first finished round counts. The winner earns the Weekly Champion trophy.</p>`}
     <p class="small" id="wk-standing"></p>
     ${open ? `<a class="btn primary block big" href="/room/${esc(open.code)}" data-link id="wk-continue">${icon("circle-play")}Continue your round${open.game?.hole ? ` · Hole ${open.game.hole} of ${w.holes}` : ""}</a>` : ""}
@@ -223,6 +223,7 @@ function familyCard(f, isFeatured = false) {
   return `<li class="family-card${isFeatured ? " is-featured" : ""}"><a class="row fam-head" href="/c/${esc(famCode(f, sel))}" data-link data-family="${esc(f.id)}"><span class="course-ico">${icon(f.icon)}</span>
     <div class="grow"><h3>${esc(f.name)}</h3><span class="anytime">${icon("calendar-days")}${f.edition ? `${esc(f.edition.label)} edition` : "Play anytime"}</span><p class="small muted">${esc(f.description)}</p></div>${icon("chevron-right", "chev")}</a>
     <div class="fam-lens">${pills}</div>
+    <p class="fam-time">${maxTimeTag(0)}${secs ? `<span class="max-time">${icon("clock")}Competitive · ${maxTime(secs, 9)} (9) · ${maxTime(secs, 18).replace("Max ", "")} (18)</span>` : ""}</p>
     <div class="fam-stats">${stat("9")}${stat("18")}</div>
     <div class="row between fam-meta">${diffDots(f.difficulty)}<a class="small-btn ghost" href="/leaderboards?board=course&code=${esc(famCode(f, sel, true))}" data-link>${icon("list-ordered")}Leaderboard</a></div></li>`;
 }
@@ -254,7 +255,7 @@ export function leaderboardsScreen() {
     <div id="lb-filters"></div>
     <div id="lb-body"><p class="muted center">Loading…</p></div>
     ${signedIn() ? "" : `<div class="card nudge">${icon("trophy")}<span>Sign in to be ranked and to see how your friends are doing.</span><button class="small-btn primary" data-auth="create">Join</button></div>`}
-    <p class="tiny muted center lb-rules">Only verified results count. Daily and Weekly: your first round. Official Courses: each month's Competitive edition ranks your best Competitive round, one place per player; 9 and 18 holes separately. Casual rounds don't rank. Ties share a place.</p>
+    <p class="tiny muted center lb-rules">Only verified results count. Daily and Weekly: your first round. Official Courses: each month's Competitive edition ranks your best Competitive round, one place per player; 9 and 18 holes separately. Casual rounds don't rank. Equal scores are split by the faster active playing time; equal on both share a place.</p>
   </section>`;
   bindSegmented(app.querySelector(".chips-scroll"), (k, v) => {
     lb[k] = v;
@@ -406,7 +407,7 @@ function emptyText() {
 export function boardHtml(b, { xp = false, empty = "No results yet." } = {}) {
   if (!b.rows.length) return `<div class="card center empty-card">${icon("trophy")}<p class="muted">${esc(empty)}</p></div>`;
   const cell = (r) =>
-    xp ? `<b>${r.score.toLocaleString()} XP</b>` : `<b class="${resClass(r.score, r.par, r.completed)}">${toPar(r.score - r.par)}</b><small>${r.score}${r.completed ? "" : " · gave up a hole"}</small>`;
+    xp ? `<b>${r.score.toLocaleString()} XP</b>` : `<b class="${resClass(r.score, r.par, r.completed)}">${toPar(r.score - r.par)}</b><small>${r.score}${r.completed ? "" : " · gave up a hole"}${r.secs != null ? ` · <span class="play-time" title="Active playing time">${clockTime(r.secs)}</span>` : ""}</small>`;
   const row = (r) => `<li class="${r.me ? "me" : ""}"><span class="lb-rank">${r.rank}</span>
     ${r.username ? `<a class="lb-who" href="/u/${esc(r.username)}" data-link>` : `<span class="lb-who">`}<span class="pl-av sm">${icon(r.avatar || "clapperboard")}</span>
     <span class="grow"><b>${esc(nameOf(r))}${r.me ? " (you)" : ""}</b>${r.username ? `<small class="muted">@${esc(r.username)}</small>` : ""}</span>${r.username ? "</a>" : "</span>"}

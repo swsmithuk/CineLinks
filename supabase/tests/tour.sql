@@ -162,4 +162,15 @@ reset role;
 delete from auth.users where id = :D;
 select pg_temp.ok(not exists (select 1 from public.tour_entries where user_id = :D) and not exists (select 1 from public.tour_results where user_id = :D), 'deleting an account removes its Tour entries and results');
 
+-- Equal strokes: the faster verified active time takes the better position and its points; a round with no time ranks after.
+select pg_temp.event('TQTT39', 2, null, 2023, '2023-04-01', '2023-04-16');
+insert into public.tour_entries (user_id, code, room_code, entered_at) values (:A, 'TQTT39', 'QA1', '2023-04-02'), (:B, 'TQTT39', 'QB1', '2023-04-02');
+select pg_temp.game(:A, 'QA1', 'TQTT39', 40, '2023-04-03'), pg_temp.game(:B, 'QB1', 'TQTT39', 40, '2023-04-03');
+insert into public.game_holes (game_id, hole_number, start_actor, target_actor, par, strokes, status, duration_ms)
+  select id, 1, 'x', 'y', 45, 40, 'completed', 95000 from public.games where room_code = 'QB1';
+select public.tour_settle();
+select pg_temp.ok((select position = 1 and points = 200 and active_seconds = 95 from public.tour_results where code = 'TQTT39' and user_id = :B)
+  and (select position = 2 and points = 160 and active_seconds is null from public.tour_results where code = 'TQTT39' and user_id = :A),
+  'Tour: equal strokes broken by the faster time; positions, points and time stored at settlement');
+
 \echo tour: all passed

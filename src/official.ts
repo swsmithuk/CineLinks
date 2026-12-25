@@ -15,6 +15,7 @@ import seasons from "../data/featured-seasons.json";
 import type { CourseDef } from "./engine/courses";
 import type { Env } from "./env";
 import { TOUR_COURSES, tourOpen } from "./tour";
+import { RULES } from "./engine/config";
 import { currentIndex, editionCourses, editionInfo, editionOpen, nextRefresh, parseEdition } from "./editions";
 
 export type OfficialCourse = CourseDef & { category: string; official: true; family: string; week?: number };
@@ -28,7 +29,12 @@ export interface Family {
   /** The timed versions: each length its own code and leaderboard, a fixed clock a hole. */
   timed: { seconds: number; codes: { "9": string; "18": string } };
 }
-const json = data as unknown as { families: Family[]; courses: OfficialCourse[] };
+const raw = data as unknown as { families: Family[]; courses: OfficialCourse[] };
+/** Weekly Challenges run the standard clock (3 minutes a hole) from Week 2; Week 1 keeps the untimed rules it opened with. */
+export const WEEKLY_TIMED_FROM = 2;
+const withWeeklyClock = (c: OfficialCourse): OfficialCourse =>
+  c.week && c.week >= WEEKLY_TIMED_FROM ? { ...c, settings: { ...c.settings, timer: RULES.standardTimer } } : c;
+const json = { families: raw.families, courses: raw.courses.map(withWeeklyClock) };
 
 /** Official courses by code, including The 6° Tour's championship courses (src/tour.ts). */
 export const FAMILIES = json.families;
@@ -114,7 +120,7 @@ export function weeklyList(now = Date.now()) {
   const upTo = weekNumber(now) + 1;
   return json.courses
     .filter((c) => c.week && c.week <= upTo)
-    .map((c) => ({ week: c.week!, code: c.code, name: c.name, family: c.family, icon: c.icon, holes: c.holes.length, par: par(c), startsAt: weekStart(c.week!) }));
+    .map((c) => ({ week: c.week!, code: c.code, name: c.name, family: c.family, icon: c.icon, holes: c.holes.length, par: par(c), timer: c.settings.timer, startsAt: weekStart(c.week!) }));
 }
 
 const ready = new Set<string>();

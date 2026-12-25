@@ -1664,3 +1664,10 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
 /* Concealed actors (before Play): initials and dashes in the same ticket cards */
 .actor-card.concealed .name { color: var(--text-3); letter-spacing: .12em; }
 .actor-card.concealed .avatar { letter-spacing: .04em; }
+
+/* Maximum playing time: a quiet clock pill wherever a round is described. */
+.max-time { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 999px; font-size: .72rem; font-weight: 600; letter-spacing: .02em; color: var(--text-2); background: rgba(255,255,255,.04); border: 1px solid var(--line, rgba(255,255,255,.1)); white-space: nowrap; }
+.max-time .i { width: 12px; height: 12px; opacity: .8; }
+.fam-time { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
+.weekly-card .max-time, .tour-len .max-time { margin: 4px 0 2px; }
+.lb-score .play-time, .result-head .play-time { font-size: .72rem; color: var(--text-3); font-variant-numeric: tabular-nums; margin-right: 6px; }

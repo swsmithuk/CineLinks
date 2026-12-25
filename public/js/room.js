@@ -40,7 +40,12 @@ import {
   toast,
   topbar,
   toPar,
+  clockTime,
+  maxTimeTag,
+  maxTime,
+  holesOf,
 } from "./core.js";
+
 import { enterRoom, leaveRoom, messageScreen, nameOf, now, room, saveSession, send, setRoomHooks } from "./conn.js";
 import { builderActions, holeBar, isSavedRoute, loadBuild, refreshBuilder, renderBuilder, submitBar, watchMatchup } from "./builder.js";
 import { roomScorecard } from "./scorecard.js";
@@ -61,6 +66,9 @@ import {
 import { shareButtons, sharedSource, track } from "./share.js";
 import { claimResult, saveNudge, signedIn, syncGame } from "./account.js";
 import { inviteFriendsToRoom, lobbyInvites } from "./clubhouse.js";
+
+const secsOf = (r) => (typeof r.ms === "number" ? Math.round(r.ms / 1000) : null);
+const byScoreThenTime = (a, b) => a.strokes - b.strokes || (a.secs ?? Infinity) - (b.secs ?? Infinity) || 0;
 
 const isGolf = (v) => v.room.settings.mode !== "quick";
 const isDaily = (v) => Boolean(v.room.daily);
@@ -355,6 +363,7 @@ function settingsChips(s) {
     <span class="chip">${icon("sliders-horizontal")}${DIFF_LABEL[fixDiff(s.difficulty)]}</span>
     ${s.category && s.category !== "all" ? `<span class="chip">${icon("users")}${esc(categoryLabel(s.category))}</span>` : ""}
     <span class="chip">${icon("timer")}${s.timer ? timerLabel(s.timer) : "No timer"}</span>
+    <span class="chip">${icon("clock")}${maxTime(s.timer, holesOf(s))}</span>
     ${s.format === "match" && s.mode !== "quick" ? `<span class="chip">${icon("swords")}Match play</span>` : ""}</div>`;
 }
 
@@ -433,7 +442,7 @@ function lobbyScreen(v) {
   const onCourse = v.room.course;
   const settingsBlock = onCourse
     ? `<div class="card" id="lobby-course"><h3>${icon("map")} ${esc(onCourse.name)}</h3>
-        <div class="chips"><span class="chip">${icon("flag")}${MODE_LABEL[s.mode]}</span><span class="chip">${icon("timer")}${s.timer ? timerLabel(s.timer) : "No timer"}</span></div>
+        <div class="chips"><span class="chip">${icon("flag")}${MODE_LABEL[s.mode]}</span><span class="chip">${icon("timer")}${s.timer ? timerLabel(s.timer) : "No timer"}</span><span class="chip">${icon("clock")}${maxTime(s.timer, holesOf(s))}</span></div>
         <p class="muted small">Saved course ${esc(onCourse.code)}: its actors, pars, hole order and timer, exactly as published.</p></div>`
     : isHost
     ? `<details class="card settings-card" ${s.mode === "quick" ? "" : "open"}><summary><h3>Game settings</h3>${settingsChips(s)}</summary>
@@ -556,6 +565,7 @@ function heldScreen(v) {
     ${matchup("", "", v.current.par, v.current.held)}
     <div class="card center held-card">
       <p class="eyebrow">Hole ${v.current.number} of ${v.room.totalHoles} · Par ${v.current.par}</p>
+      <p>${maxTimeTag(t, v.room.totalHoles)}</p>
       <p>Both actors are revealed when you press Play, and your <b>${timerLabel(t)}</b> clock starts at once.</p>
       <p class="small muted">Each later hole is revealed, with its clock, when you press Next hole.</p>
     </div>
@@ -851,13 +861,14 @@ function routesList(v) {
   const n = v.current.number;
   const results = v.results[n] || {};
   const rows = Object.entries(results)
-    .map(([pid, r]) => ({ pid, r, strokes: r.override ?? r.strokes, ok: r.status === "completed" && r.resolution !== "rejected" }))
-    .sort((a, b) => a.strokes - b.strokes);
-  const best = Math.min(...rows.filter((x) => x.ok).map((x) => x.strokes));
+    .map(([pid, r]) => ({ pid, r, strokes: r.override ?? r.strokes, secs: secsOf(r), ok: r.status === "completed" && r.resolution !== "rejected" }))
+    .sort(byScoreThenTime);
+  // The best route: lowest score, the faster active time breaking a tie (equal on both: shared).
+  const top = rows.find((x) => x.ok);
   return rows
-    .map(({ pid, r, strokes, ok }) => {
+    .map(({ pid, r, strokes, secs, ok }) => {
       const mineRow = pid === v.you.id;
-      const winner = ok && strokes === best;
+      const winner = ok && top && strokes === top.strokes && secs === top.secs;
       const disputed = (r.disputedBy || []).length > 0;
       const iDisputed = (r.disputedBy || []).includes(v.you.id);
       const canDispute = !v.room.solo && !mineRow && r.status === "completed" && !iDisputed && r.resolution !== "rejected";
@@ -865,7 +876,7 @@ function routesList(v) {
       return `<details class="result${winner ? " winner-row" : ""}${disputed ? " flagged" : ""}" data-pid="${esc(pid)}" ${open ? "open" : ""}>
         <summary class="result-head">${avatar(nameOf(pid), "sm")}
           <span class="who">${esc(nameOf(pid))}${mineRow ? ' <span class="muted">(you)</span>' : ""}${winner && !v.room.solo ? ` <span class="best">${icon("trophy")}Best route</span>` : ""}</span>
-          <span class="label tier-${scoreTier(strokes, v.current.par, ok)}">${esc(r.label)}</span><span class="score">${strokes}</span></summary>
+          <span class="label tier-${scoreTier(strokes, v.current.par, ok)}">${esc(r.label)}</span>${!v.room.solo && secs !== null ? `<span class="play-time" title="Active playing time">${clockTime(secs)}</span>` : ""}<span class="score">${strokes}</span></summary>
         ${r.route ? routeList(v.current.start, r.route) : `<p class="muted small">${r.status === "gave-up" ? "Gave up" : "No completed route"}</p>`}
         ${r.auto ? '<p class="small muted">Submitted automatically</p>' : ""}
         ${r.resolution ? `<p class="small gold">Host ${r.resolution === "upheld" ? "upheld this route" : r.resolution === "rejected" ? "rejected this route" : "corrected this score"}</p>` : ""}

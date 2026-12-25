@@ -419,7 +419,7 @@ export function submitRoute(s: GameState, playerId: string, raw: unknown, now: n
     if (!check.complete) return fail("Your route must finish on the target actor");
     route = check.route;
   }
-  s.submissions[playerId] = resultFor(route);
+  s.submissions[playerId] = timed(s, playerId, resultFor(route), now);
   maybeCloseHole(s, now);
   return ok;
 }
@@ -427,10 +427,41 @@ export function submitRoute(s: GameState, playerId: string, raw: unknown, now: n
 export function giveUp(s: GameState, playerId: string, now: number): Outcome {
   const can = requirePlaying(s, playerId);
   if (!can.ok) return can;
-  s.submissions[playerId] = resultFor(null, { gaveUp: true });
+  s.submissions[playerId] = timed(s, playerId, resultFor(null, { gaveUp: true }), now);
   maybeCloseHole(s, now);
   return ok;
 }
+
+/** When the player's clock on the open hole started: their own start in turn-based duels. */
+function holeStart(s: GameState, playerId: string): number | null {
+  return turnBased(s) ? (s.begun?.[playerId] ?? null) : s.holeStartedAt;
+}
+
+/** A result stamped with the player's active time on the hole (never more than the time limit). */
+function timed(s: GameState, playerId: string, r: HoleResult, now: number): HoleResult {
+  const start = holeStart(s, playerId);
+  if (start === null) return r;
+  const cap = s.settings.timer > 0 ? s.settings.timer * 1000 : Infinity;
+  return { ...r, ms: Math.max(0, Math.min(now - start, cap)) };
+}
+
+/** A player's total active playing time in whole seconds, or null when any hole has no time (older rooms). */
+export function activeSeconds(s: GameState, playerId: string): number | null {
+  let ms = 0;
+  for (let i = 0; i < s.course.length; i++) {
+    const r = s.results[i]?.[playerId];
+    if (!r) continue;
+    if (typeof r.ms !== "number") return null;
+    ms += r.ms;
+  }
+  return Math.round(ms / 1000);
+}
+
+/** Score first, then the faster active time; a missing time ranks after a known one. */
+export const byScoreThenTime = (a: { strokes: number; secs: number | null }, b: { strokes: number; secs: number | null }) =>
+  a.strokes - b.strokes || (a.secs ?? Infinity) - (b.secs ?? Infinity) || 0;
+export const sameScoreAndTime = (a: { strokes: number; secs: number | null }, b: { strokes: number; secs: number | null }) =>
+  a.strokes === b.strokes && a.secs === b.secs;
 
 export function maybeCloseHole(s: GameState, now: number) {
   if (s.phase !== "playing") return;
@@ -443,10 +474,10 @@ export function maybeCloseHole(s: GameState, now: number) {
  * End the current hole. Anyone who has not submitted gets their best saved
  * route, or the incomplete penalty if they have none.
  */
-export function closeHole(s: GameState, _now: number) {
+export function closeHole(s: GameState, now: number) {
   if (s.phase !== "playing") return;
   for (const p of activePlayers(s)) {
-    if (!s.submissions[p.id]) s.submissions[p.id] = resultFor(s.drafts[p.id] ?? null, { auto: true });
+    if (!s.submissions[p.id]) s.submissions[p.id] = timed(s, p.id, resultFor(s.drafts[p.id] ?? null, { auto: true }), now);
   }
   s.results[s.holeIndex] = s.submissions;
   s.submissions = {};
@@ -511,7 +542,7 @@ export function onDeadline(s: GameState, now: number): boolean {
     for (const p of activePlayers(s)) {
       const due = personalDeadline(s, p.id);
       if (due !== null && now >= due && !s.submissions[p.id]) {
-        s.submissions[p.id] = resultFor(s.drafts[p.id] ?? null, { auto: true });
+        s.submissions[p.id] = timed(s, p.id, resultFor(s.drafts[p.id] ?? null, { auto: true }), now);
         changed = true;
       }
     }
@@ -654,6 +685,8 @@ export interface Standing {
   toPar: number;
   holes: (number | null)[];
   rank: number;
+  /** Total active playing time (s); null when unknown. The tiebreak on equal strokes. */
+  secs: number | null;
 }
 
 export function leaderboard(s: GameState): Standing[] {
@@ -668,10 +701,10 @@ export function leaderboard(s: GameState): Standing[] {
       par += h.par;
       return n;
     });
-    return { id: p.id, name: p.name, strokes, par, toPar: strokes - par, holes, rank: 0 };
+    return { id: p.id, name: p.name, strokes, par, toPar: strokes - par, holes, rank: 0, secs: activeSeconds(s, p.id) };
   });
-  rows.sort((a, b) => a.strokes - b.strokes || a.name.localeCompare(b.name));
-  rows.forEach((r, i) => (r.rank = i > 0 && r.strokes === rows[i - 1].strokes ? rows[i - 1].rank : i + 1));
+  rows.sort((a, b) => byScoreThenTime(a, b) || a.name.localeCompare(b.name));
+  rows.forEach((r, i) => (r.rank = i > 0 && sameScoreAndTime(r, rows[i - 1]) ? rows[i - 1].rank : i + 1));
   return rows;
 }
 
@@ -788,11 +821,13 @@ export function courseReport(s: GameState, playerId?: string) {
   const scores: (number | null)[] = [];
   const statuses: (HoleResult["status"] | null)[] = [];
   const routes: (Step[] | null)[] = [];
+  const ms: (number | null)[] = [];
   for (let i = 0; i < n; i++) {
     const r = s.results[i]?.[pid];
     scores.push(r ? finalStrokes(r) : null);
     statuses.push(r ? r.status : null);
     routes.push(r ? r.route : null);
+    ms.push(r && typeof r.ms === "number" ? r.ms : null);
   }
-  return { scores, statuses, routes, finished: s.phase === "finished" };
+  return { scores, statuses, routes, ms, finished: s.phase === "finished" };
 }

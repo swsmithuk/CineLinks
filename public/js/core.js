@@ -385,6 +385,24 @@ export const norm = (s) =>
     .trim();
 
 // ---------- Icons (Lucide line icons, one size and stroke everywhere) ----------
+/** The longest a round can take, from its settings: holes × the per-hole limit. */
+export function maxTime(timer, holes = 1) {
+  const secs = (Number(timer) || 0) * (Number(holes) || 1);
+  if (secs <= 0) return "No time limit";
+  const mins = secs / 60;
+  return `Max ${Number.isInteger(mins) ? mins : mins.toFixed(1)} min${mins === 1 ? "" : "s"}`;
+}
+/** Holes in a round from its settings (a Practice challenge is one hole). */
+export const holesOf = (s) => (s?.mode === "eighteen" ? 18 : s?.mode === "nine" ? 9 : 1);
+/** The maximum playing time as a subtle pill with a clock. */
+export const maxTimeTag = (timer, holes = 1) => `<span class="max-time">${icon("clock")}${maxTime(timer, holes)}</span>`;
+/** Seconds as m:ss (h:mm:ss past an hour). */
+export function clockTime(secs) {
+  const s = Math.max(0, Math.round(secs));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${r}` : `${m}:${r}`;
+}
+
 export function icon(name, cls = "") {
   return `<svg class="i ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] ?? ""}</svg>`;
 }

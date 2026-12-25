@@ -78,6 +78,8 @@ export interface Attempt {
   scores: (number | null)[];
   statuses: (HoleStatus | null)[];
   routes: (Step[] | null)[];
+  /** Server-measured active time per hole (ms); absent on rounds played before it was measured. */
+  ms?: (number | null)[];
 }
 
 export type Outcome<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -262,6 +264,8 @@ export interface BoardRow {
   holesDone: number;
   finishedAt: number | null;
   startedAt: number;
+  /** Total active playing time (s), the tiebreak on equal strokes; null when not measured. */
+  secs: number | null;
   creator: boolean;
   leader: boolean;
   you: boolean;
@@ -297,6 +301,7 @@ export function courseBoard(c: CourseDef, attempts: Attempt[], creatorHash: stri
       holesDone: done,
       finishedAt: a.finishedAt,
       startedAt: a.startedAt,
+      secs: activeSecs(a),
       creator: a.playerHash === creatorHash,
       leader: false,
       you: viewerHash !== null && a.playerHash === viewerHash,
@@ -304,8 +309,9 @@ export function courseBoard(c: CourseDef, attempts: Attempt[], creatorHash: stri
   };
   const ranked = (list: Attempt[]) => {
     const finished = list.filter((a) => a.finishedAt).map(row);
-    finished.sort((x, y) => x.strokes - y.strokes || (x.finishedAt ?? 0) - (y.finishedAt ?? 0));
-    finished.forEach((r, i) => (r.rank = i > 0 && r.strokes === finished[i - 1].strokes ? finished[i - 1].rank : i + 1));
+    // Lowest score, then the fastest active time; equal on both share a place.
+    finished.sort((x, y) => x.strokes - y.strokes || (x.secs ?? Infinity) - (y.secs ?? Infinity) || (x.finishedAt ?? 0) - (y.finishedAt ?? 0));
+    finished.forEach((r, i) => (r.rank = i > 0 && r.strokes === finished[i - 1].strokes && r.secs === finished[i - 1].secs ? finished[i - 1].rank : i + 1));
     const playing = list.filter((a) => !a.finishedAt).map(row);
     playing.sort((x, y) => y.holesDone - x.holesDone || x.toPar - y.toPar);
     return { finished, playing };
@@ -322,6 +328,19 @@ export function courseBoard(c: CourseDef, attempts: Attempt[], creatorHash: stri
 }
 
 const totalOf = (a: Attempt) => a.scores.reduce<number>((t, n) => t + (n ?? 0), 0);
+/** A round's total active time in whole seconds; null unless every played hole was timed. */
+export function activeSecs(a: Pick<Attempt, "scores" | "ms">): number | null {
+  if (!a.ms) return null;
+  let ms = 0;
+  for (let i = 0; i < a.scores.length; i++) {
+    if (a.scores[i] === null || a.scores[i] === undefined) continue;
+    const t = a.ms[i];
+    if (typeof t !== "number") return null;
+    ms += t;
+  }
+  return Math.round(ms / 1000);
+}
+const fasterOrSame = (a: Attempt, b: Attempt) => (activeSecs(a) ?? Infinity) - (activeSecs(b) ?? Infinity);
 /**
  * The attempt that counts for each player when the best round counts: their lowest
  * finished total (earliest on a tie); a player with nothing finished yet shows their
@@ -336,7 +355,7 @@ export function bestAttempts(attempts: Attempt[]): Set<string> {
       : a.finishedAt && !b.finishedAt
         ? true
         : a.finishedAt && b.finishedAt
-          ? totalOf(a) < totalOf(b) || (totalOf(a) === totalOf(b) && a.finishedAt < b.finishedAt)
+          ? totalOf(a) < totalOf(b) || (totalOf(a) === totalOf(b) && (fasterOrSame(a, b) < 0 || (fasterOrSame(a, b) === 0 && a.finishedAt < b.finishedAt)))
           : !a.finishedAt && !b.finishedAt && a.startedAt > b.startedAt;
     if (better) pick.set(a.playerHash, a);
   }
