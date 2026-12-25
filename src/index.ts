@@ -239,14 +239,30 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     if (!Number.isInteger(number) || number < 1 || number > today)
       return json({ error: number > today ? `Daily #${number} hasn't happened yet. Today is #${today}.` : "Daily Challenges are numbered from #1." }, 404);
     const hole = dailyHole(ACTORS, number);
-    // Today's actors stay on the server until Play: only their initials are sent. A finished Daily is practice.
-    const actors = number === today
-      ? { initials: { start: initialsOf(hole.start), target: initialsOf(hole.target) } }
-      : { start: hole.start, target: hole.target };
+    if (number !== today)
+      return json({ number, today, par: hole.par, start: hole.start, target: hole.target, nextAt: nextDailyAt(now), timer: dailyTimer(number) }, 200, { "cache-control": "public, max-age=60" });
+    // Today's actors stay on the server until the player starts: only initials are sent. A player who
+    // has started (this device or account opened today's Daily room) sees the names on any device,
+    // and a signed-in player's verified result comes back with them, so a finished Daily stays revealed.
+    const account = await accountOf(env, req);
+    const keys = [`d:${await playerHash(req)}`, ...(account ? [`u:${account}`] : [])];
+    const slots = env.COURSES.get(env.COURSES.idFromName(`daily-slots:${number}`));
+    const { slot } = (await (await slots.fetch("https://course/slot", { method: "POST", body: JSON.stringify({ keys }) })).json().catch(() => ({ slot: null }))) as {
+      slot: { code: string } | null;
+    };
+    const [mine] = account
+      ? await select<{ strokes: number; par: number; completed: boolean }>(env, "daily_results", `select=strokes,par,completed&user_id=eq.${account}&daily_number=eq.${number}&verification=eq.server`).catch(() => [])
+      : [];
+    const started = Boolean(slot || mine);
     return json(
-      { number, today, par: hole.par, ...actors, nextAt: nextDailyAt(now), timer: dailyTimer(number) },
+      {
+        number, today, par: hole.par, nextAt: nextDailyAt(now), timer: dailyTimer(number),
+        ...(started ? { start: hole.start, target: hole.target, started: true } : { initials: { start: initialsOf(hole.start), target: initialsOf(hole.target) } }),
+        ...(slot ? { room: slot.code } : {}),
+        ...(mine ? { mine: { strokes: mine.strokes, par: mine.par, completed: mine.completed } } : {}),
+      },
       200,
-      { "cache-control": "public, max-age=60" },
+      { "cache-control": "private, no-store" },
     );
   }
 

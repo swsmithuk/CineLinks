@@ -1781,3 +1781,20 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
   .st-tile, .st-board { transition: none; }
   .st-board.celebrate, .st-board.celebrate::after, .st-reveal, .st-tile.st-nope { animation: none; }
 }
+
+/* ---------- Daily bonus (on the Daily Challenge page) and the Home card's two indicators ---------- */
+.dt-parts { display: flex; gap: 10px; margin-top: 6px; }
+.dt-part { display: inline-flex; align-items: center; gap: 4px; font-size: .74rem; color: var(--text-3); }
+.dt-part .i { width: 14px; height: 14px; }
+.dt-part.done { color: var(--mint); }
+#dp-bonus.done { color: var(--gold-hi); }
+.daily-bonus { margin: 22px 0 8px; padding-top: 16px; border-top: 1px solid var(--gold-line); }
+.bonus-head h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; color: var(--brand-gold); font-size: 1.2rem; }
+.bonus-head h2 .i { width: 20px; height: 20px; }
+.bonus-head p { margin: 0 0 12px; }
+.bonus-game .st-head h3 { margin: 0 0 4px; }
+.bonus-invite { display: flex; align-items: center; gap: 12px; border: 1px solid var(--gold-line); color: inherit; text-decoration: none; }
+.bonus-invite > .i:first-child { width: 22px; height: 22px; color: var(--gold-hi); flex: none; }
+.bonus-invite span { flex: 1; display: flex; flex-direction: column; }
+.bonus-invite small { color: var(--text-3); }
+.bonus-invite-btn { border-color: var(--gold-line); color: var(--gold-hi); }

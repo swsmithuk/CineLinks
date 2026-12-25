@@ -2185,10 +2185,10 @@ async function competition() {
   // A guest finds both from Home, sees every championship in both lengths, and can open the rankings.
   const guest = await player("Guest");
   await guest.page.goto(BASE + "/");
-  // The Weekly Challenge sits under the Daily Challenge and its Daily Screen Test bonus.
+  // The Weekly Challenge sits right under the Daily Challenge.
   // Title and competition name on separate lines; week, length and time left kept.
   assert.match(await text(guest, "#weekly-tile"), new RegExp(`Week ${week.week}[\\s\\S]*left[\\s\\S]*Weekly Challenge\\n${week.name.replace(/^Weekly Challenge:\s*/i, "")}\\n${week.holes} holes`, "i"));
-  assert.deepEqual(await guest.page.$eval("#daily-tile", (d) => [d.nextElementSibling?.id, d.nextElementSibling?.nextElementSibling?.id]), ["st-tile", "weekly-tile"]);
+  assert.equal(await guest.page.$eval("#daily-tile", (d) => d.nextElementSibling?.id), "weekly-tile");
   await guest.page.click("#official-link");
   await guest.page.waitForSelector(".family-card");
   assert.equal(await count(guest, ".family-card"), 12);
@@ -2882,13 +2882,18 @@ async function screenTest() {
   const ans = await stAnswer();
   const g = await player("ST");
   await g.page.goto(BASE + "/");
-  await g.page.waitForSelector("#st-tile");
-  assert.equal(await g.page.$eval("#daily-tile", (d) => d.nextElementSibling?.id), "st-tile", "the card sits right below the Daily Challenge");
-  assert.equal(await g.page.getAttribute("#st-tile", "href"), "/screen-test");
-  await g.page.goto(BASE + "/screen-test");
-  await g.page.waitForSelector(".st-board.ready");
+  // No separate card: the Daily Challenge card shows the challenge and the bonus separately.
+  await g.page.waitForSelector("#daily-tile #dp-bonus");
+  assert.equal(await count(g, "#st-tile"), 0);
+  assert.match(await text(g, "#daily-parts"), /Challenge[\s\S]*Bonus/);
+  assert.equal(await count(g, "#dp-main.done, #dp-bonus.done"), 0);
+  // The Screen Test is the Daily bonus on the Daily Challenge page, playable before the challenge.
+  await g.page.goto(BASE + "/daily");
+  await g.page.waitForSelector("#bonus .st-board.ready");
+  assert.match(await text(g, "#bonus .bonus-head"), /Daily bonus[\s\S]*only the Daily Challenge counts for your streak/);
+  assert.equal(await count(g, "#play-daily"), 1, "the main challenge is still to play, independently");
   assert.equal(await count(g, ".st-tile"), 25);
-  assert.match(await text(g, ".st-head h2"), new RegExp(`The Daily Screen Test\\s*#${ans.n}`));
+  assert.match(await text(g, ".st-head h3"), new RegExp(`The Screen Test\\s*#${ans.n}`));
   assert.equal(await stMoves(g), 0);
   const bw = await g.page.$eval("#st-board", (b) => b.getBoundingClientRect().width);
   assert.ok(bw >= 380, `the board fills the phone width (${bw}px)`);
@@ -2921,7 +2926,7 @@ async function screenTest() {
   assert.equal(await stMoves(g), 3, "a long drag snaps the tile into the gap");
   made += "D";
   // Touch drag (real touch events): the tile left of the gap (now at 13: tile 12) slides right, and the page doesn't scroll.
-  await g.page.evaluate(() => window.scrollTo(0, 120));
+  await g.page.evaluate(() => document.querySelector(".st-board").scrollIntoView({ block: "center" }));
   const y0 = await g.page.evaluate(() => scrollY);
   const t12 = await (await tileAt(g, 12)).asElement().boundingBox();
   const cdp = await g.ctx.newCDPSession(g.page);
@@ -2962,8 +2967,13 @@ async function screenTest() {
   assert.ok(!shared.includes(ans.answer) && !shared.includes(ans.answer.split(" ").pop()), "the share never names the star");
   step("solving restores the full photo; the star is named only after a guess; the share keeps it secret");
   await g.page.goto(BASE + "/");
-  await g.page.waitForFunction(() => /Solved in/.test(document.querySelector("#st-sub")?.textContent || ""));
-  step("Home shows today's Screen Test as solved");
+  await g.page.waitForSelector("#dp-bonus.done");
+  assert.equal(await count(g, "#dp-main.done"), 0, "the challenge is still to play");
+  assert.ok(!/streak/.test(await text(g, "#daily-sub")), "the bonus doesn't start a Daily streak");
+  // Old /screen-test links open the Daily page at the bonus.
+  await g.page.goto(BASE + "/screen-test");
+  await g.page.waitForSelector("#bonus .st-reveal");
+  step("Home shows the bonus solved and the challenge still to play; the bonus never counts for the streak");
   await g.ctx.close();
 }
 
@@ -3012,7 +3022,7 @@ async function screenTestAccount() {
   await a.page.waitForSelector(".st-reveal .st-name");
   assert.equal(await text(a, ".st-name"), ans.answer);
   await a.page.goto(BASE + "/");
-  await a.page.waitForFunction(() => /\+15 PP earned/.test(document.querySelector("#st-sub")?.textContent || ""));
+  await a.page.waitForSelector("#dp-bonus.done");
   await a.page.goto(BASE + "/points");
   await a.page.waitForSelector("#pp-list li");
   assert.match(await text(a, "#pp-list"), /Daily Screen Test solved[\s\S]*Screen Test star named first time|Screen Test star named first time[\s\S]*Daily Screen Test solved/);
@@ -3022,6 +3032,65 @@ async function screenTestAccount() {
   step("the other device, Home, points history and profile all show the result");
   await a.ctx.close();
   await b.ctx.close();
+}
+
+async function dailyReveal() {
+  const mt = async (p) => (await text(p, ".matchup")).replace(/\s+/g, " ");
+  console.log("Daily Challenge actors: hidden until started, then revealed for good on every device");
+  const id = Math.random().toString(36).slice(2, 7);
+  const a = await player("DRa");
+  await signUp(a, `dr_${id}@example.com`, `dr_${id}`);
+  await a.page.goto(BASE + "/daily");
+  await a.page.waitForSelector("#play-daily");
+  const hidden = await mt(a);
+  await a.page.click("#play-daily");
+  await a.page.waitForSelector("#d-movie");
+  const names = [await start(a), await target(a)];
+  for (const n of names) assert.ok(!hidden.includes(n), "before starting, only initials and dashes");
+  await submitRoute(a, 4);
+  await a.page.waitForSelector("[data-act=shareDaily]");
+  await a.page.waitForSelector("#bonus-invite .bonus-invite");
+  assert.match(await text(a, "#bonus-invite"), /Now try the Daily bonus[\s\S]*Screen Test/);
+  step("before starting: initials only; after the challenge, an invitation to the Daily bonus");
+  await a.page.goto(BASE + "/daily");
+  await a.page.waitForSelector(".big-score");
+  for (const n of names) assert.ok((await mt(a)).includes(n), `${n} stays revealed`);
+  await a.page.reload();
+  await a.page.waitForSelector(".big-score");
+  for (const n of names) assert.ok((await mt(a)).includes(n), "still revealed after a refresh");
+  assert.match(await text(a, "#bonus-invite"), /Now try the Daily bonus/);
+  // Another device, signed in: the verified result brings back the names, the score and the Home indicator.
+  const b = await player("DRb");
+  await signInAs(b, `dr_${id}@example.com`, `dr_${id}`);
+  await b.page.goto(BASE + "/daily");
+  await b.page.waitForSelector(".big-score");
+  assert.equal(await text(b, ".big-score"), "4");
+  for (const n of names) assert.ok((await mt(b)).includes(n), "revealed on another device");
+  assert.equal(await count(b, "#play-daily"), 0);
+  await b.page.goto(BASE + "/");
+  await b.page.waitForSelector("#dp-main.done");
+  step("after finishing: names and photos stay, after refreshing and on another signed-in device, from the verified result");
+  // A player who has started but not finished sees the names on another device and can continue.
+  const c = await player("DRc");
+  await signUp(c, `drc_${id}@example.com`, `drc_${id}`);
+  await c.page.goto(BASE + "/daily");
+  await c.page.waitForSelector("#play-daily");
+  for (const n of names) assert.ok(!(await mt(c)).includes(n), "players who haven't started still see initials");
+  await c.page.click("#play-daily");
+  await c.page.waitForSelector("#d-movie");
+  const d = await player("DRd");
+  await signInAs(d, `drc_${id}@example.com`, `drc_${id}`);
+  await d.page.goto(BASE + "/daily");
+  await d.page.waitForSelector("#play-daily");
+  assert.match(await text(d, "#play-daily"), /Continue today's challenge/);
+  for (const n of names) assert.ok((await mt(d)).includes(n), "started: revealed on another device");
+  // And the guest who never started still sees only initials (the response is per player, never cached).
+  const e = await player("DRe");
+  await e.page.goto(BASE + "/daily");
+  await e.page.waitForSelector("#play-daily");
+  for (const n of names) assert.ok(!(await mt(e)).includes(n), "a new player still sees initials");
+  step("started players see names anywhere and can continue; players who haven't started stay concealed");
+  for (const p of [a, b, c, d, e]) await p.ctx.close();
 }
 
 const only = process.env.ONLY?.split(",");
@@ -3151,7 +3220,7 @@ async function heldHole() {
 
 const suites = {
   onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, heldHole, publicCourses, daily, screenTest, sharing, layouts, legal,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression, handicap, screenTestAccount } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression, handicap, screenTestAccount, dailyReveal } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

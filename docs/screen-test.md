@@ -2,7 +2,14 @@
 
 A daily bonus mini-game: a 5 × 5 sliding puzzle of a mystery actor's photo (24 tiles and a gap).
 Slide the tiles back into place, then name the star from four choices. No time limit; elapsed time
-and moves are shown. Route: `/screen-test`; a compact card sits right below the Daily Challenge on Home.
+and moves are shown. It is played in the **Daily bonus** section of the Daily Challenge page
+(`/daily#bonus`; old `/screen-test` links open it), before or after the main challenge, in either order.
+The Home Daily Challenge card shows two indicators, Challenge and Bonus; after the main challenge the
+player is invited to the bonus if it isn't done. Only the main challenge counts for the Daily streak.
+
+The Daily bonus is a list (`DAILY_BONUS` in `public/js/home.js`): each mini-game gives a `mount(el)`
+for its section and a `status()` (`{ solved, points }`) for the Home indicator and invitations, so
+more daily mini-games can be added there.
 
 ## Daily puzzle
 

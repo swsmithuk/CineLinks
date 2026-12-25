@@ -65,6 +65,7 @@ import {
 } from "./social.js";
 import { shareButtons, sharedSource, track } from "./share.js";
 import { claimResult, saveNudge, signedIn, syncGame } from "./account.js";
+import { bonusInvite } from "./home.js";
 import { netRound, roundPoints } from "./progress.js";
 import { inviteFriendsToRoom, lobbyInvites } from "./clubhouse.js";
 
@@ -1202,12 +1203,14 @@ function dailyResultScreen(v) {
       <p class="small muted">Your share shows your score, not your route.</p>
       <p class="next-daily">Next challenge in <b id="daily-count">–</b></p>
     </div>
+    <div id="bonus-invite"></div>
     ${saveNudge("Keep your streak safe on every device with a free account.")}
     ${recorded ? '<div id="pp-round"></div>' : ""}
     ${benchmarks(v, v.current.number)}
     <div class="card"><h3>Your route</h3>${mineToday.route ? routeList(v.current.start, mineToday.route) : '<p class="muted">No route this time.</p>'}</div>
   </section>`;
   if (recorded) roundPoints(v.room.code, recorded);
+  bonusInvite($("#bonus-invite"), true);
   clearInterval(dailyTick);
   const tick = () => {
     const el = $("#daily-count");

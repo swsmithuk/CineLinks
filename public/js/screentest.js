@@ -3,7 +3,7 @@
 // Player Points live on the server (src/screentest.ts, Supabase); this file draws and plays it.
 // Tiles are numbered 0–24 in solved order; 24 is the empty square. Moves are the directions tiles
 // slide (U, D, L, R), saved as one string so a round can be replayed on any device.
-import { $, api, app, clockTime, esc, icon, store, toast, topbar } from "./core.js";
+import { $, api, clockTime, esc, icon, store, toast } from "./core.js";
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { shareSheet, track } from "./share.js";
 
@@ -45,29 +45,16 @@ async function puzzle() {
   return today;
 }
 
-// ---------- Home card ----------
-export async function screenTestTile() {
-  const sub = $("#st-sub"), go = $("#st-go"), tile = $("#st-tile");
-  if (!sub) return;
-  try {
-    const d = await puzzle();
-    let s = store.get(key(d.number), null);
-    if (accountsEnabled() && signedIn()) {
-      const r = await rpcCall("st_me", { p_number: d.number }).catch(() => null);
-      if (r && (r.solved || r.progress)) s = { ...(s ?? {}), moves: r.progress || s?.moves || "", solved: r.solved, named: r.named, earned: r.earned, result: r.solved ? { moves: r.moves, ms: r.ms } : s?.result };
-    }
-    const pts = d.points.solve + d.points.identify;
-    if (s?.solved) {
-      tile.classList.add("done");
-      sub.textContent = `Solved in ${fmt(s.result?.ms)} · ${s.result?.moves ?? "–"} moves${signedIn() ? ` · +${s.earned ?? 0} PP earned` : ""}`;
-      go.textContent = s.named ? "View" : "Name the star";
-    } else if (s?.moves) {
-      sub.textContent = `In progress · ${s.moves.length} moves${signedIn() ? ` · +${pts} PP available` : ""}`;
-      go.textContent = "Continue";
-    } else sub.textContent = signedIn() ? `Slide the tiles, name the star · +${pts} PP available` : "Slide the tiles, name the star";
-  } catch {
-    /* the card keeps its default text */
+// ---------- Status (the Home Daily card and the Daily page) ----------
+/** Today's Screen Test for this player: solved, in progress or not started (this device, or the account's latest). */
+export async function screenTestStatus() {
+  const d = await puzzle();
+  let s = store.get(key(d.number), null);
+  if (accountsEnabled() && signedIn()) {
+    const r = await rpcCall("st_me", { p_number: d.number }).catch(() => null);
+    if (r && (r.solved || r.progress)) s = { ...(s ?? {}), moves: r.progress || s?.moves || "", solved: r.solved, named: r.named || s?.named, earned: r.earned, result: r.solved ? { moves: r.moves, ms: r.ms } : s?.result };
   }
+  return { number: d.number, points: d.points.solve + d.points.identify, solved: !!s?.solved, named: !!s?.named, moves: s?.moves?.length ?? 0, earned: s?.earned ?? 0, result: s?.result ?? null };
 }
 
 // ---------- Profile record ----------
@@ -86,14 +73,15 @@ const recordHtml = (s) => `<div class="stats">
   <div class="stat"><b>${s.identified}</b><span>Named first time</span></div></div>`;
 
 // ---------- The puzzle ----------
-export async function screenTestScreen() {
-  app.innerHTML = `<section class="screen st-screen">${topbar({ center: '<span class="tb-title">Daily Screen Test</span>' })}
-    <div class="loading"><span class="spinner" aria-hidden="true"></span>Loading today's Screen Test…</div></section>`;
+/** The puzzle, played inside the Daily Challenge page's Daily bonus section (root). */
+export async function mountScreenTest(root) {
+  if (!root) return;
+  root.innerHTML = `<div class="loading"><span class="spinner" aria-hidden="true"></span>Loading today's Screen Test…</div>`;
   let d;
   try {
     d = await puzzle();
   } catch {
-    $(".st-screen .loading").outerHTML = `<p class="notice">Today's Screen Test couldn't be loaded. Please try again.</p>`;
+    root.innerHTML = `<p class="notice">Today's Screen Test couldn't be loaded. Please try again.</p>`;
     return;
   }
   const img = new Image();
@@ -115,8 +103,9 @@ export async function screenTestScreen() {
   const st = { d, board, moves: s.moves || "", ms: s.ms || 0, t0: null, done: solved(board) && !!s.moves, s, server };
   const pts = d.points.solve + d.points.identify;
 
-  $(".st-screen").innerHTML = `${topbar({ center: '<span class="tb-title">Daily Screen Test</span>' })}
-    <div class="st-head"><h2>The Daily Screen Test <span class="st-num">#${d.number}</span></h2>
+  if (!root.isConnected) return;
+  root.classList.add("st-screen");
+  root.innerHTML = `<div class="st-head"><h3>The Screen Test <span class="st-num">#${d.number}</span></h3>
       <p class="muted small">Slide the tiles to restore today's mystery star, then name them. No clock to beat.</p></div>
     <div class="st-bar" aria-live="off"><span>${icon("timer")}<b id="st-time">${fmt(st.ms)}</b></span><span>${icon("move")}<b id="st-moves">${st.moves.length}</b> moves</span>
       <span class="st-pts">${me ? `+${d.points.solve} PP · +${d.points.identify} naming` : `<a href="/profile" data-link>Sign in</a> for +${pts} PP`}</span></div>
@@ -281,7 +270,7 @@ export async function screenTestScreen() {
       shareSheet({
         title: "Share your Screen Test",
         text: `🎬 The Daily Screen Test #${d.number}\n🧩 Solved in ${fmt(r.ms)} · ${r.moves} moves\n${st.s.identified ? "⭐ Named the star first time" : "🎞️ Mystery star found"}`,
-        url: `${location.origin}/screen-test`,
+        url: `${location.origin}/daily#bonus`,
         note: "Shows your time and moves, never the star.",
       });
     });
@@ -324,5 +313,5 @@ export async function screenTestScreen() {
       if (r?.name) (st.s.name = r.name), (st.s.credit = r.credit), store.set(key(d.number), st.s);
     }
     after();
-  } else el.focus({ preventScroll: true });
+  }
 }
