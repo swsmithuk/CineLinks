@@ -2554,6 +2554,13 @@ async function tourEnter(p, len) {
   const note = await text(p, ".tour-confirm");
   await p.page.click("#tour-go");
   await topbarHas(p, /Hole 1\b/);
+  // Timed: hole 1 waits for Play, which reveals the actors and starts the clock.
+  await p.page.waitForSelector("#play-hole, #d-movie, .holebar");
+  if (await p.page.$("#play-hole")) {
+    assert.match(await text(p, ".held-card"), /3 min clock/);
+    await p.page.click("#play-hole");
+    await p.page.waitForSelector("#d-movie, .holebar");
+  }
   return note;
 }
 async function tour() {
@@ -2570,7 +2577,7 @@ async function tour() {
     // Daily, Weekly, then the Tour, then the game cards.
     assert.deepEqual(await g.page.$$eval("#daily-tile, #weekly-tile, #tour-card", (els) => els.map((x) => x.id)), ["daily-tile", "weekly-tile", "tour-card"]);
     assert.equal(await g.page.$eval("#weekly-tile", (x) => x.nextElementSibling?.id), "tour-card");
-    assert.match(await text(g, "#tour-card"), new RegExp(`The 6° Tour[\\s\\S]*${e.name}[\\s\\S]*9 or 18 holes[\\s\\S]*${e.timer}s a hole[\\s\\S]*left[\\s\\S]*Enter Championship[\\s\\S]*View Tour`, "i"));
+    assert.match(await text(g, "#tour-card"), new RegExp(`The 6° Tour[\\s\\S]*${e.name}[\\s\\S]*9 or 18 holes[\\s\\S]*${e.timer % 60 ? `${e.timer}s` : `${e.timer / 60} min`} a hole[\\s\\S]*left[\\s\\S]*Enter Championship[\\s\\S]*View Tour`, "i"));
     for (const tab of ["live", "calendar", "standings", "history"]) {
       await g.page.goto(BASE + "/tour" + (tab === "live" ? "" : `?tab=${tab}`));
       await g.page.waitForFunction(() => !/Loading…/.test(document.querySelector("#tour-body")?.innerText ?? "Loading…"));

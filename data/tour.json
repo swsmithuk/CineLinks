@@ -28,7 +28,7 @@
    "detail": "The very first championship on The 6° Tour: actors from Christmas films, to see out 2026 before the first full season begins.",
    "theme": "Actors in Christmas films",
    "difficulty": "easy",
-   "timer": 90,
+   "timer": 180,
    "icon": "gift",
    "startsAt": 1797811200000,
    "endsAt": 1798761600000,
@@ -2373,7 +2373,7 @@
    "createdAt": 1797811200000,
    "settings": {
     "holes": 9,
-    "timer": 90,
+    "timer": 180,
     "difficulty": "easy"
    },
    "holes": [
@@ -2449,7 +2449,7 @@
    "createdAt": 1797811200000,
    "settings": {
     "holes": 18,
-    "timer": 90,
+    "timer": 180,
     "difficulty": "easy"
    },
    "holes": [

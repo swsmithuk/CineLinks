@@ -124,11 +124,13 @@ describe("Tour lifetime", () => {
 });
 
 describe("standard timing", () => {
-  it("is 3 minutes a hole for every Tour championship not yet started; the live one keeps its clock", async () => {
+  it("is 3 minutes a hole for every Tour championship (the Festive Opener moved from 90 seconds while live)", async () => {
     const tour = (await import("../data/tour.json")).default as { editions: { startsAt: number; timer: number; name: string }[] };
     const NOW = Date.UTC(2026, 11, 24);
-    for (const e of tour.editions) if (e.startsAt > NOW) expect(e.timer, e.name).toBe(180);
-    expect(tour.editions.find((e) => e.name === "The Festive Opener")?.timer).toBe(90);
+    for (const e of tour.editions) expect(e.timer, e.name).toBe(180);
+    const t = (await import("../data/tour.json")).default as { courses: { code: string; settings: { timer: number } }[] };
+    for (const c of t.courses.filter((c) => c.code.startsWith("T6FSV"))) expect(c.settings.timer, c.code).toBe(180);
+    void NOW;
   });
   it("times Weekly Challenges from week 2 at 3 minutes a hole; week 1 stays untimed", async () => {
     const o = (await import("../data/official-courses.json")).default as { courses: { week?: number; settings: { timer: number } }[] };

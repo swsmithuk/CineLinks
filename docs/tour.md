@@ -26,7 +26,7 @@ The festive bridge, *The Festive Opener* (21–31 December 2026), opens the Tour
 
 ## Rules
 
-- **Timed.** Every hole is timed. The standard clock is 120 seconds a hole for every championship from 2027 (The Festive Opener, already live, keeps its 90 seconds). A started championship never changes its clock. The clock, difficulty and par are shown before entry.
+- **Timed.** Every hole is timed. The standard clock is 120 seconds a hole for every championship from 2027 (The Festive Opener 2026 was set to 90 seconds, an unsupported clock that left its early rounds untimed, and moved to 3 minutes while live, on request). A started championship otherwise keeps its clock. The clock, difficulty and par are shown before entry.
 - **How the clock works.** The server holds the clock: a Durable Object alarm with a deadline. Reloading, closing the app or changing device doesn't stop it. A player can resume an unfinished round on any device signed in to the same account.
 - **Timeouts.** When the clock runs out, the player's best saved route counts. Without one, the hole takes the incomplete penalty (11 strokes).
 - **One ranked round per length.** For each length, the first round a signed-in player starts (9 or 18 holes, while the championship is live) is their only ranked round. To count, it must be:
