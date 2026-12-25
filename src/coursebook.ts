@@ -53,8 +53,24 @@ export class CourseBook extends DurableObject<Env> {
         return this.visibility(body);
       case "/def":
         return this.def();
+      case "/slot":
+        return this.slot(body);
     }
     return json({ error: "Not found" }, 404);
+  }
+
+  /**
+   * A Daily's room for each player (an instance per Daily, never a course): the first room a device
+   * or account opened. Asked with `keys`; `claim` stores a new room for every key not yet taken.
+   */
+  private async slot(body: Record<string, unknown>) {
+    const keys = (Array.isArray(body.keys) ? body.keys : []).map(String).filter((k) => /^[du]:[0-9a-f-]{36,64}$/.test(k)).slice(0, 2);
+    for (const k of keys) {
+      const hit = await this.ctx.storage.get<Record<string, unknown>>("slot:" + k);
+      if (hit) return json({ slot: hit });
+    }
+    if (body.claim && typeof body.claim === "object") for (const k of keys) await this.ctx.storage.put("slot:" + k, body.claim);
+    return json({ slot: null });
   }
 
   private course() {

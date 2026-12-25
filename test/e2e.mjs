@@ -455,7 +455,8 @@ async function multiplayer() {
   await host.page.click("[data-act=endHole]");
   await host.page.click("#m-ok");
   await host.page.waitForSelector(".result-hero");
-  assert.match(await text(host, ".result:has-text('Cal')"), /11/);
+  // Whole-word match: an actor such as Pedro Pascal must not count as Cal.
+  assert.match(await host.page.locator(".result").filter({ hasText: /\bCal\b/ }).first().innerText(), /11/);
   step("untimed hole waited for disconnected Cal until the host ended it; Cal took the penalty");
 
   await host.page.click("[data-act=advance]");
@@ -825,10 +826,19 @@ async function continueGames() {
 
 // ---------- 9. Course Challenge (asynchronous) ----------
 /** Play a whole solo course attempt: strokes[i] for hole i+1 (0 = give up). */
+/** A timed course round holds hole 1 behind Play (initials only, no clock): press it. */
+async function teeOff(p) {
+  await p.page.waitForSelector("#d-movie, #play-hole");
+  if (await p.page.$("#play-hole")) {
+    await p.page.click("#play-hole");
+    await p.page.waitForSelector("#d-movie");
+  }
+}
+
 async function playCourse(p, strokes, first = 1) {
   for (let h = 0; h < strokes.length; h++) {
     await topbarHas(p, new RegExp(`Hole ${h + first}\\b`));
-    await p.page.waitForSelector("#d-movie");
+    await teeOff(p);
     if (strokes[h]) await submitRoute(p, strokes[h]);
     else {
       await p.page.click("[data-act=giveUp]");
@@ -1057,13 +1067,34 @@ async function daily() {
   console.log("Daily Challenge");
   const p = await player("D");
   const api = await (await fetch(BASE + "/api/daily")).json();
+  // Today's actors never leave the server before Play: initials only, and a five-minute clock from Daily #26.
+  assert.equal(api.start, undefined);
+  assert.equal(api.target, undefined);
+  assert.match(api.initials.start, /^[A-Z0-9?]{1,2}$/);
+  assert.equal(api.timer, api.number >= 26 ? 300 : 180);
   await p.page.goto(BASE + "/daily");
   await p.page.waitForSelector("#play-daily");
-  assert.equal(await start(p), api.start);
-  assert.equal(await target(p), api.target);
+  assert.equal(await count(p, ".matchup.concealed .actor-card.concealed"), 2);
+  assert.equal(await text(p, ".actor-card.start .avatar"), api.initials.start);
+  assert.equal(await text(p, ".actor-card.target .avatar"), api.initials.target);
+  assert.match(await text(p, ".actor-card.start .name"), /^[—\s]+$/);
+  assert.equal(await count(p, ".matchup img"), 0, "no photographs before Play");
+  const cardBox = await p.page.$eval(".actor-card.start", (e) => e.getBoundingClientRect().height);
   await p.page.click("#play-daily");
   await p.page.waitForSelector("#d-movie");
   await topbarHas(p, new RegExp(`Daily #${api.number}`));
+  const named = await start(p);
+  assert.ok(named.length > 2 && !/—/.test(named), "revealed on Play");
+  assert.equal(await p.page.$eval(".actor-card.start", (e) => e.getBoundingClientRect().height), cardBox, "cards keep their size on reveal");
+  // Opening today's Daily again (refresh, a new tab, Play again) returns the same room on the same clock.
+  const code = p.page.url().split("/").pop();
+  const again = await inPage(p, async () => (await import("/js/core.js")).api("/api/rooms", { daily: true, name: "D" }));
+  assert.equal(again.code, code);
+  assert.equal(again.resumed, true);
+  await p.page.reload();
+  await p.page.waitForSelector("#d-movie");
+  assert.equal(await start(p), named);
+  step("Daily: initials and dashes before Play; Play reveals both with the clock; reopening keeps the same room and clock");
   await submitRoute(p, 3);
   await p.page.waitForSelector("[data-act=shareDaily]");
   await p.page.click("[data-act=shareDaily]");
@@ -1080,6 +1111,10 @@ async function daily() {
   await p.page.goto(BASE + "/daily");
   await p.page.waitForSelector("#share-daily");
   assert.equal(await count(p, "#play-daily"), 0, "one attempt per day");
+  const replay = await inPage(p, async () => (await import("/js/core.js")).api("/api/rooms", { daily: true, name: "D" }));
+  assert.equal(replay.practice, true, "a Daily room after the first one is practice");
+  assert.notEqual(replay.code, code);
+  assert.equal(await count(p, ".matchup.concealed"), 0, "after playing, the Daily page names the actors");
   assert.match(await p.page.innerText("body"), /1\s*day streak/i);
   await shot(p, "41-daily-done", false);
   await p.page.goto(BASE + "/");
@@ -2788,8 +2823,57 @@ async function courseRecords() {
   step("Your round: segmented bar, counts and percentages, strokes chart, best hole");
 }
 
+// Timed course rounds: hole 1 held behind Play; later targets hidden until Next hole; clocks never reset.
+async function heldHole() {
+  console.log("Timed course: actors and clock revealed together on Play");
+  const p = await player("Hal");
+  await p.page.goto(BASE + "/");
+  const code = await inPage(p, async () => {
+    const { api } = await import("/js/core.js");
+    const list = Array.from({ length: 9 }, (_, i) => ({ target: `Course Star ${i + 1}`, par: 4 }));
+    return (await api("/api/courses", { kind: "custom", creator: "Hal", name: "Clock Test", holes: 9, timer: 180, start: "Tom Hanks", holeList: list, visibility: "private" })).code;
+  });
+  await startCourse(p, code);
+  await p.page.waitForSelector("#play-hole");
+  assert.equal(await count(p, ".matchup.concealed"), 1);
+  assert.equal(await text(p, ".actor-card.start .avatar"), "TH");
+  assert.equal(await text(p, ".actor-card.target .avatar"), "C1");
+  const body = await p.page.innerText("body");
+  assert.ok(!/Tom Hanks|Course Star/.test(body), "no names before Play");
+  assert.equal(await count(p, "[data-timer]"), 0, "no clock before Play");
+  await shot(p, "95-held-hole", false);
+  await p.page.reload(); // waiting survives a refresh: still held, still no clock
+  await p.page.waitForSelector("#play-hole");
+  const box = await p.page.$eval(".actor-card.start", (e) => e.getBoundingClientRect().height);
+  await p.page.click("#play-hole");
+  await p.page.waitForSelector("#d-movie");
+  assert.equal(await start(p), "Tom Hanks");
+  assert.equal(await p.page.$eval(".actor-card.start", (e) => e.getBoundingClientRect().height), box, "no layout shift on reveal");
+  const secs = async () => {
+    await p.page.waitForFunction(() => /\d+:\d\d/.test(document.querySelector("[data-timer]")?.textContent || ""));
+    const [m, s2] = (await text(p, "[data-timer]")).match(/(\d+):(\d\d)/).slice(1).map(Number);
+    return m * 60 + s2;
+  };
+  const first = await secs();
+  assert.ok(first <= 180 && first >= 170, `clock started at 3:00 (${first}s)`);
+  await p.page.waitForTimeout(2500);
+  await p.page.reload(); // a refresh never restarts the clock
+  await p.page.waitForSelector("#d-movie");
+  assert.ok((await secs()) <= first - 2, "the clock kept running through the refresh");
+  step("hole 1: initials and dashes, no clock, through a refresh; Play reveals both and starts 3:00; refresh keeps the clock");
+  await submitRoute(p, 2);
+  assert.ok(!/Course Star 2/.test(await p.page.innerText("body")), "the next target stays hidden");
+  await p.page.click("[data-act=advance]");
+  await topbarHas(p, /Hole 2\b/);
+  await p.page.waitForSelector("#d-movie");
+  assert.equal(await target(p), "Course Star 2");
+  assert.ok((await secs()) >= 170, "Next hole reveals it with its own clock");
+  step("later holes: target hidden until Next hole, which reveals it and starts its clock");
+  await p.ctx.close();
+}
+
 const suites = {
-  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, publicCourses, daily, sharing, layouts, legal,
+  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, heldHole, publicCourses, daily, sharing, layouts, legal,
   ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };

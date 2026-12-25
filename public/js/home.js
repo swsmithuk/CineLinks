@@ -643,10 +643,12 @@ export async function dailyScreen(asked = null) {
   const live = store.get("daily:room");
   if (!mine && live?.number === d.number && store.get("session:" + live.code)) return navigate(`/room/${live.code}`, true);
   const streak = currentStreak(d.number);
+  // Today's actors come only from playing: before Play the cards show initials and dashes.
+  const named = mine?.start && mine?.target;
   app.innerHTML = `<section class="screen daily">
     ${topbar({ center: `<span class="tb-title">Daily #${d.number}</span>` })}
     <h2 class="center">${mine ? "Today's result" : "Today's challenge"}</h2>
-    ${matchup(d.start, d.target, d.par)}
+    ${named ? matchup(mine.start, mine.target, d.par) : matchup("", "", d.par, d.initials)}
     ${mine ? "" : `<button class="small-btn ghost block" id="share-challenge">${icon("send")}Send today's challenge to a friend</button>`}
     ${
       mine
@@ -654,8 +656,8 @@ export async function dailyScreen(asked = null) {
             <p>${mine.completed ? `${esc(scoreName(mine.strokes, mine.par))} · ${toPar(mine.strokes - mine.par)}` : "Didn't finish"}</p>
             <button class="primary block big field" id="share-daily">${icon("share-2")}Share result</button>
             <p class="small muted">Your share shows your score, not your route.</p></div>
-          ${mine.route ? `<div class="card"><h3>Your route</h3>${routeList(d.start, mine.route)}</div>` : ""}`
-        : `<p class="small muted center">${d.timer ? `${icon("timer")} ${timerLabel(d.timer)} on the clock. ` : ""}One attempt counts. Everyone gets the same actors today.</p>`
+          ${mine.route ? `<div class="card"><h3>Your route</h3>${routeList(mine.start || "Start", mine.route)}</div>` : ""}`
+        : `<p class="small muted center">${d.timer ? `${icon("timer")} ${timerLabel(d.timer)} on the clock. ` : ""}Both actors are revealed when you press Play, and the clock starts. One attempt counts; everyone gets the same actors today.</p>`
     }
     <div class="card daily-meta">
       <div><b>${icon("flame")}${streak}</b><span>day streak</span></div>
@@ -676,7 +678,7 @@ export async function dailyScreen(asked = null) {
   tick();
   homeTick = setInterval(tick, 1000);
   bindDailyBoards(d.number, mine);
-  $("#share-daily")?.addEventListener("click", () => shareDailyResult(d.number, d));
+  $("#share-daily")?.addEventListener("click", () => shareDailyResult(d.number, named ? { ...d, start: mine.start, target: mine.target } : null));
   $("#share-challenge")?.addEventListener("click", () => shareDailyChallenge(d));
   $("#share-week")?.addEventListener("click", () => shareWeek(d.number));
   $("#play-daily")?.addEventListener("click", async (e) => {
@@ -685,6 +687,9 @@ export async function dailyScreen(asked = null) {
     try {
       const r = await api("/api/rooms", { name: playerName(), daily: true });
       saveSession(r.code, r);
+      // Opening it again carries on in the same room, on the same clock; after it's over, practice.
+      if (r.resumed) toast("Back to your Daily: the clock kept running");
+      else if (r.practice) toast("You've already played today's Daily: this round is practice and won't count");
       if (via) (markShared(r.code, "daily"), track("start", "daily"));
       store.set("daily:room", { number: d.number, code: r.code });
       navigate(`/room/${r.code}`);

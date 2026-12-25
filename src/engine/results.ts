@@ -110,7 +110,8 @@ export function gameRecord(s: GameState, pid: string, opts: { hole?: number; off
       course_code: null,
       course_version: null,
       official: false,
-      daily_number: s.daily ?? null,
+      // A reopened Daily (a second room for the same Daily) is practice: no Daily result, never ranked.
+      daily_number: s.dailyReplay ? null : (s.daily ?? null),
       challenge_key: `${hole.start_actor}|${hole.target_actor}|${hole.par}`,
       hole_count: 1,
       strokes: hole.strokes,
@@ -118,7 +119,7 @@ export function gameRecord(s: GameState, pid: string, opts: { hole?: number; off
       completed: hole.status === "completed",
       rank: players.length < 2 ? null : 1 + scores.filter((n) => n < hole.strokes).length,
       outcome,
-      competitive: true,
+      competitive: !s.dailyReplay,
       holes: [hole],
       ...atlasFlags(s, pid, [i]),
     };

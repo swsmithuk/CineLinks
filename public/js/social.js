@@ -157,9 +157,10 @@ export function versusLine(v) {
 export function shareDailyChallenge(d) {
   shareSheet({
     title: `Share Daily #${d.number}`,
-    text: `6° to the pin Daily #${d.number}: link ${d.start} to ${d.target}. Par ${d.par}.`,
+    // Today's actors stay secret until Play, so the invitation names neither.
+    text: `6° to the pin Daily #${d.number}: two actors, par ${d.par}, revealed when you press Play. Can you beat par?`,
     url: dailyUrl(d.number),
-    card: { kind: "matchup", eyebrow: `DAILY CHALLENGE #${d.number}`, start: d.start, target: d.target, par: d.par, strokes: null, headline: "Today's challenge", sub: "Everyone gets the same actors today", cta: "Play today's Daily" },
+    card: { kind: "matchup", eyebrow: `DAILY CHALLENGE #${d.number}`, start: "", target: "", hidden: d.initials, par: d.par, strokes: null, headline: "Today's challenge", sub: "Revealed when you press Play", cta: "Play today's Daily" },
   });
 }
 

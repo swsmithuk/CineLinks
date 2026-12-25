@@ -590,6 +590,53 @@ describe("course challenge", () => {
   });
 });
 
+describe("held first hole (timed course rounds)", () => {
+  const fixed = Array.from({ length: 3 }, (_, i) => ({ number: i + 1, par: 4 as const, start: i ? `Next Star ${i}` : "Tom Hanks", target: `Next Star ${i + 1}` }));
+  const room = (timer: number) => {
+    const s = G.createState("ABCDE", G.sanitizeSettings({ mode: "nine", timer }), true, 0);
+    s.fixed = fixed;
+    s.courseRef = { code: "ABCDEF", name: "C", attemptId: "a1" };
+    s.holdFirst = timer > 0;
+    G.addPlayer(s, "Ann", "a", "t", 0);
+    expect(G.startGame(s, "a", actors, seededRng(1), 1000).ok).toBe(true);
+    return s;
+  };
+
+  it("sends only initials and runs no clock until Play; Play reveals both and starts the clock once", () => {
+    const s = room(180);
+    const before = G.viewFor(s, "a", new Set(["a"]), 5000);
+    expect(before.current).toMatchObject({ number: 1, start: "", target: "", deadline: null, held: { start: "TH", target: "N1" } });
+    const raw = JSON.stringify(before);
+    for (const name of ["Tom Hanks", "Next Star"]) expect(raw).not.toContain(name); // no names anywhere (holes, records...)
+    expect(before.holes).toEqual([]);
+    expect(G.nextDeadline(s)).toBe(null);
+    expect(G.onDeadline(s, 10_000_000)).toBe(false); // waiting is never timed out
+    expect(G.submitRoute(s, "a", [{ movie: "M", actor: "Next Star 1" }], 6000).ok).toBe(false);
+    expect(G.giveUp(s, "a", 6000).ok).toBe(false);
+    expect(G.endHole(s, "a", 6000).ok).toBe(false);
+
+    expect(G.beginTurn(s, "a", 60_000).ok).toBe(true);
+    const after = G.viewFor(s, "a", new Set(["a"]), 60_001);
+    expect(after.current).toMatchObject({ start: "Tom Hanks", target: "Next Star 1", startedAt: 60_000, deadline: 60_000 + 180_000, held: null });
+    // Pressing Play again (a refresh, a second tab) never restarts the clock.
+    G.beginTurn(s, "a", 120_000);
+    expect(s.deadline).toBe(240_000);
+    // Later holes: hidden (target included) until Next hole, which reveals them with a fresh clock.
+    G.submitRoute(s, "a", [{ movie: "M", actor: "Next Star 1" }], 70_000);
+    const reveal = G.viewFor(s, "a", new Set(["a"]), 70_001);
+    expect(JSON.stringify(reveal)).not.toContain("Next Star 2");
+    G.advance(s, "a", 300_000);
+    const hole2 = G.viewFor(s, "a", new Set(["a"]), 300_001);
+    expect(hole2.current).toMatchObject({ number: 2, target: "Next Star 2", deadline: 480_000, held: null });
+  });
+
+  it("leaves untimed rounds and rooms without the hold as they were", () => {
+    const s = room(0);
+    expect(G.viewFor(s, "a", new Set(["a"]), 2000).current).toMatchObject({ start: "Tom Hanks", deadline: null, held: null });
+    expect(G.initialsOf("Samuel L. Jackson")).toBe("SJ");
+  });
+});
+
 describe("official courses", () => {
   const data = JSON.parse(readFileSync(fileURLToPath(new URL("../data/official-courses.json", import.meta.url).href), "utf8"));
   const official = data.courses;

@@ -125,6 +125,8 @@ export class GameRoom extends DurableObject<Env> {
       fixed?: G.GameState["fixed"];
       courseRef?: G.GameState["courseRef"];
       duel?: G.GameState["duel"];
+      hold?: boolean;
+      dailyReplay?: boolean;
     },
     now: number,
   ) {
@@ -135,7 +137,10 @@ export class GameRoom extends DurableObject<Env> {
     if (body.fixed && body.courseRef) {
       this.game.fixed = body.fixed;
       this.game.courseRef = body.courseRef;
+      // A timed solo course round: hole 1 waits for Play (the Worker decides).
+      if (body.hold && this.game.solo && this.game.settings.timer > 0) this.game.holdFirst = true;
     }
+    if (daily && body.dailyReplay) this.game.dailyReplay = true;
     // Quick Duel: a single challenge (the Worker checks the style and size).
     if (body.duel) {
       this.game.duel = body.duel;

@@ -1660,3 +1660,7 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
 .rb-best .rb-who b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rb-best .rb-score { text-align: right; font-size: .84rem; color: var(--text-2); }
 .rb-best .rb-score b { display: block; font-size: 1.15rem; }
+
+/* Concealed actors (before Play): initials and dashes in the same ticket cards */
+.actor-card.concealed .name { color: var(--text-3); letter-spacing: .12em; }
+.actor-card.concealed .avatar { letter-spacing: .04em; }

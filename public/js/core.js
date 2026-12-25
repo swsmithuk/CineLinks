@@ -494,7 +494,18 @@ const nameLines = (n) => {
   const [given, family] = splitName(n);
   return `<span class="name"><span class="given">${esc(given)}</span>${family ? ` <span class="family">${esc(family)}</span>` : ""}</span>`;
 };
-export function matchup(start, target, par) {
+/** A concealed actor: the initials in the photo circle, dashes for the name (same size, so nothing moves on reveal). */
+const hiddenCard = (kind, ini) =>
+  `<div class="actor-card ${kind} concealed">${`<span class="avatar mono lg ${kind}" aria-hidden="true">${esc(ini || "?")}</span>`}<span class="label">${icon(kind === "start" ? "tee" : "flag")}${kind === "start" ? "Start" : "Target"}</span><span class="name" aria-label="Revealed when you press Play"><span class="given">— — —</span><span class="family">— — — —</span></span></div>`;
+/**
+ * The two ticket cards. `concealed` ({ start, target } initials, from the server) shows them before
+ * Play: the names and photos are never sent until then.
+ */
+export function matchup(start, target, par, concealed = null) {
+  if (concealed)
+    return `<div class="matchup concealed" id="matchup">${hiddenCard("start", concealed.start)}
+    <div class="vs"><span class="vs-line" aria-hidden="true"></span>${par ? `<span class="par-chip" aria-label="Par ${par}"><small>Par</small><b>${par}</b></span>` : ""}</div>
+    ${hiddenCard("target", concealed.target)}</div><p class="photo-credit"></p>`;
   return `<div class="matchup" id="matchup">
     <div class="actor-card start">${avatar(start, "lg start", true)}<span class="label">${icon("tee")}Start</span>${nameLines(start)}</div>
     <div class="vs"><span class="vs-line" aria-hidden="true"></span>${par ? `<span class="par-chip" aria-label="Par ${par}"><small>Par</small><b>${par}</b></span>` : ""}</div>

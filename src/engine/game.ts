@@ -77,6 +77,22 @@ export interface GameState {
   duel?: { style: DuelStyle; players: number };
   /** Turn-based duels: when each player started the open hole (their own clock). */
   begun?: Record<string, number>;
+  /**
+   * A timed solo course round: its first hole waits for the player to press Play. Until then the
+   * actors stay on the server (the player sees only their initials) and no clock runs.
+   */
+  holdFirst?: boolean;
+  /** The open hole is waiting for Play (holdFirst, hole 1). */
+  held?: boolean;
+  /** A Daily room opened after this player's first one for the same Daily: practice, never ranked. */
+  dailyReplay?: boolean;
+}
+
+/** Initials for a concealed actor: the same as the cards' monogram ("Tom Hanks" → "TH"). */
+export function initialsOf(name: string): string {
+  const parts = String(name).replace(/[^\p{L}\p{N} '-]/gu, "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
 }
 
 /**
@@ -325,10 +341,24 @@ function beginHole(s: GameState, now: number) {
   // Turn-based duels: each player's clock starts when they begin (beginTurn).
   s.deadline = s.settings.timer > 0 && !turnBased(s) ? now + s.settings.timer * 1000 : null;
   if (turnBased(s)) s.begun = {};
+  // The first hole of a timed course round waits for Play: actors and clock start together.
+  s.held = Boolean(s.holdFirst && s.holeIndex === 0);
+  if (s.held) {
+    s.holeStartedAt = null;
+    s.deadline = null;
+  }
 }
 
 /** Turn-based duel: the player starts the hole; only now do they see the pairing and their clock runs. */
 export function beginTurn(s: GameState, playerId: string, now: number): Outcome {
+  // A held first hole: Play reveals the actors and starts the clock, once (a refresh never restarts it).
+  if (s.held && s.phase === "playing") {
+    if (!findPlayer(s, playerId)) return fail("You are not in this game");
+    s.held = false;
+    s.holeStartedAt = now;
+    s.deadline = s.settings.timer > 0 ? now + s.settings.timer * 1000 : null;
+    return ok;
+  }
   if (!turnBased(s)) return fail("Everyone starts together in this game");
   if (s.phase !== "playing") return fail("No hole is in play");
   if (!findPlayer(s, playerId)) return fail("You are not in this game");
@@ -340,6 +370,7 @@ function requirePlaying(s: GameState, playerId: string): Outcome {
   if (s.phase !== "playing") return fail("No hole is in play");
   if (!findPlayer(s, playerId)) return fail("You are not in this game");
   if (turnBased(s) && s.begun?.[playerId] === undefined) return fail("Start your turn first");
+  if (s.held) return fail("Press Play to start the hole");
   if (s.submissions[playerId]) return fail("Your route for this hole is already locked in");
   return ok;
 }
@@ -498,6 +529,7 @@ export function endHole(s: GameState, actorId: string, now: number): Outcome {
   const host = requireHost(s, actorId);
   if (!host.ok) return host;
   if (s.phase !== "playing") return fail("No hole is in play");
+  if (s.held) return fail("Press Play to start the hole");
   closeHole(s, now);
   return ok;
 }
@@ -651,7 +683,8 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
   const hole = currentHole(s);
   const showCurrent = s.phase !== "lobby" && hole;
   // Turn-based duel: the pairing stays hidden until the player starts their turn.
-  const waitingTurn = s.phase === "playing" && turnBased(s) && s.begun?.[viewerId] === undefined;
+  // A held first hole: likewise hidden (only the initials are sent) until Play.
+  const waitingTurn = s.phase === "playing" && ((turnBased(s) && s.begun?.[viewerId] === undefined) || Boolean(s.held));
   const revealedHoles = s.phase === "lobby" ? [] : s.course.slice(0, s.holeIndex + (waitingTurn ? 0 : 1));
   const results: Record<number, Record<string, HoleResult & { label: string }>> = {};
   for (const [idx, byPlayer] of Object.entries(s.results)) {
@@ -715,6 +748,7 @@ export function viewFor(s: GameState, viewerId: string, connected: Set<string>, 
           startedAt: turnBased(s) ? (s.begun?.[viewerId] ?? null) : s.holeStartedAt,
           deadline: turnBased(s) ? personalDeadline(s, viewerId) : s.deadline,
           turn: turnBased(s) ? { begun: !waitingTurn } : null,
+          held: s.held && s.phase === "playing" ? { start: initialsOf(hole!.start), target: initialsOf(hole!.target) } : null,
         }
       : null,
     mine:

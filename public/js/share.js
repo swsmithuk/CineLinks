@@ -372,14 +372,15 @@ async function drawMatchup(g, s, credits) {
   g.stroke();
   g.setLineDash([]);
   if (s.par) chip(g, `Par ${s.par}`, W / 2, y + 12);
-  for (const [name, cx, ring, label] of [
-    [s.start, 240, C.mint, "START"],
-    [s.target, 840, C.gold, "TARGET"],
+  // `hidden` ({ start, target } initials): actors not yet revealed, drawn as initials and dashes.
+  for (const [name, cx, ring, label, ini] of [
+    [s.start, 240, C.mint, "START", s.hidden?.start],
+    [s.target, 840, C.gold, "TARGET", s.hidden?.target],
   ]) {
-    const p = await actorDisc(g, name, cx, y, 120, ring);
+    const p = await actorDisc(g, ini ? ini.split("").join(" ") : name, cx, y, 120, ring);
     if (p) credits.push(p);
     text(g, label, cx, y + 182, { size: 24, weight: 600, color: C.text3, spacing: 3 });
-    text(g, name, cx, y + 226, { size: 38, weight: 600, max: 380 });
+    text(g, ini ? "— — — —" : name, cx, y + 226, { size: 38, weight: 600, max: 380, ...(ini ? { color: C.text3 } : {}) });
   }
   if (s.strokes == null) {
     // A challenge, not a result: no score yet.

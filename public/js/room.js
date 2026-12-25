@@ -112,7 +112,7 @@ export function renderRoom(force = false) {
 
   if (v.room.phase === "lobby") lobbyScreen(v);
   else if (v.room.phase === "playing")
-    v.current.turn?.begun === false ? turnScreen(v) : v.mine.submitted ? (seats ? passScreen(v) : waitingScreen(v)) : playScreen(v);
+    v.current.held ? heldScreen(v) : v.current.turn?.begun === false ? turnScreen(v) : v.mine.submitted ? (seats ? passScreen(v) : waitingScreen(v)) : playScreen(v);
   else if (v.room.phase === "reveal") isDaily(v) ? dailyResultScreen(v) : revealScreen(v, same);
   else finalScreen(v);
 
@@ -545,6 +545,24 @@ app.addEventListener("input", (e) => {
 });
 
 // ---------- Playing ----------
+/**
+ * A timed course round's first hole, before Play: the same ticket cards with initials and dashes.
+ * The server holds the names and the clock; Play reveals both at once, and a refresh never restarts it.
+ */
+function heldScreen(v) {
+  const t = v.room.settings.timer;
+  app.innerHTML = `<section class="screen play held">
+    ${roomTopbar(v)}
+    ${matchup("", "", v.current.par, v.current.held)}
+    <div class="card center held-card">
+      <p class="eyebrow">Hole ${v.current.number} of ${v.room.totalHoles} · Par ${v.current.par}</p>
+      <p>Both actors are revealed when you press Play, and your <b>${timerLabel(t)}</b> clock starts at once.</p>
+      <p class="small muted">Each later hole is revealed, with its clock, when you press Next hole.</p>
+    </div>
+    <div class="cta-bar"><button class="primary block big" data-act="beginTurn" id="play-hole">${icon("play")}Play</button></div>
+  </section>`;
+}
+
 function playScreen(v) {
   loadBuild(v);
   app.innerHTML = `<section class="screen play">
@@ -1139,7 +1157,8 @@ function dailyResultScreen(v) {
   const par = v.current.par;
   const completed = r && r.status === "completed";
   const strokes = r ? r.override ?? r.strokes : par;
-  const record = recordDaily(n, { strokes, par, completed, route: r?.route ?? null });
+  // The actors are kept with the result: the Daily page only learns them by playing.
+  const record = recordDaily(n, { strokes, par, completed, route: r?.route ?? null, start: v.current.start, target: v.current.target });
   checkUnlocks();
   if (r) claimResult(v.room.code, v.current.number);
   const streakNow = currentStreak(n);

@@ -8,7 +8,7 @@ import { normalizeName } from "./engine/actors";
 import { COURSE_PARS, RULES, type Difficulty } from "./engine/config";
 import { COURSE_ICONS, cleanVisibility, courseFromRound, customCourse, generatedCourse } from "./engine/courses";
 import { dailyHole, dailyNumber, generateCourse, nextDailyAt, pickActor, secureRng } from "./engine/course";
-import { DUEL_STYLES, sanitizeSettings, type DuelStyle } from "./engine/game";
+import { DUEL_STYLES, initialsOf, sanitizeSettings, type DuelStyle } from "./engine/game";
 import { cleanName } from "./engine/route";
 import type { Env } from "./env";
 import { serveStatic, type Preview } from "./static";
@@ -18,7 +18,9 @@ import { parseEdition, rankedNow } from "./editions";
 /** The Daily Challenge is timed at the standard 3 minutes from 25 December 2026; earlier days keep
  *  the rules they were played under (untimed). Set by the server, so it can't be changed. */
 const DAILY_TIMED_FROM = dailyNumber(Date.UTC(2026, 11, 25));
-const dailyTimer = (n: number) => (n >= DAILY_TIMED_FROM ? RULES.standardTimer : 0);
+// Daily #25 (played under three minutes) keeps its clock; five minutes from Daily #26 (26 December 2026).
+const DAILY_FIVE_FROM = dailyNumber(Date.UTC(2026, 11, 26));
+const dailyTimer = (n: number) => (n >= DAILY_FIVE_FROM ? RULES.dailyTimer : n >= DAILY_TIMED_FROM ? RULES.standardTimer : 0);
 import { editionOf, syncTour, tourCalendar, tourLive } from "./tour";
 
 export { GameRoom } from "./room";
@@ -233,8 +235,12 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     if (!Number.isInteger(number) || number < 1 || number > today)
       return json({ error: number > today ? `Daily #${number} hasn't happened yet. Today is #${today}.` : "Daily Challenges are numbered from #1." }, 404);
     const hole = dailyHole(ACTORS, number);
+    // Today's actors stay on the server until Play: only their initials are sent. A finished Daily is practice.
+    const actors = number === today
+      ? { initials: { start: initialsOf(hole.start), target: initialsOf(hole.target) } }
+      : { start: hole.start, target: hole.target };
     return json(
-      { number, today, par: hole.par, start: hole.start, target: hole.target, nextAt: nextDailyAt(now), timer: dailyTimer(number) },
+      { number, today, par: hole.par, ...actors, nextAt: nextDailyAt(now), timer: dailyTimer(number) },
       200,
       { "cache-control": "public, max-age=60" },
     );
@@ -254,6 +260,24 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       : "";
     const name = cleanName(body.name) || (solo ? "You" : "") || firstPassName;
     if (!name) return json({ error: "Please enter your name" }, 400);
+    // Today's Daily: one room per player (device, and account when signed in). Opening it again
+    // returns the same room, on the same clock; once it's over, a new room is practice.
+    let dailyReplay = false;
+    let slotKeys: string[] = [];
+    const slots = daily ? env.COURSES.get(env.COURSES.idFromName(`daily-slots:${daily}`)) : null;
+    if (slots) {
+      const account = await accountOf(env, req);
+      slotKeys = [`d:${await playerHash(req)}`, ...(account ? [`u:${account}`] : [])];
+      const { slot } = (await (await slots.fetch("https://course/slot", { method: "POST", body: JSON.stringify({ keys: slotKeys }) })).json()) as {
+        slot: { code: string; playerId: string; token: string; name: string } | null;
+      };
+      if (slot) {
+        const info = await env.ROOMS.get(env.ROOMS.idFromName(slot.code)).fetch("https://room/info");
+        const phase = info.ok ? ((await info.json()) as { phase?: string }).phase : null;
+        if (phase === "lobby" || phase === "playing") return json({ ...slot, resumed: true });
+        dailyReplay = true;
+      }
+    }
     let settings = daily
       ? sanitizeSettings({ mode: "quick", difficulty: "medium", timer: dailyTimer(daily) })
       : sanitizeSettings(body.settings);
@@ -293,7 +317,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       const stub = env.ROOMS.get(env.ROOMS.idFromName(code));
       const init = await stub.fetch("https://room/init", {
         method: "POST",
-        body: JSON.stringify({ code, settings, solo, daily, fixed, courseRef, duel }),
+        body: JSON.stringify({ code, settings, solo, daily, dailyReplay, fixed, courseRef, duel }),
       });
       if (init.status === 409) continue;
       if (!init.ok) return json({ error: "Could not create the room" }, 500);
@@ -309,7 +333,9 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
       }
       const join = await stub.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name, playerHash: await playerHash(req) }) });
       const data = (await join.json()) as Record<string, unknown>;
-      return json({ code, ...data }, join.status);
+      if (slots && join.ok && !dailyReplay)
+        await slots.fetch("https://course/slot", { method: "POST", body: JSON.stringify({ keys: slotKeys, claim: { code, playerId: data.playerId, token: data.token, name: data.name } }) });
+      return json({ code, ...data, ...(dailyReplay ? { practice: true } : {}) }, join.status);
     }
     return json({ error: "Could not find a free room code. Please try again." }, 503);
   }
@@ -401,7 +427,8 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
         const settings = { mode: course.settings.holes === 18 ? "eighteen" : "nine", difficulty: "medium", timer: course.settings.timer };
         const init = await room.fetch("https://room/init", {
           method: "POST",
-          body: JSON.stringify({ code: roomCode, settings, solo: true, fixed: course.holes, courseRef: { code, name: course.name, attemptId, competitive, version: `${code}@${course.createdAt}` } }),
+          // Timed rounds hold hole 1 until Play, so the actors and the clock are revealed together.
+          body: JSON.stringify({ code: roomCode, settings, solo: true, hold: settings.timer > 0, fixed: course.holes, courseRef: { code, name: course.name, attemptId, competitive, version: `${code}@${course.createdAt}` } }),
         });
         if (!init.ok) return json({ error: "Could not start the course" }, 500);
         const join = await room.fetch("https://room/join", { method: "POST", body: JSON.stringify({ name, playerHash: viewer }) });

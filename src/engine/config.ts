@@ -20,6 +20,8 @@ export const RULES = {
   practiceTimers: [0, 60, 120, 180, 300] as const,
   /** Standard competitive timing, per hole (Daily, Weekly, Tour, Competitive Official Courses). */
   standardTimer: 180,
+  /** The Daily Challenge clock (from Daily #26): one hole, five minutes. */
+  dailyTimer: 300,
   /** Largest number of players in one room. */
   maxPlayers: 12,
   /** Longest player name, in characters. */
