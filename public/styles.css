@@ -1954,3 +1954,32 @@ main:has(> .st-page) { max-width: 760px; }
 .cr-card img { display: block; width: 100%; max-width: 300px; margin: 0 auto; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 .cr-end .btn { display: flex; align-items: center; justify-content: center; gap: 6px; }
 .cr-card img { max-width: 220px; }
+/* How to play hub: intro, three numbered guides of equal weight, practice as the primary action. */
+.how-intro { text-align: center; margin: 4px auto 18px; max-width: 26em; }
+.how-intro .how-tag { color: var(--gold); font-weight: 700; font-size: 1.15rem; margin: 0 0 6px; }
+.how-intro p { color: var(--text-2); margin: 0; line-height: 1.45; }
+.how-cards { display: grid; grid-auto-rows: 1fr; gap: 12px; }
+.how-card { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line-strong); }
+.how-main { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
+.how-num { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 99px; border: 1.5px solid var(--gold-line); color: var(--gold); font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.how-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.how-text b { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
+.how-text b .i { width: 18px; height: 18px; color: var(--mint); }
+.how-text small { color: var(--text-3); font-size: .86rem; }
+.how-main .chev { color: var(--text-3); }
+.how-card .how-topics { margin: 0 0 0 54px; }
+.how-practice { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 16px; border-radius: 18px; background: var(--mint); color: var(--mint-ink); text-decoration: none; font-weight: 700; font-size: 1.05rem; }
+.how-practice span { flex: 1; display: grid; gap: 2px; }
+.how-practice small { font-weight: 500; font-size: .85rem; opacity: .8; }
+.how-practice .i { color: var(--mint-ink); }
+/* Learn the game, screen 2: the tick centred; callouts under the control they explain. */
+.demo .tick { display: grid; place-items: center; }
+.co { position: relative; margin: 10px 0 0; padding: 8px 10px; border-radius: 12px; background: var(--gold-soft); border: 1px solid var(--gold-line); color: var(--text); font-size: .82rem; line-height: 1.35; }
+.co::before { content: ""; position: absolute; top: -7px; width: 12px; height: 12px; background: inherit; border-left: 1px solid var(--gold-line); border-top: 1px solid var(--gold-line); transform: rotate(45deg); background: #2b2a20; }
+.co-left::before { left: 22%; }
+.co-right::before { right: 22%; }
+.co-n { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 5px; border-radius: 99px; background: var(--gold); color: #17130a; font-size: .7rem; vertical-align: 1px; }
+.co-n:not(:first-child) { margin-left: 4px; }
+.mock-submit + .co::before { right: 30%; }
+.ex-cc { margin: 0; pointer-events: none; }
+.ex-cc { padding-top: 10px; padding-bottom: 10px; }

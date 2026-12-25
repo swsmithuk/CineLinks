@@ -97,8 +97,13 @@ async function onboardingAndQuickPlay() {
   assert.match(await text(p, ".tagline"), /Connect the stars\. Beat the par\./);
   // The hub lists only the guides that exist, plus a practice hole.
   await p.page.click("#how-to-play");
-  await p.page.waitForSelector(".how-list");
-  assert.deepEqual(await p.page.$$eval(".how-item b, .how-item > span", (els) => els.map((e) => e.firstChild.textContent.trim())), ["Learn the game", "Explore the game", "Build your career", "Try a practice hole"]);
+  await p.page.waitForSelector(".how-cards");
+  // Intro, three numbered guides of equal height, then the practice hole (unnumbered, primary).
+  assert.match(await text(p, ".how-intro"), /Easy to learn\. Challenging to master\.[\s\S]*60 seconds/);
+  assert.deepEqual(await p.page.$$eval(".how-card", (els) => els.map((e) => `${e.querySelector(".how-num").textContent} ${e.querySelector(".how-text b").textContent.trim()}`)), ["1 Learn the game", "2 Explore the game", "3 Build your career"]);
+  assert.equal(new Set(await p.page.$$eval(".how-card", (els) => els.map((e) => Math.round(e.getBoundingClientRect().height)))).size, 1, "guide cards share one height");
+  assert.match(await text(p, "#how-practice"), /Try a practice hole/);
+  assert.equal(await count(p, "#how-practice .how-num"), 0);
   await p.page.click("[data-guide=learn]");
   await p.page.waitForSelector("#carousel");
   await shot(p, "01-onboarding-1", false);
@@ -109,7 +114,9 @@ async function onboardingAndQuickPlay() {
     for (const w of ["Tom Hanks", "Apollo 13", "Kevin Bacon", "Footloose", "John Lithgow", "2 strokes"]) assert.ok(t.includes(w), `${i}: ${w}`);
   }
   assert.match(await text(p, ".slide:nth-child(1) .par-chip"), /Par\s*4/i);
-  assert.match(await text(p, ".slide:nth-child(2) .d2-steps"), /Add actor[\s\S]*Hit target[\s\S]*Submit/);
+  // Callouts sit with the controls they explain: Add actor, the tick, Hit target, Submit (steps 1 to 5).
+  assert.equal(await count(p, ".slide:nth-child(2) .co"), 4);
+  assert.match(await p.page.$eval(".slide:nth-child(2) .d2", (e) => e.textContent), /1Find a movie with Tom Hanks[\s\S]*Add actor[\s\S]*2Pick a co-star[\s\S]*3Footloose features Kevin Bacon and John Lithgow[\s\S]*4So tap Hit target[\s\S]*5Submit your connection/);
   const active = (i) => p.page.waitForFunction((i) => document.querySelectorAll(".slide")[i].classList.contains("active"), i);
   assert.match(await text(p, ".slide.active .ob-step"), /^1 of 3$/i);
   assert.equal(await count(p, ".ob-progress i.on"), 1);
@@ -129,13 +136,13 @@ async function onboardingAndQuickPlay() {
   await shot(p, "02-onboarding-5", false);
   // Skip returns to the hub; the Home button leaves at any time.
   await p.page.click("#ob-skip");
-  await p.page.waitForSelector(".how-list");
+  await p.page.waitForSelector(".how-cards");
   await p.page.goto(BASE + "/how/learn");
   await p.page.waitForSelector("#carousel");
   await p.page.click(".topbar a[href='/']");
   await p.page.waitForSelector(".modes");
   await p.page.goto(BASE + "/how/nothing");
-  await p.page.waitForSelector(".how-list");
+  await p.page.waitForSelector(".how-cards");
   // The last screen's button starts a practice hole.
   await p.page.goto(BASE + "/how/learn");
   await p.page.click('.dot-btn[data-go="2"]');
@@ -146,13 +153,13 @@ async function onboardingAndQuickPlay() {
   // Explore the game: six topics, each openable on its own from the hub, each linking to its game section.
   await p.page.goto(BASE + "/how");
   await p.page.waitForSelector(".how-topics");
-  assert.deepEqual(await p.page.$$eval(".how-topics .chip[href^='/how/explore']", (els) => els.map((e) => e.getAttribute("href"))), ["daily", "weekly", "tour", "official", "solo", "friends"].map((k) => `/how/explore/${k}`));
+  assert.deepEqual(await p.page.$$eval(".how-topics .chip[href^='/how/explore']", (els) => els.map((e) => e.getAttribute("href"))), ["daily", "weekly", "tour", "official", "create", "solo", "friends"].map((k) => `/how/explore/${k}`));
   await p.page.click(".how-topics .chip[href='/how/explore/tour']");
   await p.page.waitForFunction(() => document.querySelector(".slide.active h2")?.textContent === "The 6° Tour");
-  assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Daily Challenge", "Weekly Challenge", "The 6° Tour", "Official Courses", "Practice and Solo Rounds", "Play with Friends"]);
-  assert.match(await text(p, ".slide.active"), /3 of 6[\s\S]*4 Majors[\s\S]*Annual Championships[\s\S]*Special Events[\s\S]*handicap winners/i);
+  assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Daily Challenge", "Weekly Challenge", "The 6° Tour", "Official Courses", "Create your own course", "Practice and Solo Rounds", "Play with Friends"]);
+  assert.match(await text(p, ".slide.active"), /3 of 7[\s\S]*4 Majors[\s\S]*Annual Championships[\s\S]*Special Events[\s\S]*handicap winners/i);
   assert.equal(await count(p, ".ob-progress i.on"), 3);
-  assert.deepEqual(await p.page.$$eval(".slide .ex-go", (els) => els.map((e) => e.getAttribute("href"))), ["/daily", "/leaderboards", "/tour", "/official", "/quick", "/golf", "/friends", "/clubhouse"]);
+  assert.deepEqual(await p.page.$$eval(".slide .ex-go", (els) => els.map((e) => e.getAttribute("href"))), ["/daily", "/leaderboards", "/tour", "/official", "/courses/mine", "/quick", "/golf", "/friends", "/clubhouse"]);
   assert.match(await p.page.$eval(".slide:nth-child(1)", (e) => e.textContent), /5:00[\s\S]*Screen Test[\s\S]*Easy, Standard or Expert/);
   assert.ok(await p.page.evaluate(() => [...document.querySelectorAll(".slide")].every((s) => s.scrollHeight <= s.clientHeight + 1) && document.documentElement.scrollWidth <= innerWidth), "every Explore screen fits a phone");
   await p.page.click(".slide.active .ex-go");

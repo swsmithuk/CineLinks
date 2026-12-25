@@ -37,6 +37,9 @@ const tick = `<div class="actor-step"><span class="icon-btn step-back">${icon("c
   <span class="tick tap">${icon("check")}</span></div>`;
 const submit = (on) => `<div class="submit-bar mock-submit"><span class="btn-like">${icon("shuffle")}Shuffle</span><span class="btn-like primary grow${on ? " tap" : ""}">Submit · 2 strokes</span></div>`;
 const done = "Route complete · 2 strokes · Eagle";
+/** A callout directly under the control it explains, its pointer on that control's side. */
+const co = (side, html) => `<p class="co co-${side}">${html}</p>`;
+const n = (k) => `<b class="co-n">${k}</b>`;
 
 /** Learn the game: three screens, one idea each. */
 const LEARN = () => [
@@ -49,24 +52,18 @@ const LEARN = () => [
   },
   {
     title: "Make your connections",
-    text: "Search for a movie, add a co-star, and keep going until the target was in the film.",
-    // Four snapshots of the real play screen in turn, with the step being shown highlighted below.
+    text: "Add actor keeps your route going. Hit target finishes it, once a movie features your actor and the target.",
+    // Four snapshots of the real play screen in turn, each with callouts pointing at the control in use.
     stage: `<div class="demo mock d2"><div class="layers">
       <div class="layer P1">${bar(EX.par, 0, 0)}<ol class="route">${start(EX.start)}
-        <li><div class="r-draft"><span class="r-num now">1</span><div class="r-body">${movieSlot(EX.m1)}${suggest(EX.m1)}${choice("actor")}</div></div></li>${endFlag()}</ol></div>
+        <li><div class="r-draft"><span class="r-num now">1</span><div class="r-body">${movieSlot(EX.m1)}${suggest(EX.m1)}${choice("actor")}${co("left", `${n(1)}Find a movie with ${EX.start}. ${n(2)}The target isn't in it, so tap <b>Add actor</b>`)}</div></div></li>${endFlag()}</ol></div>
       <div class="layer P2">${bar(EX.par, 0, 0)}<ol class="route">${start(EX.start)}
-        <li><div class="r-draft"><span class="r-num now">1</span><div class="r-body">${movieSlot(EX.m1)}${tick}</div></div></li>${endFlag()}</ol></div>
+        <li><div class="r-draft"><span class="r-num now">1</span><div class="r-body">${movieSlot(EX.m1)}${tick}${co("right", `${n(2)}Pick a co-star, ${EX.via}, and confirm`)}</div></div></li>${endFlag()}</ol></div>
       <div class="layer P3">${bar(EX.par, 1, 1)}<ol class="route">${start(EX.start)}<li>${link(1, EX.m1, EX.via)}</li>
-        <li><div class="r-draft"><span class="r-num now">2</span><div class="r-body">${movieSlot(EX.m2)}${suggest(EX.m2)}${choice("target")}</div></div></li>${endFlag()}</ol></div>
+        <li><div class="r-draft"><span class="r-num now">2</span><div class="r-body">${movieSlot(EX.m2)}${suggest(EX.m2)}${choice("target")}${co("right", `${n(3)}${EX.m2} features ${EX.via} and ${EX.target}. ${n(4)}So tap <b>Hit target</b>`)}</div></div></li>${endFlag()}</ol></div>
       <div class="layer P4">${bar(EX.par, 2, 2)}<ol class="route">${start(EX.start)}<li>${link(1, EX.m1, EX.via)}</li>
-        <li>${link(2, EX.m2, EX.target, true)}</li>${endFlag(done)}</ol>${submit(true)}</div>
-    </div></div>
-    <ol class="d2-steps">
-      <li class="S1"><span>Type <b>${EX.m1}</b>, pick it, tap <b>Add actor</b></span></li>
-      <li class="S2"><span>Type <b>${EX.via}</b>, confirm with ${icon("check")}</span></li>
-      <li class="S3"><span>Type <b>${EX.m2}</b> (with ${EX.target}), tap <b>Hit target</b></span></li>
-      <li class="S4"><span>Tap <b>Submit</b>: 2 strokes</span></li>
-    </ol>`,
+        <li>${link(2, EX.m2, EX.target, true)}</li>${endFlag(done)}</ol>${submit(true)}${co("right", `${n(5)}Submit your connection: 2 strokes`)}</div>
+    </div></div>`,
   },
   {
     title: "Beat the par",
@@ -149,6 +146,22 @@ const EXPLORE = () => [
         ["timer", "Lowest score wins; on equal scores, the faster round."],
       ])}</div>`,
     cta: go("/official", "Browse Official Courses"),
+  },
+  {
+    key: "create",
+    short: "Create",
+    title: "Create your own course",
+    text: "Personal movie challenges for you and your friends.",
+    stage: `<div class="demo ex">
+      <div class="choice-card ex-cc"><span class="cc-icon">${icon("shuffle")}</span><span class="cc-text"><b>Automatic</b><span>Generate 9 or 18 holes in one tap, then change any actor or par.</span></span></div>
+      <div class="choice-card ex-cc"><span class="cc-icon">${icon("square-pen")}</span><span class="cc-text"><b>Custom</b><span>Pick every actor and par yourself.</span></span></div>
+      <div class="d5-opts"><span>9 or 18 holes</span><span>${icon("timer")}Timer per hole</span><span>${icon("lock")}Private or Public</span></div>
+      ${pts([
+        ["save", "Save drafts and published courses in <b>My Courses</b>."],
+        ["share-2", "Share the link or code: friends play the same holes."],
+        ["trophy", "Compete on the course's own leaderboard."],
+      ])}</div>`,
+    cta: go("/courses/mine", "Open My Courses"),
   },
   {
     key: "solo",
@@ -277,19 +290,22 @@ const live = () => GUIDES.filter((g) => typeof g.slides === "function"); // slid
 export function howHub() {
   app.innerHTML = `<section class="screen how-hub">
     ${topbar({ center: '<span class="tb-title">How to play</span>' })}
-    <p class="muted lead">Short visual guides. Dip in any time.</p>
-    <nav class="how-list" aria-label="Guides">
+    <div class="how-intro"><p class="how-tag">Easy to learn. Challenging to master.</p>
+      <p>Learn the basics in just 60 seconds, discover everything the game has to offer and start building your movie-golf career.</p></div>
+    <nav class="how-cards" aria-label="Guides">
       ${live()
-        .map((g) => {
+        .map((g, i) => {
           // A guide whose screens are topics lists them, so any one can be opened directly.
           const topics = g.slides().filter((t) => t.key);
-          return `<a class="nav-bar how-item" href="/how/${g.id}" data-link data-guide="${g.id}">${icon(g.icon)}<span>${esc(g.title)}<small>${esc(g.note)}</small></span>${icon("chevron-right", "chev")}</a>${
+          return `<div class="how-card"><a class="how-main" href="/how/${g.id}" data-link data-guide="${g.id}">
+            <span class="how-num">${i + 1}</span>
+            <span class="how-text"><b>${icon(g.icon)}${esc(g.title)}</b><small>${esc(g.note)}</small></span>${icon("chevron-right", "chev")}</a>${
             topics.length ? `<div class="how-topics">${topics.map((t) => `<a class="chip" href="/how/${g.id}/${t.key}" data-link>${esc(t.short)}</a>`).join("")}</div>` : ""
-          }`;
+          }</div>`;
         })
         .join("")}
-      <a class="nav-bar how-item gold" href="/quick" data-link id="how-practice">${icon("zap")}<span>Try a practice hole<small>One hole, at your own pace</small></span>${icon("chevron-right", "chev")}</a>
     </nav>
+    <a class="how-practice" href="/quick" data-link id="how-practice">${icon("zap")}<span>Try a practice hole<small>One hole, at your own pace</small></span>${icon("chevron-right", "chev")}</a>
   </section>`;
 }
 
