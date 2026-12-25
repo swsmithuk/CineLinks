@@ -1,6 +1,7 @@
 // 6° to the pin front end. Plain JavaScript modules, no build step.
 // The server is the authority on game state; the screens in js/ render
 // what it sends and forward the player's actions over a WebSocket.
+import { screenTestScreen } from "./js/screentest.js";
 import { loadMeta, modal, navigate, runHomeGuard, setRouter, settingsModal, store } from "./js/core.js";
 import { enterRoom, leaveRoom } from "./js/conn.js";
 import { initDropdowns } from "./js/dropdown.js";
@@ -73,7 +74,7 @@ function route() {
   if ((m = p.match(/^\/u\/([a-z0-9_]{3,20})\/?$/i))) return playerScreen(m[1].toLowerCase());
   if (p === "/stats" || p === "/profile") return statsScreen();
   if (p === "/points") return pointsScreen();
-  if (p === "/screen-test") return dailyScreen(); // old links: the Screen Test is the Daily bonus
+  if (p === "/daily/bonus" || p === "/screen-test") return screenTestScreen();
   if ((m = p.match(/^\/(about|support|privacy|terms|guidelines|credits)\/?$/))) return legalScreen(m[1]);
   if (p === "/games") return gamesScreen();
   if (p === "/join") return joinCodeScreen();

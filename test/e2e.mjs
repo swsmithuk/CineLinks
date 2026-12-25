@@ -2887,18 +2887,32 @@ async function screenTest() {
   assert.equal(await count(g, "#st-tile"), 0);
   assert.match(await text(g, "#daily-parts"), /Challenge[\s\S]*Bonus/);
   assert.equal(await count(g, "#dp-main.done, #dp-bonus.done"), 0);
-  // The Screen Test is the Daily bonus on the Daily Challenge page, playable before the challenge.
+  // The Daily page: a compact, optional warm-up card above the actor cards; the challenge stays playable.
   await g.page.goto(BASE + "/daily");
-  await g.page.waitForSelector("#bonus .st-board.ready");
-  assert.match(await text(g, "#bonus .bonus-head"), /Daily bonus[\s\S]*only the Daily Challenge counts for your streak/);
+  await g.page.waitForSelector("#bonus-screen-test");
+  assert.ok(await g.page.$eval("#bonus", (b) => !!(b.compareDocumentPosition(document.querySelector("#matchup")) & Node.DOCUMENT_POSITION_FOLLOWING)), "the bonus card sits above the actor cards");
+  assert.match(await text(g, "#bonus-screen-test"), /Daily bonus · optional warm-up[\s\S]*The Screen Test[\s\S]*Play/i);
+  assert.ok((await g.page.$eval("#bonus-screen-test", (b) => b.getBoundingClientRect().height)) < 90, "the card is compact");
   assert.equal(await count(g, "#play-daily"), 1, "the main challenge is still to play, independently");
+  assert.equal(await count(g, ".st-board"), 0, "the puzzle has its own screen");
+  await g.page.click("#bonus-screen-test");
+  await g.page.waitForURL(/\/daily\/bonus$/);
+  await g.page.waitForSelector(".st-board.ready");
+  assert.equal(await count(g, ".cta-bar, #play-daily"), 0, "no sticky Daily Challenge buttons over the puzzle");
   assert.equal(await count(g, ".st-tile"), 25);
-  assert.match(await text(g, ".st-head h3"), new RegExp(`The Screen Test\\s*#${ans.n}`));
+  assert.match(await text(g, ".st-head h2"), new RegExp(`The Screen Test\\s*#${ans.n}`));
+  // The empty square is solid mint, not the board behind it.
+  assert.equal(await g.page.$eval(".st-blank", (b) => [getComputedStyle(b).backgroundColor, getComputedStyle(b).backgroundImage, getComputedStyle(b).visibility].join(" ")), "rgb(121, 198, 160) none visible");
+  // Skip goes back to the main challenge.
+  await g.page.click(".st-skip");
+  await g.page.waitForSelector("#play-daily");
+  await g.page.goto(BASE + "/daily/bonus");
+  await g.page.waitForSelector(".st-board.ready");
   assert.equal(await stMoves(g), 0);
   const bw = await g.page.$eval("#st-board", (b) => b.getBoundingClientRect().width);
   assert.ok(bw >= 380, `the board fills the phone width (${bw}px)`);
   assert.equal(await g.page.$eval("#st-board", (b) => getComputedStyle(b).touchAction), "none");
-  const src = await g.page.$eval(".st-tile", (t) => t.style.backgroundImage);
+  const src = await g.page.$eval(".st-tile", (t) => t.style.getPropertyValue("--img"));
   assert.match(src, /\/img\/st\/[0-9a-f]{12}\.webp/, "the photo address names no one");
   assert.ok(!(await g.page.innerText(".st-screen")).includes(ans.answer), "the star's name isn't shown before solving");
   await shot(g, "140-screen-test", false);
@@ -2965,14 +2979,20 @@ async function screenTest() {
   const shared = await g.page.evaluate(() => window.__shared);
   assert.match(shared, new RegExp(`The Daily Screen Test #${ans.n}[\\s\\S]*moves`));
   assert.ok(!shared.includes(ans.answer) && !shared.includes(ans.answer.split(" ").pop()), "the share never names the star");
+  assert.match(await g.page.$eval(".st-blank", (b) => getComputedStyle(b).backgroundImage), /url\(/, "solved: the missing tile's photo returns");
   step("solving restores the full photo; the star is named only after a guess; the share keeps it secret");
+  await g.page.click("#st-back");
+  await g.page.waitForSelector("#bonus-screen-test.done");
+  assert.match(await text(g, "#bonus-screen-test"), /Solved in \d+ moves/);
+  assert.equal(await count(g, "#play-daily"), 1);
+  step("back on the Daily Challenge: the bonus card shows it solved, and the challenge is still to play");
   await g.page.goto(BASE + "/");
   await g.page.waitForSelector("#dp-bonus.done");
   assert.equal(await count(g, "#dp-main.done"), 0, "the challenge is still to play");
   assert.ok(!/streak/.test(await text(g, "#daily-sub")), "the bonus doesn't start a Daily streak");
-  // Old /screen-test links open the Daily page at the bonus.
+  // Old /screen-test links open the puzzle screen.
   await g.page.goto(BASE + "/screen-test");
-  await g.page.waitForSelector("#bonus .st-reveal");
+  await g.page.waitForSelector(".st-page .st-reveal");
   step("Home shows the bonus solved and the challenge still to play; the bonus never counts for the streak");
   await g.ctx.close();
 }
@@ -3090,7 +3110,28 @@ async function dailyReveal() {
   await e.page.waitForSelector("#play-daily");
   for (const n of names) assert.ok(!(await mt(e)).includes(n), "a new player still sees initials");
   step("started players see names anywhere and can continue; players who haven't started stay concealed");
-  for (const p of [a, b, c, d, e]) await p.ctx.close();
+  // An older local record kept without the names: the server's record of this device's room restores them.
+  await a.page.evaluate(() => {
+    const k = "cinelinks:daily", v = JSON.parse(localStorage.getItem(k));
+    for (const r of Object.values(v.results)) delete r.start, delete r.target, delete r.room;
+    localStorage.setItem(k, JSON.stringify(v));
+  });
+  await a.page.goto(BASE + "/daily");
+  await a.page.waitForSelector(".big-score");
+  for (const n of names) assert.ok((await mt(a)).includes(n), "an older record without names is revealed and repaired");
+  // Played as a guest, then signed up on that device: another device signed in to the account sees the names.
+  const f = await player("DRf");
+  await f.page.goto(BASE + "/daily");
+  await f.page.click("#play-daily");
+  await submitRoute(f, 5);
+  await signUp(f, `drf_${id}@example.com`, `drf_${id}`);
+  const g2 = await player("DRg");
+  await signInAs(g2, `drf_${id}@example.com`, `drf_${id}`);
+  await g2.page.goto(BASE + "/daily");
+  await g2.page.waitForSelector(".matchup:not(.concealed)");
+  for (const n of names) assert.ok((await mt(g2)).includes(n), "a Daily played as a guest is revealed on the account's other devices");
+  step("older records without names, and Dailies played before signing up, are revealed from the server's records");
+  for (const p of [a, b, c, d, e, f, g2]) await p.ctx.close();
 }
 
 const only = process.env.ONLY?.split(",");

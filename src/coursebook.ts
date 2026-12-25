@@ -64,7 +64,7 @@ export class CourseBook extends DurableObject<Env> {
    * or account opened. Asked with `keys`; `claim` stores a new room for every key not yet taken.
    */
   private async slot(body: Record<string, unknown>) {
-    const keys = (Array.isArray(body.keys) ? body.keys : []).map(String).filter((k) => /^[du]:[0-9a-f-]{36,64}$/.test(k)).slice(0, 2);
+    const keys = (Array.isArray(body.keys) ? body.keys : []).map(String).filter((k) => /^[du]:[0-9a-f-]{36,64}$/.test(k)).slice(0, body.claim ? 2 : 12);
     for (const k of keys) {
       const hit = await this.ctx.storage.get<Record<string, unknown>>("slot:" + k);
       if (hit) return json({ slot: hit });

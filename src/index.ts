@@ -244,16 +244,30 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     // Today's actors stay on the server until the player starts: only initials are sent. A player who
     // has started (this device or account opened today's Daily room) sees the names on any device,
     // and a signed-in player's verified result comes back with them, so a finished Daily stays revealed.
+    // Started means any of: a Daily room for this device, the account or any device linked to it; the
+    // account's result (verified, or imported from a device it played on); or a Daily room this device
+    // holds the code of and played in (rooms opened before per-player rooms were recorded).
     const account = await accountOf(env, req);
-    const keys = [`d:${await playerHash(req)}`, ...(account ? [`u:${account}`] : [])];
+    const hash = await playerHash(req);
+    const [mine, devices] = account
+      ? await Promise.all([
+          select<{ strokes: number; par: number; completed: boolean }>(env, "daily_results", `select=strokes,par,completed&user_id=eq.${account}&daily_number=eq.${number}`).then((r) => r[0]).catch(() => undefined),
+          select<{ device_hash: string }>(env, "player_devices", `select=device_hash&user_id=eq.${account}&limit=10`).catch(() => []),
+        ])
+      : [undefined, []];
+    const keys = [...new Set([hash, ...devices.map((x) => x.device_hash)].filter(Boolean))].map((h) => `d:${h}`);
+    if (account) keys.splice(1, 0, `u:${account}`);
     const slots = env.COURSES.get(env.COURSES.idFromName(`daily-slots:${number}`));
-    const { slot } = (await (await slots.fetch("https://course/slot", { method: "POST", body: JSON.stringify({ keys }) })).json().catch(() => ({ slot: null }))) as {
+    const { slot } = (await (await slots.fetch("https://course/slot", { method: "POST", body: JSON.stringify({ keys: keys.slice(0, 12) }) })).json().catch(() => ({ slot: null }))) as {
       slot: { code: string } | null;
     };
-    const [mine] = account
-      ? await select<{ strokes: number; par: number; completed: boolean }>(env, "daily_results", `select=strokes,par,completed&user_id=eq.${account}&daily_number=eq.${number}&verification=eq.server`).catch(() => [])
-      : [];
-    const started = Boolean(slot || mine);
+    let held = false;
+    const room = (url.searchParams.get("room") ?? "").toUpperCase();
+    if (!slot && !mine && hash && /^[A-HJ-NP-Z2-9]{5}$/.test(room)) {
+      const r = (await (await env.ROOMS.get(env.ROOMS.idFromName(room)).fetch("https://room/played", { method: "POST", body: JSON.stringify({ hash }) })).json().catch(() => ({}))) as { played?: boolean; daily?: number | null };
+      held = r.played === true && r.daily === number;
+    }
+    const started = Boolean(slot || mine || held);
     return json(
       {
         number, today, par: hole.par, nextAt: nextDailyAt(now), timer: dailyTimer(number),

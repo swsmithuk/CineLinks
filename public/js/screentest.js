@@ -3,7 +3,7 @@
 // Player Points live on the server (src/screentest.ts, Supabase); this file draws and plays it.
 // Tiles are numbered 0–24 in solved order; 24 is the empty square. Moves are the directions tiles
 // slide (U, D, L, R), saved as one string so a round can be replayed on any device.
-import { $, api, clockTime, esc, icon, store, toast } from "./core.js";
+import { $, api, app, clockTime, esc, icon, store, toast, topbar } from "./core.js";
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { shareSheet, track } from "./share.js";
 
@@ -73,7 +73,7 @@ const recordHtml = (s) => `<div class="stats">
   <div class="stat"><b>${s.identified}</b><span>Named first time</span></div></div>`;
 
 // ---------- The puzzle ----------
-/** The puzzle, played inside the Daily Challenge page's Daily bonus section (root). */
+/** The puzzle, mounted in root (the dedicated Daily bonus screen). */
 export async function mountScreenTest(root) {
   if (!root) return;
   root.innerHTML = `<div class="loading"><span class="spinner" aria-hidden="true"></span>Loading today's Screen Test…</div>`;
@@ -105,7 +105,7 @@ export async function mountScreenTest(root) {
 
   if (!root.isConnected) return;
   root.classList.add("st-screen");
-  root.innerHTML = `<div class="st-head"><h3>The Screen Test <span class="st-num">#${d.number}</span></h3>
+  root.innerHTML = `<div class="st-head"><h2>The Screen Test <span class="st-num">#${d.number}</span></h2>
       <p class="muted small">Slide the tiles to restore today's mystery star, then name them. No clock to beat.</p></div>
     <div class="st-bar" aria-live="off"><span>${icon("timer")}<b id="st-time">${fmt(st.ms)}</b></span><span>${icon("move")}<b id="st-moves">${st.moves.length}</b> moves</span>
       <span class="st-pts">${me ? `+${d.points.solve} PP · +${d.points.identify} naming` : `<a href="/profile" data-link>Sign in</a> for +${pts} PP`}</span></div>
@@ -123,7 +123,7 @@ export async function mountScreenTest(root) {
     const div = document.createElement("div");
     div.className = "st-tile" + (t === EMPTY ? " st-blank" : "");
     div.dataset.t = t;
-    div.style.backgroundImage = `url("${d.photo}")`;
+    div.style.setProperty("--img", `url("${d.photo}")`);
     div.style.backgroundPosition = `${(t % N) * 25}% ${Math.floor(t / N) * 25}%`;
     el.append(div);
     tiles[t] = div;
@@ -262,7 +262,8 @@ export async function mountScreenTest(root) {
       <h3 class="st-name">${esc(st.s.name ?? "")}</h3>
       <div class="st-sum"><span><b>${fmt(r.ms)}</b>Time</span><span><b>${r.moves}</b>Moves</span>${me ? `<span><b>+${st.s.earned ?? 0}</b>PP earned</span>` : ""}</div>
       ${me ? "" : `<p class="small muted">${icon("award")} <a href="/profile" data-link>Sign in</a> to earn up to +${pts} Player Points a day and keep your streak.</p>`}
-      <button class="btn primary block" id="st-share">${icon("share-2")}Share your result</button>
+      <a class="btn primary block big" href="/daily" data-link id="st-back">${icon("calendar-days")}Back to the Daily Challenge</a>
+      <button class="btn block field" id="st-share">${icon("share-2")}Share your result</button>
       <p class="tiny muted">A new Screen Test every day at midnight UTC.</p></div>`;
     if (st.s.credit) $("#st-credit").innerHTML = `Photo: <a href="${esc(st.s.credit.source)}" target="_blank" rel="noopener">${esc(st.s.credit.attribution)}</a>`;
     $("#st-share").addEventListener("click", () => {
@@ -270,7 +271,7 @@ export async function mountScreenTest(root) {
       shareSheet({
         title: "Share your Screen Test",
         text: `🎬 The Daily Screen Test #${d.number}\n🧩 Solved in ${fmt(r.ms)} · ${r.moves} moves\n${st.s.identified ? "⭐ Named the star first time" : "🎞️ Mystery star found"}`,
-        url: `${location.origin}/daily#bonus`,
+        url: `${location.origin}/daily/bonus`,
         note: "Shows your time and moves, never the star.",
       });
     });
@@ -314,4 +315,14 @@ export async function mountScreenTest(root) {
     }
     after();
   }
+}
+
+/** The dedicated Daily bonus screen: the biggest board the screen allows, no sticky buttons, a way back to the main challenge. */
+export function screenTestScreen() {
+  app.innerHTML = `<section class="screen st-page">
+    ${topbar({ center: '<span class="tb-title">Daily bonus</span>' })}
+    <a class="st-skip small" href="/daily" data-link>${icon("chevron-left")}Skip to the Daily Challenge</a>
+    <div id="st-root"></div>
+  </section>`;
+  return mountScreenTest($("#st-root"));
 }

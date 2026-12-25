@@ -1744,18 +1744,20 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
   overscroll-behavior: contain; outline: none; overflow: hidden; transition: padding .5s var(--ease), border-color .5s; }
 .st-board:focus-visible { box-shadow: 0 0 0 3px var(--mint-soft), 0 0 0 1px var(--mint); }
 .st-tile { position: absolute; left: var(--gap); top: var(--gap); width: calc((100% - 6 * var(--gap)) / 5); height: calc((100% - 6 * var(--gap)) / 5);
-  background-size: 500% 500%; background-repeat: no-repeat; background-color: var(--surface-2); border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(245,242,233,.12);
+  background-image: var(--img); background-size: 500% 500%; background-repeat: no-repeat; background-color: var(--surface-2); border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(245,242,233,.12);
   transform: translate(calc(var(--c) * (100% + var(--gap)) + var(--dx, 0px)), calc(var(--r) * (100% + var(--gap)) + var(--dy, 0px)));
   transition: transform .16s var(--ease), border-radius .5s, box-shadow .5s, width .5s var(--ease), height .5s var(--ease); cursor: grab; will-change: transform; opacity: 0; }
 .st-board.ready .st-tile { opacity: 1; }
 .st-tile.dragging { transition: none; cursor: grabbing; z-index: 2; box-shadow: inset 0 0 0 1px var(--mint), 0 6px 18px rgba(0,0,0,.45); }
-.st-tile.st-blank { visibility: hidden; opacity: 0; }
+/* The empty square: solid brand mint, never mistaken for a dark part of the photo. */
+.st-tile.st-blank { background-image: none; background-color: var(--mint); box-shadow: inset 0 0 0 2px rgba(255,255,255,.35), 0 0 12px rgba(121,198,160,.35); cursor: default; z-index: 1;
+  transition: transform .16s var(--ease), background-color .6s .25s, box-shadow .5s; }
 .st-tile.st-nope { animation: st-nope .28s; }
 @keyframes st-nope { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
 /* Solved: the gaps close, the missing tile returns and a champagne light sweeps across. */
 .st-board.solved { --gap: 0px; padding: 0; border-color: var(--gold); }
 .st-board.solved .st-tile { border-radius: 0; box-shadow: none; cursor: default; }
-.st-board.solved .st-blank { visibility: visible; opacity: 1; transition: opacity .7s .25s; }
+.st-board.solved .st-blank { background-image: var(--img); background-color: var(--surface-2); box-shadow: none; z-index: 0; }
 .st-board.celebrate::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 3;
   background: linear-gradient(105deg, transparent 35%, rgba(230,194,122,.55) 50%, transparent 65%); background-size: 250% 100%; animation: st-shine 1.4s .45s var(--ease) both; }
 .st-board.celebrate { animation: st-glow 1.8s .3s both; }
@@ -1788,13 +1790,31 @@ a.tc-row:hover, a.tm-cal:hover, a.tour-next:hover, a.tc-row:focus-visible, a.tm-
 .dt-part .i { width: 14px; height: 14px; }
 .dt-part.done { color: var(--mint); }
 #dp-bonus.done { color: var(--gold-hi); }
-.daily-bonus { margin: 22px 0 8px; padding-top: 16px; border-top: 1px solid var(--gold-line); }
-.bonus-head h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; color: var(--brand-gold); font-size: 1.2rem; }
-.bonus-head h2 .i { width: 20px; height: 20px; }
-.bonus-head p { margin: 0 0 12px; }
-.bonus-game .st-head h3 { margin: 0 0 4px; }
+/* Daily page: compact warm-up cards above the actor cards. */
+.daily-bonus { margin: 4px 0 14px; display: grid; gap: 8px; }
+.bonus-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; text-decoration: none; color: inherit;
+  background: linear-gradient(100deg, rgba(230,194,122,.10), rgba(121,198,160,.06)); border: 1px solid var(--gold-line); }
+.bonus-card:hover { border-color: var(--gold); }
+.bc-icon { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: rgba(230,194,122,.14); color: var(--gold-hi); }
+.bc-icon .i { width: 20px; height: 20px; }
+.bc-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.bc-text small { color: var(--gold-hi); font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; }
+.bc-text b { font-size: 1rem; }
+.bc-status { font-size: .78rem; color: var(--text-3); }
+.bonus-card.done .bc-status { color: var(--mint); }
+.bc-go { flex: none; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold-hi); font-weight: 600; font-size: .85rem; display: inline-flex; align-items: center; }
+.bonus-card.done .bc-go { background: transparent; color: var(--mint); border: 1px solid var(--mint); padding: 6px 8px; }
+.bc-go .i { width: 16px; height: 16px; }
+/* The dedicated puzzle screen: the board as large as the screen allows, with room for the timer and help line. */
+.st-page { padding-bottom: 24px; }
+.st-skip { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); text-decoration: none; margin: 0 0 6px; }
+.st-skip .i { width: 16px; height: 16px; }
+.st-page .st-head h2 { margin: 0 0 2px; font-size: 1.25rem; }
+.st-page .st-head p { margin: 0 0 8px; }
+.st-page .st-board { max-width: max(300px, min(720px, calc(100svh - 230px))); }
 .bonus-invite { display: flex; align-items: center; gap: 12px; border: 1px solid var(--gold-line); color: inherit; text-decoration: none; }
 .bonus-invite > .i:first-child { width: 22px; height: 22px; color: var(--gold-hi); flex: none; }
 .bonus-invite span { flex: 1; display: flex; flex-direction: column; }
 .bonus-invite small { color: var(--text-3); }
 .bonus-invite-btn { border-color: var(--gold-line); color: var(--gold-hi); }
+main:has(> .st-page) { max-width: 760px; }

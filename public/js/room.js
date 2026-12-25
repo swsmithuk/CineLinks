@@ -1180,7 +1180,7 @@ function dailyResultScreen(v) {
   const completed = r && r.status === "completed";
   const strokes = r ? r.override ?? r.strokes : par;
   // The actors are kept with the result: the Daily page only learns them by playing.
-  const record = recordDaily(n, { strokes, par, completed, route: r?.route ?? null, start: v.current.start, target: v.current.target });
+  const record = recordDaily(n, { strokes, par, completed, route: r?.route ?? null, start: v.current.start, target: v.current.target, room: v.room.code });
   checkUnlocks();
   const recorded = r ? claimResult(v.room.code, v.current.number) : null;
   const streakNow = currentStreak(n);

@@ -83,6 +83,12 @@ export class GameRoom extends DurableObject<Env> {
         return this.init(await req.json(), now);
       case "/join":
         return this.join(await req.json(), now);
+      case "/played": {
+        // Did this device (its player hash) play in this room? For the Daily page's reveal: never names or routes.
+        const { hash } = (await req.json().catch(() => ({}))) as { hash?: unknown };
+        if (!this.game || typeof hash !== "string" || !/^[0-9a-f]{64}$/.test(hash)) return json({ played: false });
+        return json({ played: this.game.players.some((p) => p.keyHash === hash), daily: this.game.daily ?? null });
+      }
       case "/info": {
         // What the join screen needs to show the right state. Only names
         // and settings: nothing about routes or scores.

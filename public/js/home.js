@@ -45,7 +45,7 @@ import { accountsEnabled, rpcCall, bestRounds, currentUser, deleteAccountModal, 
 import { achievementList, bindAchievementShares, checkUnlocks, shareDailyChallenge, shareWeek, startChallenge, weekSummary } from "./social.js";
 import { loadTourTile, majorsStrip, tourTile } from "./tour.js";
 import { progressCard } from "./progress.js";
-import { mountScreenTest, screenTestRecord, screenTestStatus } from "./screentest.js";
+import { screenTestRecord, screenTestStatus } from "./screentest.js";
 
 // ---------- Games in progress (kept on this device) ----------
 const HOUR = 3600_000;
@@ -145,14 +145,14 @@ export function homeScreen() {
 
 async function loadDailyTile() {
   try {
-    dailyInfo = dailyInfo && dailyInfo.number === todayNumber() ? dailyInfo : await api("/api/daily");
+    dailyInfo = dailyInfo && dailyInfo.number === todayNumber() ? dailyInfo : await api(dailyUrl());
   } catch {
     return;
   }
   const sub = $("#daily-sub");
   if (!sub) return;
   // A verified result from the account (another device) counts as done here too.
-  if (!getDaily().results[dailyInfo.number] && dailyInfo.mine) recordDaily(dailyInfo.number, { ...dailyInfo.mine, start: dailyInfo.start, target: dailyInfo.target });
+  keepDaily(dailyInfo);
   const done = getDaily().results[dailyInfo.number];
   partDone("#dp-main", !!done, "Challenge");
   screenTestStatus().then((b) => partDone("#dp-bonus", b.solved, "Bonus")).catch(() => {});
@@ -637,20 +637,44 @@ export async function joinRoomScreen(code) {
 }
 
 // ---------- Daily Challenge ----------
+/** Today's Daily, with the code of today's room on this device so the server can check this device played it. */
+function dailyUrl() {
+  const n = todayNumber();
+  const code = getDaily().results[n]?.room || (store.get("daily:room")?.number === n && store.get("daily:room").code);
+  return code ? `/api/daily?room=${encodeURIComponent(code)}` : "/api/daily";
+}
+/** Keep the server's view of today's Daily: a verified result from the account, and the names on an older local record. */
+function keepDaily(d) {
+  const all = getDaily();
+  const r = all.results[d.number];
+  if (!r && d.mine) recordDaily(d.number, { ...d.mine, start: d.start, target: d.target });
+  else if (r && d.start && (!r.start || !r.target)) store.set("daily", { ...all, results: { ...all.results, [d.number]: { ...r, start: d.start, target: d.target } } });
+}
 /**
  * Daily bonus mini-games, played on the Daily Challenge page in any order, independently of the
  * main challenge (only the main challenge counts for the Daily streak). Each one has a section
  * mounted by `mount(el)` and a `status()` ({ solved, points }) for the invitations. Add new ones here.
  */
-const DAILY_BONUS = [{ id: "screen-test", mount: mountScreenTest, status: screenTestStatus, name: "The Screen Test", blurb: "today's photo puzzle" }];
-const dailyBonusSection = () => `<section class="daily-bonus" id="bonus" aria-labelledby="bonus-h">
-    <div class="bonus-head"><h2 id="bonus-h">${icon("puzzle")}Daily bonus</h2>
-      <p class="small muted">Extra daily puzzles for Player Points. Play them before or after the challenge: only the Daily Challenge counts for your streak.</p></div>
-    ${DAILY_BONUS.map((g) => `<div class="bonus-game" id="bonus-${g.id}"></div>`).join("")}
-  </section>`;
-function mountDailyBonus(mainDone) {
-  for (const g of DAILY_BONUS) g.mount($(`#bonus-${g.id}`));
-  if (location.hash === "#bonus" || location.pathname === "/screen-test") requestAnimationFrame(() => $("#bonus")?.scrollIntoView());
+const DAILY_BONUS = [{ id: "screen-test", href: "/daily/bonus", status: screenTestStatus, name: "The Screen Test", blurb: "today's photo puzzle" }];
+/** Compact cards above the actor cards: an optional warm-up, each opening its own screen. */
+const dailyBonusCards = () => `<div class="daily-bonus" id="bonus">${DAILY_BONUS.map(
+  (g) => `<a class="bonus-card" href="${g.href}" data-link id="bonus-${g.id}">
+    <span class="bc-icon">${icon("puzzle")}</span>
+    <span class="bc-text"><small>Daily bonus · optional warm-up</small><b>${esc(g.name)}</b><span class="bc-status" id="bs-${g.id}">Solve ${esc(g.blurb)}</span></span>
+    <span class="bc-go" id="bg-${g.id}">Play</span></a>`,
+).join("")}</div>`;
+async function fillDailyBonus(mainDone) {
+  const me = signedIn() && accountsEnabled();
+  for (const g of DAILY_BONUS) {
+    const s = await g.status().catch(() => null);
+    const st = $(`#bs-${g.id}`), go = $(`#bg-${g.id}`);
+    if (!s || !st) continue;
+    $(`#bonus-${g.id}`).classList.toggle("done", s.solved);
+    st.textContent = s.solved
+      ? `Solved${s.result ? ` in ${s.result.moves} moves` : ""}${me ? ` · +${s.earned} PP earned` : ""}`
+      : s.moves ? `In progress · ${s.moves} moves${me ? ` · up to +${s.points} PP` : ""}` : me ? `Up to +${s.points} PP · doesn't affect your challenge` : "Doesn't affect your challenge";
+    go.innerHTML = s.solved ? `${icon("check")}<span class="sr-only">Solved</span>` : s.moves ? "Continue" : "Play";
+  }
   if (mainDone) bonusInvite();
 }
 /** After the main challenge: point to the bonus puzzles not yet played (the Daily page and the result screen). */
@@ -665,9 +689,8 @@ export async function bonusInvite(el = $("#bonus-invite"), link = false) {
   const g = todo[0];
   const pts = signedIn() && accountsEnabled() ? ` · up to +${g.points} PP` : "";
   el.innerHTML = link
-    ? `<a class="card bonus-invite" href="/daily#bonus" data-link>${icon("puzzle")}<span><b>Now try the Daily bonus</b><small>${esc(g.name)}: ${esc(g.blurb)}${pts}</small></span>${icon("chevron-right", "chev")}</a>`
-    : `<button class="btn block field bonus-invite-btn" id="go-bonus">${icon("puzzle")}Now try the Daily bonus${pts}</button>`;
-  $("#go-bonus")?.addEventListener("click", () => $("#bonus")?.scrollIntoView({ behavior: "smooth" }));
+    ? `<a class="card bonus-invite" href="${g.href}" data-link>${icon("puzzle")}<span><b>Now try the Daily bonus</b><small>${esc(g.name)}: ${esc(g.blurb)}${pts}</small></span>${icon("chevron-right", "chev")}</a>`
+    : `<a class="btn block field bonus-invite-btn" href="${g.href}" data-link>${icon("puzzle")}Now try the Daily bonus${pts}</a>`;
 }
 /** A Home Daily card indicator: the challenge or bonus, done or still to play. */
 function partDone(sel, done, label) {
@@ -683,7 +706,7 @@ export async function dailyScreen(asked = null) {
   if (via) track("open", "daily");
   let d;
   try {
-    d = await api(asked ? `/api/daily?n=${asked}` : "/api/daily");
+    d = await api(asked ? `/api/daily?n=${asked}` : dailyUrl());
   } catch (err) {
     // A shared link to a Daily that doesn't exist (yet) says so; it never jumps to another day.
     if (err.status === 404)
@@ -693,13 +716,11 @@ export async function dailyScreen(asked = null) {
   if (d.number < d.today) return pastDailyScreen(d);
   dailyInfo = d;
   // A verified result from the account (signed in on another device) is this player's result here too.
-  if (!getDaily().results[d.number] && d.mine) recordDaily(d.number, { ...d.mine, start: d.start, target: d.target });
+  keepDaily(d);
   const mine = getDaily().results[d.number];
   // An unfinished attempt on this device carries on where it left off.
   const live = store.get("daily:room");
-  // (Not when the Daily bonus was asked for: the bonus can be played before, during or after the challenge.)
-  const forBonus = location.hash === "#bonus" || location.pathname === "/screen-test";
-  if (!mine && !forBonus && live?.number === d.number && store.get("session:" + live.code)) return navigate(`/room/${live.code}`, true);
+  if (!mine && live?.number === d.number && store.get("session:" + live.code)) return navigate(`/room/${live.code}`, true);
   const streak = currentStreak(d.number);
   // Today's actors stay hidden until the player starts: before that the cards show initials and dashes.
   // Once started or finished (this device, or the server's record of the player's room or result), names and photos.
@@ -707,6 +728,7 @@ export async function dailyScreen(asked = null) {
   const named = start && target;
   app.innerHTML = `<section class="screen daily">
     ${topbar({ center: `<span class="tb-title">Daily #${d.number}</span>` })}
+    ${dailyBonusCards()}
     <h2 class="center">${mine ? "Today's result" : "Today's challenge"}</h2>
     ${named ? matchup(start, target, d.par) : matchup("", "", d.par, d.initials)}
     ${mine ? "" : `<button class="small-btn ghost block" id="share-challenge">${icon("send")}Send today's challenge to a friend</button>`}
@@ -724,7 +746,6 @@ export async function dailyScreen(asked = null) {
       <div><b>${getDaily().maxStreak}</b><span>best streak</span></div>
       <div><b id="next-daily">–</b><span>next challenge</span></div>
     </div>
-    ${dailyBonusSection()}
     ${dailyBoards(d.number, mine)}
     ${weekCard(d.number)}
     ${pastDailies(d.number)}
@@ -739,7 +760,7 @@ export async function dailyScreen(asked = null) {
   tick();
   homeTick = setInterval(tick, 1000);
   bindDailyBoards(d.number, mine);
-  mountDailyBonus(!!mine);
+  fillDailyBonus(!!mine);
   $("#share-daily")?.addEventListener("click", () => shareDailyResult(d.number, named ? { ...d, start, target } : null));
   $("#share-challenge")?.addEventListener("click", () => shareDailyChallenge(d));
   $("#share-week")?.addEventListener("click", () => shareWeek(d.number));
