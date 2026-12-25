@@ -668,10 +668,10 @@ async function fillDailyBonus(mainDone) {
     const st = $(`#bs-${g.id}`), go = $(`#bg-${g.id}`);
     if (!s || !st) continue;
     $(`#bonus-${g.id}`).classList.toggle("done", s.solved);
-    // Which size is solved, the PP earned, and what's still on offer (Standard 10, Expert 20, +5 naming).
+    // Which size is solved and the PP earned, or what's on offer (points for the first size completed only).
     st.textContent = s.solved
-      ? `${s.solvedSizes.join(" & ")} solved${me ? ` · +${s.earned} PP${s.points ? ` · +${s.points} more available` : ""}` : ""}`
-      : s.moves ? `In progress · ${s.moves} moves${me ? ` · up to +${s.points} PP` : ""}` : me ? `Easy +5 · Standard +10 · Expert +20 · +5 naming` : "Easy 3 × 3, Standard 4 × 4 or Expert 5 × 5";
+      ? `${s.solvedSizes.join(" & ")} solved${me ? ` · +${s.earned} PP · others for fun` : ""}`
+      : s.moves ? `In progress · ${s.moves} moves${me ? ` · up to +${s.points} PP` : ""}` : me ? `Easy +5 · Standard +10 · Expert +20 PP` : "Easy 3 × 3, Standard 4 × 4 or Expert 5 × 5";
     go.innerHTML = s.solved ? `${icon("check")}<span class="sr-only">Solved</span>` : s.moves ? "Continue" : "Play";
   }
   if (mainDone) bonusInvite();

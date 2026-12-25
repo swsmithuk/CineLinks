@@ -20,10 +20,10 @@ export const ST_EPOCH = Date.UTC(2026, 11, 25);
 export const stNumber = (now: number) => Math.floor((now - ST_EPOCH) / DAY_MS) + 1;
 export const stNextAt = (now: number) => ST_EPOCH + stNumber(now) * DAY_MS;
 /**
- * Player Points: solving Easy 5, Standard 10 or Expert 20 (a harder size earns only the difference, so at
- * most 20), and naming the actor at the first attempt 5: at most 25 a puzzle.
+ * Player Points: Easy 5, Standard 10 or Expert 20, for the first size completed each day only; other
+ * sizes stay playable for fun and personal records.
  */
-export const ST_POINTS = { solve: { 3: 5, 4: 10, 5: 20 }, identify: 5 } as const;
+export const ST_POINTS = { solve: { 3: 5, 4: 10, 5: 20 } } as const;
 // Salts keep the Screen Test independent of the Daily and Weekly Challenges' random streams.
 const PHOTO_SALT = 0x5c7e_e57, BOARD_SALT = 0x51d3_7113, CHOICE_SALT = 0xc401_ce5, SMALL_SALT = 0x4b0a_4d16, EASY_SALT = 0x3e45_9a11;
 const SALT: Record<StSize, number> = { 3: EASY_SALT, 4: SMALL_SALT, 5: BOARD_SALT };

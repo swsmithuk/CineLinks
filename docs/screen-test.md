@@ -1,7 +1,7 @@
 # The Daily Screen Test
 
 A daily bonus mini-game: a 5 × 5 sliding puzzle of a mystery actor's photo (24 tiles and a gap).
-Slide the tiles back into place, then name the star from four choices. No time limit; elapsed time
+Slide the tiles back into place to reveal the star (named on completion). No time limit; elapsed time
 and moves are shown. The Daily Challenge page opens with a compact **Daily bonus** card above the actor
 cards: an optional warm-up showing status and PP, never required before the main challenge. It opens
 the puzzle on its own screen (`/daily/bonus`; old `/screen-test` links too), sized to the viewport with
@@ -79,12 +79,16 @@ remembered, and a player can drop to Easy without losing progress elsewhere. Eac
 scramble (legal slides only: Easy 100 slides with at least 6 of 8 picture tiles out of place, Standard
 200 with at least 12 of 15, Expert 400 with at least 20 of 24; the Standard and Expert streams are
 unchanged), its own saved progress (device and account), and its own time, moves and personal bests.
-The naming question belongs to the day: it is asked after the first solve, at any size.
+The star is named beneath the photo on completion, at any size.
 
-Player Points: Easy +5, Standard +10, Expert +20; solving a harder size than one already solved earns
-only the difference (Easy, Standard, Expert: +5, +5, +10), and an easier one afterwards adds nothing;
-plus +5 once for naming the star at the first attempt: at most 25 a puzzle, within the weekly cap.
-Ledger reasons: `screen_test` (first solve), `screen_test_up4` (rising to Standard), `screen_test_up`
+Player Points: Easy +5, Standard +10 or Expert +20, for the **first difficulty completed each day
+only** (explained beneath the selector). The other sizes stay playable for fun and personal records,
+labelled "Play for fun", and award nothing more. There is no naming question (retired with
+`20270109100000_screen_test_first_reward.sql`; points earned before, including upgrade and naming
+awards, are kept). On completion: a short success cue (respecting the sound setting), the missing
+square glides in and the grid lines melt away, gold sparks, then the star's full name beneath the
+photo with the time, moves and PP earned. The Worker returns the name only with a verified solved
+round. Earlier ledger reasons: `screen_test` (first solve), `screen_test_up4` (rising to Standard), `screen_test_up`
 (rising to Expert), `screen_test_id` (naming). Migrations `20270107100000_screen_test_sizes.sql` (the
 `size` column; earlier rows are Expert) and `20270108100000_screen_test_easy.sql` (Easy).
 `POST /api/screen-test/solve` takes `size` (3, 4 or 5; 5 when absent, for older pages) and `GET`

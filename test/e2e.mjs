@@ -2979,17 +2979,16 @@ async function screenTest() {
   step("unfinished progress is restored after a reload");
   // Solve with the keyboard: undo our moves, then the day's solution.
   await stSlide(g, undo(made) + ans.solution);
-  await g.page.waitForSelector(".st-board.solved .st-blank");
-  await g.page.waitForSelector(".st-ask .st-choice");
-  assert.deepEqual(await g.page.$$eval(".st-choice", (b) => b.map((x) => x.textContent)), ans.choices);
-  assert.ok(!(await text(g, "#st-after")).includes("Today's star"), "the name waits for an answer");
-  const wrong = ans.choices.find((c) => c !== ans.answer);
-  await g.page.click(`.st-choice:has-text("${wrong}")`);
-  await g.page.waitForSelector(".st-choice.wrong");
-  await g.page.click(`.st-choice:has-text("${ans.answer}")`);
+  await g.page.waitForSelector(".st-board.solved.celebrate .st-blank");
+  assert.ok((await count(g, ".st-spark")) > 0, "a little celebration");
+  assert.equal(await count(g, ".st-help"), 0);
+  // No naming question: the star's name appears beneath the photo, with the time and moves.
   await g.page.waitForSelector(".st-reveal .st-name");
+  assert.equal(await count(g, ".st-ask, .st-choice"), 0, "no identification question");
   assert.equal(await text(g, ".st-name"), ans.answer);
-  assert.match(await text(g, ".st-reveal"), /Today's star[\s\S]*Time[\s\S]*Moves[\s\S]*Sign in/i);
+  assert.match(await text(g, ".st-reveal"), /Today's star[\s\S]*Time[\s\S]*Moves[\s\S]*Easy and Standard remain playable for fun and personal records\.[\s\S]*Sign in/i);
+  assert.match(await text(g, "#st-sizes"), /Easy[\s\S]*Play for fun[\s\S]*Standard[\s\S]*Play for fun[\s\S]*Expert[\s\S]*Solved/);
+  assert.match(await text(g, "#st-rule"), /only for the first difficulty you complete each day/);
   assert.match(await text(g, "#st-credit"), /Wikimedia Commons/);
   await shot(g, "141-screen-test-solved", false);
   await g.page.click("#st-share");
@@ -2999,10 +2998,9 @@ async function screenTest() {
   assert.match(shared, new RegExp(`The Daily Screen Test #${ans.n}[\\s\\S]*moves`));
   assert.ok(!shared.includes(ans.answer) && !shared.includes(ans.answer.split(" ").pop()), "the share never names the star");
   assert.match(await g.page.$eval(".st-blank", (b) => getComputedStyle(b).backgroundImage), /url\(/, "solved: the missing tile's photo returns");
-  step("solving restores the full photo; the star is named only after a guess; the share keeps it secret");
-  // Expert is the hardest: no harder size offered. Standard kept its two moves; solving it too goes
-  // straight to the reveal (the star is named once a day).
-  assert.equal(await count(g, "#st-other"), 0);
+  step("solving celebrates, restores the full photo and names the star; other sizes for fun; the share keeps it secret");
+  // From Expert there's no harder size: Easy is offered for fun. Standard kept its two moves.
+  assert.match(await text(g, "#st-other"), /Play Easy \(3 × 3\) for fun/);
   await g.page.click('.st-size[data-size="4"]');
   await g.page.waitForFunction(() => document.querySelectorAll(".st-tile").length === 16 && document.querySelector(".st-board.ready"));
   assert.equal(await stMoves(g), 2, "switching size loses no progress");
@@ -3011,7 +3009,7 @@ async function screenTest() {
   assert.equal(await count(g, ".st-ask"), 0);
   assert.match(await text(g, ".st-reveal"), /Standard\s*4 × 4[\s\S]*Time[\s\S]*Moves/);
   assert.match(await text(g, "#st-sizes"), /Easy\s*3 × 3 · in progress[\s\S]*Standard[\s\S]*Solved[\s\S]*Expert[\s\S]*Solved/);
-  step("Standard and Expert keep separate progress; the star is asked once a day");
+  step("Standard and Expert keep separate progress; each solve shows the star");
   await g.page.click("#st-back");
   await g.page.waitForSelector("#bonus-screen-test.done");
   assert.match(await text(g, "#bonus-screen-test"), /Standard & Expert solved/);
@@ -3030,7 +3028,7 @@ async function screenTest() {
 }
 
 async function screenTestAccount() {
-  console.log("Daily Screen Test (accounts): progress across devices, Standard +10, Expert +10 more, +5 naming, at most 25, records per size");
+  console.log("Daily Screen Test (accounts): progress across devices, the first size completed earns PP, others for fun, records per size");
   const ans = await stAnswer();
   const id = Math.random().toString(36).slice(2, 7);
   const a = await player("STa");
@@ -3038,7 +3036,7 @@ async function screenTestAccount() {
   await a.page.goto(BASE + "/screen-test");
   await a.page.waitForSelector(".st-board.ready");
   assert.match(await text(a, "#st-sizes"), /Easy\s*3 × 3\s*\+5 PP\s*Standard\s*4 × 4\s*\+10 PP\s*Expert\s*5 × 5\s*\+20 PP/);
-  assert.match(await text(a, ".st-pts"), /Name the star: \+5 PP/);
+  assert.equal((await text(a, ".st-pts")).trim(), "", "no naming bonus on offer");
   await stSlide(a, "DR");
   await a.page.waitForTimeout(2600); // the account copy saves two seconds after the last move
   // A second device picks up where the first left off.
@@ -3049,23 +3047,22 @@ async function screenTestAccount() {
   assert.equal(await stMoves(b), 2, "progress follows the account");
   step("unfinished progress continues on another device");
   await stSlide(b, undo("DR") + ans.solution4);
-  await b.page.waitForSelector(".st-ask .st-choice");
-  await b.page.click(`.st-choice:has-text("${ans.answer}")`);
   await b.page.waitForSelector(".st-reveal .st-name");
-  assert.match(await text(b, ".st-reveal"), /Named at the first attempt[\s\S]*\+15\s*PP earned/i);
+  assert.equal(await text(b, ".st-name"), ans.answer);
+  assert.match(await text(b, ".st-reveal"), /Standard\s*4 × 4[\s\S]*\+10\s*PP earned[\s\S]*Easy and Expert remain playable for fun and personal records, but won't award more points today/i);
   await b.page.waitForSelector("#st-record .stats");
   assert.match(await text(b, "#st-record"), /1\s*Solved\s*1\s*Day streak/);
-  assert.match(await text(b, "#st-sizes"), /Standard[\s\S]*Solved[\s\S]*Expert[\s\S]*\+10 more PP/);
-  step("Standard solved +10 PP and naming the star first time +5 PP; record and streak shown");
-  // Expert as well: only the difference, +10, reaching the 25 PP maximum.
+  assert.match(await text(b, "#st-sizes"), /Easy[\s\S]*Play for fun[\s\S]*Standard[\s\S]*Solved[\s\S]*Expert[\s\S]*Play for fun/);
+  step("Standard completed first: +10 PP and the star named; the other sizes for fun; record and streak shown");
+  // Expert as well, for fun and records: no more points.
   await b.page.click("#st-other");
   await b.page.waitForFunction(() => document.querySelectorAll(".st-tile").length === 25 && document.querySelector(".st-board.ready"));
   await stSlide(b, ans.solution);
   await b.page.waitForSelector(".st-reveal .st-name");
-  assert.match(await text(b, ".st-reveal"), /Expert\s*5 × 5[\s\S]*\+25\s*PP earned/i);
+  assert.match(await text(b, ".st-reveal"), /Expert\s*5 × 5[\s\S]*\+0\s*PP earned[\s\S]*Easy remains playable/i);
   await b.page.waitForFunction(() => /Standard[\s\S]*Expert/i.test(document.querySelector("#st-record .st-bests")?.innerText || ""));
   assert.match(await text(b, "#st-record .st-bests"), /Standard\s*4 × 4\s*1\s*\d+:\d\d\s*\d+[\s\S]*Expert\s*5 × 5\s*1\s*\d+:\d\d\s*\d+/i);
-  step("Expert solved too: +10 more (25 in all), with separate times, moves and bests for each size");
+  step("Expert solved for fun: no more PP, with separate times, moves and bests for each size");
   // No second award: solving or guessing again changes nothing.
   const again = await b.page.evaluate(async (s) => {
     const { api } = await import("/js/core.js");
@@ -3074,9 +3071,9 @@ async function screenTestAccount() {
     const r3 = await api("/api/screen-test/guess", { number: s.n, size: 4, moves: s.solution4, choice: s.answer });
     const r4 = await api("/api/screen-test/solve", { number: s.n, size: 4, moves: s.solution, ms: 1000 }).then(() => "accepted", (e) => e.message);
     const r5 = await api("/api/screen-test/solve", { number: s.n, size: 3, moves: s.solution3, ms: 1000 });
-    return [r1.awarded, r2.awarded, r3.bonus, r3.earned, r4, r5.awarded, r5.earned, r5.sizes?.[3]?.solved];
+    return [r1.awarded, r2.awarded, r3.bonus, r3.name === s.answer, r4, r5.awarded, r5.earned, r5.sizes?.[3]?.solved];
   }, ans);
-  assert.deepEqual(again, [0, 0, 0, 25, "That isn't a solved puzzle.", 0, 25, true], "Easy after Expert: recorded, no more PP (25 at most)");
+  assert.deepEqual(again, [0, 0, 0, true, "That isn't a solved puzzle.", 0, 10, true], "one award a day; guessing earns nothing");
   const bad = await b.page.evaluate(async (n) => {
     const { api } = await import("/js/core.js");
     return api("/api/screen-test/solve", { number: n, moves: "DR", ms: 1 }).then(() => "accepted", (e) => e.message);
@@ -3091,7 +3088,8 @@ async function screenTestAccount() {
   await a.page.waitForSelector("#dp-bonus.done");
   await a.page.goto(BASE + "/points");
   await a.page.waitForSelector("#pp-list li");
-  for (const label of ["Daily Screen Test solved", "Screen Test star named first time", "Daily Screen Test: Expert solved too"]) assert.ok((await text(a, "#pp-list")).includes(label), label);
+  assert.ok((await text(a, "#pp-list")).includes("Daily Screen Test solved"));
+  assert.ok(!/named first time|solved too/.test(await text(a, "#pp-list")), "one Screen Test award");
   await a.page.goto(BASE + "/profile");
   await a.page.waitForSelector("#st-record .stats");
   assert.match(await text(a, "#st-record"), /Daily Screen Test[\s\S]*1\s*Solved/);

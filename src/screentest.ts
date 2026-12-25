@@ -1,9 +1,8 @@
 /**
- * The Daily Screen Test API. Today's puzzle (photo address, scrambled board and four names), checked
- * solutions and the identification question. The actor's name never leaves the Worker until the
- * player has sent a solved round and named them (or asked for the answer). Photo files have random
- * ids, so their addresses say nothing. Player Points are awarded in Supabase, once per player and day (Easy 5, Standard 10, Expert 20, a harder
- * size earning only the difference, and 5 for naming the actor first time: at most 25).
+ * The Daily Screen Test API. Today's puzzle (photo address and scrambled boards) and checked solutions.
+ * The actor's name never leaves the Worker until the player has sent a solved round. Photo files have
+ * random ids, so their addresses say nothing. Player Points are awarded in Supabase for the first size
+ * completed each day (Easy 5, Standard 10, Expert 20); other sizes award nothing more.
  */
 import data from "../data/screen-test.json";
 import { accountsOn, authUser, rpc } from "./accounts";
@@ -50,22 +49,20 @@ export async function screenTestApi(req: Request, env: Env, sub: string | undefi
   const r = stReplay(n, moves, size);
   if (!r.valid || !r.solved) return json({ error: "That isn't a solved puzzle." }, 400);
   const user = accountsOn(env) ? await authUser(env, req).catch(() => null) : null;
-  const { photo, choices } = stPuzzle(n);
+  const { photo } = stPuzzle(n);
 
   if (sub === "solve") {
     // Active solving time is measured on the device: kept within plausible bounds.
     const ms = Math.min(Math.max(Math.round(Number(body?.ms) || 0), r.count * 80), 86_400_000);
-    if (!user) return json({ solved: true, size, moves: r.count, ms, guest: true });
+    // A verified solve reveals the star: the name and full photo credit.
+    const named = { name: photo.name, credit: credit(photo, true) };
+    if (!user) return json({ solved: true, size, moves: r.count, ms, guest: true, ...named });
     const res = await rpc<Record<string, unknown>>(env, "cl_st_complete", { p_user: user.id, p_number: n, p_moves: r.count, p_ms: ms, p_progress: moves, p_size: size }).catch(() => null);
-    return json({ solved: true, size, moves: r.count, ms, ...(res ?? { unsaved: true }) });
+    return json({ solved: true, size, moves: r.count, ms, ...(res ?? { unsaved: true }), ...named });
   }
 
-  // guess: one of the four names, or reveal the answer.
-  const reveal = body?.reveal === true;
+  // guess: the naming question is retired. A solved round (from an older page, or a page reopened on a
+  // solved puzzle) gets the name, with no points.
   const choice = String(body?.choice ?? "");
-  if (!reveal && !choices.includes(choice)) return json({ error: "Choose one of the four names." }, 400);
-  const correct = !reveal && choice === photo.name;
-  let res: Record<string, unknown> | null = null;
-  if (user) res = await rpc<Record<string, unknown>>(env, "cl_st_guess", { p_user: user.id, p_number: n, p_correct: correct, p_reveal: reveal }).catch(() => null);
-  return json({ correct, ...(correct || reveal ? { name: photo.name, credit: credit(photo, true) } : {}), ...(res ?? {}) });
+  return json({ correct: choice === photo.name, name: photo.name, credit: credit(photo, true), bonus: 0 });
 }

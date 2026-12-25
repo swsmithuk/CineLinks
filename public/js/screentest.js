@@ -1,10 +1,10 @@
 // The Daily Screen Test: a daily sliding puzzle of a mystery actor's photo, at Easy (3 × 3), Standard
 // (4 × 4, the default) or Expert (5 × 5): the same actor at every size. Slide the tiles back into place (drag, tap or
-// arrow keys), then name the star. The puzzle, the checks and the Player Points live on the server
+// arrow keys) to reveal the star. The puzzle, the checks and the Player Points live on the server
 // (src/screentest.ts, Supabase); this file draws and plays it. Tiles are numbered in solved order; the
 // last is the empty square. Moves are the directions tiles slide (U, D, L, R), saved as one string per
 // size so a round can be replayed on any device.
-import { $, api, app, clockTime, esc, icon, store, toast, topbar } from "./core.js";
+import { $, api, app, clockTime, esc, icon, sfx, store, toast, topbar } from "./core.js";
 import { accountsEnabled, rpcCall, signedIn } from "./account.js";
 import { shareSheet, track } from "./share.js";
 
@@ -39,8 +39,9 @@ const replay = (start, moves, n) => {
 const solved = (b) => b.every((t, i) => t === i);
 const fmt = (ms) => clockTime(Math.floor((ms || 0) / 1000));
 const solvePts = (d, size) => d.points.solve[size];
-const maxPts = (d) => Math.max(...Object.values(d.points.solve)) + d.points.identify;
-// This device's saves: the puzzle's question and answer, and each size's round.
+const maxPts = (d) => Math.max(...Object.values(d.points.solve)); // points come from the first size completed each day
+const names = (z) => z.map((x) => SIZES[x]).join(z.length > 2 ? ", " : " and ").replace(/, (?=[^,]*$)/, " and ");
+// This device's saves: the puzzle's revealed star, and each size's round.
 const pKey = (n) => `st:${n}`;
 const sKey = (n, size) => `st:${n}:${size}`;
 const loadP = (n) => store.get(pKey(n), {});
@@ -51,7 +52,7 @@ function loadS(n, size) {
   const old = size === 5 ? store.get(pKey(n), null) : null;
   return old?.moves ? { moves: old.moves, ms: old.ms, at: old.at, solved: old.solved, result: old.result } : { moves: "", ms: 0, at: 0 };
 }
-const chosenSize = () => (store.get("st:size", 4) === 5 ? 5 : 4);
+const chosenSize = () => (ALL.includes(store.get("st:size", 4)) ? store.get("st:size", 4) : 4);
 
 let today = null; // the puzzle as served, cached for the page
 async function puzzle() {
@@ -68,7 +69,7 @@ async function dayState(d) {
     const r = await rpcCall("st_me", { p_number: d.number }).catch(() => null);
     if (r) {
       stats = r.stats;
-      Object.assign(p, { named: r.named || p.named, identified: r.identified || p.identified, earned: r.earned });
+      Object.assign(p, { earned: r.earned });
       for (const size of ALL) {
         const v = r.sizes?.[size];
         if (v && (v.solved || (v.progress && Date.parse(v.updated_at) > (sizes[size].at || 0))))
@@ -85,16 +86,13 @@ export async function screenTestStatus() {
   const d = await puzzle();
   const { p, sizes } = await dayState(d);
   const done = ALL.filter((s) => sizes[s].solved);
-  const got = done.length ? Math.max(...done.map((s) => solvePts(d, s))) : 0;
   return {
     number: d.number,
-    // Still available: the rise to Expert's solving points, and naming the star if not yet asked.
-    points: maxPts(d) - d.points.identify - got + (p.named ? 0 : d.points.identify),
-    expertLeft: sizes[5].solved ? 0 : solvePts(d, 5) - got,
+    // Still available: up to Expert's points until a first size is completed, then none.
+    points: done.length ? 0 : maxPts(d),
     max: maxPts(d),
     solved: done.length > 0,
     solvedSizes: done.map((s) => SIZES[s]),
-    named: !!p.named,
     moves: Math.max(...ALL.map((z) => sizes[z].moves?.length ?? 0)),
     earned: p.earned ?? 0,
     result: done.length ? sizes[done[done.length - 1]].result : null,
@@ -112,8 +110,7 @@ const best = (s, size, k) => s.sizes?.[size]?.[k];
 const recordHtml = (s) => `<div class="stats">
   <div class="stat"><b>${s.solved}</b><span>Solved</span></div>
   <div class="stat"><b>${s.streak}</b><span>Day streak</span></div>
-  <div class="stat"><b>${s.best_streak}</b><span>Best streak</span></div>
-  <div class="stat"><b>${s.identified}</b><span>Named first time</span></div></div>
+  <div class="stat"><b>${s.best_streak}</b><span>Best streak</span></div></div>
   <table class="st-bests"><thead><tr><th></th><th>Solved</th><th>Best time</th><th>Fewest moves</th></tr></thead><tbody>
   ${ALL.map((z) => `<tr><th>${SIZES[z]} <small>${z} × ${z}</small></th><td>${best(s, z, "solved") ?? 0}</td><td>${best(s, z, "best_ms") != null ? fmt(best(s, z, "best_ms")) : "–"}</td><td>${best(s, z, "best_moves") ?? "–"}</td></tr>`).join("")}
   </tbody></table>`;
@@ -135,21 +132,20 @@ export async function mountScreenTest(root) {
   if (!root.isConnected) return;
   root.classList.add("st-screen");
   root.innerHTML = `<div class="st-head"><h2>The Screen Test <span class="st-num">#${d.number}</span></h2>
-      <p class="muted small">Slide the tiles to restore today's mystery star, then name them. Same star at every size; no clock to beat.</p></div>
+      <p class="muted small">Slide the tiles to restore today's mystery star. Same star at every size; no clock to beat.</p></div>
     <div class="st-sizes" role="radiogroup" aria-label="Difficulty" id="st-sizes"></div>
+    <p class="st-rule tiny muted center" id="st-rule">Points are awarded only for the first difficulty you complete each day. The others stay playable for fun and personal records.</p>
     <div id="st-play"></div>
     <p class="tiny muted st-credit" id="st-credit">Photo: ${esc(d.credit.photographer)}, <a href="${esc(d.credit.licenceUrl)}" target="_blank" rel="noopener">${esc(d.credit.licence)}</a>, via Wikimedia Commons. The full credit appears with the answer.</p>
     <div id="st-record"></div>`;
 
-  // The selector: each size, its grid and what it's worth now (solving both earns only the difference).
+  // The selector: each size, its grid and what it's worth (points for the first size completed only).
   const drawSizes = (current) => {
-    const done = ALL.filter((s) => day.sizes[s].solved);
-    const got = done.length ? Math.max(...done.map((s) => solvePts(d, s))) : 0;
+    const any = ALL.some((s) => day.sizes[s].solved);
     $("#st-sizes").innerHTML = ALL
       .map((size) => {
         const sol = day.sizes[size].solved;
-        const worth = Math.max(0, solvePts(d, size) - got);
-        const reward = sol ? `${icon("check")}Solved` : !me ? `+${solvePts(d, size)} PP signed in` : worth ? `${got ? "+" + worth + " more" : "+" + worth} PP` : "No extra PP";
+        const reward = sol ? `${icon("check")}Solved` : any ? "Play for fun" : me ? `+${solvePts(d, size)} PP` : `+${solvePts(d, size)} PP signed in`;
         return `<button class="st-size${size === current ? " on" : ""}${sol ? " done" : ""}" role="radio" aria-checked="${size === current}" data-size="${size}">
           <span class="ss-grid ss-${size}" aria-hidden="true">${"<i></i>".repeat(size * size)}</span>
           <span class="ss-text"><b>${SIZES[size]}</b><small>${size} × ${size}${day.sizes[size].moves && !sol ? " · in progress" : ""}</small></span>
@@ -180,7 +176,7 @@ async function playSize(d, day, size, me, redraw) {
   const st = { board, moves: s.moves || "", ms: s.ms || 0, t0: null, done: solved(board) && !!s.moves };
 
   root.innerHTML = `<div class="st-bar" aria-live="off"><span>${icon("timer")}<b id="st-time">${fmt(st.ms)}</b></span><span>${icon("move")}<b id="st-moves">${st.moves.length}</b> moves</span>
-      <span class="st-pts">${me ? (day.p.named ? "" : `Name the star: +${d.points.identify} PP`) : `<a href="/profile" data-link>Sign in</a> for up to +${maxPts(d)} PP`}</span></div>
+      <span class="st-pts">${me ? "" : `<a href="/profile" data-link>Sign in</a> for up to +${maxPts(d)} PP`}</span></div>
     <div class="st-frame"><div class="st-board${st.done ? " solved" : ""}" id="st-board" tabindex="0" role="application"
       aria-label="Sliding puzzle, ${N} by ${N}. Use the arrow keys to slide a tile into the gap, or drag or tap a tile next to it."></div></div>
     <p class="st-help tiny muted center">${icon("hand")} Drag or tap a tile next to the gap · arrow keys work too</p>
@@ -302,50 +298,52 @@ async function playSize(d, day, size, me, redraw) {
   async function finish() {
     pause();
     st.done = true;
+    // The missing square glides in, the grid lines melt away, a champagne light and a few sparks.
     el.classList.add("solved", "celebrate");
+    $(".st-help")?.remove();
+    sfx("achievement", `st:${d.number}:${N}`);
+    for (let i = 0; i < 14; i++) {
+      const k = document.createElement("span");
+      k.className = "st-spark";
+      k.style.setProperty("--a", `${i * (360 / 14) + Math.random() * 12}deg`);
+      k.style.setProperty("--d", `${28 + Math.random() * 18}%`);
+      el.append(k);
+    }
+    setTimeout(() => el.querySelectorAll(".st-spark").forEach((k) => k.remove()), 2600);
+    $("#st-time").textContent = fmt(st.ms);
     $("#st-live").textContent = `Solved in ${st.moves.length} moves`;
     day.sizes[N] = { moves: st.moves, ms: Math.round(st.ms), at: Date.now(), solved: true, result: { moves: st.moves.length, ms: Math.round(st.ms) } };
     store.set(sKey(d.number, N), day.sizes[N]);
     track("screen_test", `solved_${N}`);
     const r = await api("/api/screen-test/solve", { number: d.number, size: N, moves: st.moves, ms: Math.round(st.ms) }).catch((err) => (toast(err.message || "Your solve couldn't be saved."), null));
     if (r) {
-      day.sizes[N].result = { moves: r.moves, ms: r.ms };
+      day.sizes[N].result = { moves: r.moves, ms: r.ms, ...(me && r.awarded != null ? { pp: r.awarded } : {}) };
+      if (r.name) Object.assign(day.p, { name: r.name, credit: r.credit });
       if (r.earned != null) day.p.earned = r.earned;
       if (r.stats) day.stats = r.stats;
       store.set(sKey(d.number, N), day.sizes[N]);
       store.set(pKey(d.number), day.p);
     }
     redraw();
-    after();
+    setTimeout(after, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 650);
   }
 
-  // After solving: name the star (once a day, whichever size), then the reveal.
+  // After solving: the star's name beneath the photo, the round, and the other sizes for fun.
   function after() {
     const box = $("#st-after");
     if (!box) return;
     const p = day.p;
-    if (!p.named) {
-      const wrong = p.wrong ?? [];
-      box.innerHTML = `<div class="card st-ask"><h3>${icon("clapperboard")}Who's in today's Screen Test?</h3>
-        <div class="st-choices">${d.choices.map((c) => `<button class="btn st-choice${wrong.includes(c) ? " wrong" : ""}" data-choice="${esc(c)}" ${wrong.includes(c) ? "disabled" : ""}>${esc(c)}</button>`).join("")}</div>
-        <p class="small muted" id="st-ask-note">${wrong.length ? "Not this time. Pick again to see who it is." : me ? `Name them at the first attempt for +${d.points.identify} PP.` : "Name the star at the first attempt."}</p>
-        <button class="link small" id="st-reveal">Show me who it is</button></div>`;
-      box.querySelectorAll("[data-choice]").forEach((b) => b.addEventListener("click", () => guess({ choice: b.dataset.choice }, b)));
-      $("#st-reveal").addEventListener("click", () => guess({ reveal: true }));
-      return;
-    }
     const r = day.sizes[N].result ?? { moves: st.moves.length, ms: st.ms };
-    // The next harder size still to solve, if any (from Expert, or with every harder one done, none).
-    const other = ALL.find((z) => z > N && !day.sizes[z].solved);
-    const got = Math.max(...ALL.filter((z) => day.sizes[z].solved).map((z) => solvePts(d, z)));
-    const more = other ? Math.max(0, solvePts(d, other) - got) : 0;
+    const rest = ALL.filter((z) => !day.sizes[z].solved);
+    const other = rest.find((z) => z > N) ?? rest[0];
     box.innerHTML = `<div class="card st-reveal">
-      <p class="st-eyebrow">${p.identified ? `${icon("badge-check")}Named at the first attempt` : "Today's star"}</p>
+      <p class="st-eyebrow">${icon("clapperboard")}Today's star</p>
       <h3 class="st-name">${esc(p.name ?? "")}</h3>
-      <div class="st-sum"><span><b>${SIZES[N]}</b>${N} × ${N}</span><span><b>${fmt(r.ms)}</b>Time</span><span><b>${r.moves}</b>Moves</span>${me ? `<span><b>+${p.earned ?? 0}</b>PP earned</span>` : ""}</div>
+      <div class="st-sum"><span><b>${SIZES[N]}</b>${N} × ${N}</span><span><b>${fmt(r.ms)}</b>Time</span><span><b>${r.moves}</b>Moves</span>${me ? `<span><b>+${r.pp ?? p.earned ?? 0}</b>${r.pp == null ? "PP today" : "PP earned"}</span>` : ""}</div>
+      ${rest.length ? `<p class="small muted st-fun">${names(rest)} ${rest.length > 1 ? "remain" : "remains"} playable for fun and personal records${me ? ", but won't award more points today" : ""}.</p>` : ""}
       ${me ? "" : `<p class="small muted">${icon("award")} <a href="/profile" data-link>Sign in</a> to earn up to +${maxPts(d)} Player Points a day and keep your streak.</p>`}
       <a class="btn primary block big" href="/daily" data-link id="st-back">${icon("calendar-days")}Back to the Daily Challenge</a>
-      ${!other ? "" : `<button class="btn block field" id="st-other">${icon("puzzle")}Try ${SIZES[other]} (${other} × ${other})${me && more ? ` · +${more} PP more` : ""}</button>`}
+      ${other ? `<button class="btn block field" id="st-other">${icon("puzzle")}Play ${SIZES[other]} (${other} × ${other}) for fun</button>` : ""}
       <button class="btn block field" id="st-share">${icon("share-2")}Share your result</button>
       <p class="tiny muted">A new Screen Test every day at midnight UTC.</p></div>`;
     if (p.credit) $("#st-credit").innerHTML = `Photo: <a href="${esc(p.credit.source)}" target="_blank" rel="noopener">${esc(p.credit.attribution)}</a>`;
@@ -354,36 +352,13 @@ async function playSize(d, day, size, me, redraw) {
       track("share", "screen_test");
       shareSheet({
         title: "Share your Screen Test",
-        text: `🎬 The Daily Screen Test #${d.number} · ${SIZES[N]} ${N}×${N}\n🧩 Solved in ${fmt(r.ms)} · ${r.moves} moves\n${p.identified ? "⭐ Named the star first time" : "🎞️ Mystery star found"}`,
+        text: `🎬 The Daily Screen Test #${d.number} · ${SIZES[N]} ${N}×${N}\n🧩 Solved in ${fmt(r.ms)} · ${r.moves} moves\n🎞️ Mystery star found`,
         url: `${location.origin}/daily/bonus`,
         note: "Shows your time and moves, never the star.",
       });
     });
     record();
   }
-
-  async function guess(body, btn) {
-    box(true);
-    let r;
-    try {
-      r = await api("/api/screen-test/guess", { number: d.number, size: N, moves: st.moves, ...body });
-    } catch (err) {
-      box(false);
-      return toast(err.message || "That answer couldn't be checked. Please try again.");
-    }
-    const p = day.p;
-    if (!r.correct && !r.name) {
-      p.wrong = [...(p.wrong ?? []), body.choice];
-      store.set(pKey(d.number), p);
-      return after();
-    }
-    Object.assign(p, { named: true, name: r.name, credit: r.credit, identified: r.identified ?? (r.correct && !(p.wrong ?? []).length), earned: r.earned ?? p.earned });
-    if (r.stats) day.stats = r.stats;
-    store.set(pKey(d.number), p);
-    if (r.correct) btn?.classList.add("right");
-    setTimeout(after, r.correct ? 500 : 0);
-  }
-  const box = (busy) => document.querySelectorAll(".st-choice, #st-reveal").forEach((b) => (b.disabled = busy || b.classList.contains("wrong")));
 
   async function record() {
     if (!me) return;
@@ -393,8 +368,9 @@ async function playSize(d, day, size, me, redraw) {
 
   if (st.done) {
     el.classList.add("solved");
-    // Back on a solved puzzle: the answer comes back from the server once named (another device).
-    if (day.p.named && !day.p.name) {
+    $(".st-help")?.remove();
+    // Back on a solved puzzle (perhaps solved on another device): the server names the star for a solved round.
+    if (!day.p.name) {
       const r = await api("/api/screen-test/guess", { number: d.number, size: N, moves: st.moves, reveal: true }).catch(() => null);
       if (r?.name) (day.p.name = r.name), (day.p.credit = r.credit), store.set(pKey(d.number), day.p);
     }
