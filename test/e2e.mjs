@@ -100,7 +100,8 @@ async function onboardingAndQuickPlay() {
   await p.page.waitForSelector(".how-cards");
   // Intro, three numbered guides of equal height, then the practice hole (unnumbered, primary).
   assert.match(await text(p, ".how-intro"), /Easy to learn\. Challenging to master\.[\s\S]*60 seconds/);
-  assert.deepEqual(await p.page.$$eval(".how-card", (els) => els.map((e) => `${e.querySelector(".how-num").textContent} ${e.querySelector(".how-text b").textContent.trim()}`)), ["1 Learn the game", "2 Explore the game", "3 Build your career"]);
+  assert.deepEqual(await p.page.$$eval(".how-card", (els) => els.map((e) => `${e.querySelector(".how-num").textContent} ${e.querySelector(".dt-icon").textContent.trim()} ${e.querySelector(".dt-text b").textContent}`)), ["1 The basics Learn the game", "2 Game formats Explore the game", "3 Player progression Build your career"]);
+  assert.equal(await count(p, ".how-topics"), 0, "no topic pills on the hub");
   assert.equal(new Set(await p.page.$$eval(".how-card", (els) => els.map((e) => Math.round(e.getBoundingClientRect().height)))).size, 1, "guide cards share one height");
   assert.match(await text(p, "#how-practice"), /Try a practice hole/);
   assert.equal(await count(p, "#how-practice .how-num"), 0);
@@ -152,9 +153,7 @@ async function onboardingAndQuickPlay() {
   await p.page.waitForSelector(".modes");
   // Explore the game: six topics, each openable on its own from the hub, each linking to its game section.
   await p.page.goto(BASE + "/how");
-  await p.page.waitForSelector(".how-topics");
-  assert.deepEqual(await p.page.$$eval(".how-topics .chip[href^='/how/explore']", (els) => els.map((e) => e.getAttribute("href"))), ["daily", "weekly", "tour", "official", "create", "solo", "friends"].map((k) => `/how/explore/${k}`));
-  await p.page.click(".how-topics .chip[href='/how/explore/tour']");
+  await p.page.goto(BASE + "/how/explore/tour");
   await p.page.waitForFunction(() => document.querySelector(".slide.active h2")?.textContent === "The 6° Tour");
   assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Daily Challenge", "Weekly Challenge", "The 6° Tour", "Official Courses", "Create your own course", "Practice and Solo Rounds", "Play with Friends"]);
   assert.match(await text(p, ".slide.active"), /3 of 7[\s\S]*4 Majors[\s\S]*Annual Championships[\s\S]*Special Events[\s\S]*handicap winners/i);

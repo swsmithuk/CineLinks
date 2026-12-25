@@ -280,9 +280,9 @@ function mountCareer() {
  * later batch only fills in its slides here.
  */
 export const GUIDES = [
-  { id: "learn", title: "Learn the game", note: "60-second guide", icon: "circle-play", slides: LEARN },
-  { id: "explore", title: "Explore the game", note: "Every way to play", head: "Explore", icon: "compass", slides: EXPLORE },
-  { id: "career", title: "Build your career", note: "Levels, handicap and friends", head: "Your career", icon: "trophy", slides: CAREER, mount: mountCareer },
+  { id: "learn", kicker: "The basics", desc: "Connect actors, make your shots and beat the par.", title: "Learn the game", note: "60-second guide", icon: "circle-play", slides: LEARN },
+  { id: "explore", kicker: "Game formats", desc: "Discover challenges, championships and courses, or create your own.", title: "Explore the game", note: "Every way to play", head: "Explore", icon: "compass", slides: EXPLORE },
+  { id: "career", kicker: "Player progression", desc: "Level up, improve your handicap and compete with friends.", title: "Build your career", note: "Levels, handicap and friends", head: "Your career", icon: "trophy", slides: CAREER, mount: mountCareer },
 ];
 const live = () => GUIDES.filter((g) => typeof g.slides === "function"); // slides are built on open, once photos are known
 
@@ -294,15 +294,12 @@ export function howHub() {
       <p>Learn the basics in just 60 seconds, discover everything the game has to offer and start building your movie-golf career.</p></div>
     <nav class="how-cards" aria-label="Guides">
       ${live()
-        .map((g, i) => {
-          // A guide whose screens are topics lists them, so any one can be opened directly.
-          const topics = g.slides().filter((t) => t.key);
-          return `<div class="how-card"><a class="how-main" href="/how/${g.id}" data-link data-guide="${g.id}">
-            <span class="how-num">${i + 1}</span>
-            <span class="how-text"><b>${icon(g.icon)}${esc(g.title)}</b><small>${esc(g.note)}</small></span>${icon("chevron-right", "chev")}</a>${
-            topics.length ? `<div class="how-topics">${topics.map((t) => `<a class="chip" href="/how/${g.id}/${t.key}" data-link>${esc(t.short)}</a>`).join("")}</div>` : ""
-          }</div>`;
-        })
+        .map(
+          (g, i) => `<a class="comp-tile weekly-tile how-card" href="/how/${g.id}" data-link data-guide="${g.id}">
+            <span class="dt-icon">${icon(g.icon)}${esc(g.kicker)}</span>
+            <span class="dt-text"><b>${esc(g.title)}</b><small>${esc(g.desc)}</small></span>
+            <span class="dt-go how-num" aria-label="Section ${i + 1}">${i + 1}</span></a>`,
+        )
         .join("")}
     </nav>
     <a class="how-practice" href="/quick" data-link id="how-practice">${icon("zap")}<span>Try a practice hole<small>One hole, at your own pace</small></span>${icon("chevron-right", "chev")}</a>

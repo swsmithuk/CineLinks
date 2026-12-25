@@ -1958,16 +1958,6 @@ main:has(> .st-page) { max-width: 760px; }
 .how-intro { text-align: center; margin: 4px auto 18px; max-width: 26em; }
 .how-intro .how-tag { color: var(--gold); font-weight: 700; font-size: 1.15rem; margin: 0 0 6px; }
 .how-intro p { color: var(--text-2); margin: 0; line-height: 1.45; }
-.how-cards { display: grid; grid-auto-rows: 1fr; gap: 12px; }
-.how-card { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line-strong); }
-.how-main { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
-.how-num { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 99px; border: 1.5px solid var(--gold-line); color: var(--gold); font-weight: 800; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
-.how-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.how-text b { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
-.how-text b .i { width: 18px; height: 18px; color: var(--mint); }
-.how-text small { color: var(--text-3); font-size: .86rem; }
-.how-main .chev { color: var(--text-3); }
-.how-card .how-topics { margin: 0 0 0 54px; }
 .how-practice { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 16px; border-radius: 18px; background: var(--mint); color: var(--mint-ink); text-decoration: none; font-weight: 700; font-size: 1.05rem; }
 .how-practice span { flex: 1; display: grid; gap: 2px; }
 .how-practice small { font-weight: 500; font-size: .85rem; opacity: .8; }
@@ -1983,3 +1973,8 @@ main:has(> .st-page) { max-width: 760px; }
 .mock-submit + .co::before { right: 30%; }
 .ex-cc { margin: 0; pointer-events: none; }
 .ex-cc { padding-top: 10px; padding-bottom: 10px; }
+/* How to play hub cards: the Weekly Challenge card treatment, a gold section number in its Play pill. */
+.how-cards { display: grid; grid-auto-rows: 1fr; gap: 12px; }
+.how-cards .how-card { margin: 0; align-items: center; }
+.how-card .dt-text small { line-height: 1.35; }
+.how-card .how-num { min-width: 52px; padding: 0 16px; font-size: 1.15rem; font-weight: 800; border: 0; width: auto; height: auto; }
