@@ -1065,6 +1065,9 @@ async function courseChallenge() {
   await topbarHas(bob, /Hole 1\b/);
   assert.equal(await start(bob), "Tom Hanks");
   await submitRoute(bob, 3);
+  assert.equal(await count(bob, "#solution"), 0);
+  const mid = await askPath(bob, 1);
+  assert.ok(mid.hidden && !mid.route, "no shortest route while the course is still being played");
   await bob.page.click("[data-act=advance]");
   await topbarHas(bob, /Hole 2\b/);
   assert.equal(await start(bob), "Course Star 1");
@@ -1257,6 +1260,9 @@ async function daily() {
   assert.ok(shared.includes("/daily"));
   assert.ok(!shared.includes("D Film"), "share never reveals the route");
   await p.page.waitForFunction(() => /\d+:\d\d:\d\d/.test(document.querySelector("#daily-count")?.textContent || ""));
+  assert.equal(await count(p, "#solution"), 0, "no shortest route on the Daily");
+  const dailyPath = await askPath(p, 1);
+  assert.ok(dailyPath.hidden && !dailyPath.route, "the server keeps the Daily's shortest route secret");
   await shot(p, "40-daily-result");
   await p.page.goto(BASE + "/daily");
   await p.page.waitForSelector("#share-daily");
@@ -1418,7 +1424,11 @@ async function records() {
   await playSteps(a, [[`Film One ${id}`, X], [`Film Two ${id}`, Y], [`Film Three ${id}`, T]]);
   await a.page.waitForSelector("#benchmarks .ach:has-text('First route recorded')");
   // Made-up films are recorded, but never shown as a route to anyone: the shortest route uses genuine credits only.
-  assert.match(await text(a, "#benchmarks"), /Personal best\s*3 strokes[\s\S]*Community record(?: \(timed\))?\s*3 strokes[\s\S]*Shortest known route\s*None known yet/);
+  assert.match(await text(a, "#benchmarks"), /Personal best\s*3 strokes[\s\S]*Community record(?: \(timed\))?\s*3 strokes/);
+  await a.page.waitForSelector("#solution .sol-head + p");
+  assert.match(await text(a, "#solution"), /can't verify a route between/); // never an invented solution
+  // Made-up films and actors are shown as can't-verify warnings (gold), never verified.
+  assert.equal(await count(a, "#builder .r-check.ok"), 0);
   await shot(a, "70-records-first");
   step("first route recorded; personal best and community record shown; an unvalidated route is never shown as the shortest");
 
@@ -1442,21 +1452,23 @@ async function records() {
   // A pairing nobody has played: the database joins genuine connections (in the reference casts) from different games.
   await soloCustomChallenge(b, "Kate Winslet", "Leonardo DiCaprio");
   await playSteps(b, [["Titanic", "Leonardo DiCaprio"]]);
+  await b.page.waitForSelector("#solution .sol-compare");
+  assert.match(await text(b, "#solution"), /You found the shortest route!/i);
+  assert.match(await text(b, "#solution"), /All verified/);
+  step("a route as short as the shortest verified one is recognised");
   await soloCustomChallenge(b, "Leonardo DiCaprio", "Jonah Hill");
   await playSteps(b, [["The Wolf of Wall Street", "Jonah Hill"]]);
   await soloCustomChallenge(b, "Kate Winslet", "Jonah Hill");
   await playSteps(b, [[`Long A ${id}`, `Rec P ${id}`], [`Long B ${id}`, `Rec Q ${id}`], [`Long C ${id}`, `Rec R ${id}`], [`Long D ${id}`, "Jonah Hill"]]);
-  assert.match(await text(b, "#benchmarks"), /Shortest known route\s*2 strokes/);
-  await b.page.click("#benchmarks [data-act=shortest]");
-  await b.page.waitForSelector("#modal .route");
-  const path = await text(b, "#modal");
-  assert.match(path, /Titanic[\s\S]*Leonardo DiCaprio[\s\S]*Wolf of Wall Street[\s\S]*Jonah Hill/i);
-  assert.doesNotMatch(path, /Long [A-D]|Rec [PQR]/, "the made-up films played in this round are not shown");
-  assert.match(path, /not necessarily the shortest possible/);
-  assert.match(path, /Provisional/);
-  await shot(b, "71-shortest-known", false);
-  await b.page.keyboard.press("Escape");
-  step("shortest known route combines connections from different games (2 strokes vs 4 played)");
+  await b.page.waitForSelector("#solution .sol-compare");
+  const path = await text(b, "#solution");
+  assert.match(path, /Your route\s*4\s*strokes[\s\S]*Shortest verified\s*2\s*strokes/i);
+  assert.match(path, /You could have saved 2 strokes/);
+  assert.match(path, /\(\d{4}\)[\s\S]*\(\d{4}\)[\s\S]*Jonah Hill/, "films are shown with their years");
+  assert.doesNotMatch(path, /Long [A-D]|Rec [PQR]/, "made-up films and actors are never part of a shortest route");
+  assert.equal(await count(b, "#solution .route .r-link"), 2);
+  await shot(b, "71-shortest-verified", false);
+  step("shortest verified route: 2 strokes vs 4 played, strokes saved, records only");
 
   // Statistics: records and contributions.
   await a.page.goto(BASE + "/stats");
@@ -1470,6 +1482,76 @@ async function records() {
   step("statistics show records held, personal bests and contributions");
   await a.ctx.close();
   await b.ctx.close();
+}
+
+// ---------- Connection checks, fuzzy search ----------
+async function connectionChecks() {
+  console.log("Connection checks and fuzzy search");
+  const p = await player("Checks");
+  await soloCustomChallenge(p, "Tom Hanks", "Brad Pitt", true);
+  // A misspelt film: a "Did you mean?" suggestion with its year, used only when tapped.
+  await p.page.click("#d-movie");
+  await p.page.keyboard.type("catch me if you cn");
+  await p.page.waitForSelector("#d-movie-suggest:not([hidden]) .sg-head");
+  assert.match(await text(p, "#d-movie-suggest"), /Did you mean\?[\s\S]*Catch Me If You Can \(2002\)/i);
+  assert.equal(await p.page.inputValue("#d-movie"), "catch me if you cn", "never replaced automatically");
+  await p.page.click("#d-movie-suggest [role=option]");
+  assert.equal(await p.page.inputValue("#d-movie"), "Catch Me If You Can (2002)");
+  // Exact and spacing variants of a name come first.
+  await p.page.click("#add-actor");
+  await p.page.keyboard.type("leonardo di caprio");
+  await p.page.waitForSelector("#d-actor-suggest:not([hidden])");
+  assert.match(await text(p, "#d-actor-suggest [role=option]"), /^Leonardo DiCaprio$/);
+  assert.equal(await count(p, "#d-actor-suggest .sg-head"), 0, "a close match, not a guess");
+  await p.page.click("#d-actor-suggest [role=option]");
+  await p.page.click("#add-link");
+  await p.page.waitForSelector('#builder .r-check.ok[data-ck="0"]');
+  step("fuzzy search: Did you mean? with years, confirmed by a tap; verified link shows a mint tick");
+
+  // An impossible connection: a red cross, the reason, and Submit refused until it's fixed.
+  await addLink(p, "Star Wars (1977)", "Tom Holland");
+  await finishWith(p, "Titanc");
+  await p.page.waitForSelector('#builder .r-check.bad[data-ck="1"]');
+  assert.match(await text(p, "#builder .r-why.bad"), /Tom Holland was born in 1996, after Star Wars \(1977\)/);
+  await p.page.waitForSelector('#builder .r-check.warn[data-ck="2"]');
+  assert.match(await text(p, "#builder .r-why.warn >> nth=-1"), /Titanc isn't in our film records[\s\S]*Did you mean Titanic \(1997\)\?/);
+  await p.page.click("#submit-route");
+  await p.page.waitForSelector(".toast:has-text(\"Connection 2 isn't possible\")");
+  assert.equal(await count(p, ".result-hero"), 0);
+  // The server refuses it too, whatever the browser does.
+  const refused = await inPage(p, () => new Promise(async (done) => {
+    const core = await import("/js/core.js");
+    const seen = new MutationObserver(() => {
+      const t = [...document.querySelectorAll(".toast")].map((x) => x.textContent).find((x) => /isn't possible: /.test(x));
+      if (t) done(t);
+    });
+    seen.observe(document.body, { childList: true, subtree: true });
+    (await import("/js/conn.js")).send({ type: "submit", route: [
+      { movie: "Catch Me If You Can (2002)", actor: "Leonardo DiCaprio" }, { movie: "Star Wars (1977)", actor: "Tom Holland" }, { movie: "Titanc", actor: "Brad Pitt" }] });
+    setTimeout(() => done(""), 5000);
+  }));
+  assert.match(refused, /Connection 2 isn't possible: Tom Holland was born in 1996/);
+  assert.equal(await count(p, ".result-hero"), 0);
+  step("impossible connection: red cross with the reason; Submit refused in the browser and by the server");
+
+  // Corrected: the suggestion is tapped, the impossible link edited, and the route goes in.
+  await p.page.click("#builder [data-act=useGuess]");
+  await p.page.click('[data-act=editLink][data-i="1"]');
+  await p.page.fill("#e-movie", "Once Upon a Time in Hollywood (2019)");
+  await p.page.fill("#e-actor", "Brad Pitt");
+  await p.page.keyboard.press("Escape");
+  await p.page.click("[data-act=saveEdit]");
+  await p.page.waitForSelector("#complete-banner");
+  await p.page.waitForSelector('#builder .r-check.ok[data-ck="1"]');
+  assert.equal(await count(p, "#builder .r-check.bad"), 0);
+  await shot(p, "73-connection-checks");
+  await p.page.click("#submit-route");
+  await p.page.waitForSelector(".result-hero");
+  await p.page.waitForSelector("#solution .sol-compare");
+  assert.match(await text(p, "#solution"), /Your route\s*2\s*strokes[\s\S]*All verified[\s\S]*Shortest verified\s*2\s*strokes[\s\S]*You found the shortest route!/i);
+  await shot(p, "74-shortest-matched", false);
+  step("corrected route submitted: all verified, matched the shortest verified route");
+  await p.ctx.close();
 }
 
 // ---------- Home screen and My Courses navigation ----------
@@ -1688,6 +1770,14 @@ async function signUp(p, email, username = email.split("@")[0].replace(/\W/g, "_
   await p.page.waitForSelector(`.account-card:has-text('@${username}')`);
 }
 const inPage = (p, fn, arg) => p.page.evaluate(fn, arg);
+/** Ask the room server for a hole's shortest route directly, as a modified client could. */
+const askPath = (p, hole) =>
+  inPage(p, (hole) => new Promise(async (done) => {
+    const c = await import("/js/conn.js");
+    c.setRoomHooks({ path: done });
+    c.send({ type: "path", hole });
+    setTimeout(() => done({ timeout: true }), 5000);
+  }), hole);
 async function accounts() {
   console.log("Accounts: guest play, sign-up, import, recording, security, devices");
   const m = await (await fetch(BASE + "/api/meta")).json();
@@ -3552,7 +3642,7 @@ async function heldHole() {
 }
 
 const suites = {
-  onboardingAndQuickPlay, firstPractice, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, heldHole, publicCourses, daily, screenTest, sharing, layouts, legal,
+  onboardingAndQuickPlay, firstPractice, homeAndShare, records, connectionChecks, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, heldHole, publicCourses, daily, screenTest, sharing, layouts, legal,
   ...(process.env.ACCOUNTS === "1" ? { accounts, accountFirstPractice, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression, handicap, screenTestAccount, dailyReveal, referrals } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };

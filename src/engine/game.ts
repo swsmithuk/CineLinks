@@ -9,6 +9,7 @@ import { AWAY_GRACE_MS, RULES, type Difficulty, type Mode, type Par } from "./co
 import { dailyHole, generateCourse, holeCount, type Hole, type Rng } from "./course";
 import { normalizeName } from "./actors";
 import { BEGINNER_PAIRS, BEGINNER_PAR } from "./beginner";
+import { verifier } from "./verify";
 import { queueDispute, recordsView, type AtlasState } from "./contrib";
 import { matchState, type MatchPlayer, type MatchState } from "./match";
 import { checkRoute, cleanEntry, finalStrokes, resultFor, describe, type HoleResult, type Step } from "./route";
@@ -404,12 +405,29 @@ export function saveProgress(s: GameState, playerId: string, raw: unknown): Outc
   return ok;
 }
 
+/** A connection the film records prove impossible is refused, so it can be corrected first. */
+function refuseInvalid(s: GameState, route: Step[]): Outcome {
+  const checks = verifier()?.route(currentHole(s)!.start, route) ?? [];
+  const bad = checks.findIndex((c) => c.status === "invalid");
+  return bad < 0 ? ok : fail(`Connection ${bad + 1} isn't possible: ${checks[bad].reason} Fix it and try again.`);
+}
+/** A result with each connection's check: verified only when every connection is. */
+function checked(s: GameState, r: HoleResult): HoleResult {
+  const v = verifier();
+  if (!v || !r.route?.length) return r;
+  const checks = v.route(currentHole(s)!.start, r.route);
+  if (checks.some((c) => c.status === "invalid")) return resultFor(null, { auto: r.auto }); // never scored as a route
+  return { ...r, checks: checks.map((c) => (c.status === "verified" ? "v" : "u")), verified: checks.every((c) => c.status === "verified") };
+}
+
 export function saveRoute(s: GameState, playerId: string, raw: unknown): Outcome {
   const can = requirePlaying(s, playerId);
   if (!can.ok) return can;
   const check = checkRoute(raw, currentHole(s)!.target);
   if (!check.ok) return fail(check.error);
   if (!check.complete) return fail("Only completed routes can be saved: finish on the target actor");
+  const refused = refuseInvalid(s, check.route);
+  if (!refused.ok) return refused;
   const prev = s.drafts[playerId];
   if (!prev || check.route.length <= prev.length) s.drafts[playerId] = check.route;
   return ok;
@@ -429,7 +447,9 @@ export function submitRoute(s: GameState, playerId: string, raw: unknown, now: n
     if (!check.complete) return fail("Your route must finish on the target actor");
     route = check.route;
   }
-  s.submissions[playerId] = timed(s, playerId, resultFor(route), now);
+  const refused = refuseInvalid(s, route);
+  if (!refused.ok) return refused;
+  s.submissions[playerId] = timed(s, playerId, checked(s, resultFor(route)), now);
   maybeCloseHole(s, now);
   return ok;
 }
@@ -487,7 +507,7 @@ export function maybeCloseHole(s: GameState, now: number) {
 export function closeHole(s: GameState, now: number) {
   if (s.phase !== "playing") return;
   for (const p of activePlayers(s)) {
-    if (!s.submissions[p.id]) s.submissions[p.id] = timed(s, p.id, resultFor(s.drafts[p.id] ?? null, { auto: true }), now);
+    if (!s.submissions[p.id]) s.submissions[p.id] = timed(s, p.id, checked(s, resultFor(s.drafts[p.id] ?? null, { auto: true })), now);
   }
   s.results[s.holeIndex] = s.submissions;
   s.submissions = {};
@@ -552,7 +572,7 @@ export function onDeadline(s: GameState, now: number): boolean {
     for (const p of activePlayers(s)) {
       const due = personalDeadline(s, p.id);
       if (due !== null && now >= due && !s.submissions[p.id]) {
-        s.submissions[p.id] = timed(s, p.id, resultFor(s.drafts[p.id] ?? null, { auto: true }), now);
+        s.submissions[p.id] = timed(s, p.id, checked(s, resultFor(s.drafts[p.id] ?? null, { auto: true })), now);
         changed = true;
       }
     }

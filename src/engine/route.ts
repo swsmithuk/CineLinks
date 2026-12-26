@@ -56,6 +56,11 @@ export interface HoleResult {
   auto?: boolean;
   disputedBy?: string[];
   resolution?: "upheld" | "rejected" | "adjusted";
+  /** Each connection checked against the film records: v verified, u unknown (never invalid:
+   *  those are refused). Absent in older rooms or without records. */
+  checks?: ("v" | "u")[];
+  /** True when every connection was verified by the film records. */
+  verified?: boolean;
   /** Active playing time on the hole (ms), measured by the server from the hole's start (or the
    *  player's own start) to the result, capped at the hole's time limit. Absent in older rooms. */
   ms?: number;

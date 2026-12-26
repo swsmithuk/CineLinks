@@ -8,7 +8,7 @@
 import { gameRecord } from "./engine/results";
 import { OFFICIAL } from "./official";
 import { DurableObject } from "cloudflare:workers";
-import { ACTORS } from "./data";
+import { ACTORS, VERIFIER } from "./data";
 import { RULES } from "./engine/config";
 import { secureRng } from "./engine/course";
 import * as G from "./engine/game";
@@ -433,24 +433,21 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /**
-   * The shortest route the database knows for a closed hole. Never for a
-   * hole still in play; in a Course Challenge, only once the course is done,
-   * so nobody learns connections they could use on later holes.
+   * The shortest verified route (film records only) for a closed hole. Never for a hole still
+   * in play, the Daily (one pairing for everyone that day) or any course (replayable, often
+   * ranked: an answer could be memorised for the next attempt).
    */
   private async shortestFor(holeNumber: number) {
     const g = this.game!;
     const idx = holeNumber - 1;
     const hole = g.course[idx];
     if (!hole || !g.results[idx]) return { error: "Finish the hole first" };
-    if (g.courseRef && g.phase !== "finished") return { error: "Shortest known routes are shown once you finish the course" };
-    try {
-      const res = await this.atlasCall("/path", { start: hole.start, target: hole.target });
-      if (!res.ok) throw new Error(`atlas ${res.status}`);
-      const { route } = (await res.json()) as { route: unknown };
-      return { start: hole.start, target: hole.target, route };
-    } catch {
-      return { error: "The connection database isn't available right now. Try again shortly." };
-    }
+    if (g.daily) return { hidden: true, error: "The Daily's shortest route stays secret: everyone plays this pairing today." };
+    // Courses can be replayed, and many are ranked (official rounds, the Weekly, the Tour): a
+    // practice attempt must not teach answers for a ranked one, so no course shows them.
+    if (g.courseRef) return { hidden: true, error: "Shortest routes stay hidden on courses, so answers can't be learned for another attempt." };
+    const steps = VERIFIER.shortest(hole.start, hole.target, RULES.maxConnections);
+    return { start: hole.start, target: hole.target, route: steps ? { status: "verified", steps } : null };
   }
 
   /** Course Challenge: send each closed hole (and the finish) to the course's leaderboard. */

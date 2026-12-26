@@ -855,3 +855,57 @@ describe("first practice hole", () => {
     expect(BEGINNER_PAIRS.some(([a, b]) => a === s2.start && b === s2.target) && s2.par === 5).toBe(false);
   });
 });
+
+import { Verifier, titleKey, useVerifier } from "../src/engine/verify";
+describe("connection checks and the shortest verified route", () => {
+  const read = (f: string) => readFileSync(fileURLToPath(new URL(`../data/${f}`, import.meta.url).href), "utf8");
+  const v = new Verifier(read("film-casts.txt"), actors.map((a) => a.name), JSON.parse(read("actor-born.json")));
+  it("verifies a connection only when both actors are in that exact film", () => {
+    expect(v.link("Tom Hanks", "Catch Me If You Can", "Leonardo DiCaprio")).toMatchObject({ status: "verified", movie: "Catch Me If You Can (2002)" });
+    expect(v.link("Leonardo DiCaprio", "Once Upon a Time in Hollywood (2019)", "Brad Pitt").status).toBe("verified");
+    // Spelling, punctuation and accents are not verification: only exact titles (normalised) count.
+    expect(titleKey("The Lord of the Rings: The Fellowship of the Ring")).toBe(titleKey("lord of the rings the fellowship of the ring"));
+    expect(titleKey("Rocky II")).toBe(titleKey("Rocky 2"));
+  });
+  it("marks proven impossibilities invalid, and missing information unknown (never invalid)", () => {
+    expect(v.link("Tom Hanks", "Big", "Tom Hanks").status).toBe("invalid");
+    const young = v.link("Mark Hamill", "Star Wars", "Tom Holland");
+    expect(young.status).toBe("invalid");
+    expect(young.reason).toMatch(/Tom Holland was born in 1996, after Star Wars \(1977\)/);
+    const notListed = v.link("Tom Hanks", "Titanic", "Leonardo DiCaprio");
+    expect(notListed.status).toBe("unknown");
+    expect(notListed.reason).toMatch(/main cast, which doesn't include Tom Hanks/);
+    expect(v.link("Tom Hanks", "A Film Nobody Made", "Brad Pitt")).toMatchObject({ status: "unknown", reason: expect.stringMatching(/isn't in our film records/) });
+    expect(v.link("Tom Hanks", "Titanic (1953)", "Kate Winslet").reason).toMatch(/Titanic \(1997\), not a 1953 film/);
+    expect(v.link("Tom Hanks", "Catch Me If You Can", "D Costar").reason).toMatch(/D Costar isn't in our actor records/);
+  });
+  it("asks for the year when several films share a title", () => {
+    const dup = v.films.filter((f) => titleKey(f.title) === titleKey("Halloween"));
+    if (dup.length > 1) expect(v.link("Tom Hanks", "Halloween", "Brad Pitt").reason).toMatch(/Several films are called Halloween/);
+  });
+  it("finds the shortest verified route by bidirectional search: real records only, deterministic", () => {
+    const r = v.shortest("Tom Hanks", "Brad Pitt")!;
+    expect(r).toHaveLength(2); // no film has both
+    expect(v.shortest("Tom Hanks", "Brad Pitt")).toBe(r); // cached
+    expect(v.route("Tom Hanks", r).every((c) => c.status === "verified")).toBe(true);
+    expect(v.shortest("Tom Hanks", "Leonardo DiCaprio")).toEqual([{ movie: "Catch Me If You Can (2002)", actor: "Leonardo DiCaprio" }]);
+    expect(v.shortest("Tom Hanks", "D Costar")).toBeNull();
+  });
+  it("the server refuses an impossible connection and records whether a route is verified", () => {
+    useVerifier(v);
+    try {
+      const s = G.createState("CHECKS", { mode: "quick", difficulty: "easy", timer: 0, category: "all" } as G.Settings, true, 0);
+      G.addPlayer(s, "Me", "m", "t", 0);
+      G.startGame(s, "m", actors, seededRng(1), 0, { kind: "custom", start: "Tom Hanks", target: "Brad Pitt", par: 4 });
+      const bad = G.submitRoute(s, "m", [{ movie: "Star Wars", actor: "Tom Holland" }, { movie: "Some Film", actor: "Brad Pitt" }], 1);
+      expect(bad.ok).toBe(false); // Tom Holland was born after Star Wars
+      expect(bad.ok ? "" : bad.error).toMatch(/Connection 1 isn't possible/);
+      const good = G.submitRoute(s, "m", [{ movie: "Catch Me If You Can (2002)", actor: "Leonardo DiCaprio" }, { movie: "Once Upon a Time in Hollywood (2019)", actor: "Brad Pitt" }], 2);
+      expect(good.ok).toBe(true);
+      const r = s.results[0]?.m ?? s.submissions.m;
+      expect(r).toMatchObject({ status: "completed", strokes: 2, verified: true, checks: ["v", "v"] });
+    } finally {
+      useVerifier(null);
+    }
+  });
+});

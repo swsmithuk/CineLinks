@@ -2,14 +2,14 @@
  * Worker entry point. Serves the API under /api/*; everything else is the
  * web app from public/ (see src/static.ts).
  */
-import { ACTORS, ACTOR_NAMES, CATEGORY_OPTIONS } from "./data";
+import { ACTORS, ACTOR_NAMES, CATEGORY_OPTIONS, VERIFIER, MOVIE_LIST } from "./data";
 import { inCategory } from "./engine/categories";
 import { normalizeName } from "./engine/actors";
 import { COURSE_PARS, RULES, type Difficulty } from "./engine/config";
 import { COURSE_ICONS, cleanVisibility, courseFromRound, customCourse, generatedCourse } from "./engine/courses";
 import { dailyHole, dailyNumber, generateCourse, nextDailyAt, pickActor, secureRng } from "./engine/course";
 import { DUEL_STYLES, initialsOf, sanitizeSettings, type DuelStyle, type Settings } from "./engine/game";
-import { cleanName } from "./engine/route";
+import { cleanEntry, cleanName, type Step } from "./engine/route";
 import type { Env } from "./env";
 import { serveStatic, type Preview } from "./static";
 import { accountsConfig, accountsOn, authUser, cleanImport, deleteUser, insertIgnore, reauthenticated, rpc, select } from "./accounts";
@@ -201,11 +201,23 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     return json(tourCalendar(Number.isInteger(y) && y > 2000 ? y : null), 200, { "cache-control": "public, max-age=60" });
   }
 
+  // POST /api/check-route { start, steps: [{ movie, actor }] }: each connection checked against
+  // the film records (verified, invalid or unknown, with a reason). Nothing is stored.
+  if (parts[1] === "check-route" && req.method === "POST") {
+    if (!(await allowed(env, req, "check", 600, 10 * 60_000))) return json({ error: "Too many checks. Wait a moment and try again." }, 429);
+    const body = await readJson(req, 8192);
+    const start = cleanEntry(body.start);
+    const raw = Array.isArray(body.steps) ? body.steps.slice(0, RULES.maxConnections) : [];
+    const steps = raw.map((x) => ({ movie: cleanEntry((x as Step)?.movie), actor: cleanEntry((x as Step)?.actor) }));
+    if (!start || steps.some((x) => !x.movie || !x.actor)) return json({ error: "Each connection needs a movie and an actor" }, 400);
+    return json({ checks: VERIFIER.route(start, steps) });
+  }
+
   // GET /api/meta: rules and actor names for the browser.
   if (parts[1] === "meta" && req.method === "GET") {
     return json(
       {
-        rules: RULES, actors: ACTOR_NAMES, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS,
+        rules: RULES, actors: ACTOR_NAMES, movies: MOVIE_LIST, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS,
         official: officialList(), families: familiesNow(), nextRefresh: nextRefresh(), featured: featured(), weekly: weeklyList(), accounts: accountsConfig(env),
         legal: { operator: env.LEGAL_OPERATOR || null, support: env.SUPPORT_EMAIL || null, privacy: env.PRIVACY_EMAIL || env.SUPPORT_EMAIL || null, region: env.DATA_REGION || null, jurisdiction: env.LEGAL_JURISDICTION || null },
         moveTo: moveTarget(env, url),

@@ -2,10 +2,11 @@
 //   1. type a movie the current actor was in;
 //   2. choose Add actor (continue) or Hit target (the target is in it too);
 //   3. confirm the actor with the tick, and the next movie box appears.
-// Hit target is the player's own declaration: nothing here checks film
-// facts. Routes are reviewed by the other players after each hole.
-import { $, startTee, confirmModal, esc, icon, linkBody, norm, scoreName, sfx, store, toast } from "./core.js";
+// Each confirmed link is checked against the film records (a mint tick, a red cross or a gold
+// warning, with the reason); the server refuses impossible connections on submit.
+import { $, $$, api, startTee, confirmModal, esc, icon, linkBody, norm, scoreName, sfx, store, toast } from "./core.js";
 import { room, send } from "./conn.js";
+import { attachSuggest, closest } from "./search.js";
 
 const blankDraft = () => ({ movie: "", actor: "", step: "movie" });
 let build = { key: null, links: [], draft: blankDraft(), done: false, editing: -1 };
@@ -135,7 +136,7 @@ function draftHtml(v, n) {
       ? `<div class="actor-step" id="draft-next">
           <button type="button" class="icon-btn step-back" data-act="cancelActor" aria-label="Back to Add actor or Hit target">${icon("chevron-left")}</button>
           <div class="slot actor grow">${icon("user", "ico")}
-            <input id="d-actor" maxlength="80" list="actor-list" placeholder="Add actor" value="${esc(d.actor)}"
+            <input id="d-actor" maxlength="80" placeholder="Add actor" value="${esc(d.actor)}"
               aria-label="Link ${n + 1}: an actor in ${esc(d.movie || "that movie")}" autocomplete="off" autocapitalize="words" enterkeyhint="done"></div>
           <button type="button" class="tick" id="add-link" data-act="addDraft" aria-label="Confirm actor" disabled>${icon("check")}</button>
         </div>`
@@ -176,7 +177,7 @@ export function renderBuilder() {
               goal
                 ? `<div class="r-goal-line">${icon("flag")}<span>${esc(t)}</span></div>`
                 : `<div class="slot actor">${icon("user", "ico")}
-              <input id="e-actor" maxlength="80" list="actor-list" placeholder="Add actor" value="${esc(l.actor)}" aria-label="Link ${i + 1}: actor" autocomplete="off" autocapitalize="words" enterkeyhint="done"></div>`
+              <input id="e-actor" maxlength="80" placeholder="Add actor" value="${esc(l.actor)}" aria-label="Link ${i + 1}: actor" autocomplete="off" autocapitalize="words" enterkeyhint="done"></div>`
             }
             <div class="row"><button type="button" class="small-btn ghost grow" data-act="cancelEdit">Cancel</button>
               <button type="button" class="small-btn secondary grow" data-act="saveEdit">Save</button></div>
@@ -186,6 +187,7 @@ export function renderBuilder() {
         <span class="r-num" aria-hidden="true">${i + 1}</span>
         <div class="r-body">
           <button type="button" class="r-chips" data-act="editLink" data-i="${i}" aria-label="Edit link ${i + 1}: ${esc(l.movie)}, ${esc(l.actor)}">${linkBody(l.movie, l.actor, goal)}</button>
+          <span class="r-check" data-ck="${i}" aria-live="polite"></span>
           <button type="button" class="r-del" data-act="removeLink" data-i="${i}" aria-label="Remove link ${i + 1}">${icon("x")}</button>
         </div></li>`;
     })
@@ -217,8 +219,84 @@ export function renderBuilder() {
       ${draft}
       ${end}
     </ol>`;
+  for (const id of ["d-movie", "e-movie"]) attachSuggest($("#" + id), "movie");
+  for (const id of ["d-actor", "e-actor"]) attachSuggest($("#" + id), "actor");
+  paintChecks();
+  requestChecks();
   refreshBuilder();
 }
+
+// ---------- Checking links against the film records ----------
+const checks = new Map(); // "from|movie|actor" → { status, reason, movie, missing }
+let checking = "";
+const fromOf = (i) => (i ? build.links[i - 1].actor : view().current.start);
+const ckKey = (i) => `${norm(fromOf(i))}|${norm(build.links[i].movie)}|${norm(build.links[i].actor)}`;
+const BADGE = {
+  verified: ["ok", "check", "Verified in our film records"],
+  invalid: ["bad", "x", "Not possible"],
+  unknown: ["warn", "triangle-alert", "Can't be verified"],
+};
+
+/** Ask the server about any link not checked yet (one request for the whole route). */
+function requestChecks() {
+  const v = view();
+  if (!v?.current || !build.links.length) return;
+  if (build.links.every((_, i) => checks.has(ckKey(i)))) return;
+  const steps = build.links.map((l) => ({ movie: l.movie, actor: l.actor }));
+  const sig = JSON.stringify([v.current.start, steps]);
+  if (checking === sig) return;
+  checking = sig;
+  const start = v.current.start;
+  api("/api/check-route", { start, steps })
+    .then((r) => {
+      r.checks?.forEach((c, i) => checks.set(`${norm(i ? steps[i - 1].actor : start)}|${norm(steps[i].movie)}|${norm(steps[i].actor)}`, c));
+      paintChecks();
+    })
+    .catch(() => {})
+    .finally(() => (checking = ""));
+}
+
+/** Badges and reasons, drawn in place: the boxes being typed in are never redrawn. */
+function paintChecks() {
+  for (const el of $$("#builder .r-check[data-ck]")) {
+    const i = Number(el.dataset.ck);
+    if (!build.links[i]) continue;
+    const c = checks.get(ckKey(i));
+    const li = el.closest(".r-link");
+    li.querySelector(".r-why")?.remove();
+    li.classList.remove("has-why", "is-bad", "is-warn", "is-ok");
+    if (!c) {
+      el.innerHTML = "";
+      continue;
+    }
+    const [cls, ic, label] = BADGE[c.status] ?? BADGE.unknown;
+    el.className = `r-check ${cls}`;
+    el.innerHTML = `${icon(ic)}<span class="sr-only">${label}</span>`;
+    el.title = label;
+    li.classList.add(`is-${cls}`);
+    if (c.status === "verified") continue;
+    const kind = c.missing?.kind;
+    const guess = kind ? closest(kind, c.missing.name) : null;
+    li.classList.add("has-why");
+    el.closest(".r-body").insertAdjacentHTML(
+      "beforeend",
+      `<p class="r-why ${cls}">${esc(c.reason ?? "")}${
+        guess ? ` <button type="button" class="dym" data-act="useGuess" data-i="${i}" data-kind="${kind}" data-guess="${esc(guess)}">Did you mean <b>${esc(guess)}</b>?</button>` : ""
+      }${c.status === "invalid" ? " Tap the link to fix it." : ""}</p>`,
+    );
+  }
+}
+
+/** "Did you mean?": the player taps the suggestion, and the link is checked again. */
+function useGuess(b) {
+  const i = Number(b.dataset.i);
+  const l = build.links[i];
+  if (!l) return;
+  if (b.dataset.kind === "movie") l.movie = b.dataset.guess;
+  else if (!(build.done && i === build.links.length - 1)) l.actor = b.dataset.guess;
+  commit();
+}
+const invalidLink = () => build.links.findIndex((_, i) => checks.get(ckKey(i))?.status === "invalid");
 
 /** Update counts and buttons without redrawing (typing is never interrupted). */
 export function refreshBuilder() {
@@ -418,6 +496,8 @@ export function clearRoute() {
 
 /** The one Submit button: the route on screen if it's complete, otherwise the saved one. */
 export function submitBuilt() {
+  const bad = invalidLink();
+  if (routeComplete() && bad >= 0) return toast(`Connection ${bad + 1} isn't possible. Tap it to fix it first.`, "error");
   if (routeComplete()) {
     clearTimeout(autosaveTimer); // a late save after submitting would be refused
     return send({ type: "submit", route: routeSteps() });
@@ -429,12 +509,14 @@ export function submitBuilt() {
 // A finished route is saved on the server straight away, so a timeout or a
 // lost connection never costs the player a route they had completed. The
 // server keeps the shortest one.
-function scheduleAutosave() {
-  scheduleProgress();
+function scheduleAutosave(wait = 0) {
+  if (!wait) scheduleProgress();
   clearTimeout(autosaveTimer);
   autosaveTimer = setTimeout(() => {
     const v = view();
-    if (!build.key || !routeComplete() || v?.room.phase !== "playing" || v.mine.submitted) return;
+    // Give the link checks a moment (at most ~3 s), so an impossible link isn't sent.
+    if (wait < 6 && build.links.some((_, i) => !checks.has(ckKey(i)))) return scheduleAutosave(wait + 1);
+    if (!build.key || !routeComplete() || v?.room.phase !== "playing" || v.mine.submitted || invalidLink() >= 0) return;
     const steps = routeSteps();
     const sig = JSON.stringify(steps);
     if (sig === lastSaved) return;
@@ -499,4 +581,5 @@ export const builderActions = {
   saveEdit,
   clearRoute,
   submitRoute: submitBuilt,
+  useGuess,
 };

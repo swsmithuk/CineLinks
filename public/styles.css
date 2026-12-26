@@ -2003,3 +2003,47 @@ main:has(> .st-page) { max-width: 760px; }
 .d4-names .gm { grid-row: auto; }
 .d4-names small { grid-column: auto; grid-row: 1; grid-column-start: 3; }
 .d4-names .d4-sc { grid-column-start: 4; grid-row: 1; }
+/* Connection checks in the route: mint tick, red cross, gold warning, with the reason. */
+.r-check { flex: none; display: grid; place-items: center; align-self: center; width: 26px; height: 26px; border-radius: 99px; }
+.r-check:empty { display: none; }
+.r-check .i { width: 15px; height: 15px; stroke-width: 2.4; }
+.r-check.ok { background: rgba(121,198,160,.16); color: var(--mint); }
+.r-check.bad { background: rgba(214,106,98,.16); color: #d98a83; }
+.r-check.warn { background: var(--gold-soft); color: var(--gold); }
+.r-link.has-why .r-body { flex-wrap: wrap; }
+.r-link.is-bad .r-chips { border-color: rgba(214,106,98,.55); }
+.r-why { flex-basis: 100%; margin: 2px 0 4px; font-size: .8rem; line-height: 1.35; color: var(--text-2); }
+.r-why.bad { color: #e0a39d; }
+.r-why.warn { color: var(--text-2); }
+.r-why .dym { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }
+/* Fuzzy suggestions under the movie and actor boxes. */
+.suggest { list-style: none; margin: 0; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.suggest li[role=option] { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 10px; border-radius: 9px; cursor: pointer; font-size: .95rem; }
+.suggest li[role=option] .i { width: 16px; height: 16px; color: var(--text-3); flex: none; }
+.suggest li[role=option]:hover, .suggest li[aria-selected=true] { background: rgba(255,255,255,.06); }
+.suggest .sg-head { display: flex; align-items: center; gap: 6px; padding: 4px 10px 2px; color: var(--gold); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.suggest .sg-head .i { width: 14px; height: 14px; }
+/* The shortest verified route after a hole. */
+.sol .sol-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.sol .sol-head h3 { margin: 0; }
+.sol .sol-head .i { color: var(--gold); }
+.sol-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sol-box { display: grid; align-content: start; justify-items: center; gap: 2px; padding: 12px 8px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); text-align: center; }
+.sol-box.best { border-color: var(--gold-line); background: radial-gradient(120% 140% at 100% 0%, rgba(230,194,122,.12), transparent 60%); }
+.sol-box small { color: var(--text-3); font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; }
+.sol-box b { font-size: 2rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.sol-box.best b { color: var(--gold); }
+.sol-box span { color: var(--text-2); font-size: .85rem; }
+.sol-box em { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-style: normal; font-size: .75rem; }
+.sol-box em .i { width: 13px; height: 13px; }
+.sol-box em.ok { color: var(--mint); }
+.sol-box em.warn { color: var(--gold); }
+.sol-verdict { margin: 12px 0 8px; text-align: center; color: var(--text-2); }
+.sol-verdict b { color: var(--text); }
+.sol-verdict.top { display: flex; justify-content: center; align-items: center; gap: 8px; color: var(--gold); font-weight: 700; }
+.sol-chain { display: flex; align-items: flex-start; justify-content: center; flex-wrap: wrap; gap: 4px; margin: 6px 0 10px; }
+.sol-actor { display: grid; justify-items: center; gap: 4px; width: 62px; }
+.sol-actor .avatar { width: 46px; height: 46px; font-size: .85rem; }
+.sol-actor small { font-size: .72rem; color: var(--text-2); max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sol-arrow { align-self: center; margin-top: -16px; color: var(--text-3); }
+.sol-arrow .i { width: 14px; height: 14px; }

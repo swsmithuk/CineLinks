@@ -281,7 +281,6 @@ app.addEventListener("click", (e) => {
     shareDaily: () => shareDaily(),
     giveUp: () => giveUpModal(),
     swapPair: () => swapPair(b.dataset.skip === "true"),
-    shortest: () => requestPath(Number(b.dataset.hole)),
     shareCourse: () => shareCourseModal(),
     shareResult: () => shareQuickResult(room.view),
     challengeFriend: () => challengeFriend(room.view),
@@ -827,45 +826,62 @@ function benchmarks(v, holeNumber, { canView = true } = {}) {
     <div class="bm">
       ${row("Personal best", mine?.personalBest ? strokesText(mine.personalBest) : none)}
       ${row(rec.record?.timed ? "Community record (timed)" : "Community record", rec.record ? strokesText(rec.record.strokes) : none, rec.record?.provisional ? "provisional" : rec.record ? "verified" : "")}
-      ${row("Shortest known route", rec.shortest ? strokesText(rec.shortest.strokes) : `<span class="muted">None known yet</span>`, rec.shortest?.provisional ? "provisional" : "")}
     </div>
-    ${
-      rec.shortest && canView
-        ? course
-          ? `<p class="small muted">Finish the course to see the shortest known routes.</p>`
-          : `<button class="small-btn ghost block" data-act="shortest" data-hole="${holeNumber}">${icon("route")}View shortest known route</button>`
-        : ""
-    }
   </div>`;
 }
 
-let pathWanted = null;
-function requestPath(hole) {
-  pathWanted = hole;
-  modal(`<div class="loading small"><span class="spinner" aria-hidden="true"></span>Finding the shortest known route…</div>`);
-  send({ type: "path", hole });
+// ---------- The shortest verified route, after a hole ----------
+const solutions = new Map(); // "code:round:hole" → the server's answer
+const solKey = (v, hole) => `${v.room.code}:${v.room.round}:${hole}`;
+/** Eligible holes ask once; the server decides what may be shown (never mid-play, the Daily or ranked courses). */
+function solutionSlot(v, hole, mine) {
+  if (isDaily(v) || v.room.course) return "";
+  const key = solKey(v, hole);
+  if (!solutions.has(key)) {
+    solutions.set(key, null);
+    send({ type: "path", hole });
+  }
+  const msg = solutions.get(key);
+  return `<div class="card sol" id="solution" data-hole="${hole}">${msg ? solutionHtml(v, msg, mine) : `<div class="loading small"><span class="spinner" aria-hidden="true"></span>Finding the shortest verified route…</div>`}</div>`;
 }
 
-/** The database's answer, shown with the same numbered rows as a played route. */
-function showPath(msg) {
-  if (pathWanted !== msg.hole) return;
-  pathWanted = null;
-  const close = `<div class="field"><button class="block" data-close>Close</button></div>`;
-  if (msg.error) return modal(`<h2>Shortest known route</h2><p class="muted">${esc(msg.error)}</p>${close}`);
-  if (!msg.route)
-    return modal(`<h2>Shortest known route</h2><p class="muted">6° to the pin doesn't know a route between ${esc(msg.start)} and ${esc(msg.target)} yet. Every route players submit adds to what it knows.</p>${close}`);
+/** Your route against the shortest the film records can verify, drawn with photos and the route rows. */
+function solutionHtml(v, msg, mine) {
+  const head = `<div class="sol-head">${icon("route")}<h3>Shortest verified route</h3></div>`;
+  if (msg.error) return `${head}<p class="muted small">${esc(msg.error)}</p>`;
+  if (!msg.route) return `${head}<p class="muted small">Our film records can't verify a route between ${esc(msg.start)} and ${esc(msg.target)} yet, so there's no shortest route to show.</p>`;
   const steps = msg.route.steps;
-  const weak = steps.filter((s) => s.status !== "verified" && s.status !== "corroborated").length;
-  modal(`<div class="row between modal-head"><h2>Shortest known route</h2><button class="icon-btn" data-close aria-label="Close">${icon("x")}</button></div>
-    <p class="small muted">${strokesText(steps.length)}, pieced together from routes players have submitted. It's the shortest known, not necessarily the shortest possible.</p>
-    ${routeList(msg.start, steps, { summary: esc(msg.target), label: "Shortest known route, built from players' submitted connections" })}
-    <p class="small ${msg.route.status === "verified" ? "under" : "muted"}">${
-      msg.route.status === "verified"
-        ? "Every connection on this route has been verified."
-        : weak
-          ? `Provisional: ${weak} of these connection${weak === 1 ? " has" : "s have"} been submitted by one player only and not verified.`
-          : "Provisional: each connection was submitted by more than one player, but none is verified."
-    }</p>${close}`, "wide");
+  const best = steps.length;
+  const done = mine?.status === "completed";
+  const yours = done ? mine.override ?? mine.strokes : null;
+  const saved = yours === null ? 0 : yours - best;
+  const verdict = !done
+    ? `<p class="sol-verdict">Here's a route of ${strokesText(best)} for next time.</p>`
+    : saved === 0
+      ? `<p class="sol-verdict top">${icon("trophy")}You found the shortest route!</p>`
+      : saved > 0
+        ? `<p class="sol-verdict">You could have saved <b>${strokesText(saved)}</b>.</p>`
+        : `<p class="sol-verdict">Your route is shorter than any our records can verify.</p>`;
+  const chain = [msg.start, ...steps.map((s) => s.actor)];
+  return `${head}
+    <div class="sol-compare">
+      <div class="sol-box"><small>Your route</small><b>${yours ?? "–"}</b><span>${yours === null ? "not completed" : yours === 1 ? "stroke" : "strokes"}</span>
+        ${done && mine.verified !== undefined ? `<em class="${mine.verified ? "ok" : "warn"}">${icon(mine.verified ? "badge-check" : "triangle-alert")}${mine.verified ? "All verified" : "Not all verified"}</em>` : ""}</div>
+      <div class="sol-box best"><small>Shortest verified</small><b>${best}</b><span>${best === 1 ? "stroke" : "strokes"}</span></div>
+    </div>
+    ${verdict}
+    <div class="sol-chain" aria-hidden="true">${chain.map((n, i) => `${i ? `<span class="sol-arrow">${icon("chevron-right")}</span>` : ""}<span class="sol-actor">${avatar(n, i === chain.length - 1 ? "target" : i ? "" : "start", true)}<small>${esc(n.split(" ").slice(-1)[0])}</small></span>`).join("")}</div>
+    ${routeList(msg.start, steps, { summary: esc(msg.target), label: "Shortest verified route" })}
+    <p class="tiny muted">Every connection is in our film records. Other routes just as short may exist.</p>`;
+}
+
+/** The server's answer: kept for this hole, and drawn into the card if it's on screen. */
+function showPath(msg) {
+  const v = room.view;
+  if (!v) return;
+  solutions.set(solKey(v, msg.hole), msg);
+  const el = $("#solution");
+  if (el && Number(el.dataset.hole) === msg.hole) el.innerHTML = solutionHtml(v, msg, (v.results[msg.hole] || {})[v.you.id]);
 }
 
 // ---------- Results ----------
@@ -952,6 +968,7 @@ function revealScreen(v, redraw) {
     ${golf ? "" : versusLine(v)}
     ${golf || !mine ? "" : shareButtons()}
     ${matchCard(v, { line: v.match ? matchHoleLine(v.match, n) : "" })}
+    ${solutionSlot(v, n, mine)}
     ${benchmarks(v, n)}
     ${mine?.route && v.room.solo ? `<div class="card"><h3>Your route</h3>${routeList(v.current.start, mine.route)}</div>` : ""}
     ${v.room.solo ? "" : `<div class="card"><h3>Routes</h3><p class="muted small">Checked by the players. Spotted a wrong link? Challenge it, and the host decides.</p>${routesList(v)}</div>`}
