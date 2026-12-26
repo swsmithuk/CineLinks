@@ -251,12 +251,12 @@ const CAREER = () => {
       text: "Your handicap measures your ability from your recent competitive rounds. In golf, it takes strokes off your score so players of any ability can compete. Lower is stronger: 0.0 (scratch) gets none, plus is better still.",
       stage: `<div class="demo ex"><div class="cr-hcp"><span><b>28.0</b><small>Maximum</small></span><span><b>0.0</b><small>Scratch</small></span><span class="gold"><b>+1.3</b><small>Plus</small></span></div>
         <table class="cr-net"><thead><tr><th>Par 45</th><th>Gross</th><th>Hcp</th><th>Net</th><th></th></tr></thead><tbody>
-          ${player("Ava", "2.0", 1, 42, 41, `<span class="cr-tag gold">${icon("trophy")}Champion</span>`)}
-          ${player("Leo", "12.4", 6, 46, 40, `<span class="cr-tag">${icon("award")}Handicap Winner</span>`)}
+          ${player("Alice", "2.0", 1, 42, 41, `<span class="cr-tag gold">${icon("trophy")}Champion</span>`)}
+          ${player("Aisha", "12.4", 6, 46, 40, `<span class="cr-tag">${icon("award")}Handicap Winner</span>`)}
         </tbody></table>
         ${pts([
           ["trophy", "Gross is the strokes you actually took. It decides the Champion."],
-          ["users", "Net is gross minus your handicap strokes (Leo: 46 − 6 = 40), so every ability can compete fairly."],
+          ["users", "Net is gross minus your handicap strokes (Aisha: 46 − 6 = 40), so every ability can compete fairly."],
           ["flag", "Net scores in Official Courses, The 6° Tour and games with friends (optional). Daily and Weekly are always gross."],
         ])}</div>`,
       cta: go("/points#how", "Handicap rules"),

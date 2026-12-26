@@ -174,7 +174,7 @@ async function onboardingAndQuickPlay() {
   await p.page.goto(BASE + "/how/career/handicap");
   await p.page.waitForFunction(() => document.querySelector(".slide.active h2")?.textContent === "Your 6° Handicap");
   assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Make every round count", "Rise through the ranks", "Your 6° Handicap", "Perfect Connections", "Better together"]);
-  assert.match(await text(p, ".slide.active"), /28\.0[\s\S]*Scratch[\s\S]*\+1\.3[\s\S]*Ava[\s\S]*42[\s\S]*41[\s\S]*Champion[\s\S]*Leo[\s\S]*46[\s\S]*40[\s\S]*Handicap Winner[\s\S]*Daily and Weekly are always gross/);
+  assert.match(await text(p, ".slide.active"), /28\.0[\s\S]*Scratch[\s\S]*\+1\.3[\s\S]*Alice[\s\S]*42[\s\S]*41[\s\S]*Champion[\s\S]*Aisha[\s\S]*46[\s\S]*40[\s\S]*Handicap Winner[\s\S]*Daily and Weekly are always gross/);
   assert.equal(await count(p, ".cr-ladder .lv-badge"), 10);
   assert.match(await text(p, ".cr-ladder"), /The Extra[\s\S]*Screen Legend/);
   await p.page.waitForSelector("#how-card img");
