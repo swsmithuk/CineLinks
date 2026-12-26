@@ -226,7 +226,7 @@ input:focus { border-color: var(--gold-line); outline: none; }
 
 /* Sticky action bars at the bottom of the screen */
 .cta-bar, .submit-bar {
-  position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 6; margin-top: 16px;
+  position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 9; margin-top: 16px;
   padding: 8px; border-radius: 18px; background: rgba(17,24,22,.94); border: 1px solid var(--line);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 -8px 24px rgba(0, 0, 0, .55);
 }
@@ -2017,16 +2017,16 @@ main:has(> .st-page) { max-width: 760px; }
 .r-why.warn { color: var(--text-2); }
 .r-why .dym { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }
 /* Fuzzy suggestions under the movie and actor boxes. */
-/* Anchored to the box: below it, or above it (.up) when there isn't room. Four rows show; more scroll. */
+/* Anchored directly above the box, never over it. Four rows show; more scroll. */
 .slot.has-suggest { position: relative; }
 /* Room below the page while an on-screen keyboard is open (set by search.js from the visual viewport). */
 body::after { content: ""; display: block; height: var(--kb, 0px); }
-.sg-open { position: relative; z-index: 15 !important; }
+/* The row with an open list rises above the sticky hole bar (7), staying under the bottom bar (9). */
+.sg-open { position: relative; z-index: 8 !important; }
 .slot.has-suggest input { padding-right: 46px; }
-.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 12; list-style: none; margin: 0; padding: 4px; border-radius: 12px;
-  background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 10px 28px rgba(0,0,0,.5);
+.suggest { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 12; list-style: none; margin: 0; padding: 4px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 -10px 28px rgba(0,0,0,.5);
   max-height: calc(4 * 44px + 10px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
-.suggest.up { top: auto; bottom: calc(100% + 6px); box-shadow: 0 -10px 28px rgba(0,0,0,.5); }
 .suggest .sg-head { position: sticky; top: -4px; z-index: 1; background: var(--surface); }
 .in-tick { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 24px; height: 24px;
   border-radius: 99px; background: rgba(121,198,160,.16); color: var(--mint); pointer-events: none; }

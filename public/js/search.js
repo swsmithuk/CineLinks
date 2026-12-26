@@ -41,11 +41,20 @@ function floor() {
   const vv = window.visualViewport;
   return vv ? vv.offsetTop + vv.height : innerHeight;
 }
-/** The highest point it may reach: below the sticky header, and the hole bar while it's stuck under it. */
+/** The lowest point the box itself may reach: above the keyboard and above the sticky bottom bar. */
+function inputFloor() {
+  let low = floor();
+  for (const bar of document.querySelectorAll(".submit-bar, .cta-bar")) {
+    const r = bar.getBoundingClientRect();
+    if (r.height && r.top > 0 && r.top < low) low = r.top;
+  }
+  return low;
+}
+/** The highest point it may reach: below the sticky header (the list may cover the hole bar while choosing). */
 function ceiling() {
   const vv = window.visualViewport;
   let top = vv ? vv.offsetTop : 0;
-  for (const el of document.querySelectorAll(".screen > .topbar, .holebar")) {
+  for (const el of document.querySelectorAll(".screen > .topbar")) {
     const r = el.getBoundingClientRect();
     if (r.height && r.top <= top + 2 && r.bottom > top) top = r.bottom;
   }
@@ -59,16 +68,16 @@ function ceiling() {
  */
 function keepVisible(input) {
   const r = input.getBoundingClientRect();
-  const low = floor() - 12;
+  const low = inputFloor() - 8;
   const high = ceiling() + 12;
   const by = r.bottom > low ? Math.min(r.bottom - low, r.top - high) : r.top < high ? r.top - high : 0;
   if (Math.abs(by) > 4) window.scrollBy(0, by);
 }
 
 /**
- * A suggestion list anchored to a text box: directly below it, or above it when there isn't
- * room below (on a phone with the keyboard open, say). Four suggestions show at once; more
- * scroll. Matches as the player types, years on films, "Did you mean?" for close spellings.
+ * A suggestion list anchored directly above a text box, so it never covers the box or what's
+ * typed in it, and fitted to the room left (on a phone with the keyboard open, say). Four
+ * suggestions show at once; more scroll. Matches as the player types, years on films, "Did you mean?" for close spellings.
  * Tapping a suggestion fills the box (and fires "input", so the page's own handlers see it);
  * nothing is filled in automatically. A tick at the end of the box (in space kept for it, so
  * it never covers the text) shows once the box holds a name from the game's records.
@@ -101,37 +110,37 @@ export function attachSuggest(input, kind) {
     const it = v && box.hidden ? search(kind, v, 1).items[0] : null;
     tick.hidden = !(it && searchKey(it.label) === searchKey(v));
   };
-  /** Where the list goes. `scroll`: the page may move to make room below (never while iOS is panning). */
+  /**
+   * The list always sits directly above the box, so the box and its text are never covered.
+   * `scroll`: if there isn't room above, the page may move the box down to make some (never
+   * past the keyboard, and never while iOS is panning). Then the list fits the room left.
+   */
   const place = (scroll = true) => {
     if (box.hidden) return;
-    box.classList.remove("up");
     box.style.maxHeight = "";
     const want = Math.min(box.scrollHeight, parseFloat(getComputedStyle(box).maxHeight) || box.scrollHeight);
     let r = input.getBoundingClientRect();
-    // Below is preferred: scroll the box up towards the header to make room, if the page can.
-    const short = want - (floor() - r.bottom - 10);
+    const short = want - (r.top - ceiling() - 10);
     if (scroll && short > 4) {
-      window.scrollBy(0, Math.min(short, Math.max(0, r.top - ceiling() - 12)));
-      r = input.getBoundingClientRect();
+      const down = Math.min(short, Math.max(0, inputFloor() - 8 - r.bottom));
+      if (down > 4) {
+        window.scrollBy(0, -down);
+        r = input.getBoundingClientRect();
+      }
     }
-    const below = floor() - r.bottom - 10;
-    const above = r.top - ceiling() - 10;
-    const up = below < want && above > below;
-    box.classList.toggle("up", up);
-    const room = up ? above : below;
-    if (room < want) box.style.maxHeight = `${Math.max(Math.floor(room), 60)}px`;
-    // Opening below, it keeps its space in the page: the buttons under the box move down, never
-    // covered. Changed only when it differs, so typing doesn't shift the page.
-    const gap = up ? "" : `${box.offsetHeight + 6}px`;
-    if (slot.style.marginBottom !== gap) slot.style.marginBottom = gap;
+    const room = Math.floor(r.top - ceiling() - 10);
+    if (room < want) box.style.maxHeight = `${Math.max(room, 60)}px`;
   };
-  // The row holding an open list is lifted above the sticky bars, so nothing draws over the list.
+  // The row holding an open list is lifted above the sticky hole bar, so nothing draws over the list.
   const lift = (on) => (input.closest("li") ?? slot).classList.toggle("sg-open", on);
-  const hide = () => ((box.hidden = true), (at = -1), lift(false), (slot.style.marginBottom = ""), input.setAttribute("aria-expanded", "false"), confirm());
+  const hide = () => ((box.hidden = true), (at = -1), lift(false), input.setAttribute("aria-expanded", "false"), confirm());
+  /** A choice fills the box and closes the list at once (before the page reacts to the new value). */
   const pick = (label) => {
+    hide();
+    down = null;
     input.value = label;
     input.dispatchEvent(new Event("input", { bubbles: true }));
-    hide();
+    confirm();
   };
   const draw = () => {
     const r = search(kind, input.value);
