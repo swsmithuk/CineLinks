@@ -2017,8 +2017,20 @@ main:has(> .st-page) { max-width: 760px; }
 .r-why.warn { color: var(--text-2); }
 .r-why .dym { display: inline; min-height: 0; padding: 0; border: 0; background: none; color: var(--gold); font: inherit; text-decoration: underline; cursor: pointer; }
 /* Fuzzy suggestions under the movie and actor boxes. */
-.suggest { list-style: none; margin: 0; padding: 4px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
-.suggest li[role=option] { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 10px; border-radius: 9px; cursor: pointer; font-size: .95rem; }
+/* Anchored to the box: below it, or above it (.up) when there isn't room. Four rows show; more scroll. */
+.slot.has-suggest { position: relative; }
+.sg-open { position: relative; z-index: 15 !important; }
+.slot.has-suggest input { padding-right: 46px; }
+.suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 12; list-style: none; margin: 0; padding: 4px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 10px 28px rgba(0,0,0,.5);
+  max-height: calc(4 * 44px + 10px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.suggest.up { top: auto; bottom: calc(100% + 6px); box-shadow: 0 -10px 28px rgba(0,0,0,.5); }
+.suggest .sg-head { position: sticky; top: -4px; z-index: 1; background: var(--surface); }
+.in-tick { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 24px; height: 24px;
+  border-radius: 99px; background: rgba(121,198,160,.16); color: var(--mint); pointer-events: none; }
+.in-tick[hidden] { display: none; }
+.in-tick .i { width: 14px; height: 14px; stroke-width: 2.6; }
+.suggest li[role=option] { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 10px; border-radius: 9px; cursor: pointer; font-size: .95rem; }
 .suggest li[role=option] .i { width: 16px; height: 16px; color: var(--text-3); flex: none; }
 .suggest li[role=option]:hover, .suggest li[aria-selected=true] { background: rgba(255,255,255,.06); }
 .suggest .sg-head { display: flex; align-items: center; gap: 6px; padding: 4px 10px 2px; color: var(--gold); font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
