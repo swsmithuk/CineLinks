@@ -1,6 +1,13 @@
 // Personal statistics and the Daily Challenge record, kept on this device
 // only (no accounts). Each hole, round and daily result is counted once.
-import { meta, scoreName, store, toPar } from "./core.js";
+import { meta, norm, scoreName, store, toPar } from "./core.js";
+
+/** A short, stable hash of a pairing (either way round), so the list stays small. */
+function pairHash(a, b) {
+  let h = 2166136261;
+  for (const c of [norm(a), norm(b)].sort().join("|")) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return (h >>> 0).toString(36);
+}
 
 const blank = () => ({
   holes: 0,
@@ -25,6 +32,12 @@ const blank = () => ({
   official: [], // official course codes finished
   skips: 0, // Quick Play pairs skipped after starting a connection (not holes: never scored)
   recent: [], // the last holes: strokes minus par, or null for a hole not finished
+  // Perfect Connections: each pairing counts once, on its first eligible (completed, verified) result.
+  perfect: 0,
+  perfectEligible: 0,
+  perfectStreak: 0,
+  perfectBest: 0,
+  perfectSeen: [], // short hashes of the pairings already counted
 });
 
 export const getStats = () => ({ ...blank(), ...store.get("stats", {}) });
@@ -63,6 +76,19 @@ export function recordHole(v) {
     else if (d === 1) s.bogeys++;
     else s.worse++;
     s.connections += Array.isArray(r.route) ? r.route.length : 0;
+    // Perfect Connections: separate from golf scoring; unverifiable results don't count either way.
+    if (r.verified === true && typeof r.best === "number") {
+      const k = pairHash(v.current.start, v.current.target);
+      if (!s.perfectSeen.includes(k)) {
+        s.perfectSeen = [...s.perfectSeen, k].slice(-4000);
+        s.perfectEligible++;
+        if (strokes === r.best) {
+          s.perfect++;
+          s.perfectStreak++;
+          s.perfectBest = Math.max(s.perfectBest, s.perfectStreak);
+        } else s.perfectStreak = 0;
+      }
+    }
   }
   s.recent = [...s.recent, completed ? strokes - par : null].slice(-20);
   saveStats(s);
@@ -209,6 +235,8 @@ export function achievements() {
     ["trophy", "Record setter", "Set a community record (provisional until verified)", (rec.recordsSet ?? 0) >= 1],
     ["sparkles", "Trailblazer", "Discover a connection nobody had found (provisional until verified)", (rec.newConnections ?? 0) >= 1],
     ["map", "Grand tour", "Finish every Official Course (9 or 18 holes)", (meta.families ?? []).length > 0 && meta.families.every((f) => s.official.includes(f.codes["9"]) || s.official.includes(f.codes["18"]))],
+    // Perfect Connections: each pairing counts once (its first eligible result).
+    ...[10, 50, 100, 500, 1000].map((m) => ["sparkles", `${m.toLocaleString()} Perfect Connections`, `Match the shortest known route on ${m.toLocaleString()} different pairings`, s.perfect >= m, `perfect_${m}`]),
     // Awarded by the server when the Weekly Challenge closes.
     ["award", "Weekly Champion", "Win a Weekly Challenge", false],
     // The 6° Tour: awarded by the server when championships and seasons close.

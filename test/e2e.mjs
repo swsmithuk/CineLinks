@@ -170,10 +170,10 @@ async function onboardingAndQuickPlay() {
   assert.ok(await p.page.evaluate(() => [...document.querySelectorAll(".slide")].every((s) => s.scrollWidth <= s.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth && document.querySelector(".ob-nav").getBoundingClientRect().bottom <= innerHeight + 1), "Explore screens: no sideways scroll, Back and Next on screen (longer text scrolls inside the slide)");
   await p.page.click(".slide.active .ex-go");
   await p.page.waitForURL(/\/tour$/);
-  // Build your career: four topics; the share card is drawn by the real renderer; guests here have no accounts, so no Sign up.
+  // Build your career: five topics; the share card is drawn by the real renderer; guests here have no accounts, so no Sign up.
   await p.page.goto(BASE + "/how/career/handicap");
   await p.page.waitForFunction(() => document.querySelector(".slide.active h2")?.textContent === "Your 6° Handicap");
-  assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Make every round count", "Rise through the ranks", "Your 6° Handicap", "Better together"]);
+  assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Make every round count", "Rise through the ranks", "Your 6° Handicap", "Perfect Connections", "Better together"]);
   assert.match(await text(p, ".slide.active"), /28\.0[\s\S]*Scratch[\s\S]*\+1\.3[\s\S]*Ava[\s\S]*42[\s\S]*41[\s\S]*Champion[\s\S]*Leo[\s\S]*46[\s\S]*40[\s\S]*Handicap Winner[\s\S]*Daily and Weekly are always gross/);
   assert.equal(await count(p, ".cr-ladder .lv-badge"), 10);
   assert.match(await text(p, ".cr-ladder"), /The Extra[\s\S]*Screen Legend/);
@@ -1065,9 +1065,11 @@ async function courseChallenge() {
   await topbarHas(bob, /Hole 1\b/);
   assert.equal(await start(bob), "Tom Hanks");
   await submitRoute(bob, 3);
-  assert.equal(await count(bob, "#solution"), 0);
+  assert.equal(await count(bob, "#rv-box [data-reveal], #rv-box .route"), 0, "no reveal on a course");
   const mid = await askPath(bob, 1);
-  assert.ok(mid.hidden && !mid.route, "no shortest route while the course is still being played");
+  assert.ok(mid.locked, "no shortest route while the course is still being played");
+  const midApi = await revealApi(bob, 1);
+  assert.ok(midApi.locked && !midApi.route, "the reveal API refuses too, and uses nothing");
   await bob.page.click("[data-act=advance]");
   await topbarHas(bob, /Hole 2\b/);
   assert.equal(await start(bob), "Course Star 1");
@@ -1260,9 +1262,11 @@ async function daily() {
   assert.ok(shared.includes("/daily"));
   assert.ok(!shared.includes("D Film"), "share never reveals the route");
   await p.page.waitForFunction(() => /\d+:\d\d:\d\d/.test(document.querySelector("#daily-count")?.textContent || ""));
-  assert.equal(await count(p, "#solution"), 0, "no shortest route on the Daily");
+  assert.equal(await count(p, "#rv-box [data-reveal], #rv-box .route"), 0, "no reveal on today's Daily");
   const dailyPath = await askPath(p, 1);
-  assert.ok(dailyPath.hidden && !dailyPath.route, "the server keeps the Daily's shortest route secret");
+  assert.ok(dailyPath.locked && dailyPath.until > Date.now(), "the Daily's route is protected until it closes");
+  const dailyApi = await revealApi(p, 1);
+  assert.ok(dailyApi.locked && !dailyApi.route, "the reveal API keeps the Daily's route secret");
   await shot(p, "40-daily-result");
   await p.page.goto(BASE + "/daily");
   await p.page.waitForSelector("#share-daily");
@@ -1425,8 +1429,9 @@ async function records() {
   await a.page.waitForSelector("#benchmarks .ach:has-text('First route recorded')");
   // Made-up films are recorded, but never shown as a route to anyone: the shortest route uses genuine credits only.
   assert.match(await text(a, "#benchmarks"), /Personal best\s*3 strokes[\s\S]*Community record(?: \(timed\))?\s*3 strokes/);
-  await a.page.waitForSelector("#solution .sol-head + p");
-  assert.match(await text(a, "#solution"), /can't verify a route between/); // never an invented solution
+  await a.page.waitForSelector("#solution .sol-compare");
+  assert.match(await text(a, "#solution"), /Best possible\s*–[\s\S]*can't verify a route for this pairing/i); // never an invented solution
+  assert.equal(await count(a, "#rv-box"), 0, "nothing to reveal");
   // Made-up films and actors are shown as can't-verify warnings (gold), never verified.
   assert.equal(await count(a, "#builder .r-check.ok"), 0);
   await shot(a, "70-records-first");
@@ -1453,22 +1458,41 @@ async function records() {
   await soloCustomChallenge(b, "Kate Winslet", "Leonardo DiCaprio");
   await playSteps(b, [["Titanic", "Leonardo DiCaprio"]]);
   await b.page.waitForSelector("#solution .sol-compare");
-  assert.match(await text(b, "#solution"), /You found the shortest route!/i);
-  assert.match(await text(b, "#solution"), /All verified/);
+  assert.match(await text(b, "#solution"), /Perfect Connection!/i);
+  assert.match(await text(b, "#solution"), /Par\s*\d[\s\S]*Your strokes\s*1[\s\S]*Verified[\s\S]*Best possible\s*1/i);
+  assert.equal(await count(b, "#solution .route"), 0, "the route is never shown unasked");
   step("a route as short as the shortest verified one is recognised");
   await soloCustomChallenge(b, "Leonardo DiCaprio", "Jonah Hill");
   await playSteps(b, [["The Wolf of Wall Street", "Jonah Hill"]]);
   await soloCustomChallenge(b, "Kate Winslet", "Jonah Hill");
   await playSteps(b, [[`Long A ${id}`, `Rec P ${id}`], [`Long B ${id}`, `Rec Q ${id}`], [`Long C ${id}`, `Rec R ${id}`], [`Long D ${id}`, "Jonah Hill"]]);
   await b.page.waitForSelector("#solution .sol-compare");
-  const path = await text(b, "#solution");
-  assert.match(path, /Your route\s*4\s*strokes[\s\S]*Shortest verified\s*2\s*strokes/i);
-  assert.match(path, /You could have saved 2 strokes/);
+  assert.match(await text(b, "#solution"), /Your strokes\s*4[\s\S]*Best possible\s*2[\s\S]*2 strokes shorter/i);
+  await b.page.waitForSelector("#rv-box [data-reveal]");
+  assert.match(await text(b, "#rv-box"), /Reveal shortest route[\s\S]*1 of 1 weekly reveal remaining[\s\S]*limited number of reveals each week[\s\S]*Resets .+ remaining/i);
+  await b.page.click("#rv-box [data-reveal]");
+  assert.match(await text(b, "#modal"), /Reveal this route\?[\s\S]*This will use 1 of your remaining 1 weekly reveal/);
+  await b.page.click("#m-ok");
+  await b.page.waitForSelector("#rv-box .route");
+  const path = await text(b, "#rv-box");
   assert.match(path, /\(\d{4}\)[\s\S]*\(\d{4}\)[\s\S]*Jonah Hill/, "films are shown with their years");
   assert.doesNotMatch(path, /Long [A-D]|Rec [PQR]/, "made-up films and actors are never part of a shortest route");
-  assert.equal(await count(b, "#solution .route .r-link"), 2);
+  assert.equal(await count(b, "#rv-box .route .r-link"), 2);
+  assert.match(path, /never uses another reveal[\s\S]*0 of 1 weekly reveal remaining/i);
   await shot(b, "71-shortest-verified", false);
-  step("shortest verified route: 2 strokes vs 4 played, strokes saved, records only");
+  step("par, your strokes and best possible; the route only after a confirmed reveal (records only)");
+  // The guest's one weekly reveal is used: the same pairing (either way round) stays free to view...
+  await soloCustomChallenge(b, "Jonah Hill", "Kate Winslet");
+  await playSteps(b, [[`Rev A ${id}`, `Rec S ${id}`], [`Rev B ${id}`, "Kate Winslet"]]);
+  await b.page.waitForSelector("#rv-box .route"); // already revealed: shown again, nothing asked or used
+  assert.match(await text(b, "#rv-box"), /never uses another reveal[\s\S]*0 of 1 weekly reveal remaining/);
+  // ...while a new pairing can't be revealed until the week resets (shown with a live countdown).
+  await soloCustomChallenge(b, "Tom Hanks", "Leonardo DiCaprio");
+  await playSteps(b, [[`Rev C ${id}`, "Leonardo DiCaprio"]]);
+  await b.page.waitForSelector("#rv-box [data-reveal][disabled]");
+  assert.match(await text(b, "#rv-box"), /Weekly reveal limit reached[\s\S]*Resets Monday.+\d+ (day|hour|minute)s? .*remaining/i);
+  step("guest: one reveal a week; revisits free, a new pairing locked with the reset time and countdown");
+
 
   // Statistics: records and contributions.
   await a.page.goto(BASE + "/stats");
@@ -1548,10 +1572,84 @@ async function connectionChecks() {
   await p.page.click("#submit-route");
   await p.page.waitForSelector(".result-hero");
   await p.page.waitForSelector("#solution .sol-compare");
-  assert.match(await text(p, "#solution"), /Your route\s*2\s*strokes[\s\S]*All verified[\s\S]*Shortest verified\s*2\s*strokes[\s\S]*You found the shortest route!/i);
+  assert.match(await text(p, "#solution"), /Perfect Connection![\s\S]*Your strokes\s*2[\s\S]*Verified[\s\S]*Best possible\s*2/i);
   await shot(p, "74-shortest-matched", false);
   step("corrected route submitted: all verified, matched the shortest verified route");
   await p.ctx.close();
+}
+
+// ---------- Weekly reveals and Perfect Connections with an account ----------
+async function accountReveals() {
+  console.log("Weekly reveals and Perfect Connections: server allowance, devices, duplicates, guest to account");
+  const id = Date.now().toString(36);
+  const p = await player("Reveal");
+  // As a guest (counted on the server against this device), use the one weekly reveal...
+  await soloCustomChallenge(p, "Tom Hanks", "Brad Pitt", true);
+  await playSteps(p, [["Catch Me If You Can (2002)", "Leonardo DiCaprio"], ["Once Upon a Time in Hollywood (2019)", "Brad Pitt"]]);
+  await p.page.waitForSelector("#solution .ach.perfect");
+  await p.page.waitForSelector("#rv-box [data-reveal]");
+  assert.match(await text(p, "#rv-box"), /1 of 1 weekly reveal remaining/);
+  await p.page.click("#rv-box [data-reveal]");
+  await p.page.click("#m-ok");
+  await p.page.waitForSelector("#rv-box .route");
+  assert.equal((await inPage(p, async () => (await import("/js/core.js")).api("/api/reveals"))).used, 1);
+  step("guest reveal counted on the server for this device");
+
+  // ...then create an account on this device: the guest reveal counts, so switching adds nothing.
+  await signUp(p, `rev_${id}@example.com`, `rev_${id}`);
+  let st = await inPage(p, async () => (await import("/js/core.js")).api("/api/reveals"));
+  assert.equal(st.limit, 5);
+  assert.equal(st.used, 1, "the guest's reveal this week is carried into the account");
+  await p.page.goto(BASE + "/profile");
+  await p.page.waitForSelector(".rv-card .rv-strip");
+  assert.match(await text(p, ".rv-card"), /Weekly reveals[\s\S]*4 of 5 weekly reveals remaining[\s\S]*Resets .+ remaining/i);
+  assert.equal(await count(p, ".rv-card .rv-strip i.on"), 4);
+  assert.equal(await count(p, ".rv-card .rv-strip i"), 5);
+  step("signed in: 5 a week; the guest reveal counted once; profile shows the film strip and reset countdown");
+
+  // A new hole: the reveal is recorded on the account; duplicate simultaneous requests use one reveal.
+  await soloCustomChallenge(p, "Kate Winslet", "Jonah Hill", true);
+  await playSteps(p, [[`Acc A ${id}`, `Acc X ${id}`], [`Acc B ${id}`, `Acc Y ${id}`], [`Acc C ${id}`, "Jonah Hill"]]);
+  await p.page.waitForSelector("#rv-box [data-reveal]");
+  const hole = Number(await p.page.getAttribute("#solution", "data-hole"));
+  const results = await Promise.all([1, 2, 3, 4].map(() => revealApi(p, hole)));
+  assert.ok(results.every((r) => r.route?.steps?.length === 2), "each request gets the route");
+  assert.equal(results.filter((r) => r.free === false).length, 1, "only one request used a reveal");
+  st = await inPage(p, async () => (await import("/js/core.js")).api("/api/reveals"));
+  assert.equal(st.used, 2);
+  step("repeated simultaneous requests use a single reveal");
+
+  // Another device, signed in to the same account: the same count and reveals, without using another.
+  const q = await player("Reveal2");
+  await signInAs(q, `rev_${id}@example.com`, `rev_${id}`);
+  await q.page.goto(BASE + "/profile");
+  await q.page.waitForSelector(".rv-card .rv-strip");
+  assert.match(await text(q, ".rv-card"), /3 of 5 weekly reveals remaining/);
+  await soloCustomChallenge(q, "Jonah Hill", "Kate Winslet", true);
+  await playSteps(q, [[`Acc D ${id}`, "Kate Winslet"]]);
+  await q.page.waitForSelector("#rv-box [data-reveal]");
+  assert.match(await text(q, "#rv-box [data-reveal]"), /View revealed route/);
+  step("cross-device: the same allowance, and a route revealed on one device is free on another");
+
+  // Perfect Connections are recorded on the account by the server (from the room), once per pairing:
+  // a verified route one longer than the shortest, then a perfect one, then the same pairing again.
+  await soloCustomChallenge(p, "Kate Winslet", "Leonardo DiCaprio", true);
+  await playSteps(p, [["Titanic (1997)", "Kathy Bates"], ["Titanic (1997)", "Leonardo DiCaprio"]]);
+  await p.page.waitForSelector("#solution .sol-compare");
+  assert.equal(await count(p, "#solution .ach.perfect"), 0);
+  await soloCustomChallenge(p, "Mark Hamill", "Harrison Ford");
+  await playSteps(p, [["Star Wars (1977)", "Harrison Ford"]]);
+  await p.page.waitForSelector("#solution .ach.perfect");
+  await soloCustomChallenge(p, "Harrison Ford", "Mark Hamill");
+  await playSteps(p, [["Star Wars (1977)", "Mark Hamill"]]);
+  await p.page.waitForSelector("#solution .ach.perfect"); // recognised, but the replayed pairing isn't counted again
+  await p.page.waitForTimeout(1500); // the results are recorded on the account
+  await p.page.goto(BASE + "/profile");
+  await p.page.waitForFunction(() => /\b1\s*Perfect Connections/.test(document.querySelector("#perfect-stats")?.innerText || ""));
+  assert.match(await text(p, "#perfect-card"), /1\s*Perfect Connections[\s\S]*50%\s*Of eligible holes[\s\S]*1\s*Longest streak/i);
+  step("Perfect Connections on the profile from the account: total, share of eligible holes, longest streak");
+  await p.ctx.close();
+  await q.ctx.close();
 }
 
 // ---------- Home screen and My Courses navigation ----------
@@ -1716,7 +1814,7 @@ async function sharing() {
   await p.page.fill("#pf-input", "Zara");
   await p.page.click("#pf-form button.primary");
   await p.page.waitForSelector(".profile-name:has-text('Zara')");
-  assert.equal(await count(p, "#trophies li"), 20); // including Weekly Champion
+  assert.equal(await count(p, "#trophies li"), 25); // including Weekly Champion and the five Perfect Connection milestones
   await shot(p, "73-profile");
   await p.page.goto(BASE + "/stats");
   await p.page.waitForSelector(".profile-head");
@@ -1770,6 +1868,14 @@ async function signUp(p, email, username = email.split("@")[0].replace(/\W/g, "_
   await p.page.waitForSelector(`.account-card:has-text('@${username}')`);
 }
 const inPage = (p, fn, arg) => p.page.evaluate(fn, arg);
+/** Ask the reveal API directly for a hole's route, as a modified client could. */
+const revealApi = (p, hole) =>
+  inPage(p, async (hole) => {
+    const code = location.pathname.split("/")[2] ?? document.querySelector("[data-code]")?.dataset.code;
+    const sessions = Object.keys(localStorage).filter((k) => k.startsWith("cinelinks:session:")).map((k) => JSON.parse(localStorage[k]));
+    const s = sessions.find((x) => x.code === code) ?? sessions.sort((a, b) => b.at - a.at)[0];
+    return (await import("/js/core.js")).api("/api/reveal", { room: s.code, playerId: s.pid, token: s.token, hole }).catch((e) => ({ error: e.message }));
+  }, hole);
 /** Ask the room server for a hole's shortest route directly, as a modified client could. */
 const askPath = (p, hole) =>
   inPage(p, (hole) => new Promise(async (done) => {
@@ -3643,7 +3749,7 @@ async function heldHole() {
 
 const suites = {
   onboardingAndQuickPlay, firstPractice, homeAndShare, records, connectionChecks, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, heldHole, publicCourses, daily, screenTest, sharing, layouts, legal,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, accountFirstPractice, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression, handicap, screenTestAccount, dailyReveal, referrals } : {}),
+  ...(process.env.ACCOUNTS === "1" ? { accounts, accountFirstPractice, accountReveals, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression, handicap, screenTestAccount, dailyReveal, referrals } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

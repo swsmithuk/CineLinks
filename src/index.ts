@@ -5,7 +5,8 @@
 import { ACTORS, ACTOR_NAMES, CATEGORY_OPTIONS, VERIFIER, MOVIE_LIST } from "./data";
 import { inCategory } from "./engine/categories";
 import { normalizeName } from "./engine/actors";
-import { COURSE_PARS, RULES, type Difficulty } from "./engine/config";
+import { COURSE_PARS, REVEALS, revealAllowance, RULES, type Difficulty } from "./engine/config";
+import { pairKey } from "./protect";
 import { COURSE_ICONS, cleanVisibility, courseFromRound, customCourse, generatedCourse } from "./engine/courses";
 import { dailyHole, dailyNumber, generateCourse, nextDailyAt, pickActor, secureRng } from "./engine/course";
 import { DUEL_STYLES, initialsOf, sanitizeSettings, type DuelStyle, type Settings } from "./engine/game";
@@ -13,7 +14,7 @@ import { cleanEntry, cleanName, type Step } from "./engine/route";
 import type { Env } from "./env";
 import { serveStatic, type Preview } from "./static";
 import { accountsConfig, accountsOn, authUser, cleanImport, deleteUser, insertIgnore, reauthenticated, rpc, select } from "./accounts";
-import { courseStub, familiesNow, featured, isOpen, legacyTimed, nextRefresh, OFFICIAL, officialList, weeklyList } from "./official";
+import { courseStub, familiesNow, featured, isOpen, legacyTimed, nextRefresh, OFFICIAL, officialList, weekNumber, weekStart, weeklyList } from "./official";
 import { parseEdition, rankedNow } from "./editions";
 import { screenTestApi } from "./screentest";
 /** The Daily Challenge is timed at the standard 3 minutes from 25 December 2026; earlier days keep
@@ -64,6 +65,19 @@ async function allowed(env: Env, req: Request, action: string, limit: number, wi
   const ip = req.headers.get("cf-connecting-ip") ?? "local";
   const stub = env.LIMITER.get(env.LIMITER.idFromName(ip));
   return stub.allow(action, limit, windowMs);
+}
+
+/** Who a reveal counts against: the account when signed in, otherwise this device (when accounts are on). */
+async function revealer(env: Env, req: Request) {
+  const account = await accountOf(env, req);
+  const device = await playerHash(req);
+  return { account, device, server: accountsOn(env) && Boolean(account || device) };
+}
+/** Allowance and reset time, from the server clock (weeks start Monday 00:00 UTC, as the Weekly Challenge). */
+function revealBase(account: string | null) {
+  const now = Date.now();
+  const week = weekNumber(now);
+  return { limit: revealAllowance(account ? "registered" : "guest"), signedIn: Boolean(account), week, resetsAt: weekStart(week + 1), now };
 }
 
 async function readJson(req: Request, max = 4096): Promise<Record<string, unknown>> {
@@ -201,6 +215,55 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     return json(tourCalendar(Number.isInteger(y) && y > 2000 ? y : null), 200, { "cache-control": "public, max-age=60" });
   }
 
+  // GET /api/reveals: this week's shortest-route reveals (allowance, used, reset time from the
+  // server clock: the Weekly Challenge boundary). Signed in: the account, across devices. Guests:
+  // this device when accounts are on; otherwise the browser keeps count (server: false).
+  if (parts[1] === "reveals" && !parts[2] && req.method === "GET") {
+    const who = await revealer(env, req);
+    const base = revealBase(who.account);
+    if (!who.server) return json({ ...base, server: false }, 200, { "cache-control": "private, no-store" });
+    try {
+      const st = await rpc<{ used: number; pairs: string[] }>(env, "cl_reveal_status", { p_user: who.account, p_device: who.device || null, p_week: base.week });
+      return json({ ...base, server: true, used: st.used, revealed: st.pairs ?? [] }, 200, { "cache-control": "private, no-store" });
+    } catch {
+      return json({ error: "Reveals are unavailable right now. Try again shortly." }, 503);
+    }
+  }
+
+  // POST /api/reveal { room, playerId, token, hole }: a closed hole's shortest verified route.
+  // Order: the room's competitive protection (never overridden by any allowance), then the route
+  // (none known: nothing used), then the allowance, used once per pairing (revisiting is free).
+  if (parts[1] === "reveal" && req.method === "POST") {
+    if (!(await allowed(env, req, "reveal", 60, 10 * 60_000))) return json({ error: "Too many requests. Wait a moment and try again." }, 429);
+    const body = await readJson(req);
+    const code = String(body.room ?? "").toUpperCase();
+    if (!/^[A-HJ-NP-Z2-9]{5}$/.test(code)) return json({ error: "Unknown game" }, 400);
+    const res = await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch("https://room/reveal", {
+      method: "POST",
+      body: JSON.stringify({ playerId: body.playerId, token: body.token, hole: body.hole }),
+    });
+    if (!res.ok) return withHeaders(res);
+    const info = (await res.json()) as { locked: boolean; reason?: string; until?: number | null; start?: string; target?: string };
+    if (info.locked) return json({ locked: true, reason: info.reason, until: info.until ?? null });
+    const start = info.start!;
+    const target = info.target!;
+    const steps = VERIFIER.shortest(start, target, RULES.maxConnections);
+    if (!steps) return json({ start, target, route: null });
+    const who = await revealer(env, req);
+    const base = revealBase(who.account);
+    const pair = pairKey(start, target);
+    if (!who.server) return json({ ...base, server: false, start, target, pair, route: { status: "verified", steps } });
+    try {
+      const r = await rpc<{ ok: boolean; free: boolean; used: number }>(env, "cl_reveal", {
+        p_user: who.account, p_device: who.device || null, p_pair: pair, p_limit: base.limit, p_week: base.week,
+      });
+      if (!r.ok) return json({ ...base, server: true, used: r.used, limitReached: true });
+      return json({ ...base, server: true, used: r.used, free: r.free, start, target, pair, route: { status: "verified", steps } });
+    } catch {
+      return json({ error: "Reveals are unavailable right now, so nothing was used. Try again shortly." }, 503);
+    }
+  }
+
   // POST /api/check-route { start, steps: [{ movie, actor }] }: each connection checked against
   // the film records (verified, invalid or unknown, with a reason). Nothing is stored.
   if (parts[1] === "check-route" && req.method === "POST") {
@@ -217,7 +280,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   if (parts[1] === "meta" && req.method === "GET") {
     return json(
       {
-        rules: RULES, actors: ACTOR_NAMES, movies: MOVIE_LIST, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS,
+        rules: RULES, actors: ACTOR_NAMES, movies: MOVIE_LIST, reveals: REVEALS, coursePars: COURSE_PARS, courseIcons: COURSE_ICONS, categories: CATEGORY_OPTIONS,
         official: officialList(), families: familiesNow(), nextRefresh: nextRefresh(), featured: featured(), weekly: weeklyList(), accounts: accountsConfig(env),
         legal: { operator: env.LEGAL_OPERATOR || null, support: env.SUPPORT_EMAIL || null, privacy: env.PRIVACY_EMAIL || env.SUPPORT_EMAIL || null, region: env.DATA_REGION || null, jurisdiction: env.LEGAL_JURISDICTION || null },
         moveTo: moveTarget(env, url),
@@ -647,8 +710,14 @@ async function account(req: Request, env: Env, action: string): Promise<Response
         body: JSON.stringify({ playerId: body.playerId, token: body.token, hole: body.hole }),
       });
       if (!res.ok) return withHeaders(res);
-      const { record } = (await res.json()) as { record: Record<string, unknown> };
-      return json(await rpc(env, "record_game", { p_user: user.id, p_game: record }));
+      const { record, perfect } = (await res.json()) as { record: Record<string, unknown>; perfect?: { pair: string; perfect: boolean; n: number }[] };
+      const out = await rpc<Record<string, unknown>>(env, "record_game", { p_user: user.id, p_game: record });
+      // Perfect Connections: each pairing counts once, on its first eligible result (no farming).
+      if (perfect?.length) {
+        const p = await rpc<{ achievements?: string[] }>(env, "cl_record_perfect", { p_user: user.id, p_holes: perfect }).catch(() => null);
+        if (p?.achievements?.length) out.achievements = [...((out.achievements as string[]) ?? []), ...p.achievements];
+      }
+      return json(out);
     }
     // Delete the account: typed confirmation and re-authentication first. Groups the player
     // owns are handed over, their device keys are unlinked from community routes, then the

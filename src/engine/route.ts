@@ -61,6 +61,8 @@ export interface HoleResult {
   checks?: ("v" | "u")[];
   /** True when every connection was verified by the film records. */
   verified?: boolean;
+  /** The fewest strokes the film records can verify for this pairing (absent when none is known). */
+  best?: number;
   /** Active playing time on the hole (ms), measured by the server from the hole's start (or the
    *  player's own start) to the result, capped at the hole's time limit. Absent in older rooms. */
   ms?: number;

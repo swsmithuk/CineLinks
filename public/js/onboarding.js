@@ -2,7 +2,7 @@
 // from small copies of the real game (same cards, hole bar, route rows,
 // buttons and scorecard), so players recognise them the moment they play.
 // Never forced: reached from How to play links, revisitable any time.
-import { $, $$, app, esc, startTee, icon, linkBody, matchup, navigate, prefs, store, topbar } from "./core.js";
+import { $, $$, app, esc, startTee, icon, linkBody, matchup, meta, navigate, prefs, store, topbar } from "./core.js";
 import { golfMark } from "./scorecard.js";
 import { levelBadge, levelName } from "./progress.js";
 import { accountsEnabled, signInModal, signedIn } from "./account.js";
@@ -260,6 +260,19 @@ const CAREER = () => {
           ["flag", "Net scores in Official Courses, The 6° Tour and games with friends (optional). Daily and Weekly are always gross."],
         ])}</div>`,
       cta: go("/points#how", "Handicap rules"),
+    },
+    {
+      key: "perfect",
+      short: "Perfect",
+      title: "Perfect Connections",
+      text: "After each hole you see par, your strokes and the best possible: the shortest route our film records can verify. Match it for a Perfect Connection. It's separate from your golf score.",
+      stage: `<div class="demo ex"><div class="ach gold perfect">${icon("sparkles")}<span><b>Perfect Connection!</b><small>You matched the shortest known route</small></span></div>
+        <div class="rv-allow"><span class="rv-strip" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><b>3 of 5 weekly reveals remaining</b></div>
+        ${pts([
+          ["sparkles", "Each pairing counts once, on your first finished, fully verified route. Milestones at 10, 50, 100, 500 and 1,000."],
+          ["eye", `Reveal the shortest route after a hole: ${meta.reveals?.guest ?? 1} a week as a guest, ${meta.reveals?.registered ?? 5} with a free account. They reset with the Weekly Challenge, unused ones don't carry over, and a route you've revealed stays free to view.`],
+          ["lock", "Routes in the Daily, the Weekly, The 6° Tour and official courses stay protected until the competition closes."],
+        ])}</div>`,
     },
     {
       key: "friends",

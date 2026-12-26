@@ -3,6 +3,7 @@ import filmCasts from "../data/film-casts.txt";
 import categoryTags from "../data/actor-categories.json";
 import actorBorn from "../data/actor-born.json";
 import { useVerifier, Verifier } from "./engine/verify";
+import { useProtectActors } from "./protect";
 import { parseActorsCsv } from "./engine/actors";
 import { categoryOptions, withTags } from "./engine/categories";
 
@@ -21,6 +22,7 @@ export const ACTOR_NAMES = ACTORS.map((a) => a.name).sort((a, b) => a.localeComp
 /** Connection checks and shortest verified routes, from the bundled film records. */
 export const VERIFIER = new Verifier(filmCasts, ACTOR_NAMES, actorBorn as Record<string, number>);
 useVerifier(VERIFIER);
+useProtectActors(ACTORS);
 
 /** Movie titles and years for search in the browser (never casts, which would give answers away). */
 export const MOVIE_LIST: [string, number][] = VERIFIER.films.map((f) => [f.title, f.year] as [string, number]).sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1]);

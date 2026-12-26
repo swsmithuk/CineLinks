@@ -2047,3 +2047,26 @@ main:has(> .st-page) { max-width: 760px; }
 .sol-actor small { font-size: .72rem; color: var(--text-2); max-width: 62px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sol-arrow { align-self: center; margin-top: -16px; color: var(--text-3); }
 .sol-arrow .i { width: 14px; height: 14px; }
+/* Par / your strokes / best possible, and Perfect Connections. */
+.sol-compare.three { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sol-box em:not([class]) { color: var(--text-3); font-size: .72rem; }
+.ach.perfect { margin-bottom: 12px; }
+.gold-text { color: var(--gold); font-weight: 700; }
+.perfect-card h3 { display: flex; align-items: center; gap: 8px; }
+.perfect-card h3 .i { color: var(--gold); width: 18px; height: 18px; }
+/* Weekly reveals: film-strip allowance, reset countdown, protected routes. */
+.rv-box { margin-top: 12px; display: grid; gap: 8px; }
+.rv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.rv-allow { display: flex; align-items: center; gap: 10px; }
+.rv-strip { display: inline-flex; gap: 4px; padding: 4px 6px; border-radius: 6px; background: #111513; border: 1px dashed rgba(255,255,255,.16); }
+.rv-strip i { width: 14px; height: 18px; border-radius: 3px; background: rgba(255,255,255,.08); }
+.rv-strip i.on { background: var(--mint); box-shadow: 0 0 8px rgba(121,198,160,.35); }
+.rv-when { color: var(--text-2); }
+.rv-reset b { color: var(--gold); font-weight: 700; }
+.rv-invite { color: var(--text-2); }
+.rv-err { color: #e0a39d; }
+.rv-lock { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+.rv-lock > .i { flex: none; width: 20px; height: 20px; color: var(--gold); margin-top: 2px; }
+.rv-lock p { margin: 0; display: grid; gap: 2px; }
+.rv-lock small { color: var(--text-2); }
+.rv-card .row h3 { margin: 0; }

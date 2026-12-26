@@ -414,11 +414,22 @@ function refuseInvalid(s: GameState, route: Step[]): Outcome {
 /** A result with each connection's check: verified only when every connection is. */
 function checked(s: GameState, r: HoleResult): HoleResult {
   const v = verifier();
-  if (!v || !r.route?.length) return r;
-  const checks = v.route(currentHole(s)!.start, r.route);
-  if (checks.some((c) => c.status === "invalid")) return resultFor(null, { auto: r.auto }); // never scored as a route
-  return { ...r, checks: checks.map((c) => (c.status === "verified" ? "v" : "u")), verified: checks.every((c) => c.status === "verified") };
+  if (!v) return r;
+  const hole = currentHole(s)!;
+  const shortest = v.shortest(hole.start, hole.target, RULES.maxConnections);
+  const best = shortest ? { best: shortest.length } : {};
+  if (!r.route?.length) return { ...r, ...best };
+  const checks = v.route(hole.start, r.route);
+  if (checks.some((c) => c.status === "invalid")) return { ...resultFor(null, { auto: r.auto }), ...best }; // never scored as a route
+  return { ...r, ...best, checks: checks.map((c) => (c.status === "verified" ? "v" : "u")), verified: checks.every((c) => c.status === "verified") };
 }
+
+/** A Perfect Connection: a completed, fully verified route as short as the shortest verified one. */
+export const isPerfect = (r: HoleResult | undefined) =>
+  !!r && r.status === "completed" && r.resolution !== "rejected" && r.verified === true && typeof r.best === "number" && finalStrokes(r) === r.best;
+/** Counts towards Perfect Connection statistics: completed, verified, with a known shortest route. */
+export const perfectEligible = (r: HoleResult | undefined) =>
+  !!r && r.status === "completed" && r.resolution !== "rejected" && r.verified === true && typeof r.best === "number";
 
 export function saveRoute(s: GameState, playerId: string, raw: unknown): Outcome {
   const can = requirePlaying(s, playerId);

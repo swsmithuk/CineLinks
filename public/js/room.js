@@ -66,6 +66,7 @@ import {
 } from "./social.js";
 import { shareButtons, sharedSource, track } from "./share.js";
 import { claimResult, rpcCall, saveNudge, signedIn, syncGame } from "./account.js";
+import { revealPanel } from "./reveals.js";
 import { bonusInvite } from "./home.js";
 import { netRound, roundPoints } from "./progress.js";
 import { inviteFriendsToRoom, lobbyInvites } from "./clubhouse.js";
@@ -830,58 +831,61 @@ function benchmarks(v, holeNumber, { canView = true } = {}) {
   </div>`;
 }
 
-// ---------- The shortest verified route, after a hole ----------
-const solutions = new Map(); // "code:round:hole" → the server's answer
+// ---------- Par, your strokes and the best possible, after a hole ----------
+const locks = new Map(); // "code:round:hole" → the room's answer: may this hole's route be revealed?
 const solKey = (v, hole) => `${v.room.code}:${v.room.round}:${hole}`;
-/** Eligible holes ask once; the server decides what may be shown (never mid-play, the Daily or ranked courses). */
+/** A Perfect Connection: a completed, fully verified route as short as the shortest verified one. */
+export const isPerfect = (r) =>
+  !!r && r.status === "completed" && r.resolution !== "rejected" && r.verified === true && typeof r.best === "number" && (r.override ?? r.strokes) === r.best;
+
+/** The comparison card, the Perfect Connection badge and the reveal panel (the route is never shown unasked). */
 function solutionSlot(v, hole, mine) {
-  if (isDaily(v) || v.room.course) return "";
   const key = solKey(v, hole);
-  if (!solutions.has(key)) {
-    solutions.set(key, null);
+  if (!locks.has(key)) {
+    locks.set(key, null);
     send({ type: "path", hole });
   }
-  const msg = solutions.get(key);
-  return `<div class="card sol" id="solution" data-hole="${hole}">${msg ? solutionHtml(v, msg, mine) : `<div class="loading small"><span class="spinner" aria-hidden="true"></span>Finding the shortest verified route…</div>`}</div>`;
-}
-
-/** Your route against the shortest the film records can verify, drawn with photos and the route rows. */
-function solutionHtml(v, msg, mine) {
-  const head = `<div class="sol-head">${icon("route")}<h3>Shortest verified route</h3></div>`;
-  if (msg.error) return `${head}<p class="muted small">${esc(msg.error)}</p>`;
-  if (!msg.route) return `${head}<p class="muted small">Our film records can't verify a route between ${esc(msg.start)} and ${esc(msg.target)} yet, so there's no shortest route to show.</p>`;
-  const steps = msg.route.steps;
-  const best = steps.length;
-  const done = mine?.status === "completed";
+  const best = mine?.best;
+  const done = mine?.status === "completed" && mine.resolution !== "rejected";
   const yours = done ? mine.override ?? mine.strokes : null;
-  const saved = yours === null ? 0 : yours - best;
-  const verdict = !done
-    ? `<p class="sol-verdict">Here's a route of ${strokesText(best)} for next time.</p>`
-    : saved === 0
-      ? `<p class="sol-verdict top">${icon("trophy")}You found the shortest route!</p>`
+  const perfect = isPerfect(mine);
+  const saved = yours !== null && typeof best === "number" ? yours - best : null;
+  const verdict = perfect
+    ? ""
+    : typeof best !== "number"
+      ? `<p class="sol-verdict">Our film records can't verify a route for this pairing yet.</p>`
       : saved > 0
-        ? `<p class="sol-verdict">You could have saved <b>${strokesText(saved)}</b>.</p>`
-        : `<p class="sol-verdict">Your route is shorter than any our records can verify.</p>`;
-  const chain = [msg.start, ...steps.map((s) => s.actor)];
-  return `${head}
-    <div class="sol-compare">
-      <div class="sol-box"><small>Your route</small><b>${yours ?? "–"}</b><span>${yours === null ? "not completed" : yours === 1 ? "stroke" : "strokes"}</span>
-        ${done && mine.verified !== undefined ? `<em class="${mine.verified ? "ok" : "warn"}">${icon(mine.verified ? "badge-check" : "triangle-alert")}${mine.verified ? "All verified" : "Not all verified"}</em>` : ""}</div>
-      <div class="sol-box best"><small>Shortest verified</small><b>${best}</b><span>${best === 1 ? "stroke" : "strokes"}</span></div>
+        ? `<p class="sol-verdict">The shortest known route is <b>${strokesText(saved)}</b> shorter.</p>`
+        : done && mine.verified === false
+          ? `<p class="sol-verdict">Perfect Connections need every connection verified in our film records.</p>`
+          : "";
+  const ctx = { code: v.room.code, hole, start: v.current.start, target: v.current.target, ...sessionIds(v.room.code) };
+  queueMicrotask(() => revealPanel($("#rv-box"), ctx, locks.get(key)));
+  return `<div class="card sol" id="solution" data-hole="${hole}">
+    ${perfect ? `<div class="ach gold perfect">${icon("sparkles")}<span><b>Perfect Connection!</b><small>You matched the shortest known route</small></span></div>` : ""}
+    <div class="sol-compare three">
+      <div class="sol-box"><small>Par</small><b>${v.current.par}</b></div>
+      <div class="sol-box${perfect ? " best" : ""}"><small>Your strokes</small><b>${yours ?? "–"}</b>
+        ${done && mine.verified !== undefined ? `<em class="${mine.verified ? "ok" : "warn"}">${icon(mine.verified ? "badge-check" : "triangle-alert")}${mine.verified ? "Verified" : "Not all verified"}</em>` : ""}</div>
+      <div class="sol-box best"><small>Best possible</small><b>${best ?? "–"}</b>${typeof best === "number" ? "<em>shortest known</em>" : ""}</div>
     </div>
     ${verdict}
-    <div class="sol-chain" aria-hidden="true">${chain.map((n, i) => `${i ? `<span class="sol-arrow">${icon("chevron-right")}</span>` : ""}<span class="sol-actor">${avatar(n, i === chain.length - 1 ? "target" : i ? "" : "start", true)}<small>${esc(n.split(" ").slice(-1)[0])}</small></span>`).join("")}</div>
-    ${routeList(msg.start, steps, { summary: esc(msg.target), label: "Shortest verified route" })}
-    <p class="tiny muted">Every connection is in our film records. Other routes just as short may exist.</p>`;
+    ${typeof best === "number" ? `<div class="rv-box" id="rv-box"></div>` : ""}
+  </div>`;
 }
+const sessionIds = (code) => {
+  const s = store.get("session:" + code) ?? {};
+  return { pid: s.pid, token: s.token };
+};
 
-/** The server's answer: kept for this hole, and drawn into the card if it's on screen. */
+/** The room's answer for a hole: kept, and the reveal panel redrawn if it's on screen. */
 function showPath(msg) {
   const v = room.view;
   if (!v) return;
-  solutions.set(solKey(v, msg.hole), msg);
+  locks.set(solKey(v, msg.hole), msg);
   const el = $("#solution");
-  if (el && Number(el.dataset.hole) === msg.hole) el.innerHTML = solutionHtml(v, msg, (v.results[msg.hole] || {})[v.you.id]);
+  if (el && Number(el.dataset.hole) === msg.hole && v.current)
+    revealPanel($("#rv-box"), { code: v.room.code, hole: msg.hole, start: v.current.start, target: v.current.target, ...sessionIds(v.room.code) }, msg);
 }
 
 // ---------- Results ----------

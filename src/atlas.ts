@@ -50,8 +50,6 @@ export class ConnectionAtlas extends DurableObject<Env> {
       }
       case "/benchmarks":
         return json(this.atlas.benchmarksFor(String(body.start), String(body.target), Boolean(body.timed), (body.player as string) ?? null));
-      case "/path":
-        return json({ route: this.atlas.shortestRoute(String(body.start), String(body.target)) });
       case "/dispute":
         return json({ ok: tx(() => this.atlas.dispute(String(body.routeId), (body.players as string[]) ?? [], now)) });
       case "/restore":

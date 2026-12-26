@@ -6,6 +6,7 @@
  * memory (and stops costing anything) while its sockets stay open.
  */
 import { gameRecord } from "./engine/results";
+import { pairKey, roomLock } from "./protect";
 import { OFFICIAL } from "./official";
 import { DurableObject } from "cloudflare:workers";
 import { ACTORS, VERIFIER } from "./data";
@@ -118,6 +119,8 @@ export class GameRoom extends DurableObject<Env> {
         return this.markShared(await req.json(), now);
       case "/result":
         return this.result(await req.json(), now);
+      case "/reveal":
+        return this.revealInfo(await req.json(), now);
     }
     return json({ error: "Not found" }, 404);
   }
@@ -205,7 +208,12 @@ export class GameRoom extends DurableObject<Env> {
     if (!p || !safeEqual(p.token, String(body.token ?? ""))) return json({ error: "Not your game" }, 403);
     const record = gameRecord(g, p.id, { hole: Number(body.hole) || undefined, official: (c) => OFFICIAL.has(c), now });
     if (!record) return json({ error: "Nothing final to record yet" }, 409);
-    return json({ record });
+    // Perfect Connections: the recorded holes that count (completed, verified, shortest known).
+    const idx = g.settings.mode === "quick" ? [Number(body.hole) - 1] : g.course.map((_, i) => i);
+    const perfect = idx
+      .filter((i) => G.perfectEligible(g.results[i]?.[p.id]))
+      .map((i) => ({ pair: pairKey(g.course[i].start, g.course[i].target), perfect: G.isPerfect(g.results[i][p.id]), n: i }));
+    return json({ record, perfect });
   }
 
   private async markShared(body: { code?: string }, now: number) {
@@ -263,7 +271,7 @@ export class GameRoom extends DurableObject<Env> {
       this.send(ws, { type: "removed" });
       return ws.close(4003, "Removed from room");
     }
-    if (msg?.type === "path") return this.send(ws, { type: "path", hole: Number(msg.hole), ...(await this.shortestFor(Number(msg.hole))) });
+    if (msg?.type === "path") return this.send(ws, { type: "path", hole: Number(msg.hole), ...this.revealState(Number(msg.hole), Date.now()) });
 
     const result = this.dispatch(att.pid, msg, now);
     if (!result.ok) return this.send(ws, { type: "error", message: result.error });
@@ -433,21 +441,25 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /**
-   * The shortest verified route (film records only) for a closed hole. Never for a hole still
-   * in play, the Daily (one pairing for everyone that day) or any course (replayable, often
-   * ranked: an answer could be memorised for the next attempt).
+   * Whether a closed hole's shortest route may be revealed (never the route itself: that
+   * comes only from POST /api/reveal, which checks this again and the player's allowance).
    */
-  private async shortestFor(holeNumber: number) {
-    const g = this.game!;
-    const idx = holeNumber - 1;
-    const hole = g.course[idx];
-    if (!hole || !g.results[idx]) return { error: "Finish the hole first" };
-    if (g.daily) return { hidden: true, error: "The Daily's shortest route stays secret: everyone plays this pairing today." };
-    // Courses can be replayed, and many are ranked (official rounds, the Weekly, the Tour): a
-    // practice attempt must not teach answers for a ranked one, so no course shows them.
-    if (g.courseRef) return { hidden: true, error: "Shortest routes stay hidden on courses, so answers can't be learned for another attempt." };
-    const steps = VERIFIER.shortest(hole.start, hole.target, RULES.maxConnections);
-    return { start: hole.start, target: hole.target, route: steps ? { status: "verified", steps } : null };
+  private revealState(holeNumber: number, now: number) {
+    const lock = roomLock(this.game!, holeNumber - 1, now);
+    return lock ? { locked: true, reason: lock.reason, until: lock.until } : { locked: false };
+  }
+
+  /** For POST /api/reveal: the hole's pairing, only for a player of this room, only when unprotected. */
+  private revealInfo(body: { playerId?: string; token?: string; hole?: number }, now: number) {
+    const g = this.game;
+    if (!g) return json({ error: "Room not found" }, 404);
+    const p = G.findPlayer(g, String(body.playerId));
+    if (!p || !safeEqual(p.token, String(body.token ?? ""))) return json({ error: "Not your game" }, 403);
+    const n = Number(body.hole);
+    const hole = g.course[n - 1];
+    if (!Number.isInteger(n) || !hole) return json({ error: "Unknown hole" }, 400);
+    const state = this.revealState(n, now);
+    return json(state.locked ? state : { locked: false, start: hole.start, target: hole.target });
   }
 
   /** Course Challenge: send each closed hole (and the finish) to the course's leaderboard. */

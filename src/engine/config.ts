@@ -9,6 +9,15 @@ export type Par = 4 | 5 | 6 | 7;
 export type Mode = "quick" | "nine" | "eighteen";
 export type Difficulty = "easy" | "medium" | "hard";
 
+/**
+ * Weekly shortest-route reveals, by entitlement. The one place allowances are set: a future
+ * plan would add a tier here. No allowance ever overrides competitive solution protection
+ * (src/protect.ts), which is checked before any allowance.
+ */
+export const REVEALS = { guest: 1, registered: 5 } as const;
+export type RevealTier = keyof typeof REVEALS;
+export const revealAllowance = (tier: RevealTier) => REVEALS[tier];
+
 export const RULES = {
   /** Longest route a player may submit, in connections (strokes). */
   maxConnections: 10,

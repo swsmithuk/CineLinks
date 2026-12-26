@@ -47,6 +47,7 @@ import { loadTourTile, majorsStrip, tourTile } from "./tour.js";
 import { progressCard } from "./progress.js";
 import { screenTestRecord, screenTestStatus } from "./screentest.js";
 import { referCard } from "./referrals.js";
+import { revealsCard } from "./reveals.js";
 
 // ---------- Games in progress (kept on this device) ----------
 const HOUR = 3600_000;
@@ -970,7 +971,7 @@ export function statsScreen() {
         <p class="small muted">${r.next ? `${(r.next.at - r.points).toLocaleString()} XP to ${esc(r.next.name)}` : "Top rank reached"}</p>
       </div>
     </div>
-    ${accountsEnabled() && signedIn() ? '<div id="pp-card"><p class="muted small">Loading your progression…</p></div><div id="refer"></div><div id="st-record"></div>' : ""}
+    ${accountsEnabled() && signedIn() ? '<div id="pp-card"><p class="muted small">Loading your progression…</p></div><div id="rv-card"></div><div id="refer"></div><div id="st-record"></div>' : ""}
     <div id="account-card">${accountsEnabled() ? (signedIn() ? '<p class="muted small">Loading your account…</p>' : guestCard()) : '<p class="muted small">Kept on this device only. No account needed.</p>'}</div>
     <div class="card"><h3 class="small-h">${signedIn() ? "On this device" : "Your stats"}</h3><div class="stats">
       ${tile(s.completed, "Challenges finished")}
@@ -984,6 +985,7 @@ export function statsScreen() {
     </div></div>
     ${form.length ? `<div class="card"><h3>Recent form</h3><ul class="form-strip">${form.map(formCell).join("")}</ul><p class="small muted">Your last ${form.length} challenges, against par. Newest on the right.</p></div>` : ""}
     ${scoringCard(s)}
+    ${perfectCard(s)}
     <div class="card"><h3>Rounds</h3><div class="stats">
       ${tile(s.underPar, "Rounds under par")}
       ${tile(s.bogeyFree, "Bogey-free rounds")}
@@ -998,6 +1000,8 @@ export function statsScreen() {
     <p class="small muted center"><a href="/credits" data-link>Actor photo credits</a></p>
   </section>`;
   progressCard($("#pp-card"));
+  revealsCard($("#rv-card"));
+  loadPerfect();
   screenTestRecord($("#st-record"));
   referCard($("#refer"), { record: true });
   $("#xp-fill").style.width = pct + "%"; // CSSOM, allowed by the CSP (inline style attributes are not)
@@ -1192,6 +1196,26 @@ function editAccountModal() {
   $("#acc-out").addEventListener("click", () => (signOut(), modal(null), statsScreen()));
   $("#acc-del").addEventListener("click", () => deleteAccountModal(() => statsScreen()));
 }
+/** Perfect Connections: matching the shortest known route, apart from golf scoring. */
+const perfectTiles = (p) => {
+  const pct = p.eligible ? Math.round((100 * p.total) / p.eligible) : 0;
+  const t = (n, label) => `<div class="stat"><b>${esc(n)}</b>${esc(label)}</div>`;
+  return `${t(p.total.toLocaleString(), "Perfect Connections")}${t(p.eligible ? `${pct}%` : "–", "Of eligible holes")}${t(p.best, "Longest streak")}`;
+};
+function perfectCard(s) {
+  return `<div class="card perfect-card" id="perfect-card"><div class="row between"><h3>${icon("sparkles")}Perfect Connections</h3>${
+    s.perfectStreak > 1 ? `<span class="small gold-text">${s.perfectStreak} in a row</span>` : ""}</div>
+    <div class="stats" id="perfect-stats">${perfectTiles({ total: s.perfect, eligible: s.perfectEligible, best: s.perfectBest })}</div>
+    <p class="small muted">A Perfect Connection matches the shortest route our film records can verify. Each pairing counts once, on your first finished, fully verified route, and it's separate from your golf scores.</p></div>`;
+}
+/** Signed in: the account's figures (recorded by the server, across devices). */
+async function loadPerfect() {
+  if (!signedIn()) return;
+  const p = await rpcCall("my_perfect_stats").catch(() => null);
+  const el = $("#perfect-stats");
+  if (p && el?.isConnected) el.innerHTML = perfectTiles({ total: p.total, eligible: p.eligible, best: p.best_streak });
+}
+
 async function loadRecords(tile) {
   const el = $("#records-stats");
   try {
