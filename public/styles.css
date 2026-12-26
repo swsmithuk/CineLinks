@@ -2019,6 +2019,8 @@ main:has(> .st-page) { max-width: 760px; }
 /* Fuzzy suggestions under the movie and actor boxes. */
 /* Anchored to the box: below it, or above it (.up) when there isn't room. Four rows show; more scroll. */
 .slot.has-suggest { position: relative; }
+/* Room below the page while an on-screen keyboard is open (set by search.js from the visual viewport). */
+body::after { content: ""; display: block; height: var(--kb, 0px); }
 .sg-open { position: relative; z-index: 15 !important; }
 .slot.has-suggest input { padding-right: 46px; }
 .suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 12; list-style: none; margin: 0; padding: 4px; border-radius: 12px;
