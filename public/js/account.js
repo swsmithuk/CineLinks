@@ -78,7 +78,7 @@ setAccountSlot((compact) => {
     return compact
       ? `<button class="icon-btn signin-icon" data-auth="signin" aria-label="Sign in">${icon("log-in")}</button>`
       : `<button class="small-btn signin-btn" data-auth="signin">Sign in</button>`;
-  return `<a class="icon-btn acc-avatar" href="/profile" data-link data-guard aria-label="My account">${icon(accountAvatar())}</a>`;
+  return `<a class="acc-btn" href="/profile" data-link data-guard aria-label="My profile"><span class="acc-avatar">${icon(accountAvatar())}</span><span class="acc-label">My profile</span></a>`;
 });
 /** Keeps the header avatar in step with the account (another device may have changed it). */
 export function rememberAvatar(a) {
