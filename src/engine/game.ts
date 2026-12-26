@@ -8,6 +8,7 @@ import type { Actor } from "./actors";
 import { AWAY_GRACE_MS, RULES, type Difficulty, type Mode, type Par } from "./config";
 import { dailyHole, generateCourse, holeCount, type Hole, type Rng } from "./course";
 import { normalizeName } from "./actors";
+import { BEGINNER_PAIRS, BEGINNER_PAR } from "./beginner";
 import { queueDispute, recordsView, type AtlasState } from "./contrib";
 import { matchState, type MatchPlayer, type MatchState } from "./match";
 import { checkRoute, cleanEntry, finalStrokes, resultFor, describe, type HoleResult, type Step } from "./route";
@@ -274,6 +275,12 @@ function quickHole(s: GameState, actors: Actor[], rng: Rng, raw: unknown, number
     if (normalizeName(start) === normalizeName(target)) return { error: "Start and target must be different actors" };
     const par = QUICK_PARS.includes(Number(spec.par) as Par) ? (Number(spec.par) as Par) : 6;
     return { number, par, start, target, custom: true };
+  }
+  // A first-ever practice hole: a friendly pair at a generous par, only as the opening
+  // hole of a solo practice (never a duel, Daily, course or competitive game).
+  if (spec.kind === "beginner" && s.solo && !s.daily && !s.duel && !s.fixed?.length && !s.course.length) {
+    const [start, target] = BEGINNER_PAIRS[Math.floor(rng() * BEGINNER_PAIRS.length)];
+    return { number, par: BEGINNER_PAR, start, target };
   }
   const pool = inCategory(actors, s.settings.category);
   // Fresh pairings for as long as the pool allows; a very long session starts again.

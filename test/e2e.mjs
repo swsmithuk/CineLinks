@@ -7,7 +7,7 @@
 // ONLY=daily,layouts runs just those suites.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
@@ -26,7 +26,8 @@ const open = [];
 async function player(label, { fresh = false, viewport, desktop = false } = {}) {
   const opts = desktop ? { viewport: viewport ?? { width: 1280, height: 800 } } : { ...phone, ...(viewport ? { viewport } : {}) };
   const ctx = await browser.newContext(opts);
-  if (!fresh) await ctx.addInitScript(() => localStorage.setItem("cinelinks:onboarded", "true"));
+  // Returning players: the onboarding and first practice hole are behind them (fresh players see both).
+  if (!fresh) await ctx.addInitScript(() => (localStorage.setItem("cinelinks:onboarded", "true"), localStorage.setItem("cinelinks:fp:done", "true")));
   // Capture shares instead of opening the system share sheet.
   await ctx.addInitScript(() => {
     navigator.share = async (d) => { window.__shared = [d.text, d.url].filter(Boolean).join("\n"); };
@@ -108,18 +109,18 @@ async function onboardingAndQuickPlay() {
   await p.page.click("[data-guide=learn]");
   await p.page.waitForSelector("#carousel");
   await shot(p, "01-onboarding-1", false);
-  assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Connect the stars", "Make your connections", "Beat the par"]);
-  // One verified example throughout: Tom Hanks → Apollo 13 → Kevin Bacon → Footloose → John Lithgow, 2 strokes on par 4.
+  assert.deepEqual(await p.page.$$eval(".slide h2", (els) => els.map((e) => e.textContent)), ["Connect the stars", "Make your connections", "Beat the par", "Scores have names"]);
+  // One verified example throughout: Tom Hanks → Catch Me If You Can → Leonardo DiCaprio → Once Upon a Time in Hollywood → Brad Pitt, 2 strokes on par 4.
   for (const i of [1, 2]) {
     const t = await p.page.$eval(`.slide:nth-child(${i})`, (e) => e.textContent);
-    for (const w of ["Tom Hanks", "Apollo 13", "Kevin Bacon", "Footloose", "John Lithgow", "2 strokes"]) assert.ok(t.includes(w), `${i}: ${w}`);
+    for (const w of ["Tom Hanks", "Catch Me If You Can", "Leonardo DiCaprio", "Once Upon a Time in Hollywood", "Brad Pitt", "2 strokes"]) assert.ok(t.includes(w), `${i}: ${w}`);
   }
   assert.match(await text(p, ".slide:nth-child(1) .par-chip"), /Par\s*4/i);
   // Callouts sit with the controls they explain: Add actor, the tick, Hit target, Submit (steps 1 to 5).
   assert.equal(await count(p, ".slide:nth-child(2) .co"), 4);
-  assert.match(await p.page.$eval(".slide:nth-child(2) .d2", (e) => e.textContent), /1Find a movie with Tom Hanks[\s\S]*Add actor[\s\S]*2Pick a co-star[\s\S]*3Footloose features Kevin Bacon and John Lithgow[\s\S]*4So tap Hit target[\s\S]*5Submit your connection/);
+  assert.match(await p.page.$eval(".slide:nth-child(2) .d2", (e) => e.textContent), /1Find a movie with Tom Hanks[\s\S]*Add actor[\s\S]*2Pick a co-star[\s\S]*3This movie has Leonardo DiCaprio and Brad Pitt[\s\S]*4So tap Hit target[\s\S]*5Submit your connection/);
   const active = (i) => p.page.waitForFunction((i) => document.querySelectorAll(".slide")[i].classList.contains("active"), i);
-  assert.match(await text(p, ".slide.active .ob-step"), /^Learn the game · 1 of 3$/i);
+  assert.match(await text(p, ".slide.active .ob-step"), /^Learn the game · 1 of 4$/i);
   assert.equal(await count(p, ".ob-progress i.on"), 1);
   await p.page.click("#ob-next");
   await active(1);
@@ -129,9 +130,12 @@ async function onboardingAndQuickPlay() {
   await active(2);
   await p.page.click("#ob-back");
   await active(1);
-  await p.page.click('.dot-btn[data-go="2"]');
-  await active(2);
-  assert.ok(await p.page.$eval("#ob-next", (b) => b.hidden), "no Next on the last screen");
+  await p.page.click('.dot-btn[data-go="3"]');
+  await active(3);
+  // Score names, from a hole in one to a double bogey, on a par 5.
+  assert.match(await text(p, ".slide:nth-child(4)"), /special names[\s\S]*Hole in one[\s\S]*Albatross[\s\S]*−3[\s\S]*Eagle[\s\S]*Birdie[\s\S]*Par[\s\S]*Bogey[\s\S]*Double bogey[\s\S]*\+2[\s\S]*Lower is always better/);
+  assert.equal(await count(p, ".slide:nth-child(4) .d4-names .gm"), 7);
+  await p.page.waitForFunction(() => document.querySelector("#ob-next").hidden, null, { timeout: 5000 }).catch(() => assert.fail("no Next on the last screen"));
   // Mobile: every screen fits without sideways scroll, and Back/Next stay on screen.
   assert.ok(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector(".ob-nav").getBoundingClientRect().bottom <= innerHeight + 1));
   await shot(p, "02-onboarding-5", false);
@@ -147,9 +151,11 @@ async function onboardingAndQuickPlay() {
   await p.page.waitForSelector(".how-cards");
   // The last screen's button starts a practice hole.
   await p.page.goto(BASE + "/how/learn");
-  await p.page.click('.dot-btn[data-go="2"]');
+  await p.page.click('.dot-btn[data-go="3"]');
   await p.page.click("#ob-play");
-  await p.page.waitForSelector("#start-quick");
+  // A fresh player's practice starts with the first-practice screen (checked in full below).
+  await p.page.waitForSelector(".first-practice #start-quick");
+  await p.page.evaluate(() => localStorage.setItem("cinelinks:fp:done", "true"));
   await p.page.goto(BASE + "/");
   await p.page.waitForSelector(".modes");
   // Explore the game: six topics, each openable on its own from the hub, each linking to its game section.
@@ -161,7 +167,7 @@ async function onboardingAndQuickPlay() {
   assert.equal(await count(p, ".ob-progress i.on"), 3);
   assert.deepEqual(await p.page.$$eval(".slide .ex-go", (els) => els.map((e) => e.getAttribute("href"))), ["/daily", "/leaderboards", "/tour", "/official", "/courses/mine", "/quick", "/golf", "/friends", "/clubhouse"]);
   assert.match(await p.page.$eval(".slide:nth-child(1)", (e) => e.textContent), /5:00[\s\S]*Screen Test[\s\S]*Easy, Standard or Expert/);
-  assert.ok(await p.page.evaluate(() => [...document.querySelectorAll(".slide")].every((s) => s.scrollHeight <= s.clientHeight + 1) && document.documentElement.scrollWidth <= innerWidth), "every Explore screen fits a phone");
+  assert.ok(await p.page.evaluate(() => [...document.querySelectorAll(".slide")].every((s) => s.scrollWidth <= s.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth && document.querySelector(".ob-nav").getBoundingClientRect().bottom <= innerHeight + 1), "Explore screens: no sideways scroll, Back and Next on screen (longer text scrolls inside the slide)");
   await p.page.click(".slide.active .ex-go");
   await p.page.waitForURL(/\/tour$/);
   // Build your career: four topics; the share card is drawn by the real renderer; guests here have no accounts, so no Sign up.
@@ -761,6 +767,74 @@ async function matchPlay() {
   for (const p of [ann, bob]) await p.ctx.close();
 }
 
+
+/** A first-ever practice hole, for a guest: from How to Play, resumable, congratulated, then normal practice. */
+async function firstPractice() {
+  console.log("First practice hole: beginner pool, par 5, untimed, resumable, congratulations");
+  const f = await player("First", { fresh: true });
+  await f.page.goto(BASE + "/how/learn");
+  await f.page.click('.dot-btn[data-go="3"]');
+  await f.page.click("#ob-play");
+  // A first-ever practice hole: a friendly pair from the beginner pool, par 5, untimed,
+  // How to play in reach, resumable, then congratulations and what's next.
+  await f.page.waitForSelector(".first-practice #start-quick");
+  assert.equal(await count(f, "[data-seg=timer]"), 0, "no settings for the first hole");
+  await f.page.click("#start-quick");
+  await f.page.waitForSelector("#d-movie");
+  const pool = [...readFileSync(new URL("../src/engine/beginner.ts", import.meta.url), "utf8").matchAll(/\["([^"]+)", "([^"]+)"\]/g)].map((m) => [m[1], m[2]]);
+  await f.page.waitForFunction((pool) => pool.some(([a, b]) => { const m = (document.querySelector("#matchup")?.textContent ?? "").replace(/\s+/g, ""); return m.includes(a.replace(/\s+/g, "")) && m.includes(b.replace(/\s+/g, "")); }), pool, { timeout: 10000 });
+  const fpMatch = await text(f, "#matchup");
+  const squash = (x) => x.replace(/\s+/g, "");
+  assert.ok(pool.some(([a, b]) => squash(fpMatch).includes(squash(a)) && squash(fpMatch).includes(squash(b)) && !(a === "Tom Hanks" && b === "Brad Pitt")), `beginner pair: ${fpMatch}`);
+  assert.equal(await text(f, ".hb-par b"), "5");
+  assert.equal(await count(f, ".tb-clock"), 0, "untimed");
+  assert.equal(await count(f, ".topbar .how-mini[href='/how']"), 1, "How to play during practice");
+  await f.page.goto(BASE + "/");
+  await f.page.waitForSelector(".modes");
+  await f.page.goto(BASE + "/quick");
+  await f.page.waitForSelector(".first-practice #start-quick:has-text('Continue your first practice hole')");
+  await f.page.click("#start-quick");
+  await f.page.waitForSelector("#d-movie");
+  assert.equal(await text(f, "#matchup"), fpMatch, "the same hole, resumed");
+  await finishWith(f, "Shared Film");
+  await f.page.click("#submit-route");
+  await f.page.waitForSelector("#fp-done");
+  assert.match(await text(f, "#fp-done"), /Congratulations[\s\S]*Another practice hole[\s\S]*Daily Challenge/);
+  assert.equal(await f.page.getAttribute("#fp-daily", "href"), "/daily");
+  assert.equal(await f.page.evaluate(() => localStorage.getItem("cinelinks:fp:done")), "true");
+  await f.page.click("#fp-more");
+  await f.page.waitForSelector("[data-seg=timer]");
+  await f.page.waitForSelector("#start-quick");
+  step("first practice: beginner pair at par 5, untimed, How to play in reach, resumed, congratulated, then normal settings");
+}
+
+/** A registered player's first practice hole is remembered on the account, so another device skips it. */
+async function accountFirstPractice() {
+  console.log("First practice hole for a registered player: recorded against the account");
+  const id = Date.now().toString(36);
+  const a = await player("FPAcct", { fresh: true });
+  await a.page.goto(BASE + "/");
+  await signUp(a, `fp_${id}@example.com`, `fp_${id}`);
+  const rpc = (p, fn) => p.page.evaluate(async (fn) => (await import("/js/account.js")).rpcCall(fn), fn);
+  assert.equal((await rpc(a, "first_practice")).done, false, "a new account has not had its first practice");
+  await a.page.goto(BASE + "/quick");
+  await a.page.waitForSelector(".first-practice #start-quick");
+  await a.page.click("#start-quick");
+  await a.page.waitForSelector("#d-movie");
+  assert.equal(await text(a, ".hb-par b"), "5");
+  await finishWith(a, "Shared Film");
+  await a.page.click("#submit-route");
+  await a.page.waitForSelector("#fp-done");
+  await a.page.waitForFunction(async () => (await (await import("/js/account.js")).rpcCall("first_practice")).done === true, null, { timeout: 10000, polling: 500 });
+  // Another device, same account: straight to the normal practice settings.
+  const b = await player("FPAcct2", { fresh: true });
+  await b.page.goto(BASE + "/");
+  await signInAs(b, `fp_${id}@example.com`, `fp_${id}`);
+  await b.page.goto(BASE + "/quick");
+  await b.page.waitForSelector("[data-seg=timer]");
+  assert.equal(await count(b, ".first-practice"), 0);
+  step("registered player: first practice recorded on the account; another device gets normal practice");
+}
 // ---------- Actor photos ----------
 async function photos() {
   console.log("Actor photos: start and target cards, credits, initials fallback");
@@ -773,7 +847,7 @@ async function photos() {
   assert.match(await text(p, "#legal-doc"), /Wikidata[\s\S]*Outfit[\s\S]*Lucide/);
   assert.ok((await count(p, "#credits-list li")) >= Object.keys(credits).length);
   assert.match(await text(p, "#credits-list"), new RegExp(c.licence.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  // The guide's first card pairs Tom Hanks with John Lithgow.
+  // The guide's first card pairs Tom Hanks with Brad Pitt.
   await p.page.goto(BASE + "/how/learn");
   if (name === "Tom Hanks") {
     await p.page.waitForSelector(".actor-card .avatar.photo img");
@@ -3478,8 +3552,8 @@ async function heldHole() {
 }
 
 const suites = {
-  onboardingAndQuickPlay, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, heldHole, publicCourses, daily, screenTest, sharing, layouts, legal,
-  ...(process.env.ACCOUNTS === "1" ? { accounts, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression, handicap, screenTestAccount, dailyReveal, referrals } : {}),
+  onboardingAndQuickPlay, firstPractice, homeAndShare, records, golf9: () => soloGolf(9), multiplayer, quickWithFriends, quickDuel, matchPlay, photos, joinStates, continueGames, courseChallenge, heldHole, publicCourses, daily, screenTest, sharing, layouts, legal,
+  ...(process.env.ACCOUNTS === "1" ? { accounts, accountFirstPractice, clubhouse, competition, sharedDaily, courseRecords, recovery, library, resume, header, tour, progression, handicap, screenTestAccount, dailyReveal, referrals } : {}),
   golf18: () => soloGolf(18), soloTimed, hostHandover,
 };
 const slow = new Set(["golf18", "soloTimed", "hostHandover"]);

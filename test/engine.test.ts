@@ -817,3 +817,41 @@ describe("competitive timing standard", () => {
     expect(s.deadline).toBe(200_000);
   });
 });
+
+import { BEGINNER_PAIRS, BEGINNER_PAR, TUTORIAL_PAIR } from "../src/engine/beginner";
+describe("first practice pool", () => {
+  const castsRaw = readFileSync(fileURLToPath(new URL("../data/film-casts.txt", import.meta.url).href), "utf8");
+  const films = castsRaw.split("\n").filter((l: string) => l.trim() && !l.startsWith("#")).map((l: string) => (l.split("|")[3] ?? "").split(";").map((a: string) => a.trim()));
+  const shares = (a: string, b: string) => films.some((c: string[]) => c.includes(a) && c.includes(b));
+  const costars = (a: string) => new Set(films.filter((c: string[]) => c.includes(a)).flat());
+  it("has 10 to 15 known pairs, each one stroke with several two-stroke routes, never the tutorial pair", () => {
+    expect(BEGINNER_PAIRS.length).toBeGreaterThanOrEqual(10);
+    expect(BEGINNER_PAIRS.length).toBeLessThanOrEqual(15);
+    expect(BEGINNER_PAR).toBe(5);
+    for (const [a, b] of BEGINNER_PAIRS) {
+      expect(shares(a, b), `${a} / ${b}`).toBe(true);
+      const via = [...costars(a)].filter((m) => m !== a && m !== b && costars(b).has(m));
+      expect(via.length, `${a} / ${b} alternatives`).toBeGreaterThanOrEqual(3);
+      expect([a, b].sort().join()).not.toBe([...TUTORIAL_PAIR].sort().join());
+    }
+  });
+  it("the tutorial example is two strokes: no film with both Tom Hanks and Brad Pitt", () => {
+    expect(shares("Tom Hanks", "Brad Pitt")).toBe(false);
+    expect(shares("Tom Hanks", "Leonardo DiCaprio") && shares("Leonardo DiCaprio", "Brad Pitt")).toBe(true);
+  });
+});
+describe("first practice hole", () => {
+  it("a solo practice opens on a pool pair at par 5; a shared room never does", () => {
+    const solo = G.createState("FIRSTP", { mode: "quick", difficulty: "hard", timer: 0, category: "all" } as G.Settings, true, 0);
+    G.addPlayer(solo, "Me", "m", "t", 0);
+    expect(G.startGame(solo, "m", actors, seededRng(5), 0, { kind: "beginner" }).ok).toBe(true);
+    const h = G.currentHole(solo)!;
+    expect(BEGINNER_PAIRS.some(([a, b]) => a === h.start && b === h.target)).toBe(true);
+    expect(h.par).toBe(5);
+    const shared = G.createState("SHARED", { mode: "quick", difficulty: "hard", timer: 0, category: "all" } as G.Settings, false, 0);
+    G.addPlayer(shared, "Me", "m", "t", 0);
+    G.startGame(shared, "m", actors, seededRng(5), 0, { kind: "beginner" });
+    const s2 = G.currentHole(shared)!;
+    expect(BEGINNER_PAIRS.some(([a, b]) => a === s2.start && b === s2.target) && s2.par === 5).toBe(false);
+  });
+});

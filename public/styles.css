@@ -1981,3 +1981,25 @@ main:has(> .st-page) { max-width: 760px; }
 /* Tutorial header: a labelled way back to the How to play menu. */
 .ob-menu { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .ob-menu .i { width: 16px; height: 16px; }
+/* Learn the game: score names on a par 5. */
+.d4-par { margin: 0 0 6px; color: var(--text-2); font-size: .9rem; }
+.d4-names { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.d4-names li { display: grid; grid-template-columns: 30px auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 6px 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.d4-names .gm { grid-row: 1 / 3; }
+.d4-names b { font-size: .95rem; }
+.d4-names .d4-sc { justify-self: end; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; }
+.d4-names small { grid-column: 2 / 4; color: var(--text-3); font-size: .8rem; }
+.d4-foot { margin: 10px 0 0; text-align: center; color: var(--gold); font-weight: 600; font-size: .9rem; }
+/* First practice hole */
+.fp-card h2 { margin: 0 0 6px; font-size: 1.3rem; }
+.fp-card p { color: var(--text-2); margin: 0 0 12px; line-height: 1.45; }
+.fp-done { border: 1px solid var(--gold-line); }
+.fp-done h3 { display: flex; align-items: center; gap: 8px; color: var(--gold); margin: 0 0 6px; }
+.fp-done p { color: var(--text-2); margin: 0 0 12px; }
+.fp-done .row { gap: 10px; flex-wrap: wrap; }
+.how-mini { color: var(--text-2); }
+.d4-names { gap: 5px; }
+.d4-names li { grid-template-columns: 28px auto 1fr auto; grid-template-rows: auto; padding: 5px 10px; }
+.d4-names .gm { grid-row: auto; }
+.d4-names small { grid-column: auto; grid-row: 1; grid-column-start: 3; }
+.d4-names .d4-sc { grid-column-start: 4; grid-row: 1; }

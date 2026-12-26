@@ -27,10 +27,11 @@ const choice = (tap) => `<div class="choice"><span class="btn-like${tap === "act
 const endFlag = (text = "", tag = "li") =>
   `<${tag} class="r-node r-end${text ? " reached" : ""}"><span class="end-flag">${icon("flag")}</span>${text ? `<span class="r-who"><b>${text}</b></span>` : ""}</${tag}>`;
 
-// One worked example runs through the guide, checked against data/film-casts.txt:
-// Tom Hanks → Apollo 13 → Kevin Bacon → Footloose → John Lithgow (the two share no film).
-// Two movies, so two strokes; on a par 4 that is an eagle (−2).
-const EX = { start: "Tom Hanks", target: "John Lithgow", via: "Kevin Bacon", m1: "Apollo 13", m2: "Footloose", par: 4 };
+// One worked example runs through the guide, checked against data/film-casts.txt (and in
+// test/engine.test.ts): Tom Hanks → Catch Me If You Can (2002) → Leonardo DiCaprio →
+// Once Upon a Time in Hollywood (2019) → Brad Pitt. Hanks and Pitt share no film, so two
+// movies make two strokes; on a par 4 that is an eagle (−2).
+const EX = { start: "Tom Hanks", target: "Brad Pitt", via: "Leonardo DiCaprio", m1: "Catch Me If You Can", m2: "Once Upon a Time in Hollywood", par: 4 };
 const suggest = (title) => `<ul class="mock-suggest"><li>${icon("clapperboard")}<b>${esc(title)}</b></li></ul>`;
 const tick = `<div class="actor-step"><span class="icon-btn step-back">${icon("chevron-left")}</span>
   <div class="slot actor grow">${icon("user", "ico")}<span class="fake-input"><span class="type">${EX.via}</span></span></div>
@@ -41,7 +42,7 @@ const done = "Route complete · 2 strokes · Eagle";
 const co = (side, html) => `<p class="co co-${side}">${html}</p>`;
 const n = (k) => `<b class="co-n">${k}</b>`;
 
-/** Learn the game: three screens, one idea each. */
+/** Learn the game: four screens, one idea each. */
 const LEARN = () => [
   {
     title: "Connect the stars",
@@ -56,11 +57,11 @@ const LEARN = () => [
     // Four snapshots of the real play screen in turn, each with callouts pointing at the control in use.
     stage: `<div class="demo mock d2"><div class="layers">
       <div class="layer P1">${bar(EX.par, 0, 0)}<ol class="route">${start(EX.start)}
-        <li><div class="r-draft"><span class="r-num now">1</span><div class="r-body">${movieSlot(EX.m1)}${suggest(EX.m1)}${choice("actor")}${co("left", `${n(1)}Find a movie with ${EX.start}. ${n(2)}The target isn't in it, so tap <b>Add actor</b>`)}</div></div></li>${endFlag()}</ol></div>
+        <li><div class="r-draft"><span class="r-num now">1</span><div class="r-body">${movieSlot(EX.m1)}${suggest(EX.m1)}${choice("actor")}${co("left", `${n(1)}Find a movie with ${EX.start}. ${n(2)}${EX.target} isn't in it, so tap <b>Add actor</b>`)}</div></div></li>${endFlag()}</ol></div>
       <div class="layer P2">${bar(EX.par, 0, 0)}<ol class="route">${start(EX.start)}
-        <li><div class="r-draft"><span class="r-num now">1</span><div class="r-body">${movieSlot(EX.m1)}${tick}${co("right", `${n(2)}Pick a co-star, ${EX.via}, and confirm`)}</div></div></li>${endFlag()}</ol></div>
+        <li><div class="r-draft"><span class="r-num now">1</span><div class="r-body">${movieSlot(EX.m1)}${tick}${co("right", `${n(2)}Pick a co-star from it, ${EX.via}, and confirm`)}</div></div></li>${endFlag()}</ol></div>
       <div class="layer P3">${bar(EX.par, 1, 1)}<ol class="route">${start(EX.start)}<li>${link(1, EX.m1, EX.via)}</li>
-        <li><div class="r-draft"><span class="r-num now">2</span><div class="r-body">${movieSlot(EX.m2)}${suggest(EX.m2)}${choice("target")}${co("right", `${n(3)}${EX.m2} features ${EX.via} and ${EX.target}. ${n(4)}So tap <b>Hit target</b>`)}</div></div></li>${endFlag()}</ol></div>
+        <li><div class="r-draft"><span class="r-num now">2</span><div class="r-body">${movieSlot(EX.m2)}${suggest(EX.m2)}${choice("target")}${co("right", `${n(3)}This movie has ${EX.via} and ${EX.target}. ${n(4)}So tap <b>Hit target</b>`)}</div></div></li>${endFlag()}</ol></div>
       <div class="layer P4">${bar(EX.par, 2, 2)}<ol class="route">${start(EX.start)}<li>${link(1, EX.m1, EX.via)}</li>
         <li>${link(2, EX.m2, EX.target, true)}</li>${endFlag(done)}</ol>${submit(true)}${co("right", `${n(5)}Submit your connection: 2 strokes`)}</div>
     </div></div>`,
@@ -70,10 +71,24 @@ const LEARN = () => [
     text: "In golf, every shot counts as a stroke. Here, every connection counts as a stroke. Par is the expected number of strokes: here, the target number of connections to beat.",
     stage: `<div class="demo d3">
       ${bar(EX.par, 2, 2)}
-      <p class="d3-total">Two strokes on this par 4 is an <b>eagle</b>: two under par, scored −2. Under par is negative and good, over par is positive. Add up every hole: the lowest total wins.</p>
-      <div class="d4-terms"><span>${golfMark(1, 4)}Hole in one</span><span>${golfMark(2, 4)}Eagle −2</span><span>${golfMark(3, 4)}Birdie −1 (one under)</span><span>${golfMark(4, 4)}Par 0</span><span>${golfMark(5, 4)}Bogey +1 (one over)</span></div>
+      <p class="d3-total">Two strokes on this par 4 is two under par, scored −2. Under par is negative, and negative is good. Add up every hole: the lowest total wins.</p>
       <p class="d3-time">${icon("timer")}<span>In timed competitions every hole has a clock, and on equal scores the faster time wins.</span></p>
     </div>`,
+  },
+  {
+    title: "Scores have names",
+    text: "In golf, scores have special names depending on how many strokes you take compared with par. We use the same names for your movie connections.",
+    // A par 5, so every name from a hole in one to a double bogey fits on one hole.
+    stage: `<div class="demo d4"><p class="d4-par">On a par 5 hole:</p><ul class="d4-names">${[
+      [1, "Hole in one", "", "Straight to the target in one stroke"],
+      [2, "Albatross", "−3", "Three under par"],
+      [3, "Eagle", "−2", "Two under par"],
+      [4, "Birdie", "−1", "One under par"],
+      [5, "Par", "0", "Exactly the target number"],
+      [6, "Bogey", "+1", "One over par"],
+      [7, "Double bogey", "+2", "Two over par"],
+    ].map(([k, name, sc, note]) => `<li>${golfMark(k, 5)}<b>${name}</b><span class="d4-sc">${sc}</span><small>${note}</small></li>`).join("")}</ul>
+      <p class="d4-foot">Lower is always better: a minus score means you beat par.</p></div>`,
     cta: `<a class="btn primary big block lets-play" id="ob-play" href="/quick" data-link>${icon("zap")}Try a practice hole</a>`,
   },
 ];
@@ -94,7 +109,7 @@ const EXPLORE = () => [
     key: "daily",
     short: "Daily",
     title: "Daily Challenge",
-    text: "A new actor pairing every day, the same for everyone.",
+    text: "One new actor pairing every day, the same for every player. You have one ranked attempt with a clock on the hole. It takes a few minutes, and everyone faces the same puzzle.",
     stage: `<div class="demo ex">${card("calendar-days", "Daily Challenge", "One pairing · 5 minutes to connect them", [`${icon("timer")}5:00`, "1 ranked attempt", `${icon("flame")}Streaks`])}
       ${pts([
         ["trophy", "Your first attempt ranks on the Daily leaderboards."],
@@ -107,7 +122,7 @@ const EXPLORE = () => [
     key: "weekly",
     short: "Weekly",
     title: "Weekly Challenge",
-    text: "A new course each week, shared by every player.",
+    text: "A full course that changes every week, the same holes for every player. Play whenever suits you that week; your first attempt is the one that ranks. It's a longer test to measure yourself against friends and everyone else.",
     stage: `<div class="demo ex">${card("medal", "Weekly Challenge", "One course for everyone, all week", [`${icon("timer")}3 min a hole`, "1 ranked attempt"], true)}
       ${pts([
         ["timer", "Three minutes on each hole's clock."],
@@ -120,7 +135,7 @@ const EXPLORE = () => [
     key: "tour",
     short: "Tour",
     title: "The 6° Tour",
-    text: "Limited-time championships through the year.",
+    text: "Championships that run for a limited time through the year, like golf's big tournaments. Each is a timed course where your first attempt counts. Win titles and climb the season rankings.",
     stage: `<div class="demo ex"><div class="ex-tiers">
         <span class="t-gold">${icon("trophy")}<b>4 Majors</b><small>Points ×4</small></span>
         <span class="t-silver">${icon("trophy")}<b>Annual Championships</b><small>Points ×2</small></span>
@@ -136,7 +151,7 @@ const EXPLORE = () => [
     key: "official",
     short: "Official",
     title: "Official Courses",
-    text: "Themed 9- and 18-hole courses, refreshed every month.",
+    text: "Themed courses of 9 or 18 holes, refreshed every month. Play Competitive to rank, or Casual to relax and learn. A good way to explore one kind of film.",
     stage: `<div class="demo ex"><div class="ex-pair">
         ${card("trophy", "Competitive", "3 min a hole · leaderboards", [], true)}
         ${card("popcorn", "Casual", "Untimed · no leaderboard")}</div>
@@ -151,7 +166,7 @@ const EXPLORE = () => [
     key: "create",
     short: "Create",
     title: "Create your own course",
-    text: "Personal movie challenges for you and your friends.",
+    text: "Build a course of your own choosing: your favourite stars, your par, your rules. Keep it private for friends or make it public. It's the most personal way to challenge people.",
     stage: `<div class="demo ex">
       <div class="choice-card ex-cc"><span class="cc-icon">${icon("shuffle")}</span><span class="cc-text"><b>Automatic</b><span>Generate 9 or 18 holes in one tap, then change any actor or par.</span></span></div>
       <div class="choice-card ex-cc"><span class="cc-icon">${icon("square-pen")}</span><span class="cc-text"><b>Custom</b><span>Pick every actor and par yourself.</span></span></div>
@@ -167,7 +182,7 @@ const EXPLORE = () => [
     key: "solo",
     short: "Practice",
     title: "Practice and Solo Rounds",
-    text: "Sharpen your movie knowledge at your own pace.",
+    text: "Play with no rankings or pressure. Pick a single practice connection or a full round. Use it to warm up, try harder actors or learn new films.",
     stage: `<div class="demo ex"><div class="ex-pair">
         ${card("zap", "Practice", "One pairing at a time")}
         ${card("flag", "Solo Round", "9 or 18 holes")}</div>
@@ -183,7 +198,7 @@ const EXPLORE = () => [
     key: "friends",
     short: "Friends",
     title: "Play with Friends",
-    text: "Live together, or in your own time.",
+    text: "Play the same holes as friends, live at the same moment or each in your own time. Scores are compared at the end. More fun with people who think they know movies.",
     stage: `<div class="demo ex">
       <div class="d6-mode"><span class="cc-icon">${icon("radio")}</span><div><b>Live round</b><small>Same hole, same time</small></div></div>
       <div class="d6-mode"><span class="cc-icon">${icon("map")}</span><div><b>My Courses</b><small>Create a course and share it</small></div></div>
@@ -208,7 +223,7 @@ const CAREER = () => {
       key: "account",
       short: "Account",
       title: "Make every round count",
-      text: "A free account turns your rounds into a career.",
+      text: "Guests can play every game. A free account keeps your progress safe on every device and puts your rounds on leaderboards, levels and the 6° Handicap.",
       stage: `<div class="demo ex"><table class="cr-compare"><thead><tr><th></th><th>Guest</th><th>${icon("circle-user")}Account</th></tr></thead><tbody>
         ${row("Play every game", true)}${row("Progress, stats and achievements on every device", false)}${row("Ranked leaderboards, 6° Handicap and levels", false)}${row("Friends, groups and referral rewards", false)}
         </tbody></table></div>`,
@@ -220,12 +235,12 @@ const CAREER = () => {
       key: "levels",
       short: "Levels",
       title: "Rise through the ranks",
-      text: "Ten levels, from The Extra to Screen Legend.",
+      text: "Ten levels, from The Extra to Screen Legend. Playing regularly and playing well earn Player Points, and points set your level. Long breaks and a run of poor rounds cost points, so a level can be lost.",
       stage: `<div class="demo ex"><div class="cr-ladder"><ol>${ladder}</ol><div class="row between tiny muted"><span>${esc(levelName(1))}</span><span>${esc(levelName(10))}</span></div></div>
         ${pts([
           ["star", "<b>Player Points</b> reward taking part, playing well, regular play and growing the community. They set your level, which can rise or fall."],
           ["trending-up", "<b>Lifetime XP</b>, trophies, records and your highest level are kept for good."],
-          ["trophy", "<b>Tour points</b> are separate: they rank The 6° Tour season."],
+          ["trophy", "<b>Tour points</b> are separate: they rank The 6° Tour season, so every championship matters."],
         ])}</div>`,
       cta: go("/points#how", "How progression works"),
     },
@@ -233,7 +248,7 @@ const CAREER = () => {
       key: "handicap",
       short: "Handicap",
       title: "Your 6° Handicap",
-      text: "In golf, a handicap takes strokes off your score so players of any ability can compete. Lower is stronger: 0.0 (scratch) gets none, plus is better still.",
+      text: "Your handicap measures your ability from your recent competitive rounds. In golf, it takes strokes off your score so players of any ability can compete. Lower is stronger: 0.0 (scratch) gets none, plus is better still.",
       stage: `<div class="demo ex"><div class="cr-hcp"><span><b>28.0</b><small>Maximum</small></span><span><b>0.0</b><small>Scratch</small></span><span class="gold"><b>+1.3</b><small>Plus</small></span></div>
         <table class="cr-net"><thead><tr><th>Par 45</th><th>Gross</th><th>Hcp</th><th>Net</th><th></th></tr></thead><tbody>
           ${player("Ava", "2.0", 1, 42, 41, `<span class="cr-tag gold">${icon("trophy")}Champion</span>`)}
@@ -251,7 +266,7 @@ const CAREER = () => {
       short: "Friends",
       title: "Better together",
       lead: "Challenge your friends. See who really knows movies.",
-      text: "",
+      text: "Share results, set friends challenges and play in groups. Achievements mark your milestones along the way.",
       stage: `<div class="demo ex"><div class="cr-card" id="how-card" aria-label="A shared result card: the score, never the route"></div>
         ${pts([
           ["share-2", "Share results and dare friends to beat them: your score, never your route."],

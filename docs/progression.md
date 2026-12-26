@@ -13,6 +13,8 @@ Migration: `supabase/migrations/20270104100000_progression.sql`. Tests: `supabas
 
 Achievements, trophies, records and the **highest level reached** are permanent.
 
+Level badges are coloured by tier: mint green (levels 1–2), bronze (3–4), silver (5–7) and champagne gold (8–10), with laurels from level 5, a star from 8 and a crown at 10 (`public/js/progress.js`).
+
 ## Where everything lives
 
 - **Settings:** one row in `progression_config.settings` (jsonb): levels, participation, performance, loyalty, weekly cap, deductions, poor form, handicap and notification settings. Change the numbers there; the app reads them through `progression_rules()` (the How it works page is built from it).

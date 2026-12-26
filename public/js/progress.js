@@ -18,23 +18,25 @@ export function levelName(n) {
   return r?.levels?.find((l) => l.n === n)?.name ?? FALLBACK[n - 1] ?? "";
 }
 
-// ---------- Badges: bronze (1–2), green (3–5), silver (6–7), champagne gold (8–10) ----------
+// ---------- Badges: mint (1–2), bronze (3–4), silver (5–7), champagne gold (8–10) ----------
 const TIERS = [
   { at: 8, name: "gold", a: "#f6e7b0", b: "#c9a24a", ink: "#4a3510" },
-  { at: 6, name: "silver", a: "#eef1f5", b: "#9aa4b1", ink: "#2c3440" },
-  { at: 3, name: "green", a: "#9fe0b4", b: "#2f8a55", ink: "#0d3320" },
-  { at: 1, name: "bronze", a: "#f0c49a", b: "#a5652e", ink: "#3d2210" },
+  { at: 5, name: "silver", a: "#eef1f5", b: "#9aa4b1", ink: "#2c3440" },
+  { at: 3, name: "bronze", a: "#f0c49a", b: "#a5652e", ink: "#3d2210" },
+  { at: 1, name: "mint", a: "#c6f0dc", b: "#4fae86", ink: "#0d3320" },
 ];
+/** The tier name for a level (mint, bronze, silver or gold), for colouring text beside a badge. */
+export const levelTier = (level = 1) => TIERS.find((x) => level >= x.at).name;
 let badgeId = 0;
-/** An SVG badge: more ornaments as levels rise (laurels from 6, a star from 8, a crown at 10). */
+/** An SVG badge: more ornaments as levels rise (laurels from 5, a star from 8, a crown at 10). */
 export function levelBadge(level = 1, size = 40) {
   const t = TIERS.find((x) => level >= x.at);
   const id = `ppg${++badgeId}`;
-  const laurel = level >= 6 ? `<g fill="none" stroke="${t.b}" stroke-width="2.4" stroke-linecap="round"><path d="M9 30c-3-6-2-13 3-18"/><path d="M39 30c3-6 2-13-3-18"/>
+  const laurel = level >= 5 ? `<g fill="none" stroke="${t.b}" stroke-width="2.4" stroke-linecap="round"><path d="M9 30c-3-6-2-13 3-18"/><path d="M39 30c3-6 2-13-3-18"/>
     <path d="M8 22l-4-1M9 16l-3-3M8 28l-4 1" /><path d="M40 22l4-1M39 16l3-3M40 28l4 1"/></g>` : "";
   const top = level >= 10 ? `<path d="M17 6l3 4 4-6 4 6 3-4 1 7H16z" fill="${t.b}" stroke="${t.ink}" stroke-width=".8"/>`
     : level >= 8 ? `<path d="M24 2l1.8 3.7 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z" fill="${t.b}" stroke="${t.ink}" stroke-width=".6"/>` : "";
-  const n = level >= 6 ? 0 : level - t.at + 1; // pips: the step within bronze or green
+  const n = level >= 5 ? 0 : level - t.at + 1; // pips: the step within mint or bronze
   const pips = Array.from({ length: n }, (_, i) => `<circle cx="${24 + (i - (n - 1) / 2) * 5}" cy="41" r="1.5" fill="${t.ink}"/>`).join("");
   return `<svg class="lv-badge lv-${t.name}" width="${size}" height="${size}" viewBox="0 0 48 48" role="img" aria-label="Level ${level}, ${esc(levelName(level))}">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${t.a}"/><stop offset="1" stop-color="${t.b}"/></linearGradient></defs>

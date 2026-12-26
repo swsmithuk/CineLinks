@@ -65,7 +65,7 @@ import {
   versusLine,
 } from "./social.js";
 import { shareButtons, sharedSource, track } from "./share.js";
-import { claimResult, saveNudge, signedIn, syncGame } from "./account.js";
+import { claimResult, rpcCall, saveNudge, signedIn, syncGame } from "./account.js";
 import { bonusInvite } from "./home.js";
 import { netRound, roundPoints } from "./progress.js";
 import { inviteFriendsToRoom, lobbyInvites } from "./clubhouse.js";
@@ -212,6 +212,21 @@ function hostNotice(v) {
     <button class="small-btn" data-act="claimHost">Take over</button></div>`;
 }
 
+/** Solo practice (not a duel, Daily or course): How to play stays one tap away. */
+const practising = (v) => v.room.solo && v.room.settings.mode === "quick" && !isDaily(v) && !v.room.duel;
+/** The opening hole of a player's first practice, completed: welcome them and offer what's next. */
+function firstPracticeCard(v, n, mine) {
+  if (!practising(v) || n !== 1 || store.get("fp:code") !== v.room.code || mine?.status !== "completed") return "";
+  if (!store.get("fp:done")) {
+    store.set("fp:done", true);
+    if (signedIn()) rpcCall("mark_first_practice").catch(() => {});
+  }
+  return `<div class="card fp-done" id="fp-done"><h3>${icon("star")}Congratulations on your first hole!</h3>
+    <p>You've connected the stars. Ready for more? Practice plays at your own settings from now on.</p>
+    <div class="row"><a class="btn primary grow" href="/quick" data-link id="fp-more">${icon("zap")}Another practice hole</a>
+      <a class="btn ghost grow" href="/daily" data-link id="fp-daily">${icon("calendar-days")}Daily Challenge</a></div></div>`;
+}
+
 function roomTopbar(v) {
   let center = "";
   if (v.current && v.room.phase !== "lobby") {
@@ -225,7 +240,9 @@ function roomTopbar(v) {
   const card =
     v.room.phase !== "lobby" && isGolf(v) && !isDaily(v)
       ? `<button class="small-btn ghost card-btn" data-act="scorecard" aria-label="Scorecard">${icon("clipboard-list")}<span>Card</span></button>`
-      : "";
+      : practising(v)
+        ? `<a class="icon-btn how-mini" href="/how" data-link aria-label="How to play">${icon("circle-help")}</a>`
+        : "";
   return topbar({ center, right: card, compact: true });
 }
 
@@ -924,9 +941,10 @@ function revealScreen(v, redraw) {
     if (src) track("finish", src);
   }
 
+  const fp = golf ? "" : firstPracticeCard(v, n, mine);
   const hostCta = golf
     ? `<div class="cta-bar"><button class="primary block big" data-act="advance">${isLast ? `${icon("trophy")}See final results` : `Next hole · ${n + 1} of ${v.room.totalHoles}${icon("arrow-right")}`}</button></div>`
-    : challengePanel(v, true);
+    : fp || challengePanel(v, true);
   app.innerHTML = `<section class="screen reveal">
     ${roomTopbar(v)}
     ${hostNotice(v)}

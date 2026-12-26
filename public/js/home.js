@@ -178,10 +178,38 @@ export const todayNumber = () => Math.floor((Date.now() - DAILY_EPOCH) / 8640000
 const playerName = () => store.get("name", "") || "You";
 
 /** Quick Play: no name, no setup. One tap and the first challenge appears. */
+/**
+ * A player's first-ever practice hole is a friendly one (see src/engine/beginner.ts): done once
+ * on this device, or once on the account for a signed-in player, then normal practice follows.
+ */
+export async function firstPracticeDone() {
+  if (store.get("fp:done") || getStats().completed) return true;
+  if (!signedIn()) return false;
+  try {
+    const r = await rpcCall("first_practice");
+    if (r?.done) store.set("fp:done", true);
+    return !!r?.done;
+  } catch {
+    return false; // offline or not yet set up: this device decides
+  }
+}
+function firstPracticeScreen() {
+  const open = inProgressGames().find((s) => s.code === store.get("fp:code"));
+  app.innerHTML = `<section class="screen first-practice">
+    ${topbar({ center: '<span class="tb-title">Practice</span>' })}
+    <div class="card fp-card"><h2>Your first practice hole</h2>
+      <p>Two famous co-stars who share a well-known movie, a generous par of 5 and no clock. Take your time: one or two strokes is all it needs.</p>
+      <a class="nav-bar" href="/how/learn" data-link id="fp-how">${icon("circle-help")}<span>How to play<small>A one-minute visual guide</small></span>${icon("chevron-right", "chev")}</a></div>
+    <div class="cta-bar"><button class="primary block big" id="start-quick">${icon(open ? "play" : "zap")}${open ? "Continue your first practice hole" : "Start practice hole"}</button></div>
+  </section>`;
+  $("#start-quick").addEventListener("click", (e) => (open ? navigate(`/room/${open.code}`) : quickStart(e.currentTarget, null, { kind: "beginner" })));
+}
+
 /** Practice clock: untimed or 1, 2, 3 or 5 minutes a hole; 3 minutes unless the player chose otherwise. */
 const practiceTimer = (t) => ((meta.rules.practiceTimers ?? [0, 60, 120, 180, 300]).includes(t) ? t : 180);
 /** Quick Play setup: difficulty, actors and an optional timer, remembered for next time. */
-export function quickSetupScreen() {
+export async function quickSetupScreen() {
+  if (!(await firstPracticeDone())) return firstPracticeScreen();
   const prefs = store.get("prefs", {});
   const s = { difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: practiceTimer(prefs.qtimer) };
   app.innerHTML = `<section class="screen">
@@ -197,13 +225,15 @@ export function quickSetupScreen() {
   });
 }
 
-export async function quickStart(btn, s) {
+export async function quickStart(btn, s, first = null) {
   if (btn) btn.disabled = true;
   const prefs = store.get("prefs", {});
-  const settings = s ?? { difficulty: fixDiff(prefs.difficulty), category: fixCategory(prefs.category), timer: practiceTimer(prefs.qtimer) };
+  // The first practice hole is untimed; its pair comes from the beginner pool, whatever the settings.
+  const settings = s ?? { difficulty: fixDiff(prefs.difficulty), category: first ? "all" : fixCategory(prefs.category), timer: first ? 0 : practiceTimer(prefs.qtimer) };
   try {
     const r = await api("/api/rooms", { name: playerName(), solo: true, settings: { ...settings, mode: "quick" } });
     saveSession(r.code, r);
+    if (first) store.set("first:" + r.code, first), store.set("fp:code", r.code);
     navigate(`/room/${r.code}`);
   } catch (err) {
     toast(err.message, "error");

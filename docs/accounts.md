@@ -212,3 +212,9 @@ These tables come with the features that need them:
 Leaderboard functions already exist for Daily and courses (`daily_leaderboard`,
 `course_leaderboard`). They use verified results and public profiles only,
 handle ties and are paginated. The UI for them is the next batch.
+
+## First practice hole
+
+A player's first-ever practice hole draws from a curated pool of 12 household-name pairs (`src/engine/beginner.ts`), each sharing a well-known film (one stroke) with several two-stroke routes, checked against `data/film-casts.txt` in `test/engine.test.ts`. It is untimed at par 5 and never the How to Play example (Tom Hanks to Brad Pitt). The engine uses the pool only for the opening hole of a solo practice: never duels, the Daily, courses, competitive games or the 6° Handicap.
+
+Completion is remembered locally (`fp:done`) and, for signed-in players, on the account (`profiles.first_practice_at`, via `first_practice()` and `mark_first_practice()`, migration `20270111100000_first_practice.sql`). An account with earlier games counts as done. An unfinished first hole resumes from the practice screen while its room is open (six hours).
