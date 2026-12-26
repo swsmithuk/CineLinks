@@ -111,15 +111,18 @@ main:has(> .screen > .topbar) { padding-top: 0; }
 .home-btn .i { width: 18px; height: 18px; color: var(--mint); }
 .brand-mark { flex: none; }
 /* Account control in the header: Sign in for guests, the player's avatar when signed in. */
-.acc-avatar { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--gold-soft); border: 1px solid var(--gold-line); color: var(--gold-hi); }
-.acc-avatar .i { width: 20px; height: 20px; }
-/* "My profile" beside the avatar, styled like the How to play button. */
-.acc-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px 0 4px; border-radius: 12px; color: var(--mint); font-weight: 600; font-size: .92rem; text-decoration: none; white-space: nowrap; }
-.acc-btn:hover { color: var(--mint-hi); background: var(--mint-soft); }
-/* On phones, a header with a centred title (or a game's clock) keeps the badge alone, so the title stays readable. */
+/* Signed in: one green pill holding the player's icon and "My profile" (How to play's colour and type,
+   the Home button's shape). Where the label is hidden, the same frame is a circle round the icon. */
+.acc-avatar { flex: none; display: grid; place-items: center; color: var(--mint); }
+.acc-avatar .i { width: 18px; height: 18px; }
+.acc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; min-width: 40px; padding: 0 12px 0 10px; border-radius: 999px;
+  border: 1px solid rgba(121, 198, 160, .45); background: var(--mint-soft); color: var(--mint); font-weight: 600; font-size: .92rem; text-decoration: none; white-space: nowrap; }
+.acc-btn:hover { color: var(--mint-hi); border-color: var(--mint); }
+.acc-btn:hover .acc-avatar { color: var(--mint-hi); }
+/* On phones, a header with a centred title (or a game's clock) keeps the icon alone, so the title stays readable. */
 @media (max-width: 479px) {
   .topbar:has(.tb-center:not(:empty)) .acc-label { display: none; }
-  .topbar:has(.tb-center:not(:empty)) .acc-btn { padding: 0 4px; }
+  .topbar:has(.tb-center:not(:empty)) .acc-btn { padding: 0; }
 }
 .signin-icon { color: var(--mint); }
 .settings-link { margin-top: 6px; border-bottom: 1px solid var(--line); }
